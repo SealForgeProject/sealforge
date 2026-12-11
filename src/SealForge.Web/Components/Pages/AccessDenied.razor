@@ -1,0 +1,27 @@
+@page "/access-denied"
+<PageTitle>@Localizer["Error.AccessDenied.PageTitle"]</PageTitle>
+@layout PublicLayout
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudPaper Class="pa-8 text-center sf-page-card sf-page-card--md" Elevation="3">
+    <MudIcon Icon="@Icons.Material.Filled.Block" Size="Size.Large" Color="Color.Error" />
+    <MudText Typo="Typo.h4" Class="mt-4" GutterBottom="true">@Localizer["Error.AccessDenied.Title"]</MudText>
+    <MudText Typo="Typo.body1" Class="mb-4 mud-text-secondary">
+        @Localizer["Error.AccessDenied.Detail"]
+    </MudText>
+    <MudPaper Class="pa-4 text-left mb-4 sf-info-box" Elevation="0">
+        <MudText Typo="Typo.body2">@Localizer["Error.AccessDenied.Reasons"]</MudText>
+        <MudList T="string" Dense="true">
+            <MudListItem T="string" Icon="@Icons.Material.Filled.Circle">@Localizer["Error.AccessDenied.NotLoggedIn"]</MudListItem>
+            <MudListItem T="string" Icon="@Icons.Material.Filled.Circle">@Localizer["Error.AccessDenied.MfaNotAuthenticated"]</MudListItem>
+            <MudListItem T="string" Icon="@Icons.Material.Filled.Circle">@Localizer["Error.AccessDenied.ReenrollmentRequired"]</MudListItem>
+            <MudListItem T="string" Icon="@Icons.Material.Filled.Circle">@Localizer["Error.AccessDenied.SessionExpired"]</MudListItem>
+        </MudList>
+    </MudPaper>
+    <MudButton Href="/login" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true">
+        @Localizer["Common.LogIn"]
+    </MudButton>
+</MudPaper>

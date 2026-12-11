@@ -1,0 +1,62 @@
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+
+@if (Visible)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@DialogTitle">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@DialogTitle</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               Disabled="@Busy"
+                               OnClick="@OnCancel"
+                               aria-label="@Localizer["Common.CloseDialogAria", DialogTitle]" />
+            </div>
+            <div class="sf-modal__body">
+                @ChildContent
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                    <MudButton Variant="Variant.Text" Color="Color.Default"
+                               Disabled="@Busy"
+                               OnClick="@OnCancel">@Localizer["Common.Cancel"]</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="@ConfirmColor"
+                               Disabled="@Busy"
+                               OnClick="@OnConfirm">
+                        @if (Busy)
+                        {
+                            <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Small" Class="me-2" />
+                            <span>@DialogBusyText</span>
+                        }
+                        else
+                        {
+                            <span>@DialogConfirmText</span>
+                        }
+                    </MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? ConfirmText { get; set; }
+    [Parameter] public string? BusyText { get; set; }
+    [Parameter] public Color ConfirmColor { get; set; } = Color.Error;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string DialogTitle => string.IsNullOrWhiteSpace(Title)
+        ? Localizer["Common.ConfirmActionTitle"].Value
+        : Title;
+    private string DialogConfirmText => string.IsNullOrWhiteSpace(ConfirmText)
+        ? Localizer["Common.Confirm"].Value
+        : ConfirmText;
+    private string DialogBusyText => string.IsNullOrWhiteSpace(BusyText)
+        ? Localizer["Common.Working"].Value
+        : BusyText;
+}

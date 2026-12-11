@@ -1,0 +1,46 @@
+{
+  "status": "NotConfigured",
+  "moduleConfigured": false,
+  "moduleAvailable": false,
+  "configurationComplete": false,
+  "tokenDetected": false,
+  "tokenLabel": null,
+  "tokenSerialNumber": null,
+  "tokenCertificateThumbprints": [],
+  "pinSecretFileConfigured": true,
+  "pinSecretFileExists": false,
+  "pinSecretFileReadable": false,
+  "pinSecretFileOwnerOnly": false,
+  "pinSecretFileHasContent": false,
+  "message": "PKCS#11 module is unavailable. No OpenSC library was found in the worker image.",
+  "checkedAtUtc": "2026-08-03T12:00:00+00:00",
+  "pinConfigured": false,
+  "pinStorageMode": "encrypted-blob",
+  "toolsReady": false,
+  "tools": {
+    "jsignAvailable": false,
+    "verificationAvailable": false
+  },
+  "timestampReachable": false,
+  "timestampUrl": null,
+  "lockedInstances": [],
+  "pkcs11Module": {
+    "state": "NotConfigured",
+    "failureCode": null,
+    "reason": "PKCS#11 module is unavailable. No OpenSC library was found in the worker image."
+  },
+  "token": {
+    "state": "NotQueried",
+    "label": null,
+    "serialNumber": null,
+    "reason": "PKCS#11 module is unavailable. No OpenSC library was found in the worker image."
+  },
+  "signingReadiness": {
+    "state": "Blocked",
+    "reasonCode": "TOKEN_NOT_CONFIGURED",
+    "reason": "PKCS#11 module is unavailable. No OpenSC library was found in the worker image."
+  },
+  "pkcs11ModulePath": null,
+  "pinLifecycleReason": "PIN required \u2014 re-enter.",
+  "registeredTokenId": null
+}

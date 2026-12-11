@@ -1,0 +1,324 @@
+# SealForge — Full verification test workflow
+#
+# Runs the complete test suite against PostgreSQL Testcontainers.
+# Docker is required. Failure to run PostgreSQL-backed tests is a
+# hard failure — no silent skipping.
+#
+# This is the release-grade validation gate. All PRs and pushes
+# must pass this workflow.
+
+name: CI
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sealforge-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Keep in sync with JSIGN_VERSION/JSIGN_SHA256 in deploy/docker/worker/Dockerfile
+env:
+  JSIGN_VERSION: 7.5
+
+jobs:
+  test:
+    name: dotnet test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      openldap:
+        image: osixia/openldap:1.5.0
+        env:
+          LDAP_ORGANISATION: SealForge Test
+          LDAP_DOMAIN: example.org
+          LDAP_ADMIN_PASSWORD: test-admin-password
+        ports:
+          - 1389:389
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Verify Docker availability
+        run: |
+          if ! docker info >/dev/null 2>&1; then
+            echo "::error ::Docker is not available. Full verification cannot run."
+            exit 1
+          fi
+          echo "Docker available — full verification will run."
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore
+
+      - name: Setup SoftHSM + Signing Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential softhsm2 opensc osslsigncode zip msitools wixl
+          # Java 17+ (Jsign requirement)
+          sudo apt-get install -y -qq openjdk-17-jre-headless
+          # Download Jsign
+          sudo mkdir -p /opt
+          sudo curl -fsSL -o /opt/jsign.jar https://github.com/ebourg/jsign/releases/download/${JSIGN_VERSION}/jsign-${JSIGN_VERSION}.jar
+          # Same wrapper the worker image ships, so PATH-based probes and tests
+          # exercise the real signer instead of skipping it.
+          sudo sh -c 'printf "#!/bin/sh\nexec java -jar /opt/jsign.jar \"\$@\"\n" > /usr/local/bin/jsign'
+          sudo chmod +x /usr/local/bin/jsign
+          # Verify key binaries are on PATH
+          command -v wixl >/dev/null 2>&1 && echo "wixl ($(wixl --version)) ready" || { echo "::error ::wixl not found after msitools install"; exit 1; }
+          command -v softhsm2-util >/dev/null 2>&1 && echo "SoftHSM ready" || { echo "::error ::softhsm2-util not found"; exit 1; }
+          echo "SoftHSM + Jsign tools installed"
+
+      - name: Init SoftHSM token
+        run: |
+          chmod +x tests/SealForge.Tests/Infrastructure/SoftHsm/setup.sh
+          eval "$(bash tests/SealForge.Tests/Infrastructure/SoftHsm/setup.sh)"
+          echo "SoftHSM token initialized: $TOKEN_LABEL"
+
+      - name: SoftHSM Smoke Test (E2E)
+        run: |
+          chmod +x tests/ci/smoke-test-softhsm.sh
+          bash tests/ci/smoke-test-softhsm.sh
+
+      - name: Provision LDAP test directory
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ldap-utils
+
+          ready=0
+          for attempt in $(seq 1 30); do
+            if ldapsearch -x -H ldap://127.0.0.1:1389 \
+              -D cn=admin,dc=example,dc=org -w test-admin-password \
+              -b dc=example,dc=org '(objectClass=*)' dn >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "::error ::OpenLDAP did not become ready"
+            exit 1
+          fi
+
+          cat > /tmp/sealforge-ldap-test.ldif <<'LDIF'
+          dn: ou=users,dc=example,dc=org
+          objectClass: organizationalUnit
+          ou: users
+
+          dn: uid=testuser,ou=users,dc=example,dc=org
+          objectClass: inetOrgPerson
+          uid: testuser
+          cn: Test User
+          sn: User
+          displayName: Test User
+          userPassword: test-user-password
+          LDIF
+
+          ldapadd -x -H ldap://127.0.0.1:1389 \
+            -D cn=admin,dc=example,dc=org -w test-admin-password \
+            -f /tmp/sealforge-ldap-test.ldif
+
+      - name: PKCS#11 status probe integration tests
+        run: dotnet test tests/SealForge.Tests/SealForge.Tests.csproj --no-build --filter FullyQualifiedName~Pkcs11StatusProbeIntegrationTests
+
+      - name: Test
+        env:
+          SEALFORGE_REQUIRE_REAL_NUGET_FIXTURE: "1"
+          SF_LDAP_TEST_HOST: 127.0.0.1
+          SF_LDAP_TEST_PORT: 1389
+          SF_LDAP_TEST_BASEDN: dc=example,dc=org
+          SF_LDAP_TEST_BIND_DN: cn=admin,dc=example,dc=org
+          SF_LDAP_TEST_BIND_SECRET: test-admin-password
+          SF_LDAP_TEST_USER: testuser
+          SF_LDAP_TEST_PASSWORD: test-user-password
+        run: dotnet test --no-build
+
+      - name: Build worker image for hotplug contract verification
+        run: |
+          docker build -f deploy/docker/worker/Dockerfile -t sf-worker-hotplug:ci .
+          echo "SEALFORGE_WORKER_IMAGE=sf-worker-hotplug:ci" >> "$GITHUB_ENV"
+
+      - name: Hotplug deploy contracts
+        run: bash tests/ci/verify-hotplug-contracts.sh
+
+  # SEC-REVIEW P0-1/P1-1/P2-1: the worker image must start non-root with zero
+  # capabilities, tolerate a read-only rootfs, and fail the trust-CA init when
+  # the trust mount contains invalid certificates. This job re-builds the
+  # worker image and asserts the runtime contract.
+  worker-container-hardening:
+    name: Worker container hardening check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build worker image
+        run: docker build -f deploy/docker/worker/Dockerfile -t sf-worker .
+
+      - name: Image runs as non-root app user (UID 1654)
+        run: |
+          uid=$(docker run --rm --entrypoint /bin/sh sf-worker -c 'id -u')
+          echo "PID UID = $uid"
+          [ "$uid" = "1654" ] || { echo "::error ::worker image does not run as UID 1654"; exit 1; }
+
+      - name: Verify hardened Compose CA and USB contracts
+        run: python3 tests/ci/verify-compose-usb.py
+
+      - name: Verify one-shot CA import runtime contract
+        run: bash tests/ci/verify-ca-import.sh sf-worker
+
+      - name: Verify pcscd sidecar runtime contract
+        run: bash tests/ci/verify-pcscd-sidecar.sh sf-worker
+
+      - name: Hardened runtime — zero capabilities + read-only rootfs
+        run: |
+          mkdir -p /tmp/sf-hardened-trust
+          printf '%s\n' '-----BEGIN CERTIFICATE-----' 'fixture' '-----END CERTIFICATE-----' \
+            > /tmp/sf-hardened-trust/objsign-ca-bundle.pem
+          cp /tmp/sf-hardened-trust/objsign-ca-bundle.pem \
+            /tmp/sf-hardened-trust/timestamp-ca-bundle.pem
+          docker run -d --name sf-hardened \
+            --cap-drop=ALL --security-opt no-new-privileges:true \
+            --read-only --tmpfs /tmp \
+            -v /tmp/sf-hardened-trust:/var/lib/sealforge/code-signing:ro \
+            -e Worker__StatusApiPort=8081 \
+            -e Worker__VerificationTrustStorePath=/var/lib/sealforge/code-signing/objsign-ca-bundle.pem \
+            -e Worker__TimestampTrustStorePath=/var/lib/sealforge/code-signing/timestamp-ca-bundle.pem \
+            sf-worker
+          sleep 12
+          uid=$(docker exec sf-hardened sh -c 'id -u')
+          capeff=$(docker exec sf-hardened sh -c 'grep CapEff /proc/1/status | awk "{print \$2}"')
+          echo "runtime UID=$uid CapEff=$capeff"
+          [ "$uid" = "1654" ] || { echo "::error ::worker PID 1 is not UID 1654"; exit 1; }
+          [ "$capeff" = "0000000000000000" ] || { echo "::error ::worker PID 1 has capabilities (CapEff=$capeff)"; exit 1; }
+          docker rm -f sf-hardened >/dev/null
+
+      - name: Trust-CA init fails closed on invalid certificates
+        run: |
+          mkdir -p /tmp/sf-trust && printf 'not-a-certificate\n' > /tmp/sf-trust/bad.crt
+          set +e
+          docker run --rm -v /tmp/sf-trust:/etc/ssl/certs/sealforge:ro \
+            -v sf-ca-test:/etc/ssl/certs --user 0:0 \
+            --entrypoint /usr/local/bin/sealforge-import-trust.sh sf-worker
+          init_exit=$?
+          set -e
+          echo "init exit = $init_exit"
+          [ "$init_exit" -ne 0 ] || { echo "::error ::trust init must fail on invalid certificates"; exit 1; }
+          docker volume rm sf-ca-test >/dev/null 2>&1 || true
+
+      - name: Verify pcscd version
+        run: bash tests/ci/verify-pcscd-version.sh
+        env:
+          SEALFORGE_WORKER_IMAGE: sf-worker
+
+  # DEVOPS-004-R3: installer/uninstaller production-function contract harness.
+  # The harness sources the real functions with only the CLI dispatcher disabled;
+  # it does not copy or reimplement installer logic.
+  installer-contracts:
+    name: Installer + uninstaller release contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install minisign for signed-manifest contract tests
+        run: |
+          set -euo pipefail
+          if ! command -v minisign >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y minisign
+          fi
+
+      - name: bash -n syntax check
+        run: |
+          set -euo pipefail
+          bash -n scripts/bootstrap.sh
+          bash -n deploy/scripts/resolve-opensc-module.sh
+          bash -n tests/ci/verify-nginx-runtime.sh
+          bash -n tests/ci/verify-tls-store.sh
+          bash -n tests/ci/smoke-test-usb-token.sh
+          bash -n tests/ci/verify-usb-contracts.sh
+          bash -n tests/ci/build-release.sh
+          bash -n tests/ci/verify-production-image-preflight.sh
+          echo "Bootstrap, resolver, TLS helper, smoke, release builder, and harness syntax: PASS"
+
+      - name: Managed TLS certificate store behaviour
+        run: bash tests/ci/verify-tls-store.sh
+
+      - name: Stock Nginx runtime smoke test
+        run: bash tests/ci/verify-nginx-runtime.sh
+
+      - name: TUI installer contracts and dry runs
+        run: bash tests/ci/verify-tui-contracts.sh
+
+      - name: One-command TUI bootstrap contract
+        run: bash tests/ci/verify-bootstrap-contracts.sh
+
+      - name: Production image preflight regression matrix
+        run: bash tests/ci/verify-production-image-preflight.sh
+
+      - name: Shared resolver architecture matrix
+        run: |
+          set -euo pipefail
+          x86="$(SEALFORGE_TEST_ARCH=x86_64 SEALFORGE_ALLOW_MISSING_OPENSC_MODULE=true bash deploy/scripts/resolve-opensc-module.sh)"
+          arm="$(SEALFORGE_TEST_ARCH=aarch64 SEALFORGE_ALLOW_MISSING_OPENSC_MODULE=true bash deploy/scripts/resolve-opensc-module.sh)"
+          test "$x86" = /usr/lib/x86_64-linux-gnu/opensc-pkcs11.so
+          test "$arm" = /usr/lib/aarch64-linux-gnu/opensc-pkcs11.so
+          echo "OpenSC resolver matrix: PASS"
+
+      - name: USB smoke rc matrix (advisory vs hardening)
+        run: bash tests/ci/verify-usb-contracts.sh
+
+      - name: Release artifact hash and manifest check
+        run: |
+          set -euo pipefail
+          VERSION="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)"
+          [[ -n "$VERSION" ]] || { echo "::error ::could not resolve release version from Directory.Build.props"; exit 1; }
+          bash tests/ci/build-release.sh --version "$VERSION" --check --output-dir "$RUNNER_TEMP/sealforge-release"
+          test -s "$RUNNER_TEMP/sealforge-release/sealforge-${VERSION}.tar.gz"
+          test -s "$RUNNER_TEMP/sealforge-release/install-manifest.sha256"
+          test -s "$RUNNER_TEMP/sealforge-release/bootstrap.sh"
+          test -s "$RUNNER_TEMP/sealforge-release/bootstrap.sh.sha256"
+          echo "Release artifact hash/manifest check: PASS"
+
+      - name: Release bundle Compose config and Docker build
+        run: |
+          set -euo pipefail
+          VERSION="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)"
+          staging="$RUNNER_TEMP/release-staging"
+          rm -rf "$staging"
+          mkdir -p "$staging"
+          tar -xzf "$RUNNER_TEMP/sealforge-release/sealforge-${VERSION}.tar.gz" -C "$staging"
+          project="sealforge-release-permissions"
+          docker compose --project-name "$project" --project-directory "$staging" config --quiet
+          docker compose --project-name "$project" --project-directory "$staging" build --pull=false
+          for service in sealforge-web sealforge-worker-jsign; do
+            docker run --rm --network none --pull never --entrypoint /bin/sh "${project}-${service}" -c \
+              'test "$(id -u)" = 1654 && test -r /app/appsettings.json && test ! -w /app/appsettings.json'
+          done
+          echo "Release bundle Compose config, Docker build and runtime permissions: PASS"

@@ -1,0 +1,3 @@
+# Route CCID USB-device add events to the fixed root-owned systemd service.
+# No device properties or substitutions are passed to the service.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_SMARTCARD_READER}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="sealforge-pcscd-hotplug.service"

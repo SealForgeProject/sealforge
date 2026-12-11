@@ -1,0 +1,69 @@
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using SealForge.Web.Services
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> Localizer
+@inject NavigationManager Navigation
+@inject LanguageSwitchGuard LanguageGuard
+
+@* A native details/summary dropdown works without a Blazor circuit, including
+   on the database-unavailable login page. Hidden when a flow would lose state. *@
+@if (!LanguageGuard.IsBlocked)
+{
+<details class="sf-language-switch">
+    <summary class="sf-language-summary" aria-label="@Localizer["Language.Switch"]">
+        <MudIcon Icon="@Icons.Material.Filled.Language" Size="Size.Small" Class="mr-1" />
+        <span>@CurrentLanguage</span>
+    </summary>
+    <div class="sf-language-menu">
+        <a class="sf-language-link @ActiveClass("en")"
+           href="@Href("en")"
+           aria-current="@AriaCurrent("en")">@Localizer["Language.English"]</a>
+        <a class="sf-language-link @ActiveClass("tr")"
+           href="@Href("tr")"
+           aria-current="@AriaCurrent("tr")">@Localizer["Language.Turkish"]</a>
+    </div>
+</details>
+}
+
+@code {
+    protected override void OnInitialized() => LanguageGuard.Changed += OnGuardChanged;
+
+    private void OnGuardChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => LanguageGuard.Changed -= OnGuardChanged;
+
+    private string CurrentLanguage =>
+        string.Equals(
+            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
+            "tr",
+            StringComparison.OrdinalIgnoreCase)
+            ? "TR"
+            : "EN";
+
+    private string Href(string culture)
+    {
+        var relative = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var returnUrl = string.IsNullOrEmpty(relative) ? "/" : "/" + relative;
+        return new Uri(
+            new Uri(Navigation.BaseUri),
+            $"set-language?culture={culture}&returnUrl={Uri.EscapeDataString(returnUrl)}")
+            .AbsoluteUri;
+    }
+
+    private static string ActiveClass(string culture) =>
+        string.Equals(
+            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
+            culture,
+            StringComparison.OrdinalIgnoreCase)
+            ? "sf-language-link--active"
+            : string.Empty;
+
+    private static string? AriaCurrent(string culture) =>
+        string.Equals(
+            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
+            culture,
+            StringComparison.OrdinalIgnoreCase)
+            ? "true"
+            : null;
+}

@@ -1,0 +1,531 @@
+@page "/api-docs"
+@using Microsoft.Extensions.Localization
+@using Microsoft.AspNetCore.Authorization
+@using SealForge.Web.Auth
+@attribute [Authorize(Policy = AuthConstants.InteractiveUserPolicy)]
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Localizer
+
+<PageTitle>@Localizer["ApiDocs.PageTitle"]</PageTitle>
+
+<div class="sf-api-docs">
+    <section class="sf-api-hero" aria-labelledby="api-docs-title">
+        <div>
+            <MudText Typo="Typo.overline" Class="sf-api-kicker">@Localizer["ApiDocs.Kicker"]</MudText>
+            <MudText Typo="Typo.h4" Class="sf-api-hero-title" id="api-docs-title">@Localizer["ApiDocs.Title"]</MudText>
+            <MudText Typo="Typo.body1" Class="sf-api-hero-copy">
+                @Localizer["ApiDocs.Intro"]
+            </MudText>
+            <div class="sf-api-hero-meta">
+                <span class="sf-api-version">v1</span>
+                <span><code>https://your-sealforge-host:your-sealforge-port</code></span>
+            </div>
+        </div>
+        <div class="sf-api-hero-icon" aria-hidden="true">
+            <img class="sf-api-hero-mark sf-api-hero-mark__light"
+                 src="@Assets["brand/symbol-on-dark.svg"]"
+                 alt="" aria-hidden="true" width="1024" height="1024" />
+            <img class="sf-api-hero-mark sf-api-hero-mark__dark"
+                 src="@Assets["brand/symbol-on-light.svg"]"
+                 alt="" aria-hidden="true" width="1024" height="1024" />
+        </div>
+    </section>
+
+    <div class="sf-api-layout">
+        <aside class="sf-api-toc" aria-label="@Localizer["ApiDocs.Navigation"]">
+            <MudText Typo="Typo.overline" Class="sf-api-toc-title">@Localizer["ApiDocs.Contents"]</MudText>
+            <nav>
+                <a href="@SectionHref("overview")">@Localizer["ApiDocs.Overview"]</a>
+                <a href="@SectionHref("authentication")">@Localizer["ApiDocs.Authentication"]</a>
+                <a href="@SectionHref("submit-signing-job")">@Localizer["ApiDocs.StandardShort"]</a>
+                <a href="@SectionHref("nupkg-inner-files")">@Localizer["ApiDocs.NupkgShort"]</a>
+                <a href="@SectionHref("get-signing-job")">@Localizer["ApiDocs.GetStatus"]</a>
+                <a href="@SectionHref("cancel-signing-job")">@Localizer["Jobs.Details.CancelJob"]</a>
+                <a href="@SectionHref("download-signed-artifact")">@Localizer["ApiDocs.DownloadArtifact"]</a>
+                <a href="@SectionHref("health")">@Localizer["ApiDocs.Health"]</a>
+                <a href="@SectionHref("errors")">@Localizer["ApiDocs.Errors"]</a>
+            </nav>
+            <MudDivider Class="my-4" />
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                @((MarkupString)Localizer["ApiDocs.Reference", "<code>docs/developer/api.md</code>"].Value)
+            </MudText>
+        </aside>
+
+        <main class="sf-api-main">
+            <section id="overview" class="sf-api-section">
+                <div class="sf-api-section-heading">
+                    <div>
+                        <MudText Typo="Typo.h5">@Localizer["ApiDocs.Flow"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["ApiDocs.Async"]</MudText>
+                    </div>
+                    <span class="sf-api-section-label">REST · JSON</span>
+                </div>
+                <div class="sf-api-flow">
+                    <div class="sf-api-flow-step">
+                        <span class="sf-api-flow-number">1</span>
+                        <div>
+                            <MudText Typo="Typo.subtitle2">@Localizer["ApiDocs.Submit"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.Upload"]</MudText>
+                        </div>
+                    </div>
+                    <span class="sf-api-flow-arrow" aria-hidden="true">→</span>
+                    <div class="sf-api-flow-step">
+                        <span class="sf-api-flow-number">2</span>
+                        <div>
+                            <MudText Typo="Typo.subtitle2">@Localizer["ApiDocs.Poll"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.ReadStatus"]</MudText>
+                        </div>
+                    </div>
+                    <span class="sf-api-flow-arrow" aria-hidden="true">→</span>
+                    <div class="sf-api-flow-step">
+                        <span class="sf-api-flow-number">3</span>
+                        <div>
+                            <MudText Typo="Typo.subtitle2">@Localizer["Jobs.Details.Download"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.Fetch"]</MudText>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="authentication" class="sf-api-section">
+                <div class="sf-api-section-heading">
+                    <div>
+                        <MudText Typo="Typo.h5">@Localizer["ApiDocs.Authentication"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@((MarkupString)Localizer["ApiDocs.BearerScheme", "<code>/api/v1</code>"].Value)</MudText>
+                    </div>
+                    <span class="sf-api-section-label sf-api-section-label-secure">@Localizer["ApiDocs.Secure"]</span>
+                </div>
+
+                <MudPaper Class="sf-api-card" Elevation="0">
+                    <MudAlert Severity="Severity.Info" Class="sf-api-alert">
+                        @Localizer["ApiDocs.KeyWarning"]
+                    </MudAlert>
+                    <div class="sf-auth-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@Localizer["ApiDocs.BearerToken"]</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@Localizer["ApiDocs.Header"]</MudText>
+                            <pre class="sf-code-block"><code>Authorization: Bearer YOUR_API_KEY</code></pre>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@Localizer["ApiDocs.Scopes"]</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@Localizer["ApiDocs.LeastPrivilege"]</MudText>
+                            <div class="sf-scope-list">
+                                <span class="sf-scope"><code>submit</code><small>@Localizer["ApiDocs.SubmitScope"]</small></span>
+                                <span class="sf-scope"><code>status</code><small>@Localizer["ApiDocs.ReadStatus"]</small></span>
+                                <span class="sf-scope"><code>download</code><small>@Localizer["ApiDocs.DownloadScope"]</small></span>
+                            </div>
+                        </div>
+                    </div>
+                    <MudDivider Class="my-5" />
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                        @Localizer["ApiDocs.Cookie"]
+                    </MudText>
+                </MudPaper>
+            </section>
+
+            <section id="submit-signing-job" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-post">POST</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["ApiDocs.StandardTitle"]</MudText>
+                                <code class="sf-endpoint-path">/api/v1/jobs</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-success">201 Created</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @((MarkupString)Localizer["ApiDocs.StandardIntro", "<code>Queued</code>", "<code>PendingApproval</code>"].Value)
+                    </MudText>
+                    <div class="sf-endpoint-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Request"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">Content-Type: multipart/form-data</MudText>
+                            <table class="sf-param-table">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["ApiDocs.Field"]</th><th scope="col">@Localizer["ApiDocs.Type"]</th><th scope="col">@Localizer["ApiDocs.Required"]</th><th scope="col">@Localizer["ApiDocs.Description"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>artifact</code></td><td>@Localizer["Common.File"].Value.ToLowerInvariant()</td><td><span class="sf-required">@Localizer["ApiDocs.Yes"]</span></td><td>@Localizer["ApiDocs.ArtifactDescription"]</td></tr>
+                                    <tr><td><code>assignmentId</code></td><td>UUID</td><td><span class="sf-required">@Localizer["ApiDocs.Yes"]</span></td><td>@((MarkupString)Localizer["ApiDocs.Assignment", "<code>GET /api/v1/signing-permissions</code>"].Value)</td></tr>
+                                    <tr><td><code>clientCorrelationId</code></td><td>@Localizer["ApiDocs.StringType"]</td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["ApiDocs.Correlation"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>cURL</span><span>multipart/form-data</span></div>
+                            <pre class="sf-code-block"><code>curl --request POST \
+  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --form "artifact=&#64;my-app.exe" \
+  --form "assignmentId=YOUR_ASSIGNMENT_ID" \
+  --form "clientCorrelationId=build-123"</code></pre>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Response"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">201 Created · application/json</MudText>
+                            <pre class="sf-code-block"><code>{
+  "jobId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "status": "Queued",
+  "fileName": "my-app.exe",
+  "clientCorrelationId": "build-123",
+  "createdAt": "2026-06-15T10:30:00Z",
+  "completedAt": null,
+  "failureReason": null
+}</code></pre>
+                        </div>
+                    </div>
+                    <div class="sf-response-footer">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.AlsoReturns"]</MudText>
+                        <span class="sf-status sf-status-error">400 Bad Request</span>
+                        <span class="sf-status sf-status-warning">413 Payload Too Large</span>
+                        <span class="sf-status sf-status-warning">415 Unsupported Artifact Type</span>
+                        <span class="sf-status sf-status-error">503 Service Unavailable</span>
+                        <span class="sf-status sf-status-error">507 Insufficient Storage</span>
+                    </div>
+                </article>
+            </section>
+
+
+            <section id="nupkg-inner-files" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-post">POST</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["ApiDocs.NupkgTitle"]</MudText>
+                                <code class="sf-endpoint-path">/api/v1/jobs</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-success">201 Created</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @((MarkupString)Localizer["ApiDocs.InnerIntro", "<code>innerExtensions</code>", "<code>innerEntries</code>"].Value)
+                    </MudText>
+                    <div class="sf-endpoint-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Request"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">Content-Type: multipart/form-data</MudText>
+                            <table class="sf-param-table sf-param-table--nupkg">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["ApiDocs.Field"]</th><th scope="col">@Localizer["ApiDocs.Type"]</th><th scope="col">@Localizer["ApiDocs.Required"]</th><th scope="col">@Localizer["ApiDocs.Description"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>artifact</code></td><td>@Localizer["Common.File"].Value.ToLowerInvariant()</td><td><span class="sf-required">@Localizer["ApiDocs.Yes"]</span></td><td>@Localizer["ApiDocs.NupkgArtifactDescription"]</td></tr>
+                                    <tr><td><code>assignmentId</code></td><td>UUID</td><td><span class="sf-required">@Localizer["ApiDocs.Yes"]</span></td><td>@((MarkupString)Localizer["ApiDocs.Assignment", "<code>GET /api/v1/signing-permissions</code>"].Value)</td></tr>
+                                    <tr><td><code>innerExtensions</code></td><td>@Localizer["ApiDocs.RepeatedString"]</td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["ApiDocs.Extensions"]</td></tr>
+                                    <tr><td><code>innerEntries</code></td><td>@Localizer["ApiDocs.RepeatedString"]</td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["ApiDocs.InnerEntriesDescription"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>cURL</span><span>@Localizer["ApiDocs.NupkgExtensionCaption"]</span></div>
+                            <pre class="sf-code-block"><code>curl --request POST \
+  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --form "artifact=&#64;my-package.nupkg" \
+  --form "assignmentId=YOUR_ASSIGNMENT_ID" \
+  --form "innerExtensions=.exe" \
+  --form "innerExtensions=.dll"</code></pre>
+                            <div class="sf-code-caption mt-4"><span>cURL</span><span>@Localizer["ApiDocs.NupkgExactCaption"]</span></div>
+                            <pre class="sf-code-block"><code>curl --request POST \
+  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --form "artifact=&#64;my-package.nupkg" \
+  --form "assignmentId=YOUR_ASSIGNMENT_ID" \
+  --form "innerEntries=lib/net8.0/MyCompany.Tool.dll" \
+  --form "innerEntries=tools/net8.0/any/MyTool.exe"</code></pre>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Response"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">201 Created · application/json</MudText>
+                            <pre class="sf-code-block"><code>{
+  "jobId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "status": "Queued",
+  "fileName": "my-package.nupkg",
+  "clientCorrelationId": null,
+  "innerExtensions": [".exe", ".dll"],
+  "innerEntries": []
+}</code></pre>
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+                                @((MarkupString)Localizer["ApiDocs.InnerResponse", "<code>innerExtensions</code>", "<code>innerEntries</code>"].Value)
+                            </MudAlert>
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">
+                                @Localizer["ApiDocs.InnerModeNote"]
+                            </MudAlert>
+                        </div>
+                    </div>
+                    <div class="sf-response-footer">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.AlsoReturns"]</MudText>
+                        <span class="sf-status sf-status-error">400 Bad Request</span>
+                        <span class="sf-status sf-status-warning">413 Payload Too Large</span>
+                        <span class="sf-status sf-status-warning">415 Unsupported Artifact Type</span>
+                        <span class="sf-status sf-status-error">503 Service Unavailable</span>
+                        <span class="sf-status sf-status-error">507 Insufficient Storage</span>
+                    </div>
+                </article>
+            </section>
+            <section id="get-signing-job" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-get">GET</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["ApiDocs.GetStatus"]</MudText>
+                                <code class="sf-endpoint-path">/api/v1/jobs/{jobId}</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-success">200 OK</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @((MarkupString)Localizer["ApiDocs.StatusIntro", "<code>PendingApproval</code>", "<code>AwaitingPin</code>", "<code>Cancelled</code>", "<code>Rejected</code>"].Value)
+                    </MudText>
+                    <div class="sf-endpoint-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.PathParameters"]</MudText>
+                            <table class="sf-param-table">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["ApiDocs.Parameter"]</th><th scope="col">@Localizer["ApiDocs.Type"]</th><th scope="col">@Localizer["ApiDocs.Required"]</th><th scope="col">@Localizer["ApiDocs.Description"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>jobId</code></td><td>UUID</td><td><span class="sf-required">@Localizer["ApiDocs.Yes"]</span></td><td>@Localizer["ApiDocs.JobIdDescription"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>cURL</span><span>@Localizer["ApiDocs.ReadOnly"]</span></div>
+                            <pre class="sf-code-block"><code>curl --request GET \
+  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs/a1b2c3d4-e5f6-7890-abcd-ef1234567890 \
+  --header "Authorization: Bearer YOUR_API_KEY"</code></pre>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Response"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">200 OK · application/json</MudText>
+                            <pre class="sf-code-block"><code>{
+  "jobId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "status": "ReadyForDownload",
+  "fileName": "my-app.exe",
+  "clientCorrelationId": "build-123",
+  "createdAt": "2026-06-15T10:30:00Z",
+  "completedAt": "2026-06-15T10:30:45Z",
+  "failureReason": null,
+  "innerExtensions": [],
+  "innerEntries": []
+}</code></pre>
+                        </div>
+                    </div>
+                    <div class="sf-response-footer">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.AlsoReturns"]</MudText>
+                        <span class="sf-status sf-status-error">401 Unauthorized</span>
+                        <span class="sf-status sf-status-error">403 Forbidden</span>
+                        <span class="sf-status sf-status-error">404 Not Found</span>
+                    </div>
+                </article>
+            </section>
+
+            <section id="cancel-signing-job" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-post">POST</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["Jobs.Details.CancelJob"]</MudText>
+                                <code class="sf-endpoint-path">/api/v1/jobs/{jobId}/cancel</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-success">200 OK</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @((MarkupString)Localizer["ApiDocs.CancelIntro", "<code>submit</code>"].Value)
+                    </MudText>
+                    <div class="sf-endpoint-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Request"]</MudText>
+                            <table class="sf-param-table">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["ApiDocs.Parameter"]</th><th scope="col">@Localizer["ApiDocs.Type"]</th><th scope="col">@Localizer["ApiDocs.Required"]</th><th scope="col">@Localizer["ApiDocs.Description"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>jobId</code></td><td>UUID</td><td><span class="sf-required">@Localizer["ApiDocs.Yes"]</span></td><td>@Localizer["ApiDocs.CancelId"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>cURL</span><span>@Localizer["ApiDocs.NoBody"]</span></div>
+                            <pre class="sf-code-block"><code>curl --request POST \
+  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs/a1b2c3d4-e5f6-7890-abcd-ef1234567890/cancel \
+  --header "Authorization: Bearer YOUR_API_KEY"</code></pre>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Response"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">200 OK · application/json</MudText>
+                            <pre class="sf-code-block"><code>{
+  "jobId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "status": "Cancelled",
+  "completedAt": "2026-06-15T10:31:00Z"
+}</code></pre>
+                        </div>
+                    </div>
+                    <div class="sf-response-footer">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.AlsoReturns"]</MudText>
+                        <span class="sf-status sf-status-error">401 Unauthorized</span>
+                        <span class="sf-status sf-status-error">403 Forbidden</span>
+                        <span class="sf-status sf-status-error">404 Not Found</span>
+                        <span class="sf-status sf-status-error">409 Conflict</span>
+                    </div>
+                </article>
+            </section>
+
+            <section id="download-signed-artifact" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-get">GET</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["ApiDocs.DownloadTitle"]</MudText>
+                                <code class="sf-endpoint-path">/api/v1/jobs/{jobId}/download</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-success">200 OK</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @((MarkupString)Localizer["ApiDocs.DownloadIntro", "<code>ReadyForDownload</code>"].Value)
+                    </MudText>
+                    <div class="sf-endpoint-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.PathParameters"]</MudText>
+                            <table class="sf-param-table">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["ApiDocs.Parameter"]</th><th scope="col">@Localizer["ApiDocs.Type"]</th><th scope="col">@Localizer["ApiDocs.Required"]</th><th scope="col">@Localizer["ApiDocs.Description"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>jobId</code></td><td>UUID</td><td><span class="sf-required">@Localizer["ApiDocs.Yes"]</span></td><td>@Localizer["ApiDocs.DownloadId"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>cURL</span><span>@Localizer["ApiDocs.BinaryResponse"]</span></div>
+                            <pre class="sf-code-block"><code>curl --request GET \
+  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs/a1b2c3d4-e5f6-7890-abcd-ef1234567890/download \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --output my-app-signed.exe</code></pre>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Response"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">200 OK · application/octet-stream</MudText>
+                            <div class="sf-binary-response">
+                                <MudIcon Icon="@Icons.Material.Filled.Download" Color="Color.Primary" />
+                                <MudText Typo="Typo.body2">@((MarkupString)Localizer["ApiDocs.DownloadBody", "<code>Content-Disposition</code>"].Value)</MudText>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sf-response-footer">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.AlsoReturns"]</MudText>
+                        <span class="sf-status sf-status-error">403 Forbidden</span>
+                        <span class="sf-status sf-status-error">404 Not Found</span>
+                    </div>
+                </article>
+            </section>
+
+            <section id="health" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-get">GET</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["ApiDocs.Health"]</MudText>
+                                <code class="sf-endpoint-path">/health</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-public">@Localizer["ApiDocs.Public"]</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @((MarkupString)Localizer["ApiDocs.HealthIntro", "<code>health:read</code>"].Value)
+                    </MudText>
+                    <div class="sf-endpoint-grid sf-health-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.PublicRequest"]</MudText>
+                            <pre class="sf-code-block"><code>curl --request GET \
+  --url https://your-sealforge-host:your-sealforge-port/health</code></pre>
+                            <div class="sf-health-status-list">
+                                <div><span class="sf-status sf-status-success">200 OK</span><span>@Localizer["ApiDocs.HealthyOrWarning"]</span></div>
+                                <div><span class="sf-status sf-status-error">503 Service Unavailable</span><span>@Localizer["Dashboard.Health.Unhealthy"]</span></div>
+                            </div>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.PublicResponse"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">application/json</MudText>
+<pre class="sf-code-block"><code>{
+  "status": "Healthy",
+  "checkedAt": "2026-06-15T10:30:00.0000000+00:00"
+}</code></pre>
+                        </div>
+                    </div>
+                    <MudDivider Class="my-5" />
+                    <div class="sf-endpoint-grid sf-health-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.DetailedRequest"]</MudText>
+                            <pre class="sf-code-block"><code>curl --request GET \
+  --url https://your-sealforge-host:your-sealforge-port/health \
+  --header "Authorization: Bearer YOUR_API_KEY"</code></pre>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2">
+                                @((MarkupString)Localizer["ApiDocs.HealthScope", "<code>health:read</code>"].Value)
+                            </MudText>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.DetailedResponse"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">application/json</MudText>
+                            <pre class="sf-code-block"><code>{
+  "status": "Healthy",
+  "duration": 15.3,
+  "components": [
+    {
+      "name": "postgres",
+      "status": "Healthy",
+      "duration": 8.2,
+      "description": "PostgreSQL connection pool OK",
+      "data": {}
+    }
+  ],
+  "checkedAt": "2026-06-15T10:30:00.0000000+00:00"
+}</code></pre>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section id="errors" class="sf-api-section">
+                <div class="sf-api-section-heading">
+                    <div>
+                        <MudText Typo="Typo.h5">@Localizer["ApiDocs.ErrorTitle"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["ApiDocs.ErrorIntro"]</MudText>
+                    </div>
+                    <span class="sf-api-section-label">HTTP</span>
+                </div>
+                <MudPaper Class="sf-api-card" Elevation="0">
+                    <table class="sf-status-table">
+                        <thead>
+                            <tr><th scope="col">@Localizer["Common.Status"]</th><th scope="col">@Localizer["ApiDocs.Meaning"]</th><th scope="col">@Localizer["ApiDocs.TypicalCause"]</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><span class="sf-status sf-status-success">2xx</span></td><td>@Localizer["ApiDocs.Success"]</td><td>@Localizer["ApiDocs.SuccessCause"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-error">400</span></td><td>@Localizer["ApiDocs.BadRequest"]</td><td>@Localizer["ApiDocs.BadRequestCause"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-error">401</span></td><td>@Localizer["ApiDocs.Unauthorized"]</td><td>@Localizer["ApiDocs.UnauthorizedCause"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-error">403</span></td><td>@Localizer["ApiDocs.Forbidden"]</td><td>@Localizer["ApiDocs.ForbiddenCause"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-error">404</span></td><td>@Localizer["ApiDocs.NotFound"]</td><td>@Localizer["ApiDocs.NotFoundCause"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-warning">413</span></td><td>@Localizer["ApiDocs.TooLarge"]</td><td>@Localizer["ApiDocs.TooLargeCause"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-warning">415</span></td><td>@Localizer["ApiDocs.Unsupported"]</td><td>@Localizer["ApiDocs.UnsupportedCause"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-warning">5xx</span></td><td>@Localizer["ApiDocs.ServerError"]</td><td>@Localizer["ApiDocs.ServerErrorCause"]</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="sf-error-example">
+                        <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.ErrorBody"]</MudText>
+                        <pre class="sf-code-block"><code>{
+  "error": "Human-readable error message"
+}</code></pre>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            @((MarkupString)Localizer["ApiDocs.ForbiddenBody", "<code>403 Forbidden</code>"].Value)
+                        </MudText>
+                    </div>
+                </MudPaper>
+            </section>
+        </main>
+    </div>
+</div>
+
+@code {
+    // The document base is "/", so a bare "#section" would navigate to the
+    // homepage instead of scrolling this page.
+    private string SectionHref(string id) => $"{Navigation.Uri.Split('#')[0]}#{id}";
+}

@@ -1,0 +1,43 @@
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+
+<script type="module" src="@Assets["Components/Layout/ReconnectModal.razor.js"]"></script>
+
+<dialog id="components-reconnect-modal" class="sf-modal" closedby="none" data-nosnippet aria-label="@Localizer["Reconnect.Aria"]">
+    <div class="sf-modal__header">
+        <h2>@Localizer["Reconnect.Title"]</h2>
+    </div>
+    <div class="sf-modal__body">
+    <div class="components-reconnect-container" role="status" aria-live="assertive">
+        <div class="components-rejoining-animation" aria-hidden="true">
+            <div></div>
+            <div></div>
+        </div>
+        <p class="components-reconnect-first-attempt-visible">
+            @Localizer["Reconnect.Rejoining"]
+        </p>
+        <p class="components-reconnect-repeated-attempt-visible">
+            @Localizer["Reconnect.RejoinFailedPrefix"] <span id="components-seconds-to-next-attempt"></span> @Localizer["Reconnect.RejoinFailedSuffix"]
+        </p>
+        <p class="components-reconnect-failed-visible">
+            @Localizer["Reconnect.FailedToRejoin"]<br />@Localizer["Reconnect.RetryOrReload"]
+        </p>
+        <p class="components-pause-visible">
+            @Localizer["Reconnect.Paused"]
+        </p>
+        <p class="components-resume-failed-visible">
+            @Localizer["Reconnect.FailedToResume"]<br />@Localizer["Reconnect.RetryOrReload"]
+        </p>
+    </div>
+    </div>
+    <div class="sf-modal__footer components-reconnect-footer">
+        <div class="sf-modal__primary-actions">
+            <button id="components-reconnect-button" class="components-reconnect-failed-visible" type="button">
+                @Localizer["Common.Retry"]
+            </button>
+            <button id="components-resume-button" class="components-pause-visible components-resume-failed-visible" type="button">
+                @Localizer["Reconnect.Resume"]
+            </button>
+        </div>
+    </div>
+</dialog>

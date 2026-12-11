@@ -1,0 +1,448 @@
+@page "/dashboard"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Diagnostics.HealthChecks
+@using Microsoft.Extensions.Localization
+@using SealForge.Domain.Enums
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@using System.Security.Claims
+@attribute [Authorize(Policy = AuthConstants.InteractiveUserPolicy)]
+@implements IDisposable
+@inject AuthenticationStateProvider AuthStateProvider
+@inject SealForgeDbContext Db
+@inject HealthSnapshotService HealthSnapshots
+@inject ILogger<Dashboard> Logger
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject IStringLocalizer<SharedResource> Localizer
+
+<PageTitle>@Localizer["Dashboard.PageTitle"]</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Dashboard.Welcome", DisplayName ?? string.Empty]</MudText>
+<MudText Typo="Typo.body1" Class="mud-text-secondary mb-5">@Localizer["Dashboard.Subtitle"]</MudText>
+
+@if (_statisticsError is not null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-6">
+        @Localizer["Dashboard.StatisticsUnavailable"]
+    </MudAlert>
+}
+else if (_statistics is null)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-6" />
+}
+else
+{
+    <div class="sf-dashboard-section-header mt-0">
+        <div>
+            <div class="sf-dashboard-section-header__title">@Localizer["Dashboard.PersonalTitle"]</div>
+        </div>
+    </div>
+
+    <MudGrid Class="sf-stat-grid" Spacing="3">
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="sf-stat-card sf-stat-card--primary" Elevation="0" role="region" aria-label="@Localizer["Dashboard.Stat.TotalJobs"]">
+                <div class="sf-stat-card__body">
+                    <div class="sf-stat-card__header">
+                        <span class="sf-stat-card__label">@Localizer["Dashboard.Stat.TotalJobs"]</span>
+                        <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.Assessment" Size="Size.Small" /></span>
+                    </div>
+                    <span class="sf-stat-card__value">@_statistics.Personal.TotalJobs</span>
+                    <div class="sf-stat-card__meta">
+                        <span>@Localizer["Dashboard.Stat.AllTime"]</span>
+                    </div>
+                    <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.Personal.Last24HourJobs]</div>
+                </div>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="sf-stat-card sf-stat-card--warning" Elevation="0" role="region" aria-label="@Localizer["Dashboard.Stat.InProgress"]">
+                <div class="sf-stat-card__body">
+                    <div class="sf-stat-card__header">
+                        <span class="sf-stat-card__label">@Localizer["Dashboard.Stat.InProgress"]</span>
+                        <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" /></span>
+                    </div>
+                    <span class="sf-stat-card__value">@_statistics.Personal.InProgressJobs</span>
+                    <div class="sf-stat-card__meta">@Localizer["Dashboard.Stat.QueuedOrProcessing"]</div>
+                    <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.Personal.InProgressLast24]</div>
+                </div>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="sf-stat-card sf-stat-card--success" Elevation="0" role="region" aria-label="@Localizer["Dashboard.Stat.Ready"]">
+                <div class="sf-stat-card__body">
+                    <div class="sf-stat-card__header">
+                        <span class="sf-stat-card__label">@Localizer["Dashboard.Stat.Ready"]</span>
+                        <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" /></span>
+                    </div>
+                    <span class="sf-stat-card__value">@_statistics.Personal.ReadyJobs</span>
+                    <div class="sf-stat-card__meta">@Localizer["Dashboard.Stat.SuccessfullySigned"]</div>
+                    <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.Personal.ReadyLast24]</div>
+                </div>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="sf-stat-card sf-stat-card--error" Elevation="0" role="region" aria-label="@Localizer["Dashboard.Stat.Failed"]">
+                <div class="sf-stat-card__body">
+                    <div class="sf-stat-card__header">
+                        <span class="sf-stat-card__label">@Localizer["Dashboard.Stat.Failed"]</span>
+                        <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.Error" Size="Size.Small" /></span>
+                    </div>
+                    <span class="sf-stat-card__value">@_statistics.Personal.FailedJobs</span>
+                    <div class="sf-stat-card__meta">@Localizer["Dashboard.Stat.RequireAttention"]</div>
+                    <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.Personal.FailedLast24]</div>
+                </div>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="sf-stat-card sf-stat-card--secondary" Elevation="0" role="region" aria-label="@Localizer["Common.Expired"]">
+                <div class="sf-stat-card__body">
+                    <div class="sf-stat-card__header">
+                        <span class="sf-stat-card__label">@Localizer["Common.Expired"]</span>
+                        <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.Cancel" Size="Size.Small" /></span>
+                    </div>
+                    <span class="sf-stat-card__value">@_statistics.Personal.ExpiredCancelledJobs</span>
+                    <div class="sf-stat-card__meta" title="@Localizer["Dashboard.Stat.CancelledRejectedExpiredTitle"]">@Localizer["Dashboard.Stat.CancelledRejectedExpired"]</div>
+                    <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.Personal.ExpiredLast24]</div>
+                </div>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    @if (IsAdmin && _statistics.SystemWide is not null)
+    {
+        <div class="sf-dashboard-section-header">
+            <div>
+                <div class="sf-dashboard-section-header__title">@Localizer["Dashboard.SystemOverview"]</div>
+            </div>
+        </div>
+
+        <MudGrid Class="sf-stat-grid" Spacing="3">
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="sf-stat-card sf-stat-card--primary" Elevation="0" role="region" aria-label="@Localizer["Dashboard.Stat.AllUsers", Localizer["Dashboard.Stat.TotalJobs"]]">
+                    <div class="sf-stat-card__body">
+                        <div class="sf-stat-card__header">
+                            <span class="sf-stat-card__label">@Localizer["Dashboard.Stat.TotalJobs"]</span>
+                            <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.Assessment" Size="Size.Small" /></span>
+                        </div>
+                        <span class="sf-stat-card__value">@_statistics.SystemWide.TotalJobs</span>
+                        <div class="sf-stat-card__meta">
+                            <span>@Localizer["Dashboard.Stat.AllTime"]</span>
+                        </div>
+                        <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.SystemWide.Last24HourJobs]</div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="sf-stat-card sf-stat-card--warning" Elevation="0" role="region" aria-label="@Localizer["Dashboard.Stat.AllUsers", Localizer["Dashboard.Stat.InProgress"]]">
+                    <div class="sf-stat-card__body">
+                        <div class="sf-stat-card__header">
+                            <span class="sf-stat-card__label">@Localizer["Dashboard.Stat.InProgress"]</span>
+                            <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" /></span>
+                        </div>
+                        <span class="sf-stat-card__value">@_statistics.SystemWide.InProgressJobs</span>
+                        <div class="sf-stat-card__meta">@Localizer["Dashboard.Stat.QueuedOrProcessing"]</div>
+                        <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.SystemWide.InProgressLast24]</div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="sf-stat-card sf-stat-card--success" Elevation="0" role="region" aria-label="@Localizer["Dashboard.Stat.AllUsers", Localizer["Dashboard.Stat.Ready"]]">
+                    <div class="sf-stat-card__body">
+                        <div class="sf-stat-card__header">
+                            <span class="sf-stat-card__label">@Localizer["Dashboard.Stat.Ready"]</span>
+                            <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" /></span>
+                        </div>
+                        <span class="sf-stat-card__value">@_statistics.SystemWide.ReadyJobs</span>
+                        <div class="sf-stat-card__meta">@Localizer["Dashboard.Stat.ReadyForDownload"]</div>
+                        <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.SystemWide.ReadyLast24]</div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="sf-stat-card sf-stat-card--error" Elevation="0" role="region" aria-label="@Localizer["Dashboard.Stat.AllUsers", Localizer["Dashboard.Stat.Failed"]]">
+                    <div class="sf-stat-card__body">
+                        <div class="sf-stat-card__header">
+                            <span class="sf-stat-card__label">@Localizer["Dashboard.Stat.Failed"]</span>
+                            <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.Error" Size="Size.Small" /></span>
+                        </div>
+                        <span class="sf-stat-card__value">@_statistics.SystemWide.FailedJobs</span>
+                        <div class="sf-stat-card__meta">@Localizer["Dashboard.Stat.FailedOrAwaitingAdmin"]</div>
+                        <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.SystemWide.FailedLast24]</div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="sf-stat-card sf-stat-card--secondary" Elevation="0" role="region" aria-label="@Localizer["Dashboard.Stat.AllUsers", Localizer["Common.Expired"]]">
+                    <div class="sf-stat-card__body">
+                        <div class="sf-stat-card__header">
+                            <span class="sf-stat-card__label">@Localizer["Common.Expired"]</span>
+                            <span class="sf-stat-card__icon"><MudIcon Icon="@Icons.Material.Filled.Cancel" Size="Size.Small" /></span>
+                        </div>
+                        <span class="sf-stat-card__value">@_statistics.SystemWide.ExpiredCancelledJobs</span>
+                        <div class="sf-stat-card__meta" title="@Localizer["Dashboard.Stat.CancelledRejectedExpiredTitle"]">@Localizer["Dashboard.Stat.CancelledRejectedExpired"]</div>
+                        <div class="sf-stat-card__recent">@Localizer["Dashboard.Stat.Last24Hours", _statistics.SystemWide.ExpiredLast24]</div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        @if (_health is not null)
+        {
+            <MudPaper Class="sf-dashboard-token-card pa-5" Elevation="0" role="region" aria-label="@Localizer["Dashboard.SystemHealth"]">
+                <div class="d-flex justify-space-between align-center gap-3">
+                    <div class="sf-dashboard-token-card__status">
+                        <span class="sf-stat-card__icon"><MudIcon Icon="@HealthIcon" Size="Size.Small" /></span>
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@Localizer["Dashboard.SystemHealth"]</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@HealthDetail</MudText>
+                        </div>
+                    </div>
+                    <MudChip T="string" Color="@HealthColor" Size="Size.Small">@HealthLabel</MudChip>
+                </div>
+                <div class="sf-dashboard-token-card__footer">
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                        @Localizer["Dashboard.Health.LastChecked", DisplayTimeZone.Format(_health.CheckedAtUtc, "HH:mm:ss")]
+                    </MudText>
+                    <MudButton Href="/admin/health" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">
+                        @Localizer["Dashboard.Health.Open"]
+                    </MudButton>
+                </div>
+            </MudPaper>
+        }
+    }
+}
+
+@code {
+    private string? DisplayName { get; set; }
+    private DashboardStatistics? _statistics;
+    private HealthSnapshot? _health;
+    private string? _statisticsError;
+    private Guid? _userId;
+    private bool IsAdmin { get; set; }
+    private bool _disposed;
+
+    private HealthStatus? HealthLevel
+    {
+        get
+        {
+            var entries = _health?.Report.Entries.Values;
+            if (entries is null || !entries.Any())
+                return null;
+            if (entries.Any(entry => entry.Status == HealthStatus.Unhealthy))
+                return HealthStatus.Unhealthy;
+            if (entries.Any(entry => entry.Status == HealthStatus.Degraded))
+                return HealthStatus.Degraded;
+
+            return entries.All(entry => entry.Status == HealthStatus.Healthy)
+                ? HealthStatus.Healthy
+                : HealthStatus.Degraded;
+        }
+    }
+
+    private string HealthLabel => HealthLevel switch
+    {
+        null => Localizer["Dashboard.Health.NotReported"].Value,
+        HealthStatus.Healthy => Localizer["Dashboard.Health.Healthy"].Value,
+        HealthStatus.Degraded => Localizer["Dashboard.Health.Warning"].Value,
+        _ => Localizer["Dashboard.Health.Unhealthy"].Value
+    };
+
+    private Color HealthColor => HealthLevel switch
+    {
+        null => Color.Default,
+        HealthStatus.Healthy => Color.Success,
+        HealthStatus.Degraded => Color.Warning,
+        _ => Color.Error
+    };
+
+    private string HealthIcon => HealthLevel switch
+    {
+        null => Icons.Material.Filled.HelpOutline,
+        HealthStatus.Healthy => Icons.Material.Filled.CheckCircle,
+        HealthStatus.Degraded => Icons.Material.Filled.Warning,
+        _ => Icons.Material.Filled.Error
+    };
+
+    private string HealthDetail
+    {
+        get
+        {
+            if (_health is null)
+                return Localizer["Dashboard.Health.NoSnapshot"].Value;
+            if (HealthLevel is null)
+                return Localizer["Dashboard.Health.NoChecks"].Value;
+
+            var attention = _health.Report.Entries.Values
+                .Count(entry => entry.Status != HealthStatus.Healthy);
+
+            return attention == 0
+                ? Localizer["Dashboard.Health.AllPassing"].Value
+                : Localizer[
+                    attention == 1 ? "Dashboard.Health.AttentionOne" : "Dashboard.Health.AttentionMany",
+                    attention].Value;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        DisplayName = authState.User.Identity?.Name ?? Localizer["Common.User"].Value;
+        IsAdmin = authState.User.HasClaim(AuthConstants.AdminRoleClaim, AuthConstants.AdminRoleValue);
+        _userId = ParseUserId(authState.User);
+
+        // Cached snapshot: no live health checks and no worker round-trip on a
+        // page render, which previously cost seconds in the worker probe path.
+        _health = HealthSnapshots.GetCurrent();
+        HealthSnapshots.SnapshotChanged += OnHealthSnapshotChanged;
+
+        try
+        {
+            _statistics = await LoadStatisticsAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load dashboard statistics.");
+            _statisticsError = "Statistics unavailable";
+        }
+    }
+
+    private void OnHealthSnapshotChanged(HealthSnapshot snapshot)
+    {
+        if (_disposed)
+            return;
+
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed)
+                return;
+
+            _health = snapshot;
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        HealthSnapshots.SnapshotChanged -= OnHealthSnapshotChanged;
+    }
+
+    private async Task<DashboardStatistics> LoadStatisticsAsync()
+    {
+        if (!_userId.HasValue)
+            throw new InvalidOperationException("The authenticated user identity could not be resolved.");
+
+        var cutoff = DateTimeOffset.UtcNow.AddHours(-24);
+        var personalJobs = Db.SigningJobs
+            .AsNoTracking()
+            .Where(job => job.UserId == _userId.Value);
+        var personal = await LoadScopeStatisticsAsync(personalJobs, cutoff);
+
+        ScopeStatistics? systemWide = null;
+        if (IsAdmin)
+        {
+            systemWide = await LoadScopeStatisticsAsync(Db.SigningJobs.AsNoTracking(), cutoff);
+        }
+
+        return new DashboardStatistics(personal, systemWide);
+    }
+
+    private static async Task<ScopeStatistics> LoadScopeStatisticsAsync(
+        IQueryable<SealForge.Domain.Entities.SigningJob> jobs,
+        DateTimeOffset cutoff)
+    {
+        // One aggregate query per scope: statuses are only compared in SQL, never
+        // used as a GROUP BY key, so unknown/NULL legacy strings cannot fail
+        // Enum.Parse while materializing the group key.
+        var aggregate = await jobs
+            .GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Total = group.Count(),
+                Ready = group.Count(job => job.Status == SigningJobStatus.ReadyForDownload),
+                InProgress = group.Count(job =>
+                    job.Status == SigningJobStatus.Created ||
+                    job.Status == SigningJobStatus.Queued ||
+                    job.Status == SigningJobStatus.Processing),
+                Failed = group.Count(job =>
+                    job.Status == SigningJobStatus.Failed ||
+                    job.Status == SigningJobStatus.BlockedByTokenState ||
+                    job.Status == SigningJobStatus.AwaitingPin ||
+                    job.Status == SigningJobStatus.PendingApproval),
+                Expired = group.Count(job =>
+                    job.Status == SigningJobStatus.Expired ||
+                    job.Status == SigningJobStatus.Cancelled ||
+                    job.Status == SigningJobStatus.Rejected),
+                Last24 = group.Count(job => job.CreatedAt >= cutoff),
+                ReadyLast24 = group.Count(job =>
+                    job.Status == SigningJobStatus.ReadyForDownload && job.CreatedAt >= cutoff),
+                InProgressLast24 = group.Count(job =>
+                    (job.Status == SigningJobStatus.Created ||
+                     job.Status == SigningJobStatus.Queued ||
+                     job.Status == SigningJobStatus.Processing) &&
+                    job.CreatedAt >= cutoff),
+                FailedLast24 = group.Count(job =>
+                    (job.Status == SigningJobStatus.Failed ||
+                     job.Status == SigningJobStatus.BlockedByTokenState ||
+                     job.Status == SigningJobStatus.AwaitingPin ||
+                     job.Status == SigningJobStatus.PendingApproval) &&
+                    job.CreatedAt >= cutoff),
+                ExpiredLast24 = group.Count(job =>
+                    (job.Status == SigningJobStatus.Expired ||
+                     job.Status == SigningJobStatus.Cancelled ||
+                     job.Status == SigningJobStatus.Rejected) &&
+                    job.CreatedAt >= cutoff)
+            })
+            .SingleOrDefaultAsync();
+
+        return aggregate is null
+            ? new ScopeStatistics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+            : new ScopeStatistics(
+                aggregate.Total,
+                aggregate.Ready,
+                aggregate.InProgress,
+                aggregate.Failed,
+                aggregate.Expired,
+                aggregate.Last24,
+                aggregate.ReadyLast24,
+                aggregate.InProgressLast24,
+                aggregate.FailedLast24,
+                aggregate.ExpiredLast24);
+    }
+
+    private static Guid? ParseUserId(ClaimsPrincipal principal)
+    {
+        var value = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(value, out var userId) ? userId : null;
+    }
+
+    private sealed record DashboardStatistics(
+        ScopeStatistics Personal,
+        ScopeStatistics? SystemWide);
+
+    private sealed record ScopeStatistics(
+        int TotalJobs,
+        int ReadyJobs,
+        int InProgressJobs,
+        int FailedJobs,
+        int ExpiredCancelledJobs,
+        int Last24HourJobs,
+        int ReadyLast24,
+        int InProgressLast24,
+        int FailedLast24,
+        int ExpiredLast24);
+}

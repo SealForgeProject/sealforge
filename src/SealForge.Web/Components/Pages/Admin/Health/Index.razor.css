@@ -1,0 +1,15 @@
+.sf-health-page ::deep .sf-health-card--equal {
+    height: 100%;
+}
+
+/* No certificate/TSA health source exists in the report: neutral accent. */
+.sf-health-page ::deep .sf-health-card--neutral {
+    --sf-health-accent: var(--sf-border);
+}
+
+/* The title may wrap; the badge stays on the right and never breaks mid-word. */
+.sf-health-page ::deep .sf-health-card__header .mud-chip {
+    flex: 0 0 auto;
+    margin-left: auto;
+    white-space: nowrap;
+}

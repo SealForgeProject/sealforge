@@ -1,0 +1,1172 @@
+@using System.IO
+@using SealForge.Application
+@using SealForge.Application.Dtos
+@using SealForge.Application.Interfaces
+@using SealForge.Web.Components.Pages.Admin
+@using SealForge.Web.Services
+@using SealForge.Web.Ui
+@using Microsoft.Extensions.Localization
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject ITokenMigrationService MigrationService
+@inject WorkerTokenSlotsService WorkerTokenSlotsService
+@inject WorkerPinSecretService WorkerPinSecretService
+@inject IAdminActionAuthorizationService AdminAuth
+@inject IPagePollingTimerFactory PagePollingTimerFactory
+@inject IJSRuntime JSRuntime
+@inject IStringLocalizer<SharedResource> Localizer
+@inject LanguageSwitchGuard LanguageGuard
+
+@if (Visible)
+{
+    <MudOverlay Visible="true" Class="sf-token-migration-overlay sf-modal-overlay--top">
+        <MudPaper Class="sf-modal sf-token-migration-dialog"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="@Localizer["AdminTokenMigration.Title"].Value">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@(_completed ? Localizer["AdminTokenMigration.CompletedTitle"].Value : Localizer["AdminTokenMigration.Title"].Value)</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close"
+                               Color="Color.Default"
+                               OnClick="CloseAsync"
+                               Disabled="_busy"
+                               aria-label="@Localizer["AdminTokenMigration.CloseDialogAria"].Value" />
+            </div>
+            <div class="sf-modal__body">
+                @if (_message is not null)
+                {
+                    <MudAlert Severity="@(_messageIsError ? Severity.Error : _completed ? Severity.Success : Severity.Warning)"
+                              Dense="true"
+                              Class="mb-4 sf-token-migration-message">
+                        @_message
+                    </MudAlert>
+                }
+
+                @if (_completed)
+                {
+                    <MudText Typo="Typo.body2">@Localizer["AdminTokenMigration.CompletedBody"]</MudText>
+                }
+                else
+                {
+                    <MudStepper ActiveIndex="@StepIndex"
+                                ActiveIndexChanged="GoToStep"
+                                NonLinear="true"
+                                ScrollableNavigation="false"
+                                CenterLabels="true"
+                                NavClass="setup-stepper-nav sf-token-stepper-nav"
+                                Class="setup-stepper sf-token-migration-stepper"
+                                ShowResetButton="false"
+                                ShowSkip="false">
+                        <ActionContent />
+                        <ChildContent>
+                            <MudStep Title="@Localizer["AdminTokenMigration.Step.ChoosePath"]" Disabled="@_busy">
+                                <MudText Typo="Typo.h6" GutterBottom="true">@Localizer["AdminTokenMigration.ChooseTitle"]</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                                    @Localizer["AdminTokenMigration.ChooseDescription"]
+                                </MudText>
+
+                                <div class="sf-token-migration-options">
+                                    <MudPaper Outlined="true" Class="pa-4 sf-token-migration-option">
+                                        <div class="sf-token-migration-option__icon">
+                                            <MudIcon Icon="@Icons.Material.Filled.SwapHoriz" />
+                                        </div>
+                                        <MudText Typo="Typo.subtitle1">@Localizer["AdminTokenMigration.MoveNewTitle"]</MudText>
+                                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                            @Localizer["AdminTokenMigration.MoveNewDescription"]
+                                        </MudText>
+                                        <MudButton Variant="Variant.Filled"
+                                                   Color="Color.Primary"
+                                                   OnClick="() => ChooseModeAsync(TokenMigrationMode.NewToken)"
+                                                   Disabled="@(_busy || _scanning || Source is null)"
+                                                   Class="sf-token-migration-new">
+                                            @Localizer["Common.Start"]
+                                        </MudButton>
+                                    </MudPaper>
+
+                                    <MudPaper Outlined="true" Class="pa-4 sf-token-migration-option">
+                                        <div class="sf-token-migration-option__icon">
+                                            <MudIcon Icon="@Icons.Material.Filled.Sync" />
+                                        </div>
+                                        <MudText Typo="Typo.subtitle1">@Localizer["AdminTokenMigration.UpdateCurrentTitle"]</MudText>
+                                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                            @Localizer["AdminTokenMigration.UpdateCurrentDescription"]
+                                        </MudText>
+                                        <MudButton Variant="Variant.Outlined"
+                                                   Color="Color.Primary"
+                                                   OnClick="() => ChooseModeAsync(TokenMigrationMode.CurrentTokenCertificates)"
+                                                   Disabled="@(_busy || _scanning || Source is null)"
+                                                   Class="sf-token-migration-current">
+                                            Review
+                                        </MudButton>
+                                    </MudPaper>
+                                </div>
+                            </MudStep>
+
+                            <MudStep Title="@Localizer["AdminTokens.Step.ScanSelect"]" Disabled="@_busy">
+                                @if (Source is not null)
+                                {
+                                    <MudPaper Outlined="true" Class="pa-3 mb-4 sf-token-migration-source">
+                                        <div class="d-flex flex-wrap align-center justify-space-between gap-3">
+                                            <div>
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokenMigration.SourceCurrent"]</MudText>
+                                                <MudText Typo="Typo.body1">@(Source.TokenLabel ?? "—")</MudText>
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                                    @(Source.TokenSerial ?? "—") · @(Source.TokenManufacturer ?? "—")
+                                                </MudText>
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary sf-token-migration-source__module">
+                                                    <code title="@Source.SourceLib">@ModuleName(Source.SourceLib)</code>
+                                                </MudText>
+                                            </div>
+                                            <MudChip T="string"
+                                                     Color="@(_sourceAttached ? Color.Success : Color.Default)"
+                                                     Size="Size.Small">
+                                                @(_sourceAttached ? Localizer["AdminTokenMigration.Attached"].Value : Localizer["AdminTokenMigration.NotAttached"].Value)
+                                            </MudChip>
+                                        </div>
+                                    </MudPaper>
+                                }
+
+                                <MudText Typo="Typo.h6" GutterBottom="true">@Localizer["AdminTokens.ScanTitle"]</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                                    @Localizer["AdminTokens.ScanDescription"]
+                                </MudText>
+
+                                @if (_pollingTask is not null)
+                                {
+                                    <div class="d-flex align-center flex-wrap gap-2 mb-2 sf-token-wizard-scan-status">
+                                        <span class="sf-wizard-live-dot sf-wizard-live-dot--listening" />
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokens.Listening"]</MudText>
+                                    </div>
+                                }
+
+                                @if (_scan is null)
+                                {
+                                    <div class="sf-first-scan-alert">
+                                        <MudAlert Severity="Severity.Info" Dense="true">
+                                            @Localizer["AdminTokens.WaitingFirstScan"]
+                                        </MudAlert>
+                                        <MudProgressCircular Color="Color.Info" Size="Size.Small" Indeterminate="true"
+                                                             Class="sf-first-scan-alert__spinner" />
+                                    </div>
+                                }
+                                else if (_targetTokens.Count == 0)
+                                {
+                                    <MudAlert Severity="Severity.Warning" Dense="true">
+                                        @NoTargetGuidance()
+                                        <MudText Typo="Typo.caption" Class="d-block mt-2">
+                                            @Localizer["AdminTokens.VendorTokenHintPrefix"]
+                                            <MudLink Href="/admin/settings?section=modules">@Localizer["Nav.Settings"] → @Localizer["AdminSettings.Category.Pkcs11Modules"]</MudLink>@Localizer["AdminTokens.VendorTokenHintSuffix"]
+                                        </MudText>
+                                    </MudAlert>
+                                }
+                                else
+                                {
+                                    <TokenInventoryTable Tokens="_targetTokens"
+                                                        OnSelect="SelectTarget"
+                                                        CanSelect="CanSelectTarget"
+                                                        IsSelected="IsTargetSelected"
+                                                        TableClass="sf-token-migration-detected"
+                                                        SelectClass="sf-token-migration-target-select"
+                                                        RowClass="sf-token-migration-target" />
+                                }
+
+                                @if (_selectedTargetSlot is not null)
+                                {
+                                    var selectedCertificates = _selectedTargetSlot.Certificates ?? Array.Empty<TokenCertificateInfo>();
+                                    <MudPaper Class="pa-4 mt-4 sf-token-wizard-selection" Outlined="true">
+                                        <MudGrid>
+                                            <MudItem xs="12" sm="6">
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokens.TokenLabel"]</MudText>
+                                                <MudText Typo="Typo.body2">@Display(_selectedTargetSlot.Label)</MudText>
+                                            </MudItem>
+                                            <MudItem xs="12" sm="6">
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokens.SerialNumber"]</MudText>
+                                                <MudText Typo="Typo.body2"><code>@Display(_selectedTargetSlot.Serial)</code></MudText>
+                                            </MudItem>
+                                            <MudItem xs="12">
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                                    @Localizer["AdminTokens.DetectedCertificates", selectedCertificates.Count]
+                                                </MudText>
+                                                @if (selectedCertificates.Count == 0)
+                                                {
+                                                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">
+                                                        @Localizer["AdminTokens.NoPublicCertificates"]
+                                                    </MudAlert>
+                                                }
+                                                else
+                                                {
+                                                    <div class="mt-1">
+                                                        @foreach (var certificate in selectedCertificates)
+                                                        {
+                                                            <div class="sf-token-certificate">
+                                                                <MudText Typo="Typo.body2">@Display(certificate.Label)</MudText>
+                                                                <MudText Typo="Typo.caption" Class="mud-text-secondary sf-token-certificate__thumbprint">
+                                                                    <code>@certificate.Thumbprint</code>
+                                                                </MudText>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                }
+                                            </MudItem>
+                                        </MudGrid>
+                                    </MudPaper>
+                                }
+                            </MudStep>
+
+                            <MudStep Title="@Localizer["AdminTokens.Pin"]" Disabled="@_busy">
+                                <MudText Typo="Typo.h6" GutterBottom="true">@Localizer["AdminTokenMigration.PinTitle"]</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                                    @Localizer["AdminTokenMigration.PinDescription"]
+                                </MudText>
+
+                                <MudPaper Outlined="true" Class="pa-4 sf-token-wizard-pin-settings">
+                                    <MudTextField Label="@Localizer["AdminTokens.TimestampAuthorityUrl"]"
+                                                  @bind-Value="_timestampUrl"
+                                                  Variant="Variant.Outlined"
+                                                  FullWidth="true"
+                                                  Disabled="@_busy"
+                                                  Adornment="Adornment.Start"
+                                                  AdornmentIcon="@Icons.Material.Filled.Public"
+                                                  HelperText="@Localizer["AdminTokens.TimestampUrlHelper"].Value" />
+                                    <MudDivider Class="my-4" />
+                                    <MudField Label="@Localizer["AdminTokenMigration.NewTokenPin"]"
+                                              Variant="Variant.Outlined"
+                                              FullWidth="true"
+                                              Disabled="@_busy"
+                                              Adornment="Adornment.Start"
+                                              AdornmentIcon="@Icons.Material.Filled.Key">
+                                        @* Keep the PIN in the browser DOM; a bound field would send plaintext through Blazor. *@
+                                        <input id="token-migration-pin-input"
+                                               name="token-migration-pin"
+                                               type="password"
+                                               autocomplete="off"
+                                               class="mud-input-slot sf-token-wizard-pin-input"
+                                               aria-label="@Localizer["AdminTokenMigration.NewTokenPin"].Value"
+                                               aria-describedby="token-migration-pin-help"
+                                               disabled="@_busy" />
+                                    </MudField>
+                                    <MudText id="token-migration-pin-help" Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">
+                                        @Localizer["AdminTokenMigration.NewTokenPinHelper"]
+                                    </MudText>
+                                    <MudDivider Class="my-4" />
+                                    <MudSelect T="PinPersistenceMode"
+                                               @bind-Value="_pinMode"
+                                               Label="@Localizer["AdminTokens.PinLifetime"]"
+                                               Variant="Variant.Outlined"
+                                               FullWidth="true"
+                                               Disabled="@_busy">
+                                        @foreach (var mode in Enum.GetValues<PinPersistenceMode>())
+                                        {
+                                            <MudSelectItem T="PinPersistenceMode" Value="@mode">
+                                                @PinPersistenceModeText.Label(mode, Localizer)
+                                            </MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">
+                                        @PinPersistenceModeText.Description(_pinMode, Localizer)
+                                    </MudText>
+                                </MudPaper>
+                            </MudStep>
+
+                            <MudStep Title="@Localizer["AdminTokenMigration.MapCertificates"]" Disabled="@_busy">
+                                <MudText Typo="Typo.h6" GutterBottom="true">@Localizer["AdminTokenMigration.MapCertificates"]</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                                    @Localizer["AdminTokenMigration.MapDescription"]
+                                </MudText>
+
+                                @foreach (var certificate in MappingRows)
+                                {
+                                    <MudPaper Outlined="true" Class="pa-3 mb-3 sf-token-migration-mapping">
+                                        <MudText Typo="Typo.body1">@Display(certificate.Label)</MudText>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                            @certificate.Thumbprint · @Localizer["AdminTokenMigration.MappingCount", certificate.Assignments.EnabledCount, certificate.Assignments.DisabledCount]
+                                        </MudText>
+                                        <MudSelect T="string"
+                                                   Label="@Localizer["AdminTokenMigration.ReplacementCertificate"]"
+                                                   Value="@GetMapping(certificate)"
+                                                   ValueChanged="@(value => SetMapping(certificate, value))"
+                                                   Variant="Variant.Outlined"
+                                                   FullWidth="true"
+                                                   Class="mt-2"
+                                                   Disabled="@_busy">
+                                            <MudSelectItem T="string" Value="@string.Empty">
+                                                @(IsMappingRequired(certificate) ? Localizer["AdminTokenMigration.SelectRequiredTarget"].Value : Localizer["AdminTokenMigration.LeaveUnchanged"].Value)
+                                            </MudSelectItem>
+                                            @foreach (var target in MappingTargets(certificate))
+                                            {
+                                                <MudSelectItem T="string" Value="@target.Fingerprint" Disabled="@(!target.Eligible)">
+                                                    @Display(target.Label) · @Short(target.Thumbprint)
+                                                    @(target.Eligible ? string.Empty : Localizer["AdminTokenMigration.NotEligible"].Value)
+                                                </MudSelectItem>
+                                            }
+                                        </MudSelect>
+                                    </MudPaper>
+                                }
+
+                                @if (_preview is { ReactivatableFingerprints.Count: > 0 })
+                                {
+                                    <MudDivider Class="my-4" />
+                                    <MudText Typo="Typo.h6">@Localizer["AdminTokenMigration.ReactivatableTitle"]</MudText>
+                                    @foreach (var fingerprint in _preview.ReactivatableFingerprints)
+                                    {
+                                        var certificate = _preview.OldCertificates.First(candidate => candidate.Fingerprint == fingerprint);
+                                        <MudCheckBox T="bool"
+                                                     Value="@_reactivate.Contains(fingerprint)"
+                                                     ValueChanged="@(value => ToggleReactivate(fingerprint, value))"
+                                                     Label="@Localizer["AdminTokenMigration.Reactivate", Display(certificate.Label)].Value"
+                                                     Disabled="@_busy" />
+                                    }
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                        @Localizer["AdminTokenMigration.ReactivateDescription"]
+                                    </MudText>
+                                }
+                            </MudStep>
+
+                            <MudStep Title="@Localizer["AdminTokens.Review"]" Disabled="@_busy">
+                                <MudText Typo="Typo.h6" GutterBottom="true">@Localizer["AdminTokenMigration.ReviewTitle"]</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                                    @Localizer["AdminTokenMigration.ReviewDescription"]
+                                </MudText>
+
+                                <MudPaper Outlined="true" Class="pa-4 sf-token-wizard-summary">
+                                    <MudGrid Spacing="3">
+                                        <MudItem xs="12" sm="6" md="4">
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokenMigration.Source"]</MudText>
+                                            <MudText Typo="Typo.body2">@(Source?.TokenLabel ?? "—")</MudText>
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@(Source?.TokenSerial ?? "—")</MudText>
+                                        </MudItem>
+                                        <MudItem xs="12" sm="6" md="4">
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokenMigration.Target"]</MudText>
+                                            <MudText Typo="Typo.body2">
+                                                @(_mode == TokenMigrationMode.NewToken
+                                                    ? $"{Display(_selectedTargetSlot?.Label)} · {Display(_selectedTargetSlot?.Serial)}"
+                                                    : Localizer["AdminTokenMigration.CurrentToken"].Value)
+                                            </MudText>
+                                        </MudItem>
+                                        <MudItem xs="12" sm="6" md="4">
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokenMigration.CertificateMappings"]</MudText>
+                                            <MudText Typo="Typo.body2">@_mappingTargets.Count</MudText>
+                                        </MudItem>
+                                        <MudItem xs="12" sm="6" md="4">
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokenMigration.ReactivatedCertificates"]</MudText>
+                                            <MudText Typo="Typo.body2">@_reactivate.Count</MudText>
+                                        </MudItem>
+                                        <MudItem xs="12" sm="6" md="4">
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokens.TimestampAuthority"]</MudText>
+                                            <MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_timestampUrl) ? Localizer["AdminTokens.TimestampNotConfigured"].Value : _timestampUrl)</MudText>
+                                        </MudItem>
+                                        <MudItem xs="12" sm="6" md="4">
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokens.PinLifetime"]</MudText>
+                                            <MudText Typo="Typo.body2">@PinPersistenceModeText.Label(_pinMode, Localizer)</MudText>
+                                        </MudItem>
+                                    </MudGrid>
+                                </MudPaper>
+
+                                <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+                                    @Localizer["AdminTokenMigration.RevisionWarning"]
+                                </MudAlert>
+                                @if (_mode == TokenMigrationMode.NewToken)
+                                {
+                                    <MudAlert Severity="Severity.Info" Dense="true" Class="mt-4">
+                                        @Localizer["AdminTokenMigration.NewTokenTransactionNote"]
+                                    </MudAlert>
+                                }
+                            </MudStep>
+                        </ChildContent>
+                    </MudStepper>
+                }
+            </div>
+            <div class="sf-modal__footer">
+                @if (!_completed && _step != Step.Entry)
+                {
+                    <div class="sf-modal__secondary-actions">
+                        <MudButton Variant="Variant.Outlined"
+                                   Size="Size.Small"
+                                   Color="Color.Default"
+                                   OnClick="BackAsync"
+                                   Disabled="@_busy">@Localizer["Common.Back"]</MudButton>
+                    </div>
+                }
+                <div class="sf-modal__primary-actions">
+                    @if (_completed)
+                    {
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   OnClick="CloseAsync">@Localizer["Common.Close"]</MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Text"
+                                   Color="Color.Default"
+                                   OnClick="CloseAsync"
+                                   Disabled="@_busy">@Localizer["Common.Cancel"]</MudButton>
+                        @if (_step == Step.Target)
+                        {
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       OnClick="ContinueToPinAsync"
+                                       Disabled="@(_busy || _selectedTargetSlot is null)"
+                                       Class="sf-token-migration-target-next">
+                                @Localizer["Common.Next"]
+                            </MudButton>
+                        }
+                        else if (_step == Step.Pin)
+                        {
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       OnClick="PreviewNewTokenAsync"
+                                       Disabled="@_busy"
+                                       Class="sf-token-migration-preview">
+                                @(_busy ? Localizer["AdminTokenMigration.Reading"].Value : Localizer["Session.Continue"].Value)
+                            </MudButton>
+                        }
+                        else if (_step == Step.Mapping)
+                        {
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       OnClick="ContinueFromMappingAsync"
+                                       Disabled="@(_busy || !CanContinueMapping)"
+                                       Class="sf-token-migration-mapping-next">
+                                @Localizer["AdminTokens.Review"]
+                            </MudButton>
+                        }
+                        else if (_step == Step.Review)
+                        {
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       OnClick="CommitAsync"
+                                       Disabled="@(_busy || !CanCommit)"
+                                       Class="sf-token-migration-commit">
+                                @(_busy ? Localizer["AdminTokenMigration.Migrating"].Value : Localizer["AdminTokens.Migrate"].Value)
+                            </MudButton>
+                        }
+                    }
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+
+    <MfaReVerificationModal Visible="@_showMfa"
+                            VisibleChanged="@OnMfaVisibilityChanged"
+                            ActionDescription="@_mfaAction"
+                            OnVerified="HandleMfaVerified"
+                            OnCancelled="HandleMfaCancelled" />
+}
+
+@code {
+    private enum Step
+    {
+        Entry,
+        Target,
+        Pin,
+        Mapping,
+        Review
+    }
+
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public TokenRegistration? Source { get; set; }
+    [Parameter] public EventCallback OnCompleted { get; set; }
+
+    private Step _step = Step.Entry;
+    private TokenMigrationMode? _mode;
+    private TokenSlotsResponse? _scan;
+    private IReadOnlyList<TokenSlotInfo> _targetTokens = Array.Empty<TokenSlotInfo>();
+    private TokenSlotInfo? _selectedTargetSlot;
+    private bool _sourceAttached;
+    private bool _scanning;
+    private bool _busy;
+    private bool _completed;
+    private bool _wasVisible;
+    private bool _disposed;
+    private string? _message;
+    private bool _messageIsError;
+    private bool _scanFailureMessage;
+    private string _timestampUrl = string.Empty;
+    private PinPersistenceMode _pinMode = PinPersistenceMode.WorkerSession;
+    private EncryptedPinBlob? _encryptedPin;
+    private TokenMigrationPreview? _preview;
+    private readonly Dictionary<Guid, string> _mappingTargets = new();
+    private readonly HashSet<string> _reactivate = new(StringComparer.Ordinal);
+    private bool _showMfa;
+    private string _mfaAction = string.Empty;
+    private Func<Task>? _pendingMfaAction;
+    private CancellationTokenSource? _pollingCts;
+    private Task? _pollingTask;
+    private readonly SemaphoreSlim _scanGate = new(1, 1);
+    private IDisposable? _languageBlock;
+
+    private int StepIndex => (int)_step;
+
+    private IReadOnlyList<TokenMigrationOldCertificate> MappingRows =>
+        _preview?.OldCertificates
+            .Where(certificate => certificate.Assignments.TotalCount > 0)
+            .ToArray() ?? [];
+
+    private bool HasMappingContent =>
+        MappingRows.Count > 0 ||
+        _preview is { ReactivatableFingerprints.Count: > 0 };
+
+    private bool CanContinueMapping =>
+        MappingRows
+            .Where(IsMappingRequired)
+            .All(certificate => !string.IsNullOrWhiteSpace(GetMapping(certificate)));
+
+    private bool CanCommit =>
+        _preview is not null &&
+        CanContinueMapping &&
+        (_mode != TokenMigrationMode.NewToken ||
+            (_encryptedPin is not null && _selectedTargetSlot is not null));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Visible && !_wasVisible)
+        {
+            _languageBlock ??= LanguageGuard.Block();
+            Reset();
+            _timestampUrl = Source?.TimestampUrl ?? string.Empty;
+            _pinMode = PinPersistenceModeText.FromPolicy(
+                Source?.PinPersist ?? false,
+                Source?.PinSingleUse ?? false);
+        }
+        else if (!Visible && _wasVisible)
+        {
+            _languageBlock?.Dispose();
+            _languageBlock = null;
+            await StopPollingAsync();
+        }
+        _wasVisible = Visible;
+    }
+
+    private void Reset()
+    {
+        _step = Step.Entry;
+        _mode = null;
+        _scan = null;
+        _targetTokens = Array.Empty<TokenSlotInfo>();
+        _selectedTargetSlot = null;
+        _sourceAttached = false;
+        _busy = false;
+        _completed = false;
+        _message = null;
+        _messageIsError = false;
+        _scanFailureMessage = false;
+        _encryptedPin = null;
+        _preview = null;
+        _mappingTargets.Clear();
+        _reactivate.Clear();
+        _showMfa = false;
+        _pendingMfaAction = null;
+        _mfaAction = Localizer["AdminTokenMigration.MfaAction.Migrate"].Value;
+    }
+
+    private void StartPolling()
+    {
+        if (_pollingTask is not null)
+            return;
+
+        _pollingCts = new CancellationTokenSource();
+        _pollingTask = RunPollingAsync(_pollingCts.Token);
+    }
+
+    private async Task RunPollingAsync(CancellationToken cancellationToken)
+    {
+        await using var timer = PagePollingTimerFactory.Create(
+            TimeSpan.FromSeconds(TokenPollingIntervals.TokenAddScanInterval));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                var changed = await ScanAsync(cancellationToken);
+                if (changed && !_disposed)
+                    await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Normal dialog close or page navigation.
+        }
+        catch
+        {
+            // The next tick retries the worker scan.
+        }
+    }
+
+    private async Task StopPollingAsync()
+    {
+        var cancellation = _pollingCts;
+        var task = _pollingTask;
+        if (cancellation is null)
+            return;
+
+        cancellation.Cancel();
+        if (task is not null)
+        {
+            try
+            {
+                await task;
+            }
+            catch (OperationCanceledException)
+            {
+                // Normal dialog close.
+            }
+        }
+
+        cancellation.Dispose();
+        _pollingCts = null;
+        _pollingTask = null;
+    }
+
+    private async Task<bool> ScanAsync(CancellationToken cancellationToken = default)
+    {
+        if (Source is null)
+        {
+            _message = Localizer["AdminTokenMigration.NoSigningToken"].Value;
+            _messageIsError = true;
+            return false;
+        }
+
+        await _scanGate.WaitAsync(cancellationToken);
+        _scanning = true;
+        try
+        {
+            var result = await WorkerTokenSlotsService.GetSlotsAsync(cancellationToken);
+            if (!result.Succeeded || result.Response is null)
+            {
+                if (_step is Step.Entry or Step.Target)
+                {
+                    _message = result.Error ?? Localizer["AdminTokenMigration.ScanFailedFallback"].Value;
+                    _messageIsError = true;
+                    _scanFailureMessage = true;
+                }
+                return true;
+            }
+
+            var next = result.Response;
+            var changed = !PagePollingSemanticComparer.TokenSlotsEqual(_scan, next);
+            _scan = next;
+            _sourceAttached = next.Tokens.Any(token => SamePhysicalToken(token, Source));
+            _targetTokens = next.Tokens
+                .Where(token => !SamePhysicalToken(token, Source) &&
+                    token.Status is TokenSlotStatus.Operable or TokenSlotStatus.PinRequired)
+                .ToArray();
+
+            if (_scanFailureMessage)
+            {
+                _message = null;
+                _messageIsError = false;
+                _scanFailureMessage = false;
+            }
+
+            var selectedTarget = _selectedTargetSlot;
+            if (selectedTarget is not null &&
+                !_targetTokens.Any(token => SameTarget(token, selectedTarget)))
+            {
+                _selectedTargetSlot = null;
+                _encryptedPin = null;
+                if (_step == Step.Pin)
+                {
+                    _step = Step.Target;
+                    _message = Localizer["AdminTokenMigration.TargetGone"].Value;
+                    _messageIsError = true;
+                }
+            }
+
+            return changed;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            if (_step is Step.Entry or Step.Target)
+            {
+                _message = Localizer["AdminTokens.ScanFailed"].Value;
+                _messageIsError = true;
+                _scanFailureMessage = true;
+            }
+            return true;
+        }
+        finally
+        {
+            _scanning = false;
+            _scanGate.Release();
+        }
+    }
+
+    private void GoToStep(int index)
+    {
+        if (_busy || _completed || index < 0 || index > (int)Step.Review)
+            return;
+        _step = (Step)index;
+    }
+
+    private bool CanSelectTarget(TokenSlotInfo token) =>
+        !_busy && token.Status is TokenSlotStatus.Operable or TokenSlotStatus.PinRequired;
+
+    private bool IsTargetSelected(TokenSlotInfo token)
+    {
+        var selected = _selectedTargetSlot;
+        return selected is not null && SameTarget(token, selected);
+    }
+
+    private async Task ChooseModeAsync(TokenMigrationMode mode)
+    {
+        _mode = mode;
+        _message = null;
+        _messageIsError = false;
+        _scanFailureMessage = false;
+
+        if (mode == TokenMigrationMode.NewToken)
+        {
+            StartPolling();
+            await ScanAsync();
+            _step = Step.Target;
+            return;
+        }
+
+        await StopPollingAsync();
+        await ScanAsync();
+        if (Source is null)
+            return;
+
+        if (!_sourceAttached)
+        {
+            _message = Localizer["AdminTokenMigration.CurrentTokenNotVisible"].Value;
+            _messageIsError = true;
+            return;
+        }
+
+        await RunWithFreshMfaAsync(Localizer["AdminTokenMigration.MfaAction.ReviewCurrentCertificates"].Value, PreviewCurrentCoreAsync);
+    }
+
+    private void SelectTarget(TokenSlotInfo token)
+    {
+        if (!CanSelectTarget(token))
+            return;
+        _selectedTargetSlot = token;
+        _message = null;
+        _messageIsError = false;
+        _scanFailureMessage = false;
+    }
+
+    private async Task ContinueToPinAsync()
+    {
+        if (_selectedTargetSlot is null)
+            return;
+        await StopPollingAsync();
+        _step = Step.Pin;
+        _message = null;
+        _messageIsError = false;
+    }
+
+    private async Task PreviewNewTokenAsync()
+    {
+        if (Source is null || _selectedTargetSlot is null)
+            return;
+        if (!TimestampAuthorityUrl.TryNormalize(_timestampUrl, out var timestampUrl, out _))
+        {
+            _message = Localizer["AdminTokens.ValidationTimestampUrlOptional"].Value;
+            _messageIsError = true;
+            return;
+        }
+        _timestampUrl = timestampUrl;
+
+        _busy = true;
+        try
+        {
+            if (!await JSRuntime.InvokeAsync<bool>("SealForge.tokenPinHasInput", "token-migration-pin-input"))
+            {
+                _message = Localizer["AdminTokenMigration.EnterNewTokenPin"].Value;
+                _messageIsError = true;
+                return;
+            }
+
+            var encryptionKey = await WorkerPinSecretService.GetPublicKeyAsync();
+            if (encryptionKey is null)
+            {
+                _message = Localizer["AdminTokens.PinKeyUnavailable"].Value;
+                _messageIsError = true;
+                return;
+            }
+
+            var encryptedPin = await JSRuntime.InvokeAsync<EncryptedPinBlob>(
+                "SealForge.encryptPinFromInput",
+                encryptionKey.PublicKeySpkiBase64,
+                encryptionKey.KeyId,
+                "token-migration-pin-input");
+            if (encryptedPin is null || string.IsNullOrWhiteSpace(encryptedPin.Ciphertext))
+            {
+                _message = Localizer["AdminTokens.PinEncryptFailed"].Value;
+                _messageIsError = true;
+                return;
+            }
+
+            _encryptedPin = encryptedPin;
+            await RunWithFreshMfaAsync(Localizer["AdminTokenMigration.MfaAction.PrepareMigration"].Value, PreviewNewTokenCoreAsync);
+        }
+        catch (JSException)
+        {
+            _message = Localizer["AdminTokens.PinEncryptHttpsFailed"].Value;
+            _messageIsError = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task PreviewNewTokenCoreAsync()
+    {
+        if (Source is null || _selectedTargetSlot is null || _encryptedPin is null)
+            return;
+        _busy = true;
+        try
+        {
+            var result = await MigrationService.PreviewNewTokenAsync(
+                Source.Id,
+                TargetOf(_selectedTargetSlot),
+                _encryptedPin);
+            if (!result.Succeeded)
+            {
+                _message = result.Error ?? Localizer["AdminTokenMigration.NewTokenReadFailed"].Value;
+                _messageIsError = true;
+                await ClearPinAsync();
+                return;
+            }
+
+            _preview = result.Preview;
+            _message = null;
+            _messageIsError = false;
+            PrepareMappingStep();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task PreviewCurrentCoreAsync()
+    {
+        if (Source is null)
+            return;
+        _busy = true;
+        try
+        {
+            var result = await MigrationService.PreviewCurrentTokenAsync(Source.Id);
+            if (!result.Succeeded)
+            {
+                _message = result.Error ?? Localizer["AdminTokenMigration.CurrentTokenReadFailed"].Value;
+                _messageIsError = true;
+                return;
+            }
+
+            _preview = result.Preview;
+            _message = null;
+            _messageIsError = false;
+            PrepareMappingStep();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void PrepareMappingStep()
+    {
+        _mappingTargets.Clear();
+        _reactivate.Clear();
+        if (_preview is null)
+            return;
+        if (_preview.BlockingReason is not null &&
+            _preview.BlockingReason.Contains("No certificate change detected", StringComparison.Ordinal))
+        {
+            _message = _preview.BlockingReason;
+            _messageIsError = false;
+            _step = Step.Entry;
+            return;
+        }
+
+        if (_preview.BlockingReason is not null)
+        {
+            _message = _preview.BlockingReason;
+            _messageIsError = true;
+        }
+
+        _step = HasMappingContent ? Step.Mapping : Step.Review;
+    }
+
+    private bool IsMappingRequired(TokenMigrationOldCertificate certificate)
+    {
+        if (_mode == TokenMigrationMode.NewToken)
+            return !certificate.IsRetired && certificate.Assignments.EnabledCount > 0;
+        return !certificate.IsRetired &&
+            _preview is not null &&
+            _preview.MissingFingerprints.Contains(certificate.Fingerprint) &&
+            certificate.Assignments.EnabledCount > 0;
+    }
+
+    private IEnumerable<TokenMigrationNewCertificate> MappingTargets(
+        TokenMigrationOldCertificate certificate)
+    {
+        if (_preview is null)
+            return [];
+        return _preview.NewCertificates.Where(target =>
+            _mode == TokenMigrationMode.NewToken ||
+            !string.Equals(target.Fingerprint, certificate.Fingerprint, StringComparison.Ordinal));
+    }
+
+    private string GetMapping(TokenMigrationOldCertificate certificate) =>
+        _mappingTargets.GetValueOrDefault(certificate.CertificateId) ?? string.Empty;
+
+    private void SetMapping(TokenMigrationOldCertificate certificate, string fingerprint)
+    {
+        if (string.IsNullOrWhiteSpace(fingerprint))
+        {
+            _mappingTargets.Remove(certificate.CertificateId);
+            return;
+        }
+
+        _mappingTargets[certificate.CertificateId] = fingerprint;
+        _reactivate.Remove(certificate.Fingerprint);
+    }
+
+    private void ToggleReactivate(string fingerprint, bool value)
+    {
+        if (value)
+        {
+            _reactivate.Add(fingerprint);
+            var certificate = _preview?.OldCertificates.FirstOrDefault(
+                candidate => candidate.Fingerprint == fingerprint);
+            if (certificate is not null)
+                _mappingTargets.Remove(certificate.CertificateId);
+        }
+        else
+        {
+            _reactivate.Remove(fingerprint);
+        }
+    }
+
+    private Task ContinueFromMappingAsync()
+    {
+        if (!CanContinueMapping)
+        {
+            _message = Localizer["AdminTokenMigration.MappingRequired"].Value;
+            _messageIsError = true;
+            return Task.CompletedTask;
+        }
+        _step = Step.Review;
+        _message = null;
+        _messageIsError = false;
+        return Task.CompletedTask;
+    }
+
+    private async Task CommitAsync()
+    {
+        if (Source is null || _preview is null || !CanCommit)
+            return;
+        // Lock the dialog before the MFA checkpoint; CommitCoreAsync releases it.
+        _busy = true;
+        try
+        {
+            await RunWithFreshMfaAsync(Localizer["AdminTokenMigration.MfaAction.CommitMigration"].Value, CommitCoreAsync);
+        }
+        catch
+        {
+            _busy = false;
+            throw;
+        }
+    }
+
+    private async Task CommitCoreAsync()
+    {
+        if (Source is null || _preview is null)
+            return;
+        _busy = true;
+        try
+        {
+            var mappings = _mappingTargets
+                .Select(pair => new TokenCertificateMapping(pair.Key, pair.Value))
+                .ToArray();
+            TokenConfigurationResult result = _mode == TokenMigrationMode.NewToken
+                ? await MigrationService.CommitNewTokenAsync(new TokenNewTokenCommitRequest(
+                    Source.Id,
+                    TargetOf(_selectedTargetSlot!),
+                    new TokenMigrationSettings(
+                        _timestampUrl,
+                        _pinMode == PinPersistenceMode.AcrossRestarts,
+                        _pinMode == PinPersistenceMode.OneJob),
+                    _encryptedPin!,
+                    mappings,
+                    _preview.Snapshot))
+                : await MigrationService.CommitCurrentTokenAsync(new TokenCurrentCertificateCommitRequest(
+                    Source.Id,
+                    mappings,
+                    _reactivate.ToArray(),
+                    _preview.Snapshot));
+            if (!result.Succeeded)
+            {
+                _message = result.Error ?? Localizer["AdminTokenMigration.MigrationFailed"].Value;
+                _messageIsError = true;
+                return;
+            }
+
+            _completed = true;
+            _message = result.Warning ?? Localizer["AdminTokenMigration.MigrationCompleted"].Value;
+            _messageIsError = false;
+            await OnCompleted.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task BackAsync()
+    {
+        _message = null;
+        _messageIsError = false;
+        _scanFailureMessage = false;
+        _step = _step switch
+        {
+            Step.Target => Step.Entry,
+            Step.Pin => Step.Target,
+            Step.Mapping => _mode == TokenMigrationMode.NewToken ? Step.Pin : Step.Entry,
+            Step.Review when HasMappingContent => Step.Mapping,
+            Step.Review => _mode == TokenMigrationMode.NewToken ? Step.Pin : Step.Entry,
+            _ => Step.Entry
+        };
+        if (_step == Step.Entry)
+        {
+            await StopPollingAsync();
+            await ClearPinAsync();
+        }
+        else if (_step == Step.Target)
+        {
+            StartPolling();
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        await ClearPinAsync();
+        await StopPollingAsync();
+        Reset();
+        await VisibleChanged.InvokeAsync(false);
+    }
+
+    private async Task ClearPinAsync()
+    {
+        _encryptedPin = null;
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("SealForge.clearPinInput", "token-migration-pin-input");
+        }
+        catch (JSException)
+        {
+            // Best effort; plaintext never enters component state.
+        }
+    }
+
+    private async Task RunWithFreshMfaAsync(string action, Func<Task> work)
+    {
+        var authorization = await AdminAuth.GetCurrentAsync();
+        if (!authorization.IsAdmin ||
+            !authorization.IsMfaAuthenticated ||
+            !authorization.IsMfaFresh)
+        {
+            _mfaAction = action;
+            _pendingMfaAction = work;
+            _showMfa = true;
+            return;
+        }
+
+        await work();
+    }
+
+    private async Task HandleMfaVerified()
+    {
+        _showMfa = false;
+        var work = _pendingMfaAction;
+        _pendingMfaAction = null;
+        if (work is not null)
+            await work();
+    }
+
+    private Task HandleMfaCancelled()
+    {
+        _showMfa = false;
+        _pendingMfaAction = null;
+        // Cancelling MFA ends the interrupted action; never leave its lock set.
+        _busy = false;
+        _scanning = false;
+        _message = Localizer["AdminTokenMigration.MfaCancelled"].Value;
+        _messageIsError = true;
+        return Task.CompletedTask;
+    }
+
+    private Task OnMfaVisibilityChanged(bool visible)
+    {
+        _showMfa = visible;
+        return Task.CompletedTask;
+    }
+
+    private string NoTargetGuidance()
+    {
+        if (_scan is null)
+            return Localizer["AdminTokens.WaitingFirstScan"].Value;
+        if (_scan.Tokens.Count == 0)
+            return _scan.PcscDiagnostic switch
+            {
+                PcscDiagnosticStatus.NotConfigured or PcscDiagnosticStatus.SocketMissing =>
+                    Localizer["AdminTokenMigration.NoTokenUsb"].Value,
+                PcscDiagnosticStatus.ConnectionFailed =>
+                    Localizer["AdminTokenMigration.NoTokenPcscd"].Value,
+                PcscDiagnosticStatus.Reachable when _scan.PcscReaderCount is 0 =>
+                    Localizer["AdminTokenMigration.NoReader"].Value,
+                _ => Localizer["AdminTokenMigration.NoTokenGeneric"].Value
+            };
+        return Localizer["AdminTokenMigration.NoDifferentToken"].Value;
+    }
+
+    private static TokenMigrationTarget TargetOf(TokenSlotInfo token) => new(
+        token.SlotId,
+        token.Label,
+        token.Serial,
+        token.Manufacturer,
+        token.SourceLib);
+
+    private static bool SamePhysicalToken(TokenSlotInfo token, TokenRegistration registration) =>
+        string.Equals(token.Serial, registration.TokenSerial, StringComparison.Ordinal) &&
+        string.Equals(token.SourceLib, registration.SourceLib, StringComparison.Ordinal) &&
+        string.Equals(token.Manufacturer, registration.TokenManufacturer, StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameTarget(TokenSlotInfo token, TokenSlotInfo selected) =>
+        string.Equals(token.SourceLib, selected.SourceLib, StringComparison.Ordinal) &&
+        string.Equals(token.Serial, selected.Serial, StringComparison.Ordinal) &&
+        string.Equals(token.Manufacturer, selected.Manufacturer, StringComparison.OrdinalIgnoreCase);
+
+    private static string ModuleName(string? sourceLib) =>
+        string.IsNullOrWhiteSpace(sourceLib) ? "—" : Path.GetFileName(sourceLib);
+
+    private static string Display(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "—" : value;
+
+    private static string Short(string? thumbprint) =>
+        string.IsNullOrWhiteSpace(thumbprint)
+            ? "—"
+            : thumbprint.Length <= 12 ? thumbprint : thumbprint[..12];
+
+    public async ValueTask DisposeAsync()
+    {
+        _languageBlock?.Dispose();
+        _languageBlock = null;
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        await StopPollingAsync();
+        _scanGate.Dispose();
+    }
+}

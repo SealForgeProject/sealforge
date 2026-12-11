@@ -1,0 +1,45 @@
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudTextField Value="@Value"
+              ValueChanged="@ValueChanged"
+              Label="@Localizer["Login.Mfa.TotpLabel"]"
+              Variant="Variant.Outlined"
+              Margin="Margin.Dense"
+              MaxLength="6"
+              Immediate="true"
+              Disabled="@Disabled"
+              FullWidth="@FullWidth"
+              OnKeyDown="@OnEnterKeyDown"
+              Class="@Class"
+              UserAttributes="@GetUserAttributes()" />
+
+@code {
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public bool FullWidth { get; set; } = true;
+
+    [Parameter] public EventCallback<KeyboardEventArgs> OnEnterKeyDown { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public string? Id { get; set; }
+
+    private Dictionary<string, object> GetUserAttributes()
+    {
+        var attrs = new Dictionary<string, object>
+        {
+            ["autocomplete"] = "off",
+            ["autocapitalize"] = "off",
+            ["autocorrect"] = "off",
+            ["spellcheck"] = "false",
+        };
+        if (Id is not null)
+            attrs["id"] = Id;
+        return attrs;
+    }
+}

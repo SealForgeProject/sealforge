@@ -1,0 +1,4335 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common.Retry" xml:space="preserve">
+    <value>Yeniden Dene</value>
+  </data>
+  <data name="Language.English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language.Switch" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Language.Turkish" xml:space="preserve">
+    <value>Türkçe</value>
+  </data>
+  <data name="Layout.Account.Logout" xml:space="preserve">
+    <value>Oturumu Kapat</value>
+  </data>
+  <data name="Layout.Account.Title" xml:space="preserve">
+    <value>Hesap</value>
+  </data>
+  <data name="Layout.Footer.Tagline" xml:space="preserve">
+    <value>Kodu imzalayın, anahtarlarınız sizde kalsın.</value>
+  </data>
+  <data name="Layout.Notifications.AdminAlerts" xml:space="preserve">
+    <value>Yönetici uyarıları</value>
+  </data>
+  <data name="Layout.Notifications.All" xml:space="preserve">
+    <value>Tüm bildirimler</value>
+  </data>
+  <data name="Layout.Notifications.DaysAgo" xml:space="preserve">
+    <value>{0} gün önce</value>
+  </data>
+  <data name="Layout.Notifications.Empty" xml:space="preserve">
+    <value>Okunmamış bildirim yok</value>
+  </data>
+  <data name="Layout.Notifications.HoursAgo" xml:space="preserve">
+    <value>{0} sa önce</value>
+  </data>
+  <data name="Layout.Notifications.JustNow" xml:space="preserve">
+    <value>Az önce</value>
+  </data>
+  <data name="Layout.Notifications.MinutesAgo" xml:space="preserve">
+    <value>{0} dk önce</value>
+  </data>
+  <data name="Layout.Notifications.RefreshFailed" xml:space="preserve">
+    <value>Bildirimler yenilenemedi.</value>
+  </data>
+  <data name="Layout.Notifications.UnreadCount" xml:space="preserve">
+    <value>{0} okunmamış bildirim</value>
+  </data>
+  <data name="Layout.Notifications.YourNotifications" xml:space="preserve">
+    <value>Bildirimleriniz</value>
+  </data>
+  <data name="Layout.Theme.SwitchToDark" xml:space="preserve">
+    <value>Karanlık moda geç</value>
+  </data>
+  <data name="Layout.Theme.SwitchToLight" xml:space="preserve">
+    <value>Açık moda geç</value>
+  </data>
+  <data name="Login.Credentials.Checking" xml:space="preserve">
+    <value>Kontrol ediliyor...</value>
+  </data>
+  <data name="Login.Credentials.Password" xml:space="preserve">
+    <value>Parola</value>
+  </data>
+  <data name="Login.Credentials.ResetCodeLink" xml:space="preserve">
+    <value>Sıfırlama kodunuz var mı?</value>
+  </data>
+  <data name="Login.Credentials.SignIn" xml:space="preserve">
+    <value>Oturum Aç</value>
+  </data>
+  <data name="Login.Errors.ClientBindingFailed" xml:space="preserve">
+    <value>Giriş başarısız — istemci isteği bu oturuma bağlanamadı.</value>
+  </data>
+  <data name="Login.Errors.LoadRealms" xml:space="preserve">
+    <value>Kimlik doğrulama bölgeleri yüklenemedi: {0}</value>
+  </data>
+  <data name="Login.Errors.LoginError" xml:space="preserve">
+    <value>Giriş hatası: {0}</value>
+  </data>
+  <data name="Login.Errors.LoginFailed" xml:space="preserve">
+    <value>Giriş başarısız.</value>
+  </data>
+  <data name="Login.Errors.MfaEnrollmentRequired" xml:space="preserve">
+    <value>MFA kaydı gerekli.</value>
+  </data>
+  <data name="Login.Errors.MfaVerificationError" xml:space="preserve">
+    <value>MFA doğrulama hatası: {0}</value>
+  </data>
+  <data name="Login.Errors.NoPrincipalReturned" xml:space="preserve">
+    <value>{0} — oturum kimliği döndürülmedi.</value>
+  </data>
+  <data name="Login.Errors.RecoveryCodeLoginError" xml:space="preserve">
+    <value>Kurtarma kodu giriş hatası: {0}</value>
+  </data>
+  <data name="Login.Errors.RecoveryCodeLoginFailed" xml:space="preserve">
+    <value>Kurtarma koduyla giriş başarısız.</value>
+  </data>
+  <data name="Login.Errors.SessionCreationFailed" xml:space="preserve">
+    <value>Giriş başarısız — oturum oluşturulamadı.</value>
+  </data>
+  <data name="Login.Mfa.BackToCredentials" xml:space="preserve">
+    <value>Kimlik Bilgilerine Dön</value>
+  </data>
+  <data name="Login.Mfa.BackToTotp" xml:space="preserve">
+    <value>TOTP'ye dön</value>
+  </data>
+  <data name="Login.Mfa.CredentialsAcceptedPrefix" xml:space="preserve">
+    <value>Şu kullanıcı için kimlik bilgileri kabul edildi:</value>
+  </data>
+  <data name="Login.Mfa.CredentialsAcceptedSuffix" xml:space="preserve">
+    <value>. Oturum açmayı tamamlamak için doğrulayıcı uygulama kodunuzu girin.</value>
+  </data>
+  <data name="Login.Mfa.EnterCode" xml:space="preserve">
+    <value>Doğrulayıcı uygulamanızdaki 6 haneli kodu girin</value>
+  </data>
+  <data name="Login.Mfa.RecoveryRequiresReenrollment" xml:space="preserve">
+    <value>Kurtarma kodu kullanmak MFA yeniden kaydını gerektirir</value>
+  </data>
+  <data name="Login.Mfa.Required" xml:space="preserve">
+    <value>MFA gerekli</value>
+  </data>
+  <data name="Login.Mfa.UseRecoveryCode" xml:space="preserve">
+    <value>Kurtarma Kodu Kullan</value>
+  </data>
+  <data name="Login.Mfa.UseRecoveryInstead" xml:space="preserve">
+    <value>Bunun yerine kurtarma kodu kullan</value>
+  </data>
+  <data name="Login.Mfa.VerifyAndSignIn" xml:space="preserve">
+    <value>Doğrula ve Oturum Aç</value>
+  </data>
+  <data name="Login.Page.Title" xml:space="preserve">
+    <value>Giriş — SealForge</value>
+  </data>
+  <data name="Login.Realms.Unavailable" xml:space="preserve">
+    <value>Kullanılabilir bir kimlik doğrulama bölgesi yok. Bir yöneticiyle iletişime geçin.</value>
+  </data>
+  <data name="Login.Session.Error.Expired" xml:space="preserve">
+    <value>Oturum süresi doldu. Lütfen yeniden oturum açın.</value>
+  </data>
+  <data name="Login.Session.Error.SessionTerminated" xml:space="preserve">
+    <value>Oturum sonlandırıldı — çok fazla geçersiz deneme yapıldı.</value>
+  </data>
+  <data name="Login.Session.Reason.SessionEnded" xml:space="preserve">
+    <value>Oturumunuz sona erdi — yeniden oturum açın.</value>
+  </data>
+  <data name="Login.Session.Reason.SessionError" xml:space="preserve">
+    <value>Oturum doğrulamasında bir hata oluştu — yeniden oturum açın.</value>
+  </data>
+  <data name="Login.Session.Reason.SessionExpired" xml:space="preserve">
+    <value>Oturumunuzun süresi doldu — yeniden oturum açın.</value>
+  </data>
+  <data name="Login.Session.Reason.SessionInvalid" xml:space="preserve">
+    <value>Oturumunuz artık geçerli değil — yeniden oturum açın.</value>
+  </data>
+  <data name="Login.Session.Reason.UserDisabled" xml:space="preserve">
+    <value>Hesabınız devre dışı bırakıldı.</value>
+  </data>
+  <data name="Login.Setup.AfterSetup" xml:space="preserve">
+    <value>Ardından MFA kaydını tamamlamak ve kurtarma kodunuzu kaydetmek için burada oturum açın.</value>
+  </data>
+  <data name="Login.Setup.Instructions" xml:space="preserve">
+    <value>İlk yöneticiyi Docker ana bilgisayarındaki SealForge TUI'de ayarlayın. Yönetici menüsünden</value>
+  </data>
+  <data name="Login.Setup.InstructionsAction" xml:space="preserve">
+    <value>Set up first administrator</value>
+  </data>
+  <data name="Login.Setup.InstructionsSuffix" xml:space="preserve">
+    <value>seçeneğini kullanın.</value>
+  </data>
+  <data name="Login.Setup.Required" xml:space="preserve">
+    <value>İlk yönetici gerekli</value>
+  </data>
+  <data name="Login.Validation.CredentialsRequired" xml:space="preserve">
+    <value>Kullanıcı adı ve parola gerekli.</value>
+  </data>
+  <data name="Login.Validation.RealmRequired" xml:space="preserve">
+    <value>Bir kimlik doğrulama bölgesi seçin.</value>
+  </data>
+  <data name="Login.Validation.RecoveryCodeRequired" xml:space="preserve">
+    <value>Kurtarma kodu gerekli.</value>
+  </data>
+  <data name="Login.Validation.TotpRequired" xml:space="preserve">
+    <value>TOTP kodu gerekli.</value>
+  </data>
+  <data name="Nav.Administration" xml:space="preserve">
+    <value>Yönetim</value>
+  </data>
+  <data name="Nav.ApiDocs" xml:space="preserve">
+    <value>API Belgeleri</value>
+  </data>
+  <data name="Nav.Audit" xml:space="preserve">
+    <value>Denetim</value>
+  </data>
+  <data name="Nav.Clients" xml:space="preserve">
+    <value>İstemciler</value>
+  </data>
+  <data name="Nav.Dashboard" xml:space="preserve">
+    <value>Kontrol Paneli</value>
+  </data>
+  <data name="Nav.Health" xml:space="preserve">
+    <value>Sistem Durumu</value>
+  </data>
+  <data name="Nav.Jobs" xml:space="preserve">
+    <value>İşler</value>
+  </data>
+  <data name="Nav.Navigation" xml:space="preserve">
+    <value>Gezinme</value>
+  </data>
+  <data name="Nav.RateLimits" xml:space="preserve">
+    <value>İstek Sınırları</value>
+  </data>
+  <data name="Nav.Realms" xml:space="preserve">
+    <value>Bölgeler</value>
+  </data>
+  <data name="Nav.Settings" xml:space="preserve">
+    <value>Ayarlar</value>
+  </data>
+  <data name="Nav.SigningPermissions" xml:space="preserve">
+    <value>İmzalama İzinleri</value>
+  </data>
+  <data name="Nav.Tokens" xml:space="preserve">
+    <value>Tokenlar</value>
+  </data>
+  <data name="Nav.Users" xml:space="preserve">
+    <value>Kullanıcılar</value>
+  </data>
+  <data name="Login.Mfa.TotpLabel" xml:space="preserve">
+    <value>TOTP Kodu *</value>
+  </data>
+  <data name="Mfa.Enrollment.SetupComplete" xml:space="preserve">
+    <value>MFA Kurulumu Tamamlandı</value>
+  </data>
+  <data name="Mfa.Enrollment.SetupCompleteDetail" xml:space="preserve">
+    <value>TOTP MFA'nız başarıyla kaydedildi. Devam etmeden önce kurtarma kodunuzu kaydedin.</value>
+  </data>
+  <data name="Mfa.Enrollment.SaveRecoveryCode" xml:space="preserve">
+    <value>Bu kurtarma kodunu güvenli bir yerde saklayın.</value>
+  </data>
+  <data name="Mfa.Enrollment.SaveRecoveryCodeDetail" xml:space="preserve">
+    <value>Kod tek kullanımlıktır ve doğrulayıcı cihazınızı kaybederseniz erişimi yeniden kazanmak için kullanılabilir.</value>
+  </data>
+  <data name="Mfa.Enrollment.CopyRecoveryCode" xml:space="preserve">
+    <value>Kurtarma Kodunu Kopyala</value>
+  </data>
+  <data name="Mfa.Enrollment.Continue" xml:space="preserve">
+    <value>Uygulamaya Devam Et</value>
+  </data>
+  <data name="Mfa.Enrollment.QrCodeAlt" xml:space="preserve">
+    <value>TOTP QR Kodu</value>
+  </data>
+  <data name="Mfa.Enrollment.CantScan" xml:space="preserve">
+    <value>QR kodunu tarayamıyor musunuz? Gizli anahtarı elle girin</value>
+  </data>
+  <data name="Mfa.Enrollment.SecretKey" xml:space="preserve">
+    <value>Gizli anahtar:</value>
+  </data>
+  <data name="Mfa.Enrollment.CopySecret" xml:space="preserve">
+    <value>Gizli Anahtarı Kopyala</value>
+  </data>
+  <data name="Mfa.Enrollment.BackToQrCode" xml:space="preserve">
+    <value>QR koduna dön</value>
+  </data>
+  <data name="Mfa.Enrollment.SecretGenerating" xml:space="preserve">
+    <value>Gizli anahtar oluşturuluyor...</value>
+  </data>
+  <data name="Mfa.Enrollment.EnterCode" xml:space="preserve">
+    <value>Doğrulamak için doğrulayıcı uygulamanızdaki 6 haneli kodu girin:</value>
+  </data>
+  <data name="Mfa.Enrollment.VerifyAndComplete" xml:space="preserve">
+    <value>Doğrula ve Tamamla</value>
+  </data>
+  <data name="Mfa.Enrollment.StartOver" xml:space="preserve">
+    <value>Baştan Başla</value>
+  </data>
+  <data name="Mfa.Reenroll.PageTitle" xml:space="preserve">
+    <value>MFA Yeniden Kaydı — SealForge</value>
+  </data>
+  <data name="Mfa.Reenroll.AlreadyConfigured" xml:space="preserve">
+    <value>MFA Zaten Yapılandırılmış</value>
+  </data>
+  <data name="Mfa.Reenroll.AlreadyConfiguredDetail" xml:space="preserve">
+    <value>MFA'nız zaten yapılandırılmış ve etkin. Hesabınız için yeniden kayıt gerekmiyor. Bunun bir hata olduğunu düşünüyorsanız lütfen oturumu kapatıp yeniden deneyin.</value>
+  </data>
+  <data name="Mfa.Reenroll.LogoutAndReturn" xml:space="preserve">
+    <value>Oturumu Kapat ve Girişe Dön</value>
+  </data>
+  <data name="Mfa.Reenroll.Required" xml:space="preserve">
+    <value>MFA Yeniden Kaydı Gerekli</value>
+  </data>
+  <data name="Mfa.Reenroll.RequiredInstructions" xml:space="preserve">
+    <value>MFA'nızın yeniden kaydedilmesi gerekiyor — kurtarma kodu kullandıktan sonra veya bir yönetici MFA'nızı sıfırladığında gereklidir. Aşağıdaki QR kodunu doğrulayıcı uygulamanızla tarayın veya gizli anahtarı elle girin, ardından doğrulamak için 6 haneli kodu girin.</value>
+  </data>
+  <data name="Mfa.Reenroll.AccessRestricted" xml:space="preserve">
+    <value>Erişim Kısıtlı</value>
+  </data>
+  <data name="Mfa.Reenroll.AccessRestrictedDetail" xml:space="preserve">
+    <value>MFA yeniden kaydı gerektiren bir durumda değilsiniz. Bunun bir hata olduğunu düşünüyorsanız lütfen oturumu kapatıp yeniden deneyin.</value>
+  </data>
+  <data name="Mfa.Reenroll.AlreadyActiveMessage" xml:space="preserve">
+    <value>MFA'nız zaten yapılandırılmış ve etkin.</value>
+  </data>
+  <data name="Mfa.Reenroll.AlreadyConfiguredMessage" xml:space="preserve">
+    <value>MFA zaten yapılandırılmış. Yeniden oturum açın.</value>
+  </data>
+  <data name="Mfa.Reenroll.Completed" xml:space="preserve">
+    <value>MFA kaydı başarıyla tamamlandı!</value>
+  </data>
+  <data name="Mfa.Reenroll.RecoveryCodeCopied" xml:space="preserve">
+    <value>Kurtarma kodu panoya kopyalandı!</value>
+  </data>
+  <data name="Mfa.Reenroll.SecretCopied" xml:space="preserve">
+    <value>Gizli anahtar panoya kopyalandı!</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.IdentityUnavailable" xml:space="preserve">
+    <value>Kullanıcı kimliğiniz belirlenemedi. Lütfen yeniden oturum açın.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.IdentityMissing" xml:space="preserve">
+    <value>Kullanıcı kimliğiniz belirlenemedi.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.AccountNotFound" xml:space="preserve">
+    <value>Hesabınız bulunamadı. Lütfen yeniden oturum açın.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.CodeRequired" xml:space="preserve">
+    <value>Lütfen doğrulayıcı uygulamanızdaki 6 haneli kodu girin.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.SetupExpired" xml:space="preserve">
+    <value>Kurulum oturumunun süresi doldu. Lütfen baştan başlayın.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.InvalidCode" xml:space="preserve">
+    <value>Geçersiz kod. Lütfen yeniden deneyin veya yeni bir gizli anahtar oluşturun.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.CompletionFailed" xml:space="preserve">
+    <value>MFA yeniden kaydı tamamlanamadı. Lütfen baştan başlayın.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.NoRecoveryCode" xml:space="preserve">
+    <value>Kullanılabilir kurtarma kodu yok. Lütfen kurulumu yeniden başlatın.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.CopyFailed" xml:space="preserve">
+    <value>Otomatik kopyalanamadı. Seçip elle kopyalayın.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.NoSecret" xml:space="preserve">
+    <value>Kopyalanacak gizli anahtar yok. Lütfen kurulumu yeniden başlatın.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.NavigationFailed" xml:space="preserve">
+    <value>Gezinme başlatılamadı. Lütfen yeniden deneyin.</value>
+  </data>
+  <data name="PasswordReset.PageTitle" xml:space="preserve">
+    <value>Parola Sıfırlama — SealForge</value>
+  </data>
+  <data name="PasswordReset.Title" xml:space="preserve">
+    <value>Parola Sıfırlama</value>
+  </data>
+  <data name="PasswordReset.Description" xml:space="preserve">
+    <value>Yöneticinizin sağladığı sıfırlama kodunu girin ve yeni bir parola seçin.</value>
+  </data>
+  <data name="PasswordReset.ResetCodeLabel" xml:space="preserve">
+    <value>Sıfırlama Kodu *</value>
+  </data>
+  <data name="PasswordReset.ResetCodePlaceholder" xml:space="preserve">
+    <value>Yöneticinizden aldığınız sıfırlama kodunu girin</value>
+  </data>
+  <data name="PasswordReset.NewPasswordPlaceholder" xml:space="preserve">
+    <value>En az 12 karakter</value>
+  </data>
+  <data name="PasswordReset.ConfirmPasswordPlaceholder" xml:space="preserve">
+    <value>Yeni parolanızı yeniden girin</value>
+  </data>
+  <data name="PasswordReset.Processing" xml:space="preserve">
+    <value>İşleniyor...</value>
+  </data>
+  <data name="PasswordReset.Submit" xml:space="preserve">
+    <value>Parolayı Sıfırla</value>
+  </data>
+  <data name="PasswordReset.BackToLogin" xml:space="preserve">
+    <value>Girişe Dön</value>
+  </data>
+  <data name="PasswordReset.SuccessTitle" xml:space="preserve">
+    <value>Parola başarıyla sıfırlandı!</value>
+  </data>
+  <data name="PasswordReset.SuccessPrefix" xml:space="preserve">
+    <value>Artık yeni parolanızla </value>
+  </data>
+  <data name="PasswordReset.SuccessSuffix" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="PasswordReset.Validation.ResetCodeRequired" xml:space="preserve">
+    <value>Sıfırlama kodu gerekli.</value>
+  </data>
+  <data name="PasswordReset.Validation.NewPasswordRequired" xml:space="preserve">
+    <value>Yeni parola gerekli.</value>
+  </data>
+  <data name="PasswordReset.Validation.PasswordTooShort" xml:space="preserve">
+    <value>Parola en az 12 karakter olmalıdır.</value>
+  </data>
+  <data name="PasswordReset.Errors.Unexpected" xml:space="preserve">
+    <value>Bir hata oluştu: {0}</value>
+  </data>
+  <data name="Error.PageTitle" xml:space="preserve">
+    <value>Hata — SealForge</value>
+  </data>
+  <data name="Error.Title" xml:space="preserve">
+    <value>Hata</value>
+  </data>
+  <data name="Error.Detail" xml:space="preserve">
+    <value>İsteğiniz işlenirken bir hata oluştu.</value>
+  </data>
+  <data name="Error.RequestId" xml:space="preserve">
+    <value>İstek Kimliği:</value>
+  </data>
+  <data name="Error.Development.Title" xml:space="preserve">
+    <value>Geliştirme Modu</value>
+  </data>
+  <data name="Error.Development.SwapPrefix" xml:space="preserve">
+    <value>Oluşan hata hakkında daha ayrıntılı bilgi görmek için </value>
+  </data>
+  <data name="Error.Development.Environment" xml:space="preserve">
+    <value>Development</value>
+  </data>
+  <data name="Error.Development.SwapSuffix" xml:space="preserve">
+    <value> ortamına geçin.</value>
+  </data>
+  <data name="Error.Development.NotForDeployment" xml:space="preserve">
+    <value>Development ortamı dağıtılmış uygulamalar için etkinleştirilmemelidir.</value>
+  </data>
+  <data name="Error.Development.SensitiveInfo" xml:space="preserve">
+    <value> Bu, istisnalardan gelen hassas bilgilerin son kullanıcılara gösterilmesine yol açabilir.</value>
+  </data>
+  <data name="Error.Development.LocalDebugPrefix" xml:space="preserve">
+    <value> Yerel hata ayıklama için </value>
+  </data>
+  <data name="Error.Development.LocalDebugMiddle" xml:space="preserve">
+    <value> ortamını etkinleştirmek üzere </value>
+  </data>
+  <data name="Error.Development.AspNetCoreEnvironment" xml:space="preserve">
+    <value>ASPNETCORE_ENVIRONMENT</value>
+  </data>
+  <data name="Error.Development.LocalDebugSuffix" xml:space="preserve">
+    <value> ortam değişkenini </value>
+  </data>
+  <data name="Error.Development.RestartSuffix" xml:space="preserve">
+    <value> olarak ayarlayın ve uygulamayı yeniden başlatın.</value>
+  </data>
+  <data name="Error.AccessDenied.PageTitle" xml:space="preserve">
+    <value>Erişim Reddedildi — SealForge</value>
+  </data>
+  <data name="Error.AccessDenied.Title" xml:space="preserve">
+    <value>Erişim Reddedildi</value>
+  </data>
+  <data name="Error.AccessDenied.Detail" xml:space="preserve">
+    <value>Bu kaynağa erişim izniniz yok.</value>
+  </data>
+  <data name="Error.AccessDenied.Reasons" xml:space="preserve">
+    <value>Bunun nedeni şunlar olabilir:</value>
+  </data>
+  <data name="Error.AccessDenied.NotLoggedIn" xml:space="preserve">
+    <value>Oturum açmamışsınız.</value>
+  </data>
+  <data name="Error.AccessDenied.MfaNotAuthenticated" xml:space="preserve">
+    <value>Oturumunuzda MFA kimlik doğrulaması yok.</value>
+  </data>
+  <data name="Error.AccessDenied.ReenrollmentRequired" xml:space="preserve">
+    <value>MFA yeniden kaydınız gerekli (kurtarma kodu kullanıldı).</value>
+  </data>
+  <data name="Error.AccessDenied.SessionExpired" xml:space="preserve">
+    <value>Oturumunuzun süresi doldu.</value>
+  </data>
+  <data name="DatabaseUnavailable.PageTitle" xml:space="preserve">
+    <value>Veritabanı Kullanılamıyor — SealForge</value>
+  </data>
+  <data name="DatabaseUnavailable.Title" xml:space="preserve">
+    <value>Veritabanı bağlantısı kullanılamıyor</value>
+  </data>
+  <data name="DatabaseUnavailable.Detail" xml:space="preserve">
+    <value>SealForge veritabanına ulaşılamıyor. Veritabanı hizmetini kontrol edip yeniden deneyin.</value>
+  </data>
+  <data name="DatabaseUnavailable.StillUnavailable" xml:space="preserve">
+    <value>Hâlâ kullanılamıyor — yeniden dene</value>
+  </data>
+  <data name="DatabaseUnavailable.StillUnreachable" xml:space="preserve">
+    <value>Veritabanına hâlâ ulaşılamıyor.</value>
+  </data>
+  <data name="Session.Status" xml:space="preserve">
+    <value>Oturum durumu</value>
+  </data>
+  <data name="Session.Absolute" xml:space="preserve">
+    <value>Mutlak oturum</value>
+  </data>
+  <data name="Session.IdleTimeout" xml:space="preserve">
+    <value>Hareketsizlik zaman aşımı</value>
+  </data>
+  <data name="Session.RefreshMfa" xml:space="preserve">
+    <value>MFA doğrulamasını yenile</value>
+  </data>
+  <data name="Session.MfaFreshness" xml:space="preserve">
+    <value>MFA tazeliği</value>
+  </data>
+  <data name="Session.InactivityTitle" xml:space="preserve">
+    <value>Oturum hareketsizliği</value>
+  </data>
+  <data name="Session.WillExpireInactivity" xml:space="preserve">
+    <value>Oturum hareketsizlik nedeniyle sona erecek</value>
+  </data>
+  <data name="Session.InactivityBody" xml:space="preserve">
+    <value>Bir süredir sayfayla etkileşimde bulunmadınız. Oturumunuz şu süre içinde sona erecek:</value>
+  </data>
+  <data name="Session.Continue" xml:space="preserve">
+    <value>Devam et</value>
+  </data>
+  <data name="Session.UpdateFailed" xml:space="preserve">
+    <value>Oturum güncellenemedi. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="Session.LimitTitle" xml:space="preserve">
+    <value>Oturum sınırı</value>
+  </data>
+  <data name="Session.ExpiresIn" xml:space="preserve">
+    <value>Oturum şu süre içinde sona erecek:</value>
+  </data>
+  <data name="Session.SecurityLimit" xml:space="preserve">
+    <value>Güvenlik sınırı — otomatik olarak oturumunuz kapatılacak</value>
+  </data>
+  <data name="Session.SignOut" xml:space="preserve">
+    <value>Oturumu Kapat</value>
+  </data>
+  <data name="Session.Dismiss" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
+  <data name="Session.ActionFailed" xml:space="preserve">
+    <value>Oturum işlemi tamamlanamadı. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="Home.Loading" xml:space="preserve">
+    <value>SealForge yükleniyor...</value>
+  </data>
+  <data name="Dashboard.PageTitle" xml:space="preserve">
+    <value>Kontrol Paneli — SealForge</value>
+  </data>
+  <data name="Dashboard.Welcome" xml:space="preserve">
+    <value>Hoş geldiniz, {0}</value>
+  </data>
+  <data name="Dashboard.Subtitle" xml:space="preserve">
+    <value>İmzalama etkinliğini ve platform durumunu tek bakışta izleyin.</value>
+  </data>
+  <data name="Dashboard.StatisticsUnavailable" xml:space="preserve">
+    <value>Panel istatistikleri şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.</value>
+  </data>
+  <data name="Dashboard.PersonalTitle" xml:space="preserve">
+    <value>İmzalama etkinliğiniz</value>
+  </data>
+  <data name="Dashboard.Stat.TotalJobs" xml:space="preserve">
+    <value>Toplam iş</value>
+  </data>
+  <data name="Dashboard.Stat.InProgress" xml:space="preserve">
+    <value>Devam eden</value>
+  </data>
+  <data name="Dashboard.Stat.Ready" xml:space="preserve">
+    <value>Hazır</value>
+  </data>
+  <data name="Dashboard.Stat.Failed" xml:space="preserve">
+    <value>Başarısız</value>
+  </data>
+  <data name="Dashboard.Stat.AllUsers" xml:space="preserve">
+    <value>Tüm kullanıcılar — {0}</value>
+  </data>
+  <data name="Dashboard.Stat.AllTime" xml:space="preserve">
+    <value>Tüm zamanlar</value>
+  </data>
+  <data name="Dashboard.Stat.Last24Hours" xml:space="preserve">
+    <value>Son 24 saatte {0}</value>
+  </data>
+  <data name="Dashboard.Stat.QueuedOrProcessing" xml:space="preserve">
+    <value>Sırada veya işleniyor</value>
+  </data>
+  <data name="Dashboard.Stat.SuccessfullySigned" xml:space="preserve">
+    <value>Başarıyla imzalanan artefaktlar</value>
+  </data>
+  <data name="Dashboard.Stat.RequireAttention" xml:space="preserve">
+    <value>İlgi gerektiren işler</value>
+  </data>
+  <data name="Dashboard.Stat.CancelledRejectedExpired" xml:space="preserve">
+    <value>İptal / ret / süre doldu</value>
+  </data>
+  <data name="Dashboard.Stat.CancelledRejectedExpiredTitle" xml:space="preserve">
+    <value>İptal edilen, reddedilen veya süresi dolan işler</value>
+  </data>
+  <data name="Dashboard.Stat.ReadyForDownload" xml:space="preserve">
+    <value>İndirmeye hazır artefaktlar</value>
+  </data>
+  <data name="Dashboard.Stat.FailedOrAwaitingAdmin" xml:space="preserve">
+    <value>İlgi gerektiren işler</value>
+  </data>
+  <data name="Dashboard.SystemOverview" xml:space="preserve">
+    <value>Sistem genel bakışı</value>
+  </data>
+  <data name="Dashboard.SystemHealth" xml:space="preserve">
+    <value>Sistem durumu</value>
+  </data>
+  <data name="Dashboard.Health.LastChecked" xml:space="preserve">
+    <value>Son kontrol {0}</value>
+  </data>
+  <data name="Dashboard.Health.Open" xml:space="preserve">
+    <value>Durumu aç</value>
+  </data>
+  <data name="Dashboard.Health.NotReported" xml:space="preserve">
+    <value>Bildirilmedi</value>
+  </data>
+  <data name="Dashboard.Health.Healthy" xml:space="preserve">
+    <value>Sağlıklı</value>
+  </data>
+  <data name="Dashboard.Health.Warning" xml:space="preserve">
+    <value>Uyarı</value>
+  </data>
+  <data name="Dashboard.Health.Unhealthy" xml:space="preserve">
+    <value>Sağlıksız</value>
+  </data>
+  <data name="Dashboard.Health.NoSnapshot" xml:space="preserve">
+    <value>Henüz sistem durumu anlık görüntüsü yok.</value>
+  </data>
+  <data name="Dashboard.Health.NoChecks" xml:space="preserve">
+    <value>Bildirilen sistem durumu kontrolü yok.</value>
+  </data>
+  <data name="Dashboard.Health.AllPassing" xml:space="preserve">
+    <value>Tüm kontroller geçiyor.</value>
+  </data>
+  <data name="Dashboard.Health.AttentionOne" xml:space="preserve">
+    <value>{0} kontrol ilgi gerektiriyor.</value>
+  </data>
+  <data name="Dashboard.Health.AttentionMany" xml:space="preserve">
+    <value>{0} kontrol ilgi gerektiriyor.</value>
+  </data>
+  <data name="Profile.PageTitle" xml:space="preserve">
+    <value>Profil — SealForge</value>
+  </data>
+  <data name="Profile.Description" xml:space="preserve">
+    <value>Hesap bilgilerinizi inceleyin ve kimlik doğrulama ayarlarını yönetin.</value>
+  </data>
+  <data name="Profile.LoadFailed" xml:space="preserve">
+    <value>Geçerli hesap yüklenemedi. Lütfen yeniden oturum açın.</value>
+  </data>
+  <data name="Profile.DisplayName" xml:space="preserve">
+    <value>Görünen Ad</value>
+  </data>
+  <data name="Profile.ChangePassword" xml:space="preserve">
+    <value>Parolayı Değiştir</value>
+  </data>
+  <data name="Profile.PasswordHint" xml:space="preserve">
+    <value>En az {0} karakter kullanın. Parolanızı değiştirmek mevcut oturumları kapatır.</value>
+  </data>
+  <data name="Profile.ExternalPassword" xml:space="preserve">
+    <value>Bu hesap için parola değişiklikleri harici kimlik doğrulama sağlayıcınız tarafından yönetilir.</value>
+  </data>
+  <data name="Profile.CurrentPasswordLabel" xml:space="preserve">
+    <value>Mevcut parola *</value>
+  </data>
+  <data name="Profile.Changing" xml:space="preserve">
+    <value>Değiştiriliyor...</value>
+  </data>
+  <data name="Profile.Validation.CurrentRequired" xml:space="preserve">
+    <value>Mevcut parola gerekli.</value>
+  </data>
+  <data name="Profile.Errors.ChangeFailed" xml:space="preserve">
+    <value>Parola değişikliği başarısız oldu.</value>
+  </data>
+  <data name="Profile.Errors.ChangeFailedDetail" xml:space="preserve">
+    <value>Parola değişikliği başarısız oldu: {0}</value>
+  </data>
+  <data name="Profile.Success.Detail" xml:space="preserve">
+    <value>Parola başarıyla değiştirildi. Bu oturumu yenilemek için {0} düğmesini kullanıp yeniden oturum açın.</value>
+  </data>
+  <data name="Profile.Success.Snackbar" xml:space="preserve">
+    <value>Parola başarıyla değiştirildi.</value>
+  </data>
+  <data name="Notifications.PageTitle" xml:space="preserve">
+    <value>Bildirimler — SealForge</value>
+  </data>
+  <data name="Notifications.Title" xml:space="preserve">
+    <value>Bildirimler</value>
+  </data>
+  <data name="Notifications.Description" xml:space="preserve">
+    <value>Okunmuş ve okunmamış bildirimler, en yeniler önce.</value>
+  </data>
+  <data name="Notifications.Delete.Selected" xml:space="preserve">
+    <value>Seçilenleri sil</value>
+  </data>
+  <data name="Notifications.Delete.Filtered" xml:space="preserve">
+    <value>Filtrelenenleri sil</value>
+  </data>
+  <data name="Notifications.Delete.All" xml:space="preserve">
+    <value>Tümünü sil</value>
+  </data>
+  <data name="Notifications.Filter.Button" xml:space="preserve">
+    <value>Filtrele</value>
+  </data>
+  <data name="Notifications.Filter.WithCount" xml:space="preserve">
+    <value>Filtrele ({0})</value>
+  </data>
+  <data name="Notifications.MarkAllRead" xml:space="preserve">
+    <value>Tümünü okundu olarak işaretle</value>
+  </data>
+  <data name="Notifications.Search.Placeholder" xml:space="preserve">
+    <value>Bildirim mesajı</value>
+  </data>
+  <data name="Notifications.Filter.ReadStatus" xml:space="preserve">
+    <value>Okuma durumu</value>
+  </data>
+  <data name="Notifications.Filter.AllStatuses" xml:space="preserve">
+    <value>Tüm durumlar</value>
+  </data>
+  <data name="Notifications.Delete.Warning.Selected" xml:space="preserve">
+    <value>Yalnızca seçtiğiniz {0} bildirim silinecek. Elle seçimde filtre yok sayılır.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.Filtered" xml:space="preserve">
+    <value>Geçerli filtreyle eşleşen {0} bildirimin tümü silinecek.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.All" xml:space="preserve">
+    <value>{0} bildirimin tümü silinecek.</value>
+  </data>
+  <data name="Notifications.Column.Notification" xml:space="preserve">
+    <value>Bildirim</value>
+  </data>
+  <data name="Notifications.Column.Audience" xml:space="preserve">
+    <value>Hedef kitle</value>
+  </data>
+  <data name="Notifications.Column.Time" xml:space="preserve">
+    <value>Zaman</value>
+  </data>
+  <data name="Notifications.SelectAria" xml:space="preserve">
+    <value>{0} öğesini seç</value>
+  </data>
+  <data name="Notifications.Loading" xml:space="preserve">
+    <value>Bildirimler yükleniyor…</value>
+  </data>
+  <data name="Notifications.LoadFailed" xml:space="preserve">
+    <value>Bildirimler yüklenemedi. Tekrar denemek için sayfayı yenileyin.</value>
+  </data>
+  <data name="Notifications.Empty.Filtered" xml:space="preserve">
+    <value>Seçili filtrelerle eşleşen bildirim yok.</value>
+  </data>
+  <data name="Notifications.Empty.None" xml:space="preserve">
+    <value>Henüz bildirim yok.</value>
+  </data>
+  <data name="Notifications.MarkUnread" xml:space="preserve">
+    <value>Okunmadı olarak işaretle</value>
+  </data>
+  <data name="Notifications.MarkRead" xml:space="preserve">
+    <value>Okundu olarak işaretle</value>
+  </data>
+  <data name="Notifications.Errors.Refresh" xml:space="preserve">
+    <value>Bildirimler yenilenemedi. Tekrar deneyin.</value>
+  </data>
+  <data name="Notifications.Errors.MarkAllRead" xml:space="preserve">
+    <value>Bildirimler güncellenemedi. Tekrar deneyin.</value>
+  </data>
+  <data name="Notifications.Errors.Delete" xml:space="preserve">
+    <value>Bildirimler silinemedi. Tekrar deneyin.</value>
+  </data>
+  <data name="Notifications.Errors.Update" xml:space="preserve">
+    <value>Bildirim güncellenemedi. Tekrar deneyin.</value>
+  </data>
+  <data name="Notifications.Validation.FromNonexistent" xml:space="preserve">
+    <value>{0} saat diliminde başlangıç tarihi var olmayan bir yerel saate denk geliyor.</value>
+  </data>
+  <data name="Notifications.Validation.ToOutOfRange" xml:space="preserve">
+    <value>Bitiş tarihi aralık dışında.</value>
+  </data>
+  <data name="Notifications.Validation.ToNonexistent" xml:space="preserve">
+    <value>{0} saat diliminde bitiş tarihi var olmayan bir yerel saate denk geliyor.</value>
+  </data>
+  <data name="Notifications.Validation.RangeOrder" xml:space="preserve">
+    <value>Başlangıç tarihi bitiş tarihinden sonra olamaz.</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>İptal</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>Yenile</value>
+  </data>
+  <data name="Common.Delete" xml:space="preserve">
+    <value>Sil</value>
+  </data>
+  <data name="Common.Search" xml:space="preserve">
+    <value>Ara</value>
+  </data>
+  <data name="Common.Clear" xml:space="preserve">
+    <value>Temizle</value>
+  </data>
+  <data name="Common.From" xml:space="preserve">
+    <value>Başlangıç</value>
+  </data>
+  <data name="Common.To" xml:space="preserve">
+    <value>Bitiş</value>
+  </data>
+  <data name="Common.Select" xml:space="preserve">
+    <value>Seç</value>
+  </data>
+  <data name="Common.Status" xml:space="preserve">
+    <value>Durum</value>
+  </data>
+  <data name="Common.Actions" xml:space="preserve">
+    <value>İşlemler</value>
+  </data>
+  <data name="Common.Read" xml:space="preserve">
+    <value>Okundu</value>
+  </data>
+  <data name="Common.Unread" xml:space="preserve">
+    <value>Okunmamış</value>
+  </data>
+  <data name="Common.Resolved" xml:space="preserve">
+    <value>Çözüldü</value>
+  </data>
+  <data name="Common.Admin" xml:space="preserve">
+    <value>Yönetici</value>
+  </data>
+  <data name="Common.User" xml:space="preserve">
+    <value>Kullanıcı</value>
+  </data>
+  <data name="Session.RefreshMfaAction" xml:space="preserve">
+    <value>MFA doğrulamanızı yenileme</value>
+  </data>
+  <data name="Mfa.Reverify.Title" xml:space="preserve">
+    <value>MFA doğrulaması</value>
+  </data>
+  <data name="Mfa.Reverify.Close" xml:space="preserve">
+    <value>MFA doğrulama penceresini kapat</value>
+  </data>
+  <data name="Mfa.Reverify.Instruction" xml:space="preserve">
+    <value>Devam etmek için 6 haneli TOTP kodunu girin: {0}.</value>
+  </data>
+  <data name="Mfa.Reverify.InvalidAttempts" xml:space="preserve">
+    <value>Geçersiz denemeler: {0}/{1}</value>
+  </data>
+  <data name="Mfa.Reverify.Verify" xml:space="preserve">
+    <value>Doğrula</value>
+  </data>
+  <data name="Mfa.Reverify.DefaultAction" xml:space="preserve">
+    <value>bu işlem</value>
+  </data>
+  <data name="Mfa.Reverify.Error" xml:space="preserve">
+    <value>MFA şu anda doğrulanamıyor. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="Routes.UnauthorizedTitle" xml:space="preserve">
+    <value>Yetkisiz Erişim</value>
+  </data>
+  <data name="Routes.UnauthorizedDetail" xml:space="preserve">
+    <value>Bu sayfayı görüntüleme izniniz yok veya oturumunuz sona erdi. Lütfen tekrar oturum açın.</value>
+  </data>
+  <data name="Jobs.PageTitle" xml:space="preserve">
+    <value>İşler — SealForge</value>
+  </data>
+  <data name="Jobs.Description" xml:space="preserve">
+    <value>Buradan dosya yükleyebilir ve imzalama işlerinizi takip edebilirsiniz. Listede kendi işleriniz ve size ait API istemcilerinin işleri görünür.</value>
+  </data>
+  <data name="Jobs.New" xml:space="preserve">
+    <value>Yeni</value>
+  </data>
+  <data name="Jobs.Search.Placeholder" xml:space="preserve">
+    <value>İş kimliği veya dosya adı</value>
+  </data>
+  <data name="Jobs.Column.FileJobId" xml:space="preserve">
+    <value>Dosya / İş kimliği</value>
+  </data>
+  <data name="Jobs.Column.Owner" xml:space="preserve">
+    <value>Sahip</value>
+  </data>
+  <data name="Jobs.Column.Created" xml:space="preserve">
+    <value>Oluşturulma</value>
+  </data>
+  <data name="Jobs.Details" xml:space="preserve">
+    <value>Ayrıntılar</value>
+  </data>
+  <data name="Jobs.Empty.None" xml:space="preserve">
+    <value>Henüz imzalama işiniz yok. Dosya göndermek için yeni bir iş oluşturun.</value>
+  </data>
+  <data name="Jobs.Empty.Filtered" xml:space="preserve">
+    <value>Seçilen filtrelerle eşleşen iş yok.</value>
+  </data>
+  <data name="Jobs.NewJob.Title" xml:space="preserve">
+    <value>Yeni İş</value>
+  </data>
+  <data name="Jobs.NewJob.Close" xml:space="preserve">
+    <value>Yeni iş penceresini kapat</value>
+  </data>
+  <data name="Jobs.NewJob.SupportedFormats" xml:space="preserve">
+    <value>Desteklenen biçimler: .exe, .dll, .msi ve .nupkg. Dosya türü, dosyanın içeriğine göre belirlenir ve doğrulanır.</value>
+  </data>
+  <data name="Jobs.NewJob.NoPermission" xml:space="preserve">
+    <value>Hesabınıza kullanabileceğiniz bir imzalama izni verilmemiş. Bir yöneticiyle iletişime geçin.</value>
+  </data>
+  <data name="Jobs.NewJob.SigningPermission" xml:space="preserve">
+    <value>İmzalama İzni</value>
+  </data>
+  <data name="Jobs.NewJob.RequiresApproval" xml:space="preserve">
+    <value>İmzalamanın başlayabilmesi için bir yöneticinin bu işleri onaylaması gerekir.</value>
+  </data>
+  <data name="Jobs.NewJob.ArtifactLabel" xml:space="preserve">
+    <value>Dosya *</value>
+  </data>
+  <data name="Jobs.NewJob.ChooseFiles" xml:space="preserve">
+    <value>Dosya seç</value>
+  </data>
+  <data name="Jobs.NewJob.RemoveFile" xml:space="preserve">
+    <value>{0} dosyasını kaldır</value>
+  </data>
+  <data name="Jobs.NewJob.UploadingFile" xml:space="preserve">
+    <value>{0} yükleniyor</value>
+  </data>
+  <data name="Jobs.NewJob.Uploaded" xml:space="preserve">
+    <value>Yüklendi</value>
+  </data>
+  <data name="Jobs.NewJob.InnerFilesTitle" xml:space="preserve">
+    <value>Paket içindeki dosyalar</value>
+  </data>
+  <data name="Jobs.NewJob.InnerFilesDescription" xml:space="preserve">
+    <value>Paket her zaman imzalanır. İçindeki imzasız dosyalardan sizin imzanızı taşıması gerekenleri seçin; zaten imzalı dosyalar korunur.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerExe" xml:space="preserve">
+    <value>.exe dosyaları</value>
+  </data>
+  <data name="Jobs.NewJob.InnerDll" xml:space="preserve">
+    <value>.dll dosyaları</value>
+  </data>
+  <data name="Jobs.NewJob.SelectAllSupported" xml:space="preserve">
+    <value>Desteklenenlerin tümünü seç</value>
+  </data>
+  <data name="Jobs.NewJob.PackageOnly" xml:space="preserve">
+    <value>Yalnızca paket</value>
+  </data>
+  <data name="Jobs.NewJob.PackageAndInner" xml:space="preserve">
+    <value>Paket ve içinden seçilen dosyalar</value>
+  </data>
+  <data name="Jobs.NewJob.CancelUpload" xml:space="preserve">
+    <value>Yüklemeyi iptal et</value>
+  </data>
+  <data name="Jobs.NewJob.Submitting" xml:space="preserve">
+    <value>Gönderiliyor…</value>
+  </data>
+  <data name="Jobs.NewJob.Sign" xml:space="preserve">
+    <value>İmzala</value>
+  </data>
+  <data name="Jobs.Details.Title" xml:space="preserve">
+    <value>İş Ayrıntıları</value>
+  </data>
+  <data name="Jobs.Details.Close" xml:space="preserve">
+    <value>İmzalama sonucu penceresini kapat</value>
+  </data>
+  <data name="Jobs.Detail.JobId" xml:space="preserve">
+    <value>İş kimliği</value>
+  </data>
+  <data name="Common.File" xml:space="preserve">
+    <value>Dosya</value>
+  </data>
+  <data name="Jobs.Detail.OwnerType" xml:space="preserve">
+    <value>Sahip türü</value>
+  </data>
+  <data name="Jobs.Detail.ArtifactType" xml:space="preserve">
+    <value>Dosya türü</value>
+  </data>
+  <data name="Jobs.Detail.InnerFiles" xml:space="preserve">
+    <value>Paket içindeki dosyalar</value>
+  </data>
+  <data name="Jobs.Detail.Completed" xml:space="preserve">
+    <value>Tamamlanma</value>
+  </data>
+  <data name="Jobs.Detail.FailureReason" xml:space="preserve">
+    <value>Başarısızlık nedeni</value>
+  </data>
+  <data name="Jobs.Details.ClientOutput" xml:space="preserve">
+    <value>İmzalı çıktıyı, bu işi gönderen API istemcisi indirebilir.</value>
+  </data>
+  <data name="Jobs.Details.CancelConfirm" xml:space="preserve">
+    <value>Bu iş iptal edilsin mi? Dosya imzalanmayacak.</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
+  <data name="Jobs.Details.ConfirmCancellation" xml:space="preserve">
+    <value>İptali onayla</value>
+  </data>
+  <data name="Jobs.Details.CancelJob" xml:space="preserve">
+    <value>İşi iptal et</value>
+  </data>
+  <data name="Jobs.Details.PreparingDownload" xml:space="preserve">
+    <value>İndirme hazırlanıyor…</value>
+  </data>
+  <data name="Jobs.Details.Download" xml:space="preserve">
+    <value>İndir</value>
+  </data>
+  <data name="Jobs.Footer.InteractiveSession" xml:space="preserve">
+    <value>Etkileşimli imzalama istekleri, oturumunuzu kullanır. İmzalamayı otomatikleştirme hakkında bilgi için bkz.: </value>
+  </data>
+  <data name="Jobs.Owner.Client" xml:space="preserve">
+    <value>İstemci</value>
+  </data>
+  <data name="Jobs.Owner.You" xml:space="preserve">
+    <value>Siz</value>
+  </data>
+  <data name="Jobs.Errors.Unavailable" xml:space="preserve">
+    <value>Hesabınızın artık bu işe erişimi yok.</value>
+  </data>
+  <data name="Jobs.Errors.ConfirmStatus" xml:space="preserve">
+    <value>İşin durumu doğrulanamadı. Tekrar denemeden önce sayfayı yenileyin.</value>
+  </data>
+  <data name="Jobs.Errors.Download" xml:space="preserve">
+    <value>Tarayıcı indirmeyi başlatamadı. Tekrar deneyin.</value>
+  </data>
+  <data name="Jobs.Errors.FileName" xml:space="preserve">
+    <value>Seçilen dosyanın adı geçersiz.</value>
+  </data>
+  <data name="Jobs.Errors.FileSize" xml:space="preserve">
+    <value>Seçilen dosya, belirlenen {0} yükleme sınırını aşıyor.</value>
+  </data>
+  <data name="Jobs.Upload.Preparing" xml:space="preserve">
+    <value>İmzalama işleri hazırlanıyor…</value>
+  </data>
+  <data name="Jobs.Upload.RefreshFailed" xml:space="preserve">
+    <value>Kuyruk tamamlandı ancak iş listesi yenilenemedi.</value>
+  </data>
+  <data name="Jobs.Upload.NoFiles" xml:space="preserve">
+    <value>Yüklenmeyi bekleyen dosya kalmadı.</value>
+  </data>
+  <data name="Jobs.Upload.Cancelled" xml:space="preserve">
+    <value>Yükleme iptal edildi. İptalden önce yüklenen dosyalar kuyrukta kalır.</value>
+  </data>
+  <data name="Jobs.Upload.Stopped" xml:space="preserve">
+    <value>Yükleme kuyruğu beklenmedik şekilde durdu. Yeniden göndermeden önce her dosyayı kontrol edin.</value>
+  </data>
+  <data name="Jobs.Errors.Identity" xml:space="preserve">
+    <value>Oturum açan kullanıcının kimliği belirlenemedi.</value>
+  </data>
+  <data name="Jobs.Errors.Permission" xml:space="preserve">
+    <value>İmzalama izni kullanılamıyor veya bu izni kullanma yetkiniz yok.</value>
+  </data>
+  <data name="Jobs.Errors.Storage" xml:space="preserve">
+    <value>Bu dosyayı işlemek için yeterli depolama alanı yok.</value>
+  </data>
+  <data name="Jobs.Errors.Validation" xml:space="preserve">
+    <value>Yüklenen dosya doğrulanamadı.</value>
+  </data>
+  <data name="Jobs.Errors.PermissionChanged" xml:space="preserve">
+    <value>Yükleme sırasında imzalama izni değişti. Güncel bir izinle yeniden gönderin.</value>
+  </data>
+  <data name="Jobs.Errors.Submission" xml:space="preserve">
+    <value>Dosya imzalanmak üzere gönderilemedi.</value>
+  </data>
+  <data name="Jobs.Size.Bytes" xml:space="preserve">
+    <value>{0} bayt</value>
+  </data>
+  <data name="Jobs.Summary.SigningOne" xml:space="preserve">
+    <value>{0} dosya imzalanmak üzere kuyruğa alındı</value>
+  </data>
+  <data name="Jobs.Summary.SigningMany" xml:space="preserve">
+    <value>{0} dosya imzalanmak üzere kuyruğa alındı</value>
+  </data>
+  <data name="Jobs.Summary.QueuedOne" xml:space="preserve">
+    <value>{0} dosya kuyruğa alındı</value>
+  </data>
+  <data name="Jobs.Summary.QueuedMany" xml:space="preserve">
+    <value>{0} dosya kuyruğa alındı</value>
+  </data>
+  <data name="Jobs.Summary.ApprovalOne" xml:space="preserve">
+    <value>{0} dosya yönetici onayı bekliyor</value>
+  </data>
+  <data name="Jobs.Summary.ApprovalMany" xml:space="preserve">
+    <value>{0} dosya yönetici onayı bekliyor</value>
+  </data>
+  <data name="Jobs.Summary.FailedOne" xml:space="preserve">
+    <value>{0} dosya başarısız oldu</value>
+  </data>
+  <data name="Jobs.Summary.FailedMany" xml:space="preserve">
+    <value>{0} dosya başarısız oldu</value>
+  </data>
+  <data name="Jobs.Summary.Retry" xml:space="preserve">
+    <value>. Yeniden göndermek için başarısız olan dosyaları tekrar seçin.</value>
+  </data>
+  <data name="ApiDocs.PageTitle" xml:space="preserve">
+    <value>API Belgeleri — SealForge</value>
+  </data>
+  <data name="ApiDocs.Kicker" xml:space="preserve">
+    <value>Geliştirici API’si · V1</value>
+  </data>
+  <data name="ApiDocs.Title" xml:space="preserve">
+    <value>SealForge ile geliştirin</value>
+  </data>
+  <data name="ApiDocs.Intro" xml:space="preserve">
+    <value>REST API üzerinden imzalanacak dosyaları gönderin, zaman uyumsuz işleri takip edin ve doğrulanmış çıktıları indirin.</value>
+  </data>
+  <data name="ApiDocs.Navigation" xml:space="preserve">
+    <value>API belgeleri gezinme menüsü</value>
+  </data>
+  <data name="ApiDocs.Contents" xml:space="preserve">
+    <value>Bu sayfada</value>
+  </data>
+  <data name="ApiDocs.Overview" xml:space="preserve">
+    <value>Genel bakış</value>
+  </data>
+  <data name="ApiDocs.Authentication" xml:space="preserve">
+    <value>Kimlik doğrulama</value>
+  </data>
+  <data name="ApiDocs.SubmitJob" xml:space="preserve">
+    <value>İmzalama işi gönderme</value>
+  </data>
+  <data name="ApiDocs.InnerFiles" xml:space="preserve">
+    <value>NuGet paketindeki dosyalar</value>
+  </data>
+  <data name="ApiDocs.GetStatus" xml:space="preserve">
+    <value>İş durumunu sorgulama</value>
+  </data>
+  <data name="ApiDocs.DownloadArtifact" xml:space="preserve">
+    <value>Dosyayı indirme</value>
+  </data>
+  <data name="ApiDocs.Health" xml:space="preserve">
+    <value>Sağlık kontrolü</value>
+  </data>
+  <data name="ApiDocs.Errors" xml:space="preserve">
+    <value>Hatalar</value>
+  </data>
+  <data name="ApiDocs.Reference" xml:space="preserve">
+    <value>İşletimle ilgili tüm ayrıntılar için depodaki {0} dosyasına bakın.</value>
+  </data>
+  <data name="ApiDocs.Flow" xml:space="preserve">
+    <value>Entegrasyon akışı</value>
+  </data>
+  <data name="ApiDocs.Async" xml:space="preserve">
+    <value>SealForge zaman uyumsuz bir iş modeli kullanır. İmzalama tamamlanana kadar bekleyen eşzamanlı bir uç nokta yoktur.</value>
+  </data>
+  <data name="ApiDocs.Submit" xml:space="preserve">
+    <value>Gönder</value>
+  </data>
+  <data name="ApiDocs.Upload" xml:space="preserve">
+    <value>Dosyayı yükleyin</value>
+  </data>
+  <data name="ApiDocs.Poll" xml:space="preserve">
+    <value>Sorgula</value>
+  </data>
+  <data name="ApiDocs.ReadStatus" xml:space="preserve">
+    <value>İş durumunu oku</value>
+  </data>
+  <data name="ApiDocs.Fetch" xml:space="preserve">
+    <value>İmzalı dosyayı alın</value>
+  </data>
+  <data name="ApiDocs.BearerScheme" xml:space="preserve">
+    <value>Her {0} isteğinde Bearer şemasıyla bir API anahtarı kullanın.</value>
+  </data>
+  <data name="ApiDocs.Secure" xml:space="preserve">
+    <value>GÜVENLİ</value>
+  </data>
+  <data name="ApiDocs.KeyWarning" xml:space="preserve">
+    <value>API anahtarlarını yönetici oluşturur ve kapsamlarını belirler. Anahtarı asla sürüm kontrolüne kaydetmeyin veya tarayıcıda çalışan kodda açığa çıkarmayın.</value>
+  </data>
+  <data name="ApiDocs.BearerToken" xml:space="preserve">
+    <value>Bearer belirteci</value>
+  </data>
+  <data name="ApiDocs.Header" xml:space="preserve">
+    <value>Anahtarı standart Authorization başlığında gönderin.</value>
+  </data>
+  <data name="ApiDocs.Scopes" xml:space="preserve">
+    <value>Yetki kapsamları</value>
+  </data>
+  <data name="ApiDocs.LeastPrivilege" xml:space="preserve">
+    <value>İstemciye yalnızca ihtiyaç duyduğu izinleri verin.</value>
+  </data>
+  <data name="ApiDocs.SubmitScope" xml:space="preserve">
+    <value>İmzalama işlerini gönder ve iptal et</value>
+  </data>
+  <data name="ApiDocs.DownloadScope" xml:space="preserve">
+    <value>İmzalı çıktıyı indir</value>
+  </data>
+  <data name="ApiDocs.Cookie" xml:space="preserve">
+    <value>Etkileşimli yönetici arayüzü, MFA korumalı bir oturum çerezi kullanır. V1 API bu oturumu kabul etmez; istemciler Bearer API anahtarı kullanmalıdır.</value>
+  </data>
+  <data name="ApiDocs.SubmitIntro" xml:space="preserve">
+    <value>Desteklenen bir dosya yükleyin. Sunucu dosya türünü belirler ve seçilen izne göre işe {0} veya {1} durumunu atar.</value>
+  </data>
+  <data name="ApiDocs.Request" xml:space="preserve">
+    <value>İstek</value>
+  </data>
+  <data name="ApiDocs.Field" xml:space="preserve">
+    <value>Alan</value>
+  </data>
+  <data name="ApiDocs.Type" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="ApiDocs.Required" xml:space="preserve">
+    <value>Zorunlu</value>
+  </data>
+  <data name="ApiDocs.Description" xml:space="preserve">
+    <value>Açıklama</value>
+  </data>
+  <data name="ApiDocs.Yes" xml:space="preserve">
+    <value>Evet</value>
+  </data>
+  <data name="ApiDocs.No" xml:space="preserve">
+    <value>Hayır</value>
+  </data>
+  <data name="ApiDocs.ArtifactDescription" xml:space="preserve">
+    <value>İmzalanacak yürütülebilir dosya, DLL veya MSI.</value>
+  </data>
+  <data name="ApiDocs.Assignment" xml:space="preserve">
+    <value>{0} ile alınan etkin bir iznin kimliği.</value>
+  </data>
+  <data name="ApiDocs.StringType" xml:space="preserve">
+    <value>metin</value>
+  </data>
+  <data name="ApiDocs.Correlation" xml:space="preserve">
+    <value>CI/CD takibi için isteği gönderenin belirlediği kimlik.</value>
+  </data>
+  <data name="ApiDocs.RepeatedString" xml:space="preserve">
+    <value>tekrarlanabilen metin</value>
+  </data>
+  <data name="ApiDocs.Extensions" xml:space="preserve">
+    <value>Eşleşen tüm .exe/.dll dosyaları; imzalılar korunur.</value>
+  </data>
+  <data name="ApiDocs.Response" xml:space="preserve">
+    <value>Yanıt</value>
+  </data>
+  <data name="ApiDocs.AlsoReturns" xml:space="preserve">
+    <value>Diğer olası yanıtlar</value>
+  </data>
+  <data name="ApiDocs.InnerTitle" xml:space="preserve">
+    <value>NuGet paketi içindeki dosyaları imzalama</value>
+  </data>
+  <data name="ApiDocs.InnerIntro" xml:space="preserve">
+    <value>Paketi veya seçili iç .exe/.dll dosyalarını imzalayın. Bir seçici kullanın: {0} (tüm imzasız eşleşmeler; imzalılar korunur) veya {1} (tam yollar; imzalı seçim başarısız olur). Seçiciler birlikte kullanılamaz.</value>
+  </data>
+  <data name="ApiDocs.InnerResponse" xml:space="preserve">
+    <value>Durum yanıtı iki alanı da yansıtır; yalnızca paket işlerinde boş diziler döner.</value>
+  </data>
+  <data name="ApiDocs.StatusIntro" xml:space="preserve">
+    <value>İmzalama işinin güncel durumunu ve üst verilerini alın. İş son duruma ulaşana kadar bu uç noktayı düzenli olarak sorgulayın. {0}, işin yönetici kararı beklediğini belirtir. {1}, token PIN ayarının gerektiğini belirtir. {2} ve {3} son durumlardır.</value>
+  </data>
+  <data name="ApiDocs.PathParameters" xml:space="preserve">
+    <value>Yol parametreleri</value>
+  </data>
+  <data name="ApiDocs.Parameter" xml:space="preserve">
+    <value>Parametre</value>
+  </data>
+  <data name="ApiDocs.JobIdDescription" xml:space="preserve">
+    <value>İş gönderme uç noktasının döndürdüğü kimlik.</value>
+  </data>
+  <data name="ApiDocs.ReadOnly" xml:space="preserve">
+    <value>salt okunur</value>
+  </data>
+  <data name="ApiDocs.CancelIntro" xml:space="preserve">
+    <value>{0} kapsamı gerekir. İşi yalnızca gönderen API istemcisi, iş bir işleyici tarafından devralınmadan önce iptal edebilir.</value>
+  </data>
+  <data name="ApiDocs.CancelId" xml:space="preserve">
+    <value>İptal edilecek imzalama işi.</value>
+  </data>
+  <data name="ApiDocs.NoBody" xml:space="preserve">
+    <value>istek gövdesi yok</value>
+  </data>
+  <data name="ApiDocs.DownloadTitle" xml:space="preserve">
+    <value>İmzalı dosyayı indir</value>
+  </data>
+  <data name="ApiDocs.DownloadIntro" xml:space="preserve">
+    <value>İş {0} durumuna ulaştığında imzalı dosyayı akış olarak alın. Başarılı bir indirmeyle birlikte çıktının kısa saklama süresi başlar.</value>
+  </data>
+  <data name="ApiDocs.DownloadId" xml:space="preserve">
+    <value>Çıktısı indirilecek tamamlanmış imzalama işi.</value>
+  </data>
+  <data name="ApiDocs.BinaryResponse" xml:space="preserve">
+    <value>ikili yanıt</value>
+  </data>
+  <data name="ApiDocs.DownloadBody" xml:space="preserve">
+    <value>Yanıt gövdesi imzalı ikili dosyadır. Özgün dosya adı {0} başlığında döner.</value>
+  </data>
+  <data name="ApiDocs.Public" xml:space="preserve">
+    <value>Herkese açık</value>
+  </data>
+  <data name="ApiDocs.HealthIntro" xml:space="preserve">
+    <value>Docker ve orkestrasyon araçları için temel sağlık kontrolü. Bu uç nokta kimlik doğrulaması gerektirmez ve sistemin iç ayrıntılarını göstermez. {0} kapsamına sahip bir API anahtarı kullanılırsa yanıt her bileşenin durumunu ayrıntılı olarak içerir.</value>
+  </data>
+  <data name="ApiDocs.PublicRequest" xml:space="preserve">
+    <value>Herkese açık istek</value>
+  </data>
+  <data name="ApiDocs.HealthyOrWarning" xml:space="preserve">
+    <value>Sağlıklı veya uyarı</value>
+  </data>
+  <data name="ApiDocs.PublicResponse" xml:space="preserve">
+    <value>Herkese açık yanıt</value>
+  </data>
+  <data name="ApiDocs.DetailedRequest" xml:space="preserve">
+    <value>Ayrıntılı istek (API anahtarı)</value>
+  </data>
+  <data name="ApiDocs.HealthScope" xml:space="preserve">
+    <value>İstemcinin API anahtarında {0} kapsamı gerekir.</value>
+  </data>
+  <data name="ApiDocs.DetailedResponse" xml:space="preserve">
+    <value>Ayrıntılı yanıt</value>
+  </data>
+  <data name="ApiDocs.ErrorTitle" xml:space="preserve">
+    <value>Yanıt durum kodları ve hatalar</value>
+  </data>
+  <data name="ApiDocs.ErrorIntro" xml:space="preserve">
+    <value>İstek başarısız olduğunda önce HTTP durum koduna, ardından JSON hata mesajına bakın.</value>
+  </data>
+  <data name="ApiDocs.Meaning" xml:space="preserve">
+    <value>Anlamı</value>
+  </data>
+  <data name="ApiDocs.TypicalCause" xml:space="preserve">
+    <value>Yaygın neden</value>
+  </data>
+  <data name="ApiDocs.Success" xml:space="preserve">
+    <value>Başarılı</value>
+  </data>
+  <data name="ApiDocs.SuccessCause" xml:space="preserve">
+    <value>İstek tamamlandı.</value>
+  </data>
+  <data name="ApiDocs.BadRequest" xml:space="preserve">
+    <value>Geçersiz istek</value>
+  </data>
+  <data name="ApiDocs.BadRequestCause" xml:space="preserve">
+    <value>Eksik alan veya geçersiz dosya içeriği.</value>
+  </data>
+  <data name="ApiDocs.Unauthorized" xml:space="preserve">
+    <value>Kimlik doğrulanamadı</value>
+  </data>
+  <data name="ApiDocs.UnauthorizedCause" xml:space="preserve">
+    <value>Bearer API anahtarı eksik veya geçersiz.</value>
+  </data>
+  <data name="ApiDocs.Forbidden" xml:space="preserve">
+    <value>Erişim yasak</value>
+  </data>
+  <data name="ApiDocs.ForbiddenCause" xml:space="preserve">
+    <value>Gerekli API kapsamı eksik, imzalama izni reddedildi veya dosya indirmeye hazır değil.</value>
+  </data>
+  <data name="ApiDocs.NotFound" xml:space="preserve">
+    <value>Bulunamadı</value>
+  </data>
+  <data name="ApiDocs.NotFoundCause" xml:space="preserve">
+    <value>İş veya çıktı dosyası bulunamadı.</value>
+  </data>
+  <data name="ApiDocs.TooLarge" xml:space="preserve">
+    <value>İstek içeriği çok büyük</value>
+  </data>
+  <data name="ApiDocs.TooLargeCause" xml:space="preserve">
+    <value>Dosya, belirlenen yükleme sınırını aşıyor.</value>
+  </data>
+  <data name="ApiDocs.Unsupported" xml:space="preserve">
+    <value>Desteklenmeyen dosya türü</value>
+  </data>
+  <data name="ApiDocs.UnsupportedCause" xml:space="preserve">
+    <value>Dosya uzantısı .exe, .dll, .msi veya .nupkg değil.</value>
+  </data>
+  <data name="ApiDocs.ServerError" xml:space="preserve">
+    <value>Sunucu veya bağımlılık hatası</value>
+  </data>
+  <data name="ApiDocs.ServerErrorCause" xml:space="preserve">
+    <value>Hizmet, TLS, depolama veya sağlık kontrolüyle ilgili geçici sorun.</value>
+  </data>
+  <data name="ApiDocs.ErrorBody" xml:space="preserve">
+    <value>Standart hata gövdesi</value>
+  </data>
+  <data name="ApiDocs.ForbiddenBody" xml:space="preserve">
+    <value>{0} yanıtları da bu standart JSON gövdesini kullanır.</value>
+  </data>
+  <data name="Common.RowsPerPage" xml:space="preserve">
+    <value>Sayfa başına satır:</value>
+  </data>
+  <data name="Common.PageRange" xml:space="preserve">
+    <value>{all_items} kayıttan {first_item}-{last_item} arası</value>
+  </data>
+  <data name="Common.AuthenticationRealm" xml:space="preserve">
+    <value>Kimlik doğrulama bölgesi</value>
+  </data>
+  <data name="Common.Expired" xml:space="preserve">
+    <value>Süresi dolmuş</value>
+  </data>
+  <data name="Common.PasswordMismatch" xml:space="preserve">
+    <value>Parolalar eşleşmiyor.</value>
+  </data>
+  <data name="Common.Profile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="Common.Username" xml:space="preserve">
+    <value>Kullanıcı adı</value>
+  </data>
+  <data name="Common.Verifying" xml:space="preserve">
+    <value>Doğrulanıyor...</value>
+  </data>
+  <data name="Common.ConfirmNewPassword" xml:space="preserve">
+    <value>Yeni Parolayı Onayla *</value>
+  </data>
+  <data name="Common.NewPassword" xml:space="preserve">
+    <value>Yeni Parola *</value>
+  </data>
+  <data name="Common.RecoveryCode" xml:space="preserve">
+    <value>Kurtarma Kodu *</value>
+  </data>
+  <data name="Common.LogIn" xml:space="preserve">
+    <value>Oturum Aç</value>
+  </data>
+  <data name="Common.SignInAgain" xml:space="preserve">
+    <value>Tekrar Oturum Aç</value>
+  </data>
+  <data name="Notifications.Message.SigningCompleted" xml:space="preserve">
+    <value>İmzalama tamamlandı</value>
+  </data>
+  <data name="Notifications.Message.SigningFailed" xml:space="preserve">
+    <value>İmzalama başarısız</value>
+  </data>
+  <data name="Notifications.Message.SigningCancelled" xml:space="preserve">
+    <value>İmzalama iptal edildi</value>
+  </data>
+  <data name="Notifications.Message.SigningRejected" xml:space="preserve">
+    <value>İmzalama reddedildi</value>
+  </data>
+  <data name="Notifications.Message.SigningExpired" xml:space="preserve">
+    <value>İmzalamanın süresi doldu</value>
+  </data>
+  <data name="Notifications.Message.AwaitingPin" xml:space="preserve">
+    <value>İş PIN bekliyor</value>
+  </data>
+  <data name="Notifications.Message.PendingApproval" xml:space="preserve">
+    <value>İş onay bekliyor</value>
+  </data>
+  <data name="Common.PagerInfo" xml:space="preserve">
+    <value>{all_items} kayıttan {first_item}–{last_item} arası</value>
+  </data>
+  <data name="AdminJobs.PageTitle" xml:space="preserve">
+    <value>İmzalama İşleri — SealForge</value>
+  </data>
+  <data name="AdminJobs.Title" xml:space="preserve">
+    <value>İmzalama İşleri</value>
+  </data>
+  <data name="AdminJobs.Description" xml:space="preserve">
+    <value>Son imzalama işlerini inceleyin. Ayrıntılar ve denetim kayıtları için bir satıra tıklayın.</value>
+  </data>
+  <data name="AdminJobs.SearchPlaceholder" xml:space="preserve">
+    <value>Harici iş kimliği veya dosya adı</value>
+  </data>
+  <data name="AdminJobs.ShowDeleted" xml:space="preserve">
+    <value>Silinenleri göster</value>
+  </data>
+  <data name="AdminJobs.LoadFailed" xml:space="preserve">
+    <value>İmzalama işleri yüklenemedi. Yeniden denemek için yenileyin.</value>
+  </data>
+  <data name="AdminJobs.Empty.None" xml:space="preserve">
+    <value>İmzalama işi bulunamadı.</value>
+  </data>
+  <data name="AdminJobs.Empty.Filtered" xml:space="preserve">
+    <value>Seçilen filtrelerle eşleşen imzalama işi yok.</value>
+  </data>
+  <data name="AdminJobs.DialogTitle" xml:space="preserve">
+    <value>İmzalama işi {0}</value>
+  </data>
+  <data name="AdminJobs.DetailsLoadFailed" xml:space="preserve">
+    <value>İş ayrıntıları yüklenemedi. Yeniden denemek için yenileyin.</value>
+  </data>
+  <data name="AdminJobs.AdminSessionRequired" xml:space="preserve">
+    <value>Güncel bir yönetici oturumu gerekli.</value>
+  </data>
+  <data name="AdminJobs.Action.Approved" xml:space="preserve">
+    <value>İş onaylandı ve kuyruğa alındı.</value>
+  </data>
+  <data name="AdminJobs.Action.Rejected" xml:space="preserve">
+    <value>İş reddedildi.</value>
+  </data>
+  <data name="AdminJobs.Action.Cancelled" xml:space="preserve">
+    <value>İş iptal edildi.</value>
+  </data>
+  <data name="AdminJobs.ActionStatusUnknown" xml:space="preserve">
+    <value>İş durumu doğrulanamadı. Tekrar denemeden önce yenileyin.</value>
+  </data>
+  <data name="AdminJobs.MfaAction" xml:space="preserve">
+    <value>bu imzalama işi eylemi</value>
+  </data>
+  <data name="AdminJobs.DetailsTitle" xml:space="preserve">
+    <value>İmzalama İşi Ayrıntıları</value>
+  </data>
+  <data name="AdminJobs.Tab.Summary" xml:space="preserve">
+    <value>Özet</value>
+  </data>
+  <data name="AdminJobs.Tab.Diagnostics" xml:space="preserve">
+    <value>Tanılama</value>
+  </data>
+  <data name="AdminJobs.Tab.Events" xml:space="preserve">
+    <value>Olaylar</value>
+  </data>
+  <data name="AdminJobs.ConfirmApprove" xml:space="preserve">
+    <value>İş imzalama için kuyruğa alınacak. Devam etmek için onaylayın.</value>
+  </data>
+  <data name="AdminJobs.ConfirmReject" xml:space="preserve">
+    <value>İş imzalanmayacak. Devam etmek için onaylayın.</value>
+  </data>
+  <data name="AdminJobs.Field.SigningPermissionId" xml:space="preserve">
+    <value>İmzalama izni kimliği</value>
+  </data>
+  <data name="AdminJobs.Field.CertificateThumbprint" xml:space="preserve">
+    <value>Sertifika parmak izi</value>
+  </data>
+  <data name="AdminJobs.Field.ErrorCode" xml:space="preserve">
+    <value>Hata kodu</value>
+  </data>
+  <data name="AdminJobs.NotRecorded" xml:space="preserve">
+    <value>Kaydedilmedi</value>
+  </data>
+  <data name="AdminJobs.NoDiagnostics" xml:space="preserve">
+    <value>Bu iş için tanılama ayrıntısı kaydedilmedi.</value>
+  </data>
+  <data name="AdminJobs.NoEvents" xml:space="preserve">
+    <value>Yaşam döngüsü olayı kaydedilmedi.</value>
+  </data>
+  <data name="AdminJobs.NoAudit" xml:space="preserve">
+    <value>Bu iş için denetim kaydı kaydedilmedi.</value>
+  </data>
+  <data name="AdminJobs.SanitizedData" xml:space="preserve">
+    <value>Arındırılmış veri</value>
+  </data>
+  <data name="AdminJobs.OpenAuditData" xml:space="preserve">
+    <value>Biçimlendirilmiş denetim verisini aç</value>
+  </data>
+  <data name="AdminJobs.Approve" xml:space="preserve">
+    <value>Onayla</value>
+  </data>
+  <data name="AdminJobs.Reject" xml:space="preserve">
+    <value>Reddet</value>
+  </data>
+  <data name="AdminJobs.ConfirmApproval" xml:space="preserve">
+    <value>Onayı doğrula</value>
+  </data>
+  <data name="AdminJobs.ConfirmRejection" xml:space="preserve">
+    <value>Reti doğrula</value>
+  </data>
+  <data name="AdminJobs.AuditDataTitle" xml:space="preserve">
+    <value>Denetim Olayı Verisi</value>
+  </data>
+  <data name="AdminAudit.PageTitle" xml:space="preserve">
+    <value>Denetim Günlüğü — SealForge</value>
+  </data>
+  <data name="AdminAudit.Title" xml:space="preserve">
+    <value>Denetim Günlüğü</value>
+  </data>
+  <data name="AdminAudit.Description" xml:space="preserve">
+    <value>Arındırılmış yönetici denetim olaylarını inceleyin ve dışa aktarın.</value>
+  </data>
+  <data name="AdminAudit.Export" xml:space="preserve">
+    <value>Dışa aktar</value>
+  </data>
+  <data name="AdminAudit.ActorPlaceholder" xml:space="preserve">
+    <value>Görünen ad, kullanıcı adı veya aktör türü</value>
+  </data>
+  <data name="AdminAudit.AllOutcomes" xml:space="preserve">
+    <value>Tüm sonuçlar</value>
+  </data>
+  <data name="AdminAudit.Empty.Filtered" xml:space="preserve">
+    <value>Seçilen filtreler için denetim olayı kaydedilmedi.</value>
+  </data>
+  <data name="AdminAudit.ExportTitle" xml:space="preserve">
+    <value>Denetim günlüğünü dışa aktar</value>
+  </data>
+  <data name="AdminAudit.CloseExportDialog" xml:space="preserve">
+    <value>Dışa aktarma penceresini kapat</value>
+  </data>
+  <data name="AdminAudit.ExportDescription" xml:space="preserve">
+    <value>Dışa aktarımlar en son eşleşen {0} kayıtla sınırlıdır. Zaman damgaları uygulama saat dilimini kullanır ve saat dilimi farklarını içerir; kaynak IP adresleri hariç tutulur ve hassas veriler arındırılır.</value>
+  </data>
+  <data name="AdminAudit.ExportFormat" xml:space="preserve">
+    <value>Dışa aktarma biçimi</value>
+  </data>
+  <data name="AdminAudit.EventDetailsTitle" xml:space="preserve">
+    <value>Denetim olayı ayrıntıları</value>
+  </data>
+  <data name="AdminAudit.CloseEventDetails" xml:space="preserve">
+    <value>Olay ayrıntılarını kapat</value>
+  </data>
+  <data name="AdminAudit.Tab.Info" xml:space="preserve">
+    <value>Bilgi</value>
+  </data>
+  <data name="AdminAudit.Tab.Data" xml:space="preserve">
+    <value>Veri</value>
+  </data>
+  <data name="AdminAudit.Field.Category" xml:space="preserve">
+    <value>Kategori</value>
+  </data>
+  <data name="AdminAudit.Field.ActorType" xml:space="preserve">
+    <value>Aktör türü</value>
+  </data>
+  <data name="AdminAudit.Field.UserId" xml:space="preserve">
+    <value>Kullanıcı kimliği</value>
+  </data>
+  <data name="AdminAudit.Field.ApiClientId" xml:space="preserve">
+    <value>API istemci kimliği</value>
+  </data>
+  <data name="AdminAudit.Field.SourceIp" xml:space="preserve">
+    <value>Kaynak IP</value>
+  </data>
+  <data name="AdminAudit.Field.CorrelationId" xml:space="preserve">
+    <value>İlişkilendirme kimliği</value>
+  </data>
+  <data name="AdminAudit.Field.RequestId" xml:space="preserve">
+    <value>İstek kimliği</value>
+  </data>
+  <data name="AdminAudit.Field.EventId" xml:space="preserve">
+    <value>Olay kimliği</value>
+  </data>
+  <data name="AdminAudit.MfaExportAction" xml:space="preserve">
+    <value>denetim günlüğünü dışa aktarma</value>
+  </data>
+  <data name="AdminAudit.ExportSessionRequired" xml:space="preserve">
+    <value>Denetim günlüğünü dışa aktarmak için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
+  </data>
+  <data name="AdminLoginLimit.PageTitle" xml:space="preserve">
+    <value>İstek Sınırları — SealForge</value>
+  </data>
+  <data name="AdminLoginLimit.Description" xml:space="preserve">
+    <value>Geçici olarak engellenen IP adreslerini ve kullanıcıları inceleyin ve engeli kaldırın.</value>
+  </data>
+  <data name="AdminLoginLimit.RateLimitType" xml:space="preserve">
+    <value>İstek Sınırı Türü</value>
+  </data>
+  <data name="AdminLoginLimit.AllTypes" xml:space="preserve">
+    <value>Tüm türler</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.Login" xml:space="preserve">
+    <value>Oturum açma</value>
+  </data>
+  <data name="AdminLoginLimit.LimitKind" xml:space="preserve">
+    <value>Sınır Türü</value>
+  </data>
+  <data name="AdminLoginLimit.Empty.None" xml:space="preserve">
+    <value>Şu anda engellenmiş IP adresi veya kullanıcı yok.</value>
+  </data>
+  <data name="AdminLoginLimit.Empty.Filtered" xml:space="preserve">
+    <value>Filtreyle eşleşen engelli kayıt yok.</value>
+  </data>
+  <data name="AdminLoginLimit.Column.Key" xml:space="preserve">
+    <value>Anahtar</value>
+  </data>
+  <data name="AdminLoginLimit.Column.Count" xml:space="preserve">
+    <value>Sayı</value>
+  </data>
+  <data name="AdminLoginLimit.Column.BlockedUntil" xml:space="preserve">
+    <value>Engel bitişi</value>
+  </data>
+  <data name="AdminLoginLimit.Unlock" xml:space="preserve">
+    <value>Kilidi aç</value>
+  </data>
+  <data name="AdminLoginLimit.MfaActionGeneric" xml:space="preserve">
+    <value>istek sınırının kilidini açma</value>
+  </data>
+  <data name="AdminLoginLimit.MfaActionDescription" xml:space="preserve">
+    <value>{0} {1} kilidini açma</value>
+  </data>
+  <data name="AdminLoginLimit.SessionRequired" xml:space="preserve">
+    <value>İstek sınırının kilidini açmak için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
+  </data>
+  <data name="AdminLoginLimit.UnlockFailed" xml:space="preserve">
+    <value>Engel kaldırılamadı.</value>
+  </data>
+  <data name="AdminLoginLimit.Unlocked" xml:space="preserve">
+    <value>Kilit açıldı {0}: {1}</value>
+  </data>
+  <data name="AdminSettings.PageTitle" xml:space="preserve">
+    <value>Çalışma Zamanı Ayarları — SealForge</value>
+  </data>
+  <data name="AdminSettings.Title" xml:space="preserve">
+    <value>Çalışma Zamanı Ayarları</value>
+  </data>
+  <data name="AdminSettings.Description" xml:space="preserve">
+    <value>Değişiklikler Web veya Worker süreçleri yeniden başlatılmadan uygulanır.</value>
+  </data>
+  <data name="AdminSettings.CategoriesAria" xml:space="preserve">
+    <value>Çalışma zamanı ayarları kategorileri</value>
+  </data>
+  <data name="AdminSettings.Category.ArtifactRetention" xml:space="preserve">
+    <value>Artefakt Saklama</value>
+  </data>
+  <data name="AdminSettings.Category.Pkcs11Modules" xml:space="preserve">
+    <value>PKCS#11 Modülleri</value>
+  </data>
+  <data name="AdminSettings.Category.AuthenticationMfa" xml:space="preserve">
+    <value>Kimlik Doğrulama ve MFA</value>
+  </data>
+  <data name="AdminSettings.Category.Display" xml:space="preserve">
+    <value>Görünüm</value>
+  </data>
+  <data name="AdminSettings.Category.NupkgInnerSigning" xml:space="preserve">
+    <value>NUPKG İç İmzalama</value>
+  </data>
+  <data name="AdminSettings.Retention.Description" xml:space="preserve">
+    <value>Çıktı ve girdi artefaktları için temizleme davranışını yapılandırın.</value>
+  </data>
+  <data name="AdminSettings.Field.NeverDownloadedTtl" xml:space="preserve">
+    <value>Hiç indirilmemiş artefakt TTL (saat)</value>
+  </data>
+  <data name="AdminSettings.Field.PostDownloadTtl" xml:space="preserve">
+    <value>İndirme sonrası artefakt TTL (dakika)</value>
+  </data>
+  <data name="AdminSettings.Field.FailedInputTtl" xml:space="preserve">
+    <value>Başarısız girdi artefakt TTL (saat)</value>
+  </data>
+  <data name="AdminSettings.Field.PerJobPostDownloadExpiry" xml:space="preserve">
+    <value>İş başına indirme sonrası sona erme (dakika)</value>
+  </data>
+  <data name="AdminSettings.Field.SweepInterval" xml:space="preserve">
+    <value>Saklama tarama aralığı (dakika)</value>
+  </data>
+  <data name="AdminSettings.Field.DisableDeletion" xml:space="preserve">
+    <value>Otomatik artefakt silmeyi devre dışı bırak</value>
+  </data>
+  <data name="AdminSettings.Field.DisableDeletionHint" xml:space="preserve">
+    <value>Önerilen: kapalı. Artefaktlar saklanır ve otomatik olarak asla silinmez.</value>
+  </data>
+  <data name="AdminSettings.ResetNeverDownloadedTtl" xml:space="preserve">
+    <value>Hiç indirilmemiş artefakt TTL değerini önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetPostDownloadTtl" xml:space="preserve">
+    <value>İndirme sonrası artefakt TTL değerini önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetFailedInputTtl" xml:space="preserve">
+    <value>Başarısız girdi artefakt TTL değerini önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetPerJobPostDownloadExpiry" xml:space="preserve">
+    <value>İş başına indirme sonrası sona erme değerini önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetSweepInterval" xml:space="preserve">
+    <value>Saklama tarama aralığını önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.Modules.Description" xml:space="preserve">
+    <value>PKCS#11 modül keşfi. Token seçimi ve zaman damgası otoritesi, Yönetici → Tokenlar altında token başına yapılandırılır.</value>
+  </data>
+  <data name="AdminSettings.Modules.Title" xml:space="preserve">
+    <value>PKCS#11 modülleri</value>
+  </data>
+  <data name="AdminSettings.Modules.Hint" xml:space="preserve">
+    <value>Paketle gelen OpenSC ve /usr/lib/pkcs11 altındaki modüller. Hiç modül yüklememek için tümünün işaretini kaldırın.</value>
+  </data>
+  <data name="AdminSettings.Modules.CandidatesError" xml:space="preserve">
+    <value>{0} Bir yol girmek için aşağıdaki ham listeyi kullanın.</value>
+  </data>
+  <data name="AdminSettings.Modules.NoneFound" xml:space="preserve">
+    <value>.so dosyası bulunamadı. Satıcı modülünü PKCS11_DIR bağlantısına ekleyin veya aşağıdaki ham listeyi kullanın.</value>
+  </data>
+  <data name="AdminSettings.Modules.Filter" xml:space="preserve">
+    <value>Modülleri filtrele</value>
+  </data>
+  <data name="AdminSettings.Modules.NoMatches" xml:space="preserve">
+    <value>Filtreyle eşleşen modül yok.</value>
+  </data>
+  <data name="AdminSettings.Modules.HideRaw" xml:space="preserve">
+    <value>Ham listeyi gizle</value>
+  </data>
+  <data name="AdminSettings.Modules.EditRaw" xml:space="preserve">
+    <value>Gelişmiş: ham listeyi düzenle</value>
+  </data>
+  <data name="AdminSettings.Modules.RawLabel" xml:space="preserve">
+    <value>PKCS#11 modülleri (satır başına bir mutlak .so yolu)</value>
+  </data>
+  <data name="AdminSettings.Modules.Bundled" xml:space="preserve">
+    <value>{0} (paketle gelen)</value>
+  </data>
+  <data name="AdminSettings.Modules.NotFound" xml:space="preserve">
+    <value>{0} — /usr/lib/pkcs11 altında bulunamadı</value>
+  </data>
+  <data name="AdminSettings.Session.Description" xml:space="preserve">
+    <value>Bu değerler yeni verilen oturumları ve bir sonraki sunucu tarafı doğrulamayı veya yüksek riskli eylemi etkiler.</value>
+  </data>
+  <data name="AdminSettings.Field.SessionIdleTimeout" xml:space="preserve">
+    <value>Oturum boşta kalma zaman aşımı (dakika)</value>
+  </data>
+  <data name="AdminSettings.Field.SessionAbsoluteLifetime" xml:space="preserve">
+    <value>Oturum mutlak ömrü (dakika)</value>
+  </data>
+  <data name="AdminSettings.Field.MfaFreshnessWindow" xml:space="preserve">
+    <value>MFA tazelik penceresi (dakika)</value>
+  </data>
+  <data name="AdminSettings.ResetSessionIdleTimeout" xml:space="preserve">
+    <value>Oturum boşta kalma zaman aşımını önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetSessionAbsoluteLifetime" xml:space="preserve">
+    <value>Oturum mutlak ömrünü önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetMfaFreshnessWindow" xml:space="preserve">
+    <value>MFA tazelik penceresini önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.Display.Description" xml:space="preserve">
+    <value>Kullanıcıya gösterilen zaman damgaları ve saat dilimi içermeyen zaman girişi bu uygulama saat dilimini kullanır. Saklanan zaman damgaları UTC olarak kalır.</value>
+  </data>
+  <data name="AdminSettings.Field.DisplayTimeZone" xml:space="preserve">
+    <value>Uygulama saat dilimi</value>
+  </data>
+  <data name="AdminSettings.Display.Helper" xml:space="preserve">
+    <value>Kullanılabilir bir IANA saat dilimi seçin.</value>
+  </data>
+  <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
+    <value>Sınırlar sıkıştırılmamış boyutları kullanır ve paket içindeki herhangi bir .exe veya .dll imzalanmadan önce denetlenir. Girdi ve toplam sınırları tüm paketi kapsar; dosya başına sınır yalnızca seçilen dosyaları kapsar. ZIP ayrıştırma, disk kullanımı ve token imzalama süresini sınırlarlar.</value>
+  </data>
+  <data name="AdminSettings.Field.NupkgInnerMaxEntries" xml:space="preserve">
+    <value>NUPKG iç girdi sınırı (girdi)</value>
+  </data>
+  <data name="AdminSettings.Field.NupkgInnerMaxTargets" xml:space="preserve">
+    <value>NUPKG iç dosya sınırı (dosya)</value>
+  </data>
+  <data name="AdminSettings.Field.NupkgInnerMaxEntryMiB" xml:space="preserve">
+    <value>NUPKG iç dosya başına sınır (MiB)</value>
+  </data>
+  <data name="AdminSettings.Field.NupkgInnerMaxTotalMiB" xml:space="preserve">
+    <value>NUPKG iç toplam sınır (MiB)</value>
+  </data>
+  <data name="AdminSettings.ResetNupkgInnerMaxEntries" xml:space="preserve">
+    <value>NUPKG girdi sınırını önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetNupkgInnerMaxTargets" xml:space="preserve">
+    <value>NUPKG dosya sınırını önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetNupkgInnerMaxEntryMiB" xml:space="preserve">
+    <value>NUPKG dosya başına sınırı önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetNupkgInnerMaxTotalMiB" xml:space="preserve">
+    <value>NUPKG toplam sınırını önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.ResetToRecommended" xml:space="preserve">
+    <value>Önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.Saving" xml:space="preserve">
+    <value>Kaydediliyor...</value>
+  </data>
+  <data name="AdminSettings.Save" xml:space="preserve">
+    <value>Değişiklikleri kaydet</value>
+  </data>
+  <data name="AdminSettings.Unit.Hours" xml:space="preserve">
+    <value>saat</value>
+  </data>
+  <data name="AdminSettings.Unit.Minutes" xml:space="preserve">
+    <value>dakika</value>
+  </data>
+  <data name="AdminSettings.Unit.Entries" xml:space="preserve">
+    <value>girdi</value>
+  </data>
+  <data name="AdminSettings.Unit.Files" xml:space="preserve">
+    <value>dosya</value>
+  </data>
+  <data name="AdminSettings.Unit.MiB" xml:space="preserve">
+    <value>MiB</value>
+  </data>
+  <data name="AdminSettings.Hint" xml:space="preserve">
+    <value>Önerilen: {0} · İzin verilen: {1}–{2} {3}</value>
+  </data>
+  <data name="AdminSettings.Message.Saved" xml:space="preserve">
+    <value>Çalışma zamanı ayarları kaydedildi ve yeniden başlatma olmadan uygulandı.</value>
+  </data>
+  <data name="AdminSettings.Message.SaveFailed" xml:space="preserve">
+    <value>Çalışma zamanı ayarları kaydedilemedi: {0}</value>
+  </data>
+  <data name="AdminSettings.Access.MfaSessionRequired" xml:space="preserve">
+    <value>Çalışma Zamanı Ayarlarına erişmek için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
+  </data>
+  <data name="AdminSettings.Access.MfaFreshAccess" xml:space="preserve">
+    <value>Çalışma Zamanı Ayarlarına erişmek için güncel MFA doğrulaması gerekli.</value>
+  </data>
+  <data name="AdminSettings.Access.MfaFreshSave" xml:space="preserve">
+    <value>Çalışma zamanı ayarlarını kaydetmeden önce güncel MFA doğrulaması gerekli.</value>
+  </data>
+  <data name="AdminSettings.Access.MfaSessionForAction" xml:space="preserve">
+    <value>Bu eylem için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
+  </data>
+  <data name="AdminSettings.MfaAction.Access" xml:space="preserve">
+    <value>çalışma zamanı ayarlarına erişme</value>
+  </data>
+  <data name="AdminSettings.MfaAction.Update" xml:space="preserve">
+    <value>çalışma zamanı ayarlarını güncelleme</value>
+  </data>
+  <data name="Common.Actor" xml:space="preserve">
+    <value>Aktör</value>
+  </data>
+  <data name="Common.EventType" xml:space="preserve">
+    <value>Olay türü</value>
+  </data>
+  <data name="Common.Outcome" xml:space="preserve">
+    <value>Sonuç</value>
+  </data>
+  <data name="Common.UserFormat" xml:space="preserve">
+    <value>{0} (kullanıcı)</value>
+  </data>
+  <data name="Common.ClientFormat" xml:space="preserve">
+    <value>{0} (istemci)</value>
+  </data>
+  <data name="Common.UserIdentity" xml:space="preserve">
+    <value>Kullanıcı · {0}</value>
+  </data>
+  <data name="Common.Name" xml:space="preserve">
+    <value>Ad</value>
+  </data>
+  <data name="Common.Enabled" xml:space="preserve">
+    <value>Etkin</value>
+  </data>
+  <data name="Common.Disabled" xml:space="preserve">
+    <value>Devre dışı</value>
+  </data>
+  <data name="Common.EnabledOnly" xml:space="preserve">
+    <value>Yalnızca etkin</value>
+  </data>
+  <data name="Common.DisabledOnly" xml:space="preserve">
+    <value>Yalnızca devre dışı</value>
+  </data>
+  <data name="Common.All" xml:space="preserve">
+    <value>Tümü</value>
+  </data>
+  <data name="Common.Create" xml:space="preserve">
+    <value>Oluştur</value>
+  </data>
+  <data name="Common.Add" xml:space="preserve">
+    <value>Ekle</value>
+  </data>
+  <data name="Common.Save" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="Common.Edit" xml:space="preserve">
+    <value>Düzenle</value>
+  </data>
+  <data name="Common.Enable" xml:space="preserve">
+    <value>Etkinleştir</value>
+  </data>
+  <data name="Common.Disable" xml:space="preserve">
+    <value>Devre dışı bırak</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>Tamam</value>
+  </data>
+  <data name="Common.None" xml:space="preserve">
+    <value>Yok</value>
+  </data>
+  <data name="Common.Certificate" xml:space="preserve">
+    <value>Sertifika</value>
+  </data>
+  <data name="Common.Deleting" xml:space="preserve">
+    <value>Siliniyor…</value>
+  </data>
+  <data name="Common.Disabling" xml:space="preserve">
+    <value>Devre dışı bırakılıyor…</value>
+  </data>
+  <data name="Common.Creating" xml:space="preserve">
+    <value>Oluşturuluyor...</value>
+  </data>
+  <data name="Common.CreatingEllipsis" xml:space="preserve">
+    <value>Oluşturuluyor…</value>
+  </data>
+  <data name="Common.Test" xml:space="preserve">
+    <value>Test et</value>
+  </data>
+  <data name="Common.Testing" xml:space="preserve">
+    <value>Test ediliyor…</value>
+  </data>
+  <data name="Common.TestingDots" xml:space="preserve">
+    <value>Test ediliyor...</value>
+  </data>
+  <data name="Common.NameRequired" xml:space="preserve">
+    <value>Ad *</value>
+  </data>
+  <data name="Common.UsernameRequired" xml:space="preserve">
+    <value>Kullanıcı adı *</value>
+  </data>
+  <data name="Common.PasswordRequired" xml:space="preserve">
+    <value>Parola *</value>
+  </data>
+  <data name="Common.UsernameRequiredError" xml:space="preserve">
+    <value>Kullanıcı adı gerekli.</value>
+  </data>
+  <data name="Common.PasswordRequiredError" xml:space="preserve">
+    <value>Parola gerekli.</value>
+  </data>
+  <data name="Common.NoChanges" xml:space="preserve">
+    <value>Değişiklik algılanmadı.</value>
+  </data>
+  <data name="Common.AdminSessionInvalid" xml:space="preserve">
+    <value>Geçerli yönetici kimlik doğrulaması artık geçerli değil.</value>
+  </data>
+  <data name="AdminClients.PageTitle" xml:space="preserve">
+    <value>İstemciler — SealForge</value>
+  </data>
+  <data name="AdminClients.Description" xml:space="preserve">
+    <value>SealForge'a programatik olarak erişmek için kullanılan API istemcilerini yönetin.</value>
+  </data>
+  <data name="AdminClients.SearchPlaceholder" xml:space="preserve">
+    <value>İstemci adı, sahip adı veya kullanıcı adı</value>
+  </data>
+  <data name="AdminClients.Column.KeyPrefix" xml:space="preserve">
+    <value>Anahtar öneki</value>
+  </data>
+  <data name="AdminClients.Permissions" xml:space="preserve">
+    <value>İzinler</value>
+  </data>
+  <data name="AdminClients.Expires" xml:space="preserve">
+    <value>Süre sonu</value>
+  </data>
+  <data name="AdminClients.NotAssigned" xml:space="preserve">
+    <value>Atanmamış</value>
+  </data>
+  <data name="AdminClients.DisabledOwnerFormat" xml:space="preserve">
+    <value>{0} (devre dışı)</value>
+  </data>
+  <data name="AdminClients.NoActiveUsername" xml:space="preserve">
+    <value>Etkin kullanıcı adı yok</value>
+  </data>
+  <data name="AdminClients.Empty.None" xml:space="preserve">
+    <value>Yapılandırılmış istemci yok. Eklemek için "Oluştur"a tıklayın.</value>
+  </data>
+  <data name="AdminClients.Empty.Filtered" xml:space="preserve">
+    <value>Seçilen filtrelerle eşleşen istemci yok.</value>
+  </data>
+  <data name="AdminClients.CreateTitle" xml:space="preserve">
+    <value>İstemci Oluştur</value>
+  </data>
+  <data name="AdminClients.CloseCreateDialog" xml:space="preserve">
+    <value>İstemci oluşturma penceresini kapat</value>
+  </data>
+  <data name="AdminClients.NamePlaceholder" xml:space="preserve">
+    <value>ör. CI İşlem Hattı</value>
+  </data>
+  <data name="AdminClients.OwnerHelper" xml:space="preserve">
+    <value>Bu makine kimlik bilgisinin sorumlu kullanıcısı. Sahibin devre dışı bırakılması istemciyi devre dışı bırakmaz.</value>
+  </data>
+  <data name="AdminClients.NoScopesWarning" xml:space="preserve">
+    <value>Yetki kapsamı seçilmedi — anahtar hiçbir API uç noktasına erişemez.</value>
+  </data>
+  <data name="AdminClients.ExpiryOptional" xml:space="preserve">
+    <value>Süre sonu (isteğe bağlı)</value>
+  </data>
+  <data name="AdminClients.IpAllowlistLabel" xml:space="preserve">
+    <value>IP İzin Listesi (noktalı virgülle ayrılmış, isteğe bağlı)</value>
+  </data>
+  <data name="AdminClients.IpAllowlistPlaceholder" xml:space="preserve">
+    <value>ör. 10.0.0.1;192.168.1.100</value>
+  </data>
+  <data name="AdminClients.DialogAria" xml:space="preserve">
+    <value>İstemci — {0}</value>
+  </data>
+  <data name="AdminClients.DetailsTitle" xml:space="preserve">
+    <value>İstemci Ayrıntıları</value>
+  </data>
+  <data name="AdminClients.CloseDetailsDialog" xml:space="preserve">
+    <value>İstemci ayrıntılarını kapat</value>
+  </data>
+  <data name="AdminClients.Tab.Info" xml:space="preserve">
+    <value>İstemci Bilgileri</value>
+  </data>
+  <data name="AdminClients.SigningPermissions" xml:space="preserve">
+    <value>İmzalama izinleri</value>
+  </data>
+  <data name="AdminClients.ClientId" xml:space="preserve">
+    <value>İstemci kimliği</value>
+  </data>
+  <data name="AdminClients.NoExpiry" xml:space="preserve">
+    <value>Süre sonu yok</value>
+  </data>
+  <data name="AdminClients.NoScopesDetail" xml:space="preserve">
+    <value>Yetki kapsamı yok — anahtar hiçbir API uç noktasına erişemez.</value>
+  </data>
+  <data name="AdminClients.IpAllowlistAll" xml:space="preserve">
+    <value>Tüm IP adreslerine izin verilir</value>
+  </data>
+  <data name="AdminClients.PermissionCountOne" xml:space="preserve">
+    <value>{0} sertifika izni</value>
+  </data>
+  <data name="AdminClients.PermissionCountMany" xml:space="preserve">
+    <value>{0} sertifika izni</value>
+  </data>
+  <data name="AdminClients.PermissionsHeading" xml:space="preserve">
+    <value>Bu istemcinin imzalama izinleri</value>
+  </data>
+  <data name="AdminClients.PermissionsHelper" xml:space="preserve">
+    <value>Doğrudan bu istemciye verilir. Sorumlu sahip bunları devralmaz.</value>
+  </data>
+  <data name="AdminClients.PermissionsEmpty" xml:space="preserve">
+    <value>İmzalama izni yok. Açık bir sertifika izni verilene kadar bu istemci imzalama yapamaz.</value>
+  </data>
+  <data name="AdminClients.RuntimeAccess" xml:space="preserve">
+    <value>Çalışma zamanı erişimi</value>
+  </data>
+  <data name="AdminClients.RuntimeAccessHelper" xml:space="preserve">
+    <value>Değişiklikler mevcut anahtara hemen uygulanır. Sahip yalnızca hesap verebilirlik meta verisidir ve devre dışı bırakıldığında istemciyi etkilemez. Bilinmeyen yetki kapsamları ve hatalı IP adresleri reddedilir.</value>
+  </data>
+  <data name="AdminClients.ClientName" xml:space="preserve">
+    <value>İstemci Adı</value>
+  </data>
+  <data name="AdminClients.ClientNameRequired" xml:space="preserve">
+    <value>İstemci adı gerekli.</value>
+  </data>
+  <data name="AdminClients.ClientNameHelper" xml:space="preserve">
+    <value>Listelerde, denetim kayıtlarında ve imzalama izni özetlerinde kullanılır.</value>
+  </data>
+  <data name="AdminClients.OwnerShortHelper" xml:space="preserve">
+    <value>Bu makine kimlik bilgisinin sorumlu kullanıcısı.</value>
+  </data>
+  <data name="AdminClients.SaveSettings" xml:space="preserve">
+    <value>Ayarları kaydet</value>
+  </data>
+  <data name="AdminClients.DangerZone" xml:space="preserve">
+    <value>Tehlikeli bölge</value>
+  </data>
+  <data name="AdminClients.DeleteWarning" xml:space="preserve">
+    <value>Silme işlemi anahtarı iptal eder, istemciyi devre dışı bırakır ve listeden kaldırır. Denetim, imzalama izni ve iş geçmişi korunur.</value>
+  </data>
+  <data name="AdminClients.DeleteTitle" xml:space="preserve">
+    <value>İstemciyi Sil</value>
+  </data>
+  <data name="AdminClients.DisableTitle" xml:space="preserve">
+    <value>İstemciyi Devre Dışı Bırak</value>
+  </data>
+  <data name="AdminClients.DisableWarning" xml:space="preserve">
+    <value>Anahtarı hemen çalışmayı durdurur. İstemci listede kalır ve yeniden etkinleştirilebilir. Denetim ve imzalama geçmişi korunur.</value>
+  </data>
+  <data name="AdminClients.RotateKey" xml:space="preserve">
+    <value>Anahtarı Yenile</value>
+  </data>
+  <data name="AdminClients.GeneratedKeyAria" xml:space="preserve">
+    <value>Oluşturulan istemci anahtarı</value>
+  </data>
+  <data name="AdminClients.CloseKeyDialog" xml:space="preserve">
+    <value>Oluşturulan anahtar penceresini kapat</value>
+  </data>
+  <data name="AdminClients.ClientCreated" xml:space="preserve">
+    <value>İstemci Oluşturuldu</value>
+  </data>
+  <data name="AdminClients.KeyRotated" xml:space="preserve">
+    <value>Anahtar Yenilendi</value>
+  </data>
+  <data name="AdminClients.Important" xml:space="preserve">
+    <value>Önemli:</value>
+  </data>
+  <data name="AdminClients.KeyWarning" xml:space="preserve">
+    <value>Bu anahtar yalnızca bir kez gösterilecek. Şimdi kopyalayın — daha sonra alınamaz.</value>
+  </data>
+  <data name="AdminClients.KeyFor" xml:space="preserve">
+    <value>Şunun için API anahtarı:</value>
+  </data>
+  <data name="AdminClients.KeyStorageHint" xml:space="preserve">
+    <value>Bu anahtarı güvenli bir yerde saklayın. Güvenlik için SealForge bu anahtarın yalnızca bir karmasını saklar — düz metin kurtarılamaz.</value>
+  </data>
+  <data name="AdminClients.NotFound" xml:space="preserve">
+    <value>Seçilen istemci bulunamadı.</value>
+  </data>
+  <data name="AdminClients.NameRequiredError" xml:space="preserve">
+    <value>Ad gerekli.</value>
+  </data>
+  <data name="AdminClients.OwnerRequired" xml:space="preserve">
+    <value>Sahip gerekli.</value>
+  </data>
+  <data name="AdminClients.IpAllowlistInvalid" xml:space="preserve">
+    <value>IP izin listesi girdileri noktalı virgülle ayrılmış tek tek IPv4 veya IPv6 adresleri olmalıdır.</value>
+  </data>
+  <data name="AdminClients.AuthorizationFailed" xml:space="preserve">
+    <value>Yetkilendirme başarısız — yeni MFA ile kimliği doğrulanmış bir yönetici oturumu ve etkin bir sahip gerekli.</value>
+  </data>
+  <data name="AdminClients.Created" xml:space="preserve">
+    <value>"{0}" istemcisi başarıyla oluşturuldu.</value>
+  </data>
+  <data name="AdminClients.CreateFailed" xml:space="preserve">
+    <value>İstemci oluşturulamadı: {0}</value>
+  </data>
+  <data name="AdminClients.EnableSuccess" xml:space="preserve">
+    <value>İstemci başarıyla etkinleştirildi.</value>
+  </data>
+  <data name="AdminClients.DisableSuccess" xml:space="preserve">
+    <value>İstemci başarıyla devre dışı bırakıldı.</value>
+  </data>
+  <data name="AdminClients.AlreadyEnabled" xml:space="preserve">
+    <value>İstemci bulunamadı veya zaten etkin.</value>
+  </data>
+  <data name="AdminClients.AlreadyDisabled" xml:space="preserve">
+    <value>İstemci bulunamadı veya zaten devre dışı.</value>
+  </data>
+  <data name="AdminClients.OperationFailed" xml:space="preserve">
+    <value>İşlem başarısız: {0}</value>
+  </data>
+  <data name="AdminClients.OwnerAssignFailed" xml:space="preserve">
+    <value>Sahip atanamadı. Etkin bir sahip seçip tekrar deneyin.</value>
+  </data>
+  <data name="AdminClients.SettingsUpdateFailed" xml:space="preserve">
+    <value>Ayarlar güncellenemedi.</value>
+  </data>
+  <data name="AdminClients.SettingsUpdated" xml:space="preserve">
+    <value>İstemci ayarları başarıyla güncellendi.</value>
+  </data>
+  <data name="AdminClients.SettingsUpdateException" xml:space="preserve">
+    <value>İstemci ayarları güncellenemedi: {0}</value>
+  </data>
+  <data name="AdminClients.DeleteFailed" xml:space="preserve">
+    <value>İstemci bulunamadı, zaten silinmiş veya yetkilendirme başarısız.</value>
+  </data>
+  <data name="AdminClients.Deleted" xml:space="preserve">
+    <value>"{0}" istemcisi silindi. Anahtarı iptal edildi ve geçmiş korundu.</value>
+  </data>
+  <data name="AdminClients.DeleteException" xml:space="preserve">
+    <value>İstemci silinemedi: {0}</value>
+  </data>
+  <data name="AdminClients.RotateFailedAuthorization" xml:space="preserve">
+    <value>İstemci bulunamadı veya yetkilendirme başarısız.</value>
+  </data>
+  <data name="AdminClients.KeyRotatedSuccess" xml:space="preserve">
+    <value>"{0}" için anahtar başarıyla yenilendi.</value>
+  </data>
+  <data name="AdminClients.RotateException" xml:space="preserve">
+    <value>Anahtar yenilenemedi: {0}</value>
+  </data>
+  <data name="AdminClients.KeyCopied" xml:space="preserve">
+    <value>Anahtar panoya kopyalandı.</value>
+  </data>
+  <data name="AdminClients.KeyCopyFailed" xml:space="preserve">
+    <value>Otomatik kopyalanamadı — lütfen elle kopyalayın (Ctrl+C veya Cmd+C).</value>
+  </data>
+  <data name="AdminClients.MfaAction.Create" xml:space="preserve">
+    <value>bu istemciyi oluşturma</value>
+  </data>
+  <data name="AdminClients.MfaAction.Enable" xml:space="preserve">
+    <value>bu istemciyi etkinleştirme</value>
+  </data>
+  <data name="AdminClients.MfaAction.Disable" xml:space="preserve">
+    <value>bu istemciyi devre dışı bırakma</value>
+  </data>
+  <data name="AdminClients.MfaAction.UpdateSettings" xml:space="preserve">
+    <value>bu istemcinin erişim ayarlarını güncelleme</value>
+  </data>
+  <data name="AdminClients.MfaAction.Delete" xml:space="preserve">
+    <value>bu istemciyi silme</value>
+  </data>
+  <data name="AdminClients.MfaAction.RotateKey" xml:space="preserve">
+    <value>bu istemci anahtarını yenileme</value>
+  </data>
+  <data name="AdminPermissions.PageTitle" xml:space="preserve">
+    <value>İmzalama İzinleri — SealForge</value>
+  </data>
+  <data name="AdminPermissions.Description" xml:space="preserve">
+    <value>Bir kullanıcıya veya istemciye kayıtlı bir sertifikaya erişim izni verin. Birden çok asıl aynı sertifikayı kullanabilir.</value>
+  </data>
+  <data name="AdminPermissions.Principal" xml:space="preserve">
+    <value>Asıl</value>
+  </data>
+  <data name="AdminPermissions.State" xml:space="preserve">
+    <value>Durum</value>
+  </data>
+  <data name="AdminPermissions.AllStates" xml:space="preserve">
+    <value>Tüm durumlar</value>
+  </data>
+  <data name="AdminPermissions.Approval" xml:space="preserve">
+    <value>Onay</value>
+  </data>
+  <data name="AdminPermissions.AllApprovals" xml:space="preserve">
+    <value>Tüm onaylar</value>
+  </data>
+  <data name="AdminPermissions.NotRequired" xml:space="preserve">
+    <value>Gerekli değil</value>
+  </data>
+  <data name="AdminPermissions.NupkgLimit" xml:space="preserve">
+    <value>NUPKG sınırı</value>
+  </data>
+  <data name="AdminPermissions.AllPolicies" xml:space="preserve">
+    <value>Tüm ilkeler</value>
+  </data>
+  <data name="AdminPermissions.PolicyAllow" xml:space="preserve">
+    <value>İzin ver</value>
+  </data>
+  <data name="AdminPermissions.AllCertificates" xml:space="preserve">
+    <value>Tüm sertifikalar</value>
+  </data>
+  <data name="AdminPermissions.Empty.None" xml:space="preserve">
+    <value>Yapılandırılmış imzalama izni yok. Vermek için "Oluştur"a tıklayın.</value>
+  </data>
+  <data name="AdminPermissions.Empty.Filtered" xml:space="preserve">
+    <value>Seçilen filtrelerle eşleşen imzalama izni yok.</value>
+  </data>
+  <data name="AdminPermissions.EditTitle" xml:space="preserve">
+    <value>İzni Düzenle</value>
+  </data>
+  <data name="AdminPermissions.NewTitle" xml:space="preserve">
+    <value>Yeni İzin</value>
+  </data>
+  <data name="AdminPermissions.CloseDialog" xml:space="preserve">
+    <value>İmzalama izni penceresini kapat</value>
+  </data>
+  <data name="AdminPermissions.AssignmentId" xml:space="preserve">
+    <value>Atama kimliği</value>
+  </data>
+  <data name="AdminPermissions.PrincipalLabel" xml:space="preserve">
+    <value>Kullanıcı veya istemci *</value>
+  </data>
+  <data name="AdminPermissions.Token" xml:space="preserve">
+    <value>Token</value>
+  </data>
+  <data name="AdminPermissions.Stale" xml:space="preserve">
+    <value>(eski)</value>
+  </data>
+  <data name="AdminPermissions.AdministratorApproval" xml:space="preserve">
+    <value>Yönetici onayı</value>
+  </data>
+  <data name="AdminPermissions.RequiredBeforeSigning" xml:space="preserve">
+    <value>İmzalamadan önce gerekli</value>
+  </data>
+  <data name="AdminPermissions.NupkgExceeded" xml:space="preserve">
+    <value>NUPKG iç imzalama sınırları aşıldığında</value>
+  </data>
+  <data name="AdminPermissions.RejectUpload" xml:space="preserve">
+    <value>Yüklemeyi reddet</value>
+  </data>
+  <data name="AdminPermissions.RequireApproval" xml:space="preserve">
+    <value>Yönetici onayı gerektir</value>
+  </data>
+  <data name="AdminPermissions.AllowCeilings" xml:space="preserve">
+    <value>Sabit güvenlik üst sınırlarına kadar izin ver</value>
+  </data>
+  <data name="AdminPermissions.NoEligibleTokenEdit" xml:space="preserve">
+    <value>Uygun sertifikaya sahip etkin token yok. Bu izni yine de devre dışı bırakabilirsiniz.</value>
+  </data>
+  <data name="AdminPermissions.NoUsableToken" xml:space="preserve">
+    <value>Kullanılabilir token veya sertifika yok. İmzalama izni oluşturmadan önce bir token kaydedin veya etkinleştirin.</value>
+  </data>
+  <data name="AdminPermissions.AddPermission" xml:space="preserve">
+    <value>İzin Ekle</value>
+  </data>
+  <data name="AdminPermissions.DeleteTitle" xml:space="preserve">
+    <value>İzni Sil</value>
+  </data>
+  <data name="AdminPermissions.DeleteWarning" xml:space="preserve">
+    <value>Asıl, bu izin üzerinden imzalama erişimini kaybeder. Denetim ve iş geçmişi korunur.</value>
+  </data>
+  <data name="AdminPermissions.DisableTitle" xml:space="preserve">
+    <value>İzni Devre Dışı Bırak</value>
+  </data>
+  <data name="AdminPermissions.DisableWarning" xml:space="preserve">
+    <value>Bu izin üzerinden imzalama, yeniden etkinleştirilene kadar durur. İzin ve geçmişi korunur.</value>
+  </data>
+  <data name="AdminPermissions.CertificateThumbprint" xml:space="preserve">
+    <value>Sertifika / parmak izi</value>
+  </data>
+  <data name="AdminPermissions.ApiClientOwnerFormat" xml:space="preserve">
+    <value>{0} (sahip: {1})</value>
+  </data>
+  <data name="AdminPermissions.ClientOwnerNotAssigned" xml:space="preserve">
+    <value>İstemci · Sahip atanmamış</value>
+  </data>
+  <data name="AdminPermissions.ClientOwnerFormat" xml:space="preserve">
+    <value>İstemci · {0} ({1})</value>
+  </data>
+  <data name="AdminPermissions.Updated" xml:space="preserve">
+    <value>İzin başarıyla güncellendi.</value>
+  </data>
+  <data name="AdminPermissions.UpdateFailed" xml:space="preserve">
+    <value>Güncelleme başarısız.</value>
+  </data>
+  <data name="AdminPermissions.Created" xml:space="preserve">
+    <value>İzin başarıyla verildi.</value>
+  </data>
+  <data name="AdminPermissions.CreateFailed" xml:space="preserve">
+    <value>Oluşturma başarısız.</value>
+  </data>
+  <data name="AdminPermissions.StateUpdateFailed" xml:space="preserve">
+    <value>İzin durumu güncellenemedi.</value>
+  </data>
+  <data name="AdminPermissions.EnableSuccess" xml:space="preserve">
+    <value>İzin başarıyla etkinleştirildi.</value>
+  </data>
+  <data name="AdminPermissions.DisableSuccess" xml:space="preserve">
+    <value>İzin başarıyla devre dışı bırakıldı.</value>
+  </data>
+  <data name="AdminPermissions.DeleteFailed" xml:space="preserve">
+    <value>İzin silinemedi.</value>
+  </data>
+  <data name="AdminPermissions.Deleted" xml:space="preserve">
+    <value>"{0}" izni başarıyla silindi.</value>
+  </data>
+  <data name="AdminPermissions.SelectPrincipal" xml:space="preserve">
+    <value>Bir kullanıcı veya istemci seçin.</value>
+  </data>
+  <data name="AdminPermissions.SelectCertificate" xml:space="preserve">
+    <value>Bir sertifika seçin.</value>
+  </data>
+  <data name="AdminPermissions.NameRequired" xml:space="preserve">
+    <value>İzin adı gerekli.</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Create" xml:space="preserve">
+    <value>bu imzalama iznini oluşturma</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Update" xml:space="preserve">
+    <value>bu imzalama iznini güncelleme</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Enable" xml:space="preserve">
+    <value>bu imzalama iznini etkinleştirme</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Disable" xml:space="preserve">
+    <value>bu imzalama iznini devre dışı bırakma</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Delete" xml:space="preserve">
+    <value>bu imzalama iznini silme</value>
+  </data>
+  <data name="AdminLdap.PageTitle" xml:space="preserve">
+    <value>Bölgeler — SealForge</value>
+  </data>
+  <data name="AdminLdap.Description" xml:space="preserve">
+    <value>Kimlik doğrulama bölgelerini inceleyin ve yönetin.</value>
+  </data>
+  <data name="AdminLdap.SearchPlaceholder" xml:space="preserve">
+    <value>Bölge adı</value>
+  </data>
+  <data name="AdminLdap.Ldap" xml:space="preserve">
+    <value>LDAP</value>
+  </data>
+  <data name="AdminLdap.Local" xml:space="preserve">
+    <value>Yerel</value>
+  </data>
+  <data name="AdminLdap.Unsupported" xml:space="preserve">
+    <value>Desteklenmiyor</value>
+  </data>
+  <data name="AdminLdap.Empty.None" xml:space="preserve">
+    <value>Yapılandırılmış kimlik doğrulama bölgesi yok.</value>
+  </data>
+  <data name="AdminLdap.Empty.Filtered" xml:space="preserve">
+    <value>Seçilen filtrelerle eşleşen kimlik doğrulama bölgesi yok.</value>
+  </data>
+  <data name="AdminLdap.DisabledTooltip" xml:space="preserve">
+    <value>Devre dışı bölgeler kimseyi oturum açtıramaz. Yerel bölge devre dışı bırakılamaz.</value>
+  </data>
+  <data name="AdminLdap.AddTitle" xml:space="preserve">
+    <value>Bölge Ekle</value>
+  </data>
+  <data name="AdminLdap.CloseAddDialog" xml:space="preserve">
+    <value>Bölge ekleme penceresini kapat</value>
+  </data>
+  <data name="AdminLdap.ServerLabel" xml:space="preserve">
+    <value>LDAP Sunucusu *</value>
+  </data>
+  <data name="AdminLdap.ServerPlaceholder" xml:space="preserve">
+    <value>ldap.example.com</value>
+  </data>
+  <data name="AdminLdap.PortLabel" xml:space="preserve">
+    <value>Bağlantı noktası *</value>
+  </data>
+  <data name="AdminLdap.TransportLabel" xml:space="preserve">
+    <value>Aktarım *</value>
+  </data>
+  <data name="AdminLdap.TransportLdaps" xml:space="preserve">
+    <value>LDAPS (önerilir)</value>
+  </data>
+  <data name="AdminLdap.TransportStartTls" xml:space="preserve">
+    <value>StartTLS</value>
+  </data>
+  <data name="AdminLdap.TransportInsecure" xml:space="preserve">
+    <value>Güvensiz — aktarım şifrelemesi yok</value>
+  </data>
+  <data name="AdminLdap.InsecureWarning" xml:space="preserve">
+    <value>Bağlama kimliği ve bağlama sırrı ağ üzerinde düz metin olarak iletilir. Yalnızca yalıtılmış bir laboratuvar ağında kullanın.</value>
+  </data>
+  <data name="AdminLdap.BaseDnLabel" xml:space="preserve">
+    <value>Temel DN *</value>
+  </data>
+  <data name="AdminLdap.BaseDn" xml:space="preserve">
+    <value>Temel DN</value>
+  </data>
+  <data name="AdminLdap.BaseDnPlaceholder" xml:space="preserve">
+    <value>DC=example,DC=com</value>
+  </data>
+  <data name="AdminLdap.BindIdentity" xml:space="preserve">
+    <value>Bağlama kimliği</value>
+  </data>
+  <data name="AdminLdap.BindSecret" xml:space="preserve">
+    <value>Bağlama Sırrı</value>
+  </data>
+  <data name="AdminLdap.BindIdentityHelper" xml:space="preserve">
+    <value>DN, UPN, DOMAIN\hesap veya yalın hesap adı. Yalın adlar name@&lt;Temel DN etki alanı&gt; biçimine dönüşür.</value>
+  </data>
+  <data name="AdminLdap.BindSecretHelperCreate" xml:space="preserve">
+    <value>Bir bağlama kimliği yapılandırıldığında gerekli.</value>
+  </data>
+  <data name="AdminLdap.SearchFilter" xml:space="preserve">
+    <value>Arama Filtresi</value>
+  </data>
+  <data name="AdminLdap.SearchFilterPlaceholder" xml:space="preserve">
+    <value>(sAMAccountName={0})</value>
+  </data>
+  <data name="AdminLdap.SearchFilterHelper" xml:space="preserve">
+    <value>Kullanıcı adı için {0} kullanın.</value>
+  </data>
+  <data name="AdminLdap.TestTitle" xml:space="preserve">
+    <value>LDAP Kimlik Doğrulamasını Test Et</value>
+  </data>
+  <data name="AdminLdap.CloseTestDialog" xml:space="preserve">
+    <value>Test kimlik doğrulama penceresini kapat</value>
+  </data>
+  <data name="AdminLdap.LockoutWarning" xml:space="preserve">
+    <value>Hesap kilitleme uyarısı: geçersiz kimlik bilgileri LDAP hesabınızı kilitleyebilir.</value>
+  </data>
+  <data name="AdminLdap.NoServiceBindInfo" xml:space="preserve">
+    <value>Hizmet bağlaması yapılandırılmadı. Sağlanan Kullanıcı adı DN/UPN olarak kullanılır; Arama Filtresi kullanılmadı.</value>
+  </data>
+  <data name="AdminLdap.DetailsAria" xml:space="preserve">
+    <value>Bölge ayrıntıları — {0}</value>
+  </data>
+  <data name="AdminLdap.RealmHeading" xml:space="preserve">
+    <value>Bölge</value>
+  </data>
+  <data name="AdminLdap.CloseDetails" xml:space="preserve">
+    <value>Bölge ayrıntılarını kapat</value>
+  </data>
+  <data name="AdminLdap.EditBindSecretHelper" xml:space="preserve">
+    <value>Yalnızca sunucu, bağlantı noktası, aktarım ve bağlama kimliği değişmeden kalıyorsa boş bırakın.</value>
+  </data>
+  <data name="AdminLdap.EditSearchFilterHelper" xml:space="preserve">
+    <value>Kullanıcı adı için {0} kullanın. Örnekler: (sAMAccountName={0}) veya (uid={0})</value>
+  </data>
+  <data name="AdminLdap.CreatedAt" xml:space="preserve">
+    <value>Oluşturulma zamanı</value>
+  </data>
+  <data name="AdminLdap.LdapServer" xml:space="preserve">
+    <value>LDAP Sunucusu</value>
+  </data>
+  <data name="AdminLdap.LdapPort" xml:space="preserve">
+    <value>LDAP Bağlantı Noktası</value>
+  </data>
+  <data name="AdminLdap.LdapTransport" xml:space="preserve">
+    <value>LDAP Aktarımı</value>
+  </data>
+  <data name="AdminLdap.NotConfigured" xml:space="preserve">
+    <value>Yapılandırılmadı</value>
+  </data>
+  <data name="AdminLdap.ConfiguredEncrypted" xml:space="preserve">
+    <value>Yapılandırıldı (bekleme durumunda şifrelenmiş)</value>
+  </data>
+  <data name="AdminLdap.Sync" xml:space="preserve">
+    <value>Eşitle</value>
+  </data>
+  <data name="AdminLdap.Syncing" xml:space="preserve">
+    <value>Eşitleniyor…</value>
+  </data>
+  <data name="AdminLdap.SyncingAria" xml:space="preserve">
+    <value>LDAP kullanıcıları eşitleniyor</value>
+  </data>
+  <data name="AdminLdap.SyncingUsers" xml:space="preserve">
+    <value>LDAP kullanıcıları eşitleniyor…</value>
+  </data>
+  <data name="AdminLdap.SyncingDetail" xml:space="preserve">
+    <value>Dizin okunuyor ve bağlı kimlikler güncelleniyor.</value>
+  </data>
+  <data name="AdminLdap.DeleteTitle" xml:space="preserve">
+    <value>Bölgeyi Sil</value>
+  </data>
+  <data name="AdminLdap.DeleteIrreversible" xml:space="preserve">
+    <value>Uyarı: bu işlem geri alınamaz.</value>
+  </data>
+  <data name="AdminLdap.DeleteAccounts" xml:space="preserve">
+    <value>{0} SealForge hesabını kaldır.</value>
+  </data>
+  <data name="AdminLdap.AccountsLosingIdentity" xml:space="preserve">
+    <value>{0} hesap SealForge hesabını koruyacak ancak bu oturum açma yöntemini kaybedecek.</value>
+  </data>
+  <data name="AdminLdap.DirectoryUnchanged" xml:space="preserve">
+    <value>LDAP sunucusundaki dizin hesapları değiştirilmez.</value>
+  </data>
+  <data name="AdminLdap.DisableTitle" xml:space="preserve">
+    <value>Bölgeyi Devre Dışı Bırak</value>
+  </data>
+  <data name="AdminLdap.DisableWarning" xml:space="preserve">
+    <value>Yeniden etkinleştirilene kadar kullanıcılar bu bölge üzerinden oturum açamaz. Hesaplar, izinler ve denetim geçmişi korunur.</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Create" xml:space="preserve">
+    <value>bu LDAP bölgesini oluşturma</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Sync" xml:space="preserve">
+    <value>LDAP kullanıcılarını eşitleme</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Edit" xml:space="preserve">
+    <value>bu bölgeyi düzenleme</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Toggle" xml:space="preserve">
+    <value>bu bölgenin kullanılabilirliğini değiştirme</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Delete" xml:space="preserve">
+    <value>bu bölgenin silinmesini hazırlama</value>
+  </data>
+  <data name="AdminLdap.UnsupportedProvider" xml:space="preserve">
+    <value>'{0}' sağlayıcı türü desteklenmiyor.</value>
+  </data>
+  <data name="AdminLdap.NameRequired" xml:space="preserve">
+    <value>Bölge adı gerekli.</value>
+  </data>
+  <data name="AdminLdap.ServerRequired" xml:space="preserve">
+    <value>LDAP sunucusu gerekli.</value>
+  </data>
+  <data name="AdminLdap.PortRange" xml:space="preserve">
+    <value>Bağlantı noktası 1 ile 65535 arasında olmalıdır.</value>
+  </data>
+  <data name="AdminLdap.BaseDnRequired" xml:space="preserve">
+    <value>Temel DN gerekli.</value>
+  </data>
+  <data name="AdminLdap.BindSecretRequired" xml:space="preserve">
+    <value>Bir bağlama kimliği yapılandırıldığında bağlama sırrı gerekli.</value>
+  </data>
+  <data name="AdminLdap.BindIdentityRequired" xml:space="preserve">
+    <value>Bir bağlama sırrı yapılandırıldığında bağlama kimliği gerekli.</value>
+  </data>
+  <data name="AdminLdap.FilterPlaceholderRequired" xml:space="preserve">
+    <value>Arama filtresi {0} kullanıcı adı yer tutucusunu içermelidir.</value>
+  </data>
+  <data name="AdminLdap.BindPairRequired" xml:space="preserve">
+    <value>Bağlama kimliği ve Bağlama Sırrı birlikte yapılandırılmalıdır.</value>
+  </data>
+  <data name="AdminLdap.BindSecretChanged" xml:space="preserve">
+    <value>Sunucu, bağlantı noktası, aktarım veya bağlama kimliği değiştiğinde yeni bir Bağlama Sırrı girin.</value>
+  </data>
+  <data name="AdminLdap.TestFailed" xml:space="preserve">
+    <value>LDAP kimlik doğrulama testi başarısız oldu. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="AdminLdap.CreateFailed" xml:space="preserve">
+    <value>LDAP bölgesi oluşturulamadı. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="AdminLdap.Created" xml:space="preserve">
+    <value>LDAP bölgesi başarıyla oluşturuldu.</value>
+  </data>
+  <data name="AdminLdap.CreateFailedShort" xml:space="preserve">
+    <value>LDAP bölgesi oluşturulamadı.</value>
+  </data>
+  <data name="AdminLdap.SyncSessionRequired" xml:space="preserve">
+    <value>Bu bölgeyi eşitlemek için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
+  </data>
+  <data name="AdminLdap.SyncFailed" xml:space="preserve">
+    <value>LDAP eşitlemesi başarısız oldu.</value>
+  </data>
+  <data name="AdminLdap.SyncSummary" xml:space="preserve">
+    <value>LDAP eşitleme: {0} güncellendi, {1} değişmedi, {2} eksik, {3} çakışma.</value>
+  </data>
+  <data name="AdminLdap.UpdateException" xml:space="preserve">
+    <value>Bölge güncellenemedi. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="AdminLdap.UpdateFailed" xml:space="preserve">
+    <value>Bölge güncellenemedi.</value>
+  </data>
+  <data name="AdminLdap.Updated" xml:space="preserve">
+    <value>Bölge güncellendi.</value>
+  </data>
+  <data name="AdminLdap.UpdateExceptionShort" xml:space="preserve">
+    <value>Bölge güncellenemedi. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="AdminLdap.AvailabilityUpdated" xml:space="preserve">
+    <value>Bölge kullanılabilirliği güncellendi.</value>
+  </data>
+  <data name="AdminLdap.UpdateFailedShort" xml:space="preserve">
+    <value>Bölge güncellenemedi.</value>
+  </data>
+  <data name="AdminLdap.DeleteImpactFailed" xml:space="preserve">
+    <value>Silme etkisi yüklenemedi. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="AdminLdap.Deleted" xml:space="preserve">
+    <value>Bölge silindi.</value>
+  </data>
+  <data name="AdminLdap.DeleteFailedShort" xml:space="preserve">
+    <value>Bölge silinemedi.</value>
+  </data>
+  <data name="AdminLdap.DeleteException" xml:space="preserve">
+    <value>Bölge silinirken beklenmeyen bir hata oluştu.</value>
+  </data>
+  <data name="AdminClients.IpAllowlist" xml:space="preserve">
+    <value>IP İzin Listesi</value>
+  </data>
+  <data name="AdminUsers.AdminAlreadyInState" xml:space="preserve">
+    <value>Yönetici rolü istenen durumdaydı.</value>
+  </data>
+  <data name="AdminUsers.AdminGranted" xml:space="preserve">
+    <value>Yönetici rolü başarıyla verildi.</value>
+  </data>
+  <data name="AdminUsers.AdminIdentityUnknown" xml:space="preserve">
+    <value>Yönetici kimliğiniz belirlenemedi.</value>
+  </data>
+  <data name="AdminUsers.AdminRevoked" xml:space="preserve">
+    <value>Yönetici rolü başarıyla kaldırıldı.</value>
+  </data>
+  <data name="AdminUsers.Administrator" xml:space="preserve">
+    <value>Yönetici</value>
+  </data>
+  <data name="AdminUsers.AdministratorRole" xml:space="preserve">
+    <value>Yönetici rolü</value>
+  </data>
+  <data name="AdminUsers.AllRealms" xml:space="preserve">
+    <value>Tüm bölgeler</value>
+  </data>
+  <data name="AdminUsers.AlreadyInState" xml:space="preserve">
+    <value>Kullanıcı istenen durumdaydı.</value>
+  </data>
+  <data name="AdminUsers.AuthenticationRealm" xml:space="preserve">
+    <value>Kimlik Doğrulama Bölgesi</value>
+  </data>
+  <data name="AdminUsers.CloseConfirmationDialog" xml:space="preserve">
+    <value>Onay iletişim kutusunu kapat</value>
+  </data>
+  <data name="AdminUsers.CloseCreateDialog" xml:space="preserve">
+    <value>Kullanıcı oluşturma iletişim kutusunu kapat</value>
+  </data>
+  <data name="AdminUsers.CloseDeleteDialog" xml:space="preserve">
+    <value>Kullanıcı silme iletişim kutusunu kapat</value>
+  </data>
+  <data name="AdminUsers.CloseDetails" xml:space="preserve">
+    <value>Kullanıcı ayrıntılarını kapat</value>
+  </data>
+  <data name="AdminUsers.CloseEditDialog" xml:space="preserve">
+    <value>Kullanıcı düzenleme iletişim kutusunu kapat</value>
+  </data>
+  <data name="AdminUsers.CloseGeneratedPasswordDialog" xml:space="preserve">
+    <value>Oluşturulan parola iletişim kutusunu kapat</value>
+  </data>
+  <data name="AdminUsers.CloseResetCodeDialog" xml:space="preserve">
+    <value>Sıfırlama kodu iletişim kutusunu kapat</value>
+  </data>
+  <data name="AdminUsers.CodeCopied" xml:space="preserve">
+    <value>Kod panoya kopyalandı.</value>
+  </data>
+  <data name="AdminUsers.CodeCopyFailed" xml:space="preserve">
+    <value>Otomatik kopyalanamadı — lütfen elle kopyalayın.</value>
+  </data>
+  <data name="AdminUsers.ConfirmMfaPrompt" xml:space="preserve">
+    <value>{0} için MFA'yı sıfırlamak istediğinizden emin misiniz?</value>
+  </data>
+  <data name="AdminUsers.ConfirmPasswordRequired" xml:space="preserve">
+    <value>Parolayı Onayla *</value>
+  </data>
+  <data name="AdminUsers.ConfirmPasswordWithoutPassword" xml:space="preserve">
+    <value>Önce ilk parolayı girin veya onay alanını boş bırakın.</value>
+  </data>
+  <data name="AdminUsers.ConfirmTitle" xml:space="preserve">
+    <value>{0} işlemini onayla</value>
+  </data>
+  <data name="AdminUsers.CreateFailed" xml:space="preserve">
+    <value>Kullanıcı oluşturma başarısız oldu.</value>
+  </data>
+  <data name="AdminUsers.CreateFailedFormat" xml:space="preserve">
+    <value>Kullanıcı oluşturma başarısız oldu: {0}</value>
+  </data>
+  <data name="AdminUsers.CreateTitle" xml:space="preserve">
+    <value>Kullanıcı Oluştur</value>
+  </data>
+  <data name="AdminUsers.Created" xml:space="preserve">
+    <value>Kullanıcı başarıyla oluşturuldu.</value>
+  </data>
+  <data name="AdminUsers.CreatedTitle" xml:space="preserve">
+    <value>Kullanıcı Oluşturuldu</value>
+  </data>
+  <data name="AdminUsers.DeleteFailed" xml:space="preserve">
+    <value>Kullanıcı silinemedi.</value>
+  </data>
+  <data name="AdminUsers.DeleteTitle" xml:space="preserve">
+    <value>Kullanıcıyı Sil</value>
+  </data>
+  <data name="AdminUsers.DeleteWarning" xml:space="preserve">
+    <value>Erişim ve mevcut oturumlar iptal edilir. Denetim ve imzalama geçmişi korunur. Kullanıcı adı, önceki izinler ve MFA kaydı olmadan yeni bir hesap olarak yeniden eklenebilir. Sahip olunan istemciler iptal edilmez veya yeni hesaba aktarılmaz.</value>
+  </data>
+  <data name="AdminUsers.Deleted" xml:space="preserve">
+    <value>Kullanıcı başarıyla silindi.</value>
+  </data>
+  <data name="AdminUsers.Description" xml:space="preserve">
+    <value>Kullanıcı erişimini, rolleri ve MFA kaydını yönetin.</value>
+  </data>
+  <data name="AdminUsers.DetailsTitle" xml:space="preserve">
+    <value>Kullanıcı Ayrıntıları</value>
+  </data>
+  <data name="AdminUsers.DirectPermissionsHelper" xml:space="preserve">
+    <value>Doğrudan bu kullanıcıya verilir. Sahip olduğu istemcilerde bulunan izinler ayrıdır ve her istemcinin ayrıntılarında görünür.</value>
+  </data>
+  <data name="AdminUsers.DirectSigningPermissions" xml:space="preserve">
+    <value>Doğrudan imzalama izinleri</value>
+  </data>
+  <data name="AdminUsers.DirectoryLookupRequired" xml:space="preserve">
+    <value>Bu kullanıcıyı oluşturmadan önce dizin hesabını arayın.</value>
+  </data>
+  <data name="AdminUsers.DisableUser" xml:space="preserve">
+    <value>Kullanıcıyı Devre Dışı Bırak</value>
+  </data>
+  <data name="AdminUsers.DisabledSuccess" xml:space="preserve">
+    <value>Kullanıcı başarıyla devre dışı bırakıldı.</value>
+  </data>
+  <data name="AdminUsers.DisplayNameDirectoryHelper" xml:space="preserve">
+    <value>Dizin aramasından doldurulur.</value>
+  </data>
+  <data name="AdminUsers.DisplayNameRequired" xml:space="preserve">
+    <value>Görünen ad gerekli.</value>
+  </data>
+  <data name="AdminUsers.DisplayNameTooLong" xml:space="preserve">
+    <value>Görünen ad 255 karakteri aşmamalıdır.</value>
+  </data>
+  <data name="AdminUsers.DistinguishedName" xml:space="preserve">
+    <value>Ayırt Edici Ad</value>
+  </data>
+  <data name="AdminUsers.DistinguishedNameHelper" xml:space="preserve">
+    <value>Dizin aramasından doldurulur. Dizin hesabıyla eşleşmeyen bir DN oturum açmayı engeller.</value>
+  </data>
+  <data name="AdminUsers.EditTitle" xml:space="preserve">
+    <value>Kullanıcıyı Düzenle</value>
+  </data>
+  <data name="AdminUsers.Empty.Filtered" xml:space="preserve">
+    <value>Seçili filtrelerle eşleşen kullanıcı yok.</value>
+  </data>
+  <data name="AdminUsers.Empty.None" xml:space="preserve">
+    <value>Kullanıcı bulunamadı.</value>
+  </data>
+  <data name="AdminUsers.EnableUser" xml:space="preserve">
+    <value>Kullanıcıyı Etkinleştir</value>
+  </data>
+  <data name="AdminUsers.EnabledSuccess" xml:space="preserve">
+    <value>Kullanıcı başarıyla etkinleştirildi.</value>
+  </data>
+  <data name="AdminUsers.Enrolled" xml:space="preserve">
+    <value>Kayıtlı</value>
+  </data>
+  <data name="AdminUsers.FreshMfaRequired" xml:space="preserve">
+    <value>Bu işlemden önce güncel MFA doğrulaması gerekli.</value>
+  </data>
+  <data name="AdminUsers.InitialPassword" xml:space="preserve">
+    <value>İlk Parola</value>
+  </data>
+  <data name="AdminUsers.InitialPasswordFor" xml:space="preserve">
+    <value>{0} için ilk parola:</value>
+  </data>
+  <data name="AdminUsers.InitialPasswordHelper" xml:space="preserve">
+    <value>En az 12 karakter. Devretmek üzere size bir kez gösterilecek bir parola oluşturmak için boş bırakın.</value>
+  </data>
+  <data name="AdminUsers.InitialPasswordHint" xml:space="preserve">
+    <value>Kullanıcı bu parolayla oturum açar ve ardından MFA kaydını yapar.</value>
+  </data>
+  <data name="AdminUsers.InitialPasswordWarning" xml:space="preserve">
+    <value>Bu parola bir kez gösterilir. Şimdi kullanıcıya verin — daha sonra alınamaz.</value>
+  </data>
+  <data name="AdminUsers.LastActivityUpdated" xml:space="preserve">
+    <value>Son etkinlik / güncelleme</value>
+  </data>
+  <data name="AdminUsers.LastUpdated" xml:space="preserve">
+    <value>Son Güncelleme</value>
+  </data>
+  <data name="AdminUsers.LdapLookupFailed" xml:space="preserve">
+    <value>LDAP dizin araması başarısız oldu. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="AdminUsers.LdapResolveFailed" xml:space="preserve">
+    <value>LDAP dizin hesabı çözümlenemedi.</value>
+  </data>
+  <data name="AdminUsers.LocalUsernameHelper" xml:space="preserve">
+    <value>Bu, yerel bölgenin oturum açma adıdır.</value>
+  </data>
+  <data name="AdminUsers.LookupDirectoryAccount" xml:space="preserve">
+    <value>Dizin hesabını ara</value>
+  </data>
+  <data name="AdminUsers.MakeAdmin" xml:space="preserve">
+    <value>Yönetici Yap</value>
+  </data>
+  <data name="AdminUsers.MfaAction" xml:space="preserve">
+    <value>MFA işlemi</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Create" xml:space="preserve">
+    <value>bu kullanıcıyı oluşturma</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Delete" xml:space="preserve">
+    <value>bu kullanıcıyı silme</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Disable" xml:space="preserve">
+    <value>bu kullanıcıyı devre dışı bırakma</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Enable" xml:space="preserve">
+    <value>bu kullanıcıyı etkinleştirme</value>
+  </data>
+  <data name="AdminUsers.MfaAction.GrantAdmin" xml:space="preserve">
+    <value>yönetici erişimi verme</value>
+  </data>
+  <data name="AdminUsers.MfaAction.ResetPassword" xml:space="preserve">
+    <value>parola sıfırlama kodu oluşturma</value>
+  </data>
+  <data name="AdminUsers.MfaAction.RevokeAdmin" xml:space="preserve">
+    <value>yönetici erişimini kaldırma</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Sync" xml:space="preserve">
+    <value>bu LDAP kullanıcısını eşitleme</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Update" xml:space="preserve">
+    <value>bu kullanıcıyı güncelleme</value>
+  </data>
+  <data name="AdminUsers.MfaEnrolled" xml:space="preserve">
+    <value>MFA Kayıtlı</value>
+  </data>
+  <data name="AdminUsers.MfaOperationFailed" xml:space="preserve">
+    <value>MFA yönetim işlemi tamamlanamadı.</value>
+  </data>
+  <data name="AdminUsers.MfaRequiredNotice" xml:space="preserve">
+    <value>İlk oturum açılışında MFA kaydı zorunludur.</value>
+  </data>
+  <data name="AdminUsers.MfaResetSuccess" xml:space="preserve">
+    <value>MFA başarıyla sıfırlandı. Kullanıcı, parolasıyla oturum açtıktan sonra TOTP'yi yeniden kaydetmeli ve yeni bir kurtarma kodu almalıdır.</value>
+  </data>
+  <data name="AdminUsers.MfaTitle" xml:space="preserve">
+    <value>MFA</value>
+  </data>
+  <data name="AdminUsers.MfaUnavailable" xml:space="preserve">
+    <value>Bu kullanıcı için MFA durumu kullanılamıyor.</value>
+  </data>
+  <data name="AdminUsers.NoDirectPermissions" xml:space="preserve">
+    <value>Doğrudan imzalama izni yok. Erişim yalnızca açık bir sertifika izniyle verilir.</value>
+  </data>
+  <data name="AdminUsers.NoOwnedClients" xml:space="preserve">
+    <value>Bu kullanıcı hiçbir istemciye sahip değil.</value>
+  </data>
+  <data name="AdminUsers.NotAvailable" xml:space="preserve">
+    <value>Kullanılamıyor</value>
+  </data>
+  <data name="AdminUsers.NotFound" xml:space="preserve">
+    <value>Seçili kullanıcı bulunamadı.</value>
+  </data>
+  <data name="AdminUsers.OperationFailed" xml:space="preserve">
+    <value>İşlem başarısız oldu.</value>
+  </data>
+  <data name="AdminUsers.OwnedClients" xml:space="preserve">
+    <value>Sahip olunan istemciler</value>
+  </data>
+  <data name="AdminUsers.OwnedClientsHelper" xml:space="preserve">
+    <value>Sahiplik, hesap verebilirlik üst verisidir. İmzalama yetkisi vermez ve kullanıcı devre dışı bırakıldığında bu istemcileri etkilemez.</value>
+  </data>
+  <data name="AdminUsers.PageTitle" xml:space="preserve">
+    <value>Kullanıcılar — SealForge</value>
+  </data>
+  <data name="AdminUsers.PasswordDirectoryOwned" xml:space="preserve">
+    <value>SealForge bu parolayı yönetmez. Parola, bu bölgedeki dizine aittir.</value>
+  </data>
+  <data name="AdminUsers.PasswordManagedDirectory" xml:space="preserve">
+    <value>Bu bölgedeki dizin tarafından yönetilir.</value>
+  </data>
+  <data name="AdminUsers.PasswordManagedLocal" xml:space="preserve">
+    <value>SealForge tarafından yönetilir.</value>
+  </data>
+  <data name="AdminUsers.PasswordManagement" xml:space="preserve">
+    <value>Parola Yönetimi</value>
+  </data>
+  <data name="AdminUsers.PasswordResetPage" xml:space="preserve">
+    <value>Parola Sıfırlama sayfasını açar</value>
+  </data>
+  <data name="AdminUsers.RecoveryReenrollRequired" xml:space="preserve">
+    <value>Kurtarma Kodu Yeniden Kaydı Gerekli</value>
+  </data>
+  <data name="AdminUsers.ResetCodeDescription" xml:space="preserve">
+    <value>Bu kullanıcının yeni bir parola seçebilmesi için tek kullanımlık bir kod oluşturun. Kod bir kez gösterilir ve 30 dakika sonra süresi dolar.</value>
+  </data>
+  <data name="AdminUsers.ResetCodeExpiry" xml:space="preserve">
+    <value>Bu kodun süresi 30 dakika sonra dolar ve yalnızca bir kez kullanılabilir. Kodu güvenli bir kanaldan kullanıcıyla paylaşın.</value>
+  </data>
+  <data name="AdminUsers.ResetCodeFailedFormat" xml:space="preserve">
+    <value>Sıfırlama kodu oluşturulamadı: {0}</value>
+  </data>
+  <data name="AdminUsers.ResetCodeFor" xml:space="preserve">
+    <value>{0} için sıfırlama kodu:</value>
+  </data>
+  <data name="AdminUsers.ResetCodeInstructionPrefix" xml:space="preserve">
+    <value>Kullanıcı bu kodu girip yeni bir parola seçmek için</value>
+  </data>
+  <data name="AdminUsers.ResetCodeInstructionSuffix" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="AdminUsers.ResetCodeTitle" xml:space="preserve">
+    <value>Parola Sıfırlama Kodu Oluşturuldu</value>
+  </data>
+  <data name="AdminUsers.ResetCodeWarning" xml:space="preserve">
+    <value>Bu kod yalnızca bir kez gösterilecek. Şimdi kopyalayın — daha sonra alınamaz.</value>
+  </data>
+  <data name="AdminUsers.ResetMfa" xml:space="preserve">
+    <value>MFA'yı Sıfırla</value>
+  </data>
+  <data name="AdminUsers.ResetMfaImpact" xml:space="preserve">
+    <value>Bu işlem TOTP gizli anahtarını ve kurtarma kodunu siler. Kullanıcı, parolasıyla oturum açtıktan sonra TOTP'yi yeniden kaydetmeli ve yeni bir kurtarma kodu almalıdır.</value>
+  </data>
+  <data name="AdminUsers.ResetRequired" xml:space="preserve">
+    <value>Sıfırlama Gerekli</value>
+  </data>
+  <data name="AdminUsers.RevokeAdmin" xml:space="preserve">
+    <value>Yöneticiliği Kaldır</value>
+  </data>
+  <data name="AdminUsers.Role" xml:space="preserve">
+    <value>Rol</value>
+  </data>
+  <data name="AdminUsers.SearchPlaceholder" xml:space="preserve">
+    <value>Görünen ad veya kullanıcı adı</value>
+  </data>
+  <data name="AdminUsers.SelectLdapRealm" xml:space="preserve">
+    <value>Önce bir LDAP bölgesi seçin.</value>
+  </data>
+  <data name="AdminUsers.SelfMfaWarning" xml:space="preserve">
+    <value>Bu işlem kendi yönetici hesabınız için geçerlidir. İşlem tamamlandıktan hemen sonra oturumunuz kapatılır ve yeniden oturum açmanız gerekir.</value>
+  </data>
+  <data name="AdminUsers.SyncFromRealm" xml:space="preserve">
+    <value>Bölgeden eşitle</value>
+  </data>
+  <data name="AdminUsers.SyncingLdap" xml:space="preserve">
+    <value>LDAP kullanıcısı eşitleniyor…</value>
+  </data>
+  <data name="AdminUsers.SyncingLdapAria" xml:space="preserve">
+    <value>LDAP kullanıcısı eşitleniyor</value>
+  </data>
+  <data name="AdminUsers.SyncingLdapDetail" xml:space="preserve">
+    <value>Dizin okunuyor ve bu kimlik güncelleniyor.</value>
+  </data>
+  <data name="AdminUsers.Tab.ClientsPermissions" xml:space="preserve">
+    <value>İstemciler ve İzinler</value>
+  </data>
+  <data name="AdminUsers.Tab.Info" xml:space="preserve">
+    <value>Kullanıcı Bilgileri</value>
+  </data>
+  <data name="AdminUsers.Tab.PasswordMfa" xml:space="preserve">
+    <value>Parola ve MFA</value>
+  </data>
+  <data name="AdminUsers.UpdateFailed" xml:space="preserve">
+    <value>Kullanıcı ayrıntıları güncellenemedi.</value>
+  </data>
+  <data name="AdminUsers.Updated" xml:space="preserve">
+    <value>Kullanıcı ayrıntıları başarıyla güncellendi.</value>
+  </data>
+  <data name="AdminUsers.UsernameChangeWarning" xml:space="preserve">
+    <value>Kendi kullanıcı adınızı değiştirmek oturumunuzu kapatır ve yeniden oturum açmanızı gerektirir.</value>
+  </data>
+  <data name="AdminUsers.UsernameTooLong" xml:space="preserve">
+    <value>Kullanıcı adı 255 karakteri aşmamalıdır.</value>
+  </data>
+  <data name="Common.CloseDialogAria" xml:space="preserve">
+    <value>{0} iletişim kutusunu kapat</value>
+  </data>
+  <data name="Common.Confirm" xml:space="preserve">
+    <value>Onayla</value>
+  </data>
+  <data name="Common.ConfirmActionTitle" xml:space="preserve">
+    <value>Eylemi onayla</value>
+  </data>
+  <data name="Common.Saving" xml:space="preserve">
+    <value>Kaydediliyor…</value>
+  </data>
+  <data name="Common.Working" xml:space="preserve">
+    <value>İşleniyor…</value>
+  </data>
+  <data name="AdminUsers.AuthenticationRealmRequired" xml:space="preserve">
+    <value>Kimlik Doğrulama Bölgesi *</value>
+  </data>
+  <data name="AdminTokens.PageTitle" xml:space="preserve">
+    <value>Tokenlar — SealForge</value>
+  </data>
+  <data name="AdminTokens.Description" xml:space="preserve">
+    <value>İmzalama Worker'ın kullandığı PKCS#11 token'ını yönetin.</value>
+  </data>
+  <data name="AdminTokens.Migrate" xml:space="preserve">
+    <value>Taşı</value>
+  </data>
+  <data name="AdminTokens.MultipleTokensUnsupported" xml:space="preserve">
+    <value>Bu sürümde birden fazla kayıtlı token desteklenmez; başka bir token eklemek için kayıtlı token'ı kaldırın.</value>
+  </data>
+  <data name="AdminTokens.CheckingRegistration" xml:space="preserve">
+    <value>Token kayıtlı mı diye denetleniyor</value>
+  </data>
+  <data name="AdminTokens.ViewTokenHealth" xml:space="preserve">
+    <value>Token Durumunu Görüntüle</value>
+  </data>
+  <data name="AdminTokens.LoadingRegisteredToken" xml:space="preserve">
+    <value>Kayıtlı token durumu yükleniyor...</value>
+  </data>
+  <data name="AdminTokens.CheckingForToken" xml:space="preserve">
+    <value>Kayıtlı token aranıyor...</value>
+  </data>
+  <data name="AdminTokens.Empty.NoToken" xml:space="preserve">
+    <value>Kayıtlı imzalama token'ı yok. Bir token bağlamak ve kaydetmek için Token Ekle'yi kullanın.</value>
+  </data>
+  <data name="AdminTokens.Column.TokenCertificate" xml:space="preserve">
+    <value>Token / sertifika</value>
+  </data>
+  <data name="AdminTokens.Column.Slot" xml:space="preserve">
+    <value>Yuva</value>
+  </data>
+  <data name="AdminTokens.SourceLibrary" xml:space="preserve">
+    <value>Kaynak kitaplık</value>
+  </data>
+  <data name="AdminTokens.Pin" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="AdminTokens.KeyAccess" xml:space="preserve">
+    <value>Anahtar erişimi</value>
+  </data>
+  <data name="AdminTokens.OpenSigningDetailsAria" xml:space="preserve">
+    <value>İmzalama ayrıntılarını aç: {0}</value>
+  </data>
+  <data name="AdminTokens.OpenSecurityDetailsAria" xml:space="preserve">
+    <value>Güvenlik ayrıntılarını aç: {0}</value>
+  </data>
+  <data name="AdminTokens.AddTokenTitle" xml:space="preserve">
+    <value>Token Ekle</value>
+  </data>
+  <data name="AdminTokens.CloseAddTokenWizard" xml:space="preserve">
+    <value>Token ekleme sihirbazını kapat</value>
+  </data>
+  <data name="AdminTokens.Step.ScanSelect" xml:space="preserve">
+    <value>Tara ve Seç</value>
+  </data>
+  <data name="AdminTokens.ScanTitle" xml:space="preserve">
+    <value>Token tara</value>
+  </data>
+  <data name="AdminTokens.ScanDescription" xml:space="preserve">
+    <value>Token'ı Worker ana bilgisayarına takın. SealForge Worker envanterini izler ve bu listeyi otomatik olarak günceller.</value>
+  </data>
+  <data name="AdminTokens.Listening" xml:space="preserve">
+    <value>Dinleniyor...</value>
+  </data>
+  <data name="AdminTokens.VendorTokenHintPrefix" xml:space="preserve">
+    <value>Satıcı token'ı mı kullanıyorsunuz? PKCS#11 modülünü şuradan seçin:</value>
+  </data>
+  <data name="AdminTokens.VendorTokenHintSuffix" xml:space="preserve">
+    <value>, ardından yeniden tarayın.</value>
+  </data>
+  <data name="AdminTokens.WaitingFirstScan" xml:space="preserve">
+    <value>İlk token taraması bekleniyor.</value>
+  </data>
+  <data name="AdminTokens.TokenLabel" xml:space="preserve">
+    <value>Token Etiketi</value>
+  </data>
+  <data name="AdminTokens.SerialNumber" xml:space="preserve">
+    <value>Seri numarası</value>
+  </data>
+  <data name="AdminTokens.DetectedCertificates" xml:space="preserve">
+    <value>Algılanan sertifikalar ({0})</value>
+  </data>
+  <data name="AdminTokens.NoPublicCertificates" xml:space="preserve">
+    <value>Herkese açık sertifika algılanmadı. Token bunları bir PIN arkasında saklıyorsa PIN adımından sonra okunur; aksi durumda kayıt işlemi sürdürülemez.</value>
+  </data>
+  <data name="AdminTokens.ProvisionPinTitle" xml:space="preserve">
+    <value>Token PIN'ini tanımlayın</value>
+  </data>
+  <data name="AdminTokens.ProvisionPinDescription" xml:space="preserve">
+    <value>Worker, tam sertifika envanterini okumak için token'ın PKCS#11 kullanıcı PIN'ini kullanır. Tarayıcınız PIN'i incelemeden önce şifreler. Kaydet sırasında Worker'a yalnızca şifrelenmiş PIN gönderilir.</value>
+  </data>
+  <data name="AdminTokens.TimestampAuthorityOptional" xml:space="preserve">
+    <value>Zaman damgası otoritesi URL'si (isteğe bağlı)</value>
+  </data>
+  <data name="AdminTokens.TimestampUrlHelper" xml:space="preserve">
+    <value>Mutlak bir HTTP veya HTTPS URL'si kullanın. Yapılandırılana kadar imzalamayı engellemek için boş bırakın.</value>
+  </data>
+  <data name="AdminTokens.TokenPinRequired" xml:space="preserve">
+    <value>Token PIN'i *</value>
+  </data>
+  <data name="AdminTokens.TokenPin" xml:space="preserve">
+    <value>Token PIN'i</value>
+  </data>
+  <data name="AdminTokens.TokenPinHelper" xml:space="preserve">
+    <value>Yönetici veya MFA kodunuzu değil, seçili token'ın kullanıcı PIN'ini girin.</value>
+  </data>
+  <data name="AdminTokens.PinLifetime" xml:space="preserve">
+    <value>PIN ömrü</value>
+  </data>
+  <data name="AdminTokens.PersistedKeyInvalid" xml:space="preserve">
+    <value>Kalıcı anahtar geçersiz veya kullanılamıyor. PIN tanımlandığında yeni bir anahtar oluşturulur.</value>
+  </data>
+  <data name="AdminTokens.HostSwapWarning" xml:space="preserve">
+    <value>Host swap etkin — PIN kiralaması RAM'de tutulur, ancak host swap süreç belleğini diske sayfalayabilir. Devam etmeden önce dağıtım belgelerini inceleyin.</value>
+  </data>
+  <data name="AdminTokens.Step.VerifySave" xml:space="preserve">
+    <value>Doğrula ve Kaydet</value>
+  </data>
+  <data name="AdminTokens.VerifySaveTitle" xml:space="preserve">
+    <value>Doğrula ve kaydet</value>
+  </data>
+  <data name="AdminTokens.VerifySaveDescription" xml:space="preserve">
+    <value>Token ayrıntılarını ve PIN kalıcılığı seçimini onaylayın. Kaydet, tam sertifika envanterini okumadan önce şifrelenmiş PIN'i Worker'a gönderir.</value>
+  </data>
+  <data name="AdminTokens.SelectTokenBeforeSaving" xml:space="preserve">
+    <value>Kaydetmeden önce bir token seçin.</value>
+  </data>
+  <data name="AdminTokens.ReEnterPin" xml:space="preserve">
+    <value>Geri dönün ve yeniden denemeden önce token PIN'ini tekrar girin.</value>
+  </data>
+  <data name="AdminTokens.CertificatesBeforeLogin" xml:space="preserve">
+    <value>Oturum açmadan önce görünen sertifikalar</value>
+  </data>
+  <data name="AdminTokens.CertificateCount" xml:space="preserve">
+    <value>{0} sertifika</value>
+  </data>
+  <data name="AdminTokens.TimestampAuthority" xml:space="preserve">
+    <value>Zaman damgası otoritesi</value>
+  </data>
+  <data name="AdminTokens.NoTimestampWarning" xml:space="preserve">
+    <value>Zaman damgası otoritesi yapılandırılmadı. Kaydettikten sonra Token Ayrıntıları'nda bir otorite ayarlanana kadar imzalama engellenir.</value>
+  </data>
+  <data name="AdminTokens.Encrypting" xml:space="preserve">
+    <value>Şifreleniyor...</value>
+  </data>
+  <data name="AdminTokens.SavingTokenAria" xml:space="preserve">
+    <value>Token kaydediliyor</value>
+  </data>
+  <data name="AdminTokens.EncryptingPin" xml:space="preserve">
+    <value>PIN şifreleniyor…</value>
+  </data>
+  <data name="AdminTokens.SavingToken" xml:space="preserve">
+    <value>Token kaydediliyor…</value>
+  </data>
+  <data name="AdminTokens.KeepWindowOpen" xml:space="preserve">
+    <value>Worker işlemi onaylayana kadar bu pencereyi açık tutun.</value>
+  </data>
+  <data name="AdminTokens.DetailsTitle" xml:space="preserve">
+    <value>Token Ayrıntıları</value>
+  </data>
+  <data name="AdminTokens.CloseDetails" xml:space="preserve">
+    <value>Token ayrıntılarını kapat</value>
+  </data>
+  <data name="AdminTokens.Tab.General" xml:space="preserve">
+    <value>Genel</value>
+  </data>
+  <data name="AdminTokens.Tab.Signing" xml:space="preserve">
+    <value>İmzalama</value>
+  </data>
+  <data name="AdminTokens.Tab.Security" xml:space="preserve">
+    <value>Güvenlik</value>
+  </data>
+  <data name="AdminTokens.WorkerUnavailable" xml:space="preserve">
+    <value>Worker durumu kullanılamıyor. Operasyonel durum güvenli tarafta kalacak şekilde başarısız gösterilir ve asla sağlıklı kabul edilmez.</value>
+  </data>
+  <data name="AdminTokens.LastSeenSlot" xml:space="preserve">
+    <value>Son görülen yuva</value>
+  </data>
+  <data name="AdminTokens.TokenLabelField" xml:space="preserve">
+    <value>Token etiketi</value>
+  </data>
+  <data name="AdminTokens.Manufacturer" xml:space="preserve">
+    <value>Üretici</value>
+  </data>
+  <data name="AdminTokens.PinState" xml:space="preserve">
+    <value>PIN durumu</value>
+  </data>
+  <data name="AdminTokens.LastStatus" xml:space="preserve">
+    <value>Son durum</value>
+  </data>
+  <data name="AdminTokens.CertificatesCount" xml:space="preserve">
+    <value>Sertifikalar ({0})</value>
+  </data>
+  <data name="AdminTokens.NoCertificates" xml:space="preserve">
+    <value>Envantere alınmış sertifika yok.</value>
+  </data>
+  <data name="AdminTokens.TimestampAuthorityUrl" xml:space="preserve">
+    <value>Zaman damgası otoritesi URL'si</value>
+  </data>
+  <data name="AdminTokens.SaveTimestampAuthority" xml:space="preserve">
+    <value>Zaman damgası otoritesini kaydet</value>
+  </data>
+  <data name="AdminTokens.SavePin" xml:space="preserve">
+    <value>PIN'i kaydet</value>
+  </data>
+  <data name="AdminTokens.EditPin" xml:space="preserve">
+    <value>PIN'i düzenle</value>
+  </data>
+  <data name="AdminTokens.PinFieldHelp" xml:space="preserve">
+    <value>PIN alanı kilitli. Anahtar düğmesiyle kilidini açın, yeni bir PIN girin, ardından kaydedin. Kaydederken boş bırakmak mevcut PIN'i korur. Yeni PIN tarayıcıda şifrelenir ve yalnızca kaydetme sırasında gönderilir; düz metin PostgreSQL'e asla ulaşmaz.</value>
+  </data>
+  <data name="AdminTokens.SavingConfiguration" xml:space="preserve">
+    <value>Yapılandırma kaydediliyor…</value>
+  </data>
+  <data name="AdminTokens.NoKeyStates" xml:space="preserve">
+    <value>Token anahtar erişimi durumu bulunamadı.</value>
+  </data>
+  <data name="AdminTokens.Column.KeyInstance" xml:space="preserve">
+    <value>Anahtar örneği</value>
+  </data>
+  <data name="AdminTokens.Column.SanitizedSummary" xml:space="preserve">
+    <value>Arındırılmış özet</value>
+  </data>
+  <data name="AdminTokens.Column.LockedAt" xml:space="preserve">
+    <value>Kilitlenme zamanı</value>
+  </data>
+  <data name="AdminTokens.Column.ReEnabledBy" xml:space="preserve">
+    <value>Yeniden etkinleştiren</value>
+  </data>
+  <data name="AdminTokens.Column.Action" xml:space="preserve">
+    <value>Eylem</value>
+  </data>
+  <data name="AdminTokens.Review" xml:space="preserve">
+    <value>İncele</value>
+  </data>
+  <data name="AdminTokens.ReEnableToken" xml:space="preserve">
+    <value>Token'ı Yeniden Etkinleştir</value>
+  </data>
+  <data name="AdminTokens.CloseReEnableDialog" xml:space="preserve">
+    <value>Token'ı yeniden etkinleştirme iletişim kutusunu kapat</value>
+  </data>
+  <data name="AdminTokens.AuthenticationRequired" xml:space="preserve">
+    <value>Kimlik doğrulama gerekli.</value>
+  </data>
+  <data name="AdminTokens.ReEnableAuthBody" xml:space="preserve">
+    <value>Token'ı yeniden etkinleştirmek için güncel, MFA ile kimliği doğrulanmış bir yönetici oturumu gerekir. Kimliği doğrulanmış bir yönetici oturumu kurulana kadar yeniden etkinleştirme eylemi kullanılamaz.</value>
+  </data>
+  <data name="AdminTokens.ConfirmationPhraseRequired" xml:space="preserve">
+    <value>Onay ifadesi *</value>
+  </data>
+  <data name="AdminTokens.ConfirmationPhrasePlaceholder" xml:space="preserve">
+    <value>Yeniden etkinleştirmek için gerekli onay ifadesini girin...</value>
+  </data>
+  <data name="AdminTokens.RequiredPhrase" xml:space="preserve">
+    <value>Gerekli ifade:</value>
+  </data>
+  <data name="AdminTokens.RemoveWarning" xml:space="preserve">
+    <value>Kaldırma işlemi kayıtlı token'ı temizler ve Worker PIN'ini sıfırlar. Bu eylem taze MFA ile kimliği doğrulanmış bir yönetici oturumu gerektirir.</value>
+  </data>
+  <data name="AdminTokens.RemoveTokenButton" xml:space="preserve">
+    <value>Token'ı kaldır</value>
+  </data>
+  <data name="AdminTokens.RemoveToken" xml:space="preserve">
+    <value>Token'ı Kaldır</value>
+  </data>
+  <data name="AdminTokens.RemoveConfirmQuestion" xml:space="preserve">
+    <value>Kayıtlı token yapılandırması kaldırılsın mı?</value>
+  </data>
+  <data name="AdminTokens.RemoveConfirmWarning" xml:space="preserve">
+    <value>Bu işlem kayıtlı token'ı temizler, anahtar erişimini iptal eder ve Worker PIN'ini sıfırlar. Yeniden bir token kaydedilene kadar imzalama durur.</value>
+  </data>
+  <data name="AdminTokens.SavingPinAria" xml:space="preserve">
+    <value>PIN kaydediliyor</value>
+  </data>
+  <data name="AdminTokens.SavingPin" xml:space="preserve">
+    <value>PIN kaydediliyor…</value>
+  </data>
+  <data name="AdminTokens.SavingPinDetail" xml:space="preserve">
+    <value>PIN tarayıcıda şifreleniyor ve imzalama Worker'ına teslim ediliyor.</value>
+  </data>
+  <data name="AdminTokens.TimestampNotConfigured" xml:space="preserve">
+    <value>Yapılandırılmadı — imzalama engellendi</value>
+  </data>
+  <data name="AdminTokens.WorkerStatusEndpointUnavailable" xml:space="preserve">
+    <value>Worker durum uç noktası kullanılamıyor.</value>
+  </data>
+  <data name="AdminTokens.CertificateCountAvailable" xml:space="preserve">
+    <value>{0} sertifika kullanılabilir</value>
+  </data>
+  <data name="AdminTokens.NoCertificateInventory" xml:space="preserve">
+    <value>Sertifika envanteri yok</value>
+  </data>
+  <data name="AdminTokens.ValidationTimestampUrl" xml:space="preserve">
+    <value>Kullanıcı bilgisi içermeyen mutlak bir HTTP veya HTTPS zaman damgası otoritesi URL'si girin.</value>
+  </data>
+  <data name="AdminTokens.MfaSessionSaveRequired" xml:space="preserve">
+    <value>Token yapılandırmasını kaydetmek için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekir.</value>
+  </data>
+  <data name="AdminTokens.FreshMfaSaveRequired" xml:space="preserve">
+    <value>Token yapılandırmasını kaydetmek için güncel MFA doğrulaması gerekir.</value>
+  </data>
+  <data name="AdminTokens.SaveFailed" xml:space="preserve">
+    <value>Token yapılandırması kaydedilemedi.</value>
+  </data>
+  <data name="AdminTokens.Saved" xml:space="preserve">
+    <value>Token yapılandırması kaydedildi.</value>
+  </data>
+  <data name="AdminTokens.MfaAction.ReEnable" xml:space="preserve">
+    <value>bu token yeniden etkinleştiriliyor</value>
+  </data>
+  <data name="AdminTokens.FreshMfaReEnableRequired" xml:space="preserve">
+    <value>Bu token'ı yeniden etkinleştirmek için güncel MFA doğrulaması gerekir.</value>
+  </data>
+  <data name="AdminTokens.ReEnableFailed" xml:space="preserve">
+    <value>Token yeniden etkinleştirilemedi.</value>
+  </data>
+  <data name="AdminTokens.ReEnabledSuccess" xml:space="preserve">
+    <value>"{0}" token'ı yeniden etkinleştirildi.</value>
+  </data>
+  <data name="AdminTokens.ErrorFormat" xml:space="preserve">
+    <value>Hata: {0}</value>
+  </data>
+  <data name="AdminTokens.MfaAction.Save" xml:space="preserve">
+    <value>token yapılandırması kaydediliyor</value>
+  </data>
+  <data name="AdminTokens.InventoryLoadFailed" xml:space="preserve">
+    <value>Token envanteri yüklenemedi.</value>
+  </data>
+  <data name="AdminTokens.NoOperableToken" xml:space="preserve">
+    <value>Bir token bulundu, ancak kullanılabilir token yok. Devam etmeden önce token durumunu inceleyin.</value>
+  </data>
+  <data name="AdminTokens.ShowingLastInventory" xml:space="preserve">
+    <value>{0} Worker yanıt verene kadar bilinen son envanter gösteriliyor.</value>
+  </data>
+  <data name="AdminTokens.ScanFailed" xml:space="preserve">
+    <value>Token taraması başarısız oldu. USB bağlantısını, sürücüyü ve PKCS#11 modülünü doğrulayın.</value>
+  </data>
+  <data name="AdminTokens.MfaSessionRemoveRequired" xml:space="preserve">
+    <value>Token yapılandırmasını kaldırmak için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekir.</value>
+  </data>
+  <data name="AdminTokens.MfaAction.Remove" xml:space="preserve">
+    <value>token yapılandırması kaldırılıyor</value>
+  </data>
+  <data name="AdminTokens.FreshMfaRemoveRequired" xml:space="preserve">
+    <value>Token yapılandırmasını kaldırmak için güncel MFA doğrulaması gerekir.</value>
+  </data>
+  <data name="AdminTokens.RemoveFailed" xml:space="preserve">
+    <value>Token yapılandırması kaldırılamadı.</value>
+  </data>
+  <data name="AdminTokens.Removed" xml:space="preserve">
+    <value>Token yapılandırması kaldırıldı.</value>
+  </data>
+  <data name="AdminTokens.ValidationTimestampUrlOptional" xml:space="preserve">
+    <value>Kullanıcı bilgisi içermeyen mutlak bir HTTP veya HTTPS zaman damgası otoritesi URL'si girin veya boş bırakın.</value>
+  </data>
+  <data name="AdminTokens.EnterPinToContinue" xml:space="preserve">
+    <value>Devam etmek için PKCS#11 kullanıcı PIN'ini girin.</value>
+  </data>
+  <data name="AdminTokens.PinKeyUnavailable" xml:space="preserve">
+    <value>Worker PIN şifreleme anahtarı kullanılamıyor.</value>
+  </data>
+  <data name="AdminTokens.PinEncryptFailed" xml:space="preserve">
+    <value>Tarayıcı token PIN'ini şifrelemedi.</value>
+  </data>
+  <data name="AdminTokens.SelectedTokenGone" xml:space="preserve">
+    <value>Seçili token artık kullanılamıyor. Geri dönün ve yeniden tarayın.</value>
+  </data>
+  <data name="AdminTokens.PinEncryptHttpsFailed" xml:space="preserve">
+    <value>Tarayıcı token PIN'ini şifreleyemedi. HTTPS kullanıp yeniden deneyin.</value>
+  </data>
+  <data name="AdminTokens.SelectionSaveFailed" xml:space="preserve">
+    <value>Token seçimi kaydedilemedi.</value>
+  </data>
+  <data name="AdminTokens.SavedAndProvisioned" xml:space="preserve">
+    <value>Token kaydedildi ve PIN, şifrelenmiş Worker akışıyla tanımlandı.</value>
+  </data>
+  <data name="AdminTokens.NoTimestampSavedWarning" xml:space="preserve">
+    <value>Zaman damgası otoritesi yapılandırılmadı; Token Ayrıntıları'nda bir otorite ayarlanana kadar imzalama engellenir.</value>
+  </data>
+  <data name="AdminTokens.MfaPinReEntry" xml:space="preserve">
+    <value>MFA doğrulaması başarılı. Token PIN'ini tekrar girin, ardından Doğrula ve Kaydet'e geçin.</value>
+  </data>
+  <data name="AdminTokens.FreshMfaBeforeAction" xml:space="preserve">
+    <value>{0} öncesinde güncel MFA doğrulaması gerekir.</value>
+  </data>
+  <data name="AdminTokens.NoTokenUsb" xml:space="preserve">
+    <value>Token algılanmadı. Fiziksel USB dağıtımları docker-compose.usb.yml geçersiz kılma dosyasını ve pcscd soket bağlamasını gerektirir. USB bağlantısını ve dağıtım yapılandırmasını denetleyin.</value>
+  </data>
+  <data name="AdminTokens.NoTokenPcscd" xml:space="preserve">
+    <value>Token algılanmadı. pcscd çalışmıyor, yeniden başlatılıyor veya yanlış yapılandırılmış olabilir. Yeniden taramadan önce Worker ve pcscd yardımcı kapsayıcısının durumunu denetleyin.</value>
+  </data>
+  <data name="AdminTokens.NoReader" xml:space="preserve">
+    <value>PC/SC arka plan programına ulaşılabiliyor, ancak Worker tarafından görülen bir okuyucu yok. Token USB geçişiyle bağlıysa USB aygıt filtresini denetleyin; ana bilgisayardaki pcscd hizmeti okuyucuyu tutuyor olabilir.</value>
+  </data>
+  <data name="AdminTokens.NoUsableSlot" xml:space="preserve">
+    <value>PC/SC arka plan programına ulaşılabiliyor, ancak kullanılabilir token yuvası veya sertifika bulunamadı. Token'ı, okuyucuyu ve sertifika içeriğini denetleyin.</value>
+  </data>
+  <data name="AdminTokens.NoTokenModule" xml:space="preserve">
+    <value>Token algılanmadı. Token okuyucu bağlantısını, pcscd durumunu ve PKCS#11 modül yapılandırmasını doğrulayın, ardından Sistem Durumu'nu inceleyin.</value>
+  </data>
+  <data name="AdminTokens.ModuleLoadedNoToken" xml:space="preserve">
+    <value>PKCS#11 modülü yüklendi ancak token algılanmadı — token okuyucu bağlantısını ve pcscd durumunu doğrulayın.</value>
+  </data>
+  <data name="AdminTokens.NoTokenPath" xml:space="preserve">
+    <value>Token algılanmadı. PKCS#11 modül yolunu, token okuyucu bağlantısını ve pcscd durumunu doğrulayın.</value>
+  </data>
+  <data name="AdminTokens.WorkerStatusLoading" xml:space="preserve">
+    <value>Worker durumu yükleniyor.</value>
+  </data>
+  <data name="AdminTokens.WorkerTokenAvailable" xml:space="preserve">
+    <value>Worker, yapılandırılmış token'ın kullanılabilir olduğunu bildiriyor.</value>
+  </data>
+  <data name="AdminTokens.WorkerTokenStatusFormat" xml:space="preserve">
+    <value>Worker token durumu: {0}.</value>
+  </data>
+  <data name="AdminTokens.PinInputUnavailable" xml:space="preserve">
+    <value>Tarayıcı PIN girişi kullanılamıyor.</value>
+  </data>
+  <data name="AdminTokens.MfaSessionPinRequired" xml:space="preserve">
+    <value>Token PIN'ini tanımlamak için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekir.</value>
+  </data>
+  <data name="AdminTokens.MfaAction.ReplacePin" xml:space="preserve">
+    <value>token PIN'i değiştiriliyor</value>
+  </data>
+  <data name="AdminTokens.StaleRegistration" xml:space="preserve">
+    <value>Token kaydı güncel değil. Sayfayı yenileyip yeniden deneyin.</value>
+  </data>
+  <data name="AdminTokens.FreshMfaPinRequired" xml:space="preserve">
+    <value>Token PIN'ini tanımlamak için güncel MFA doğrulaması gerekir.</value>
+  </data>
+  <data name="AdminTokens.EnterPinBeforeProvisioning" xml:space="preserve">
+    <value>Worker'ı hazırlamadan önce bir PIN girin.</value>
+  </data>
+  <data name="AdminTokens.WebCryptoFailed" xml:space="preserve">
+    <value>WebCrypto PIN'i şifreleyemedi.</value>
+  </data>
+  <data name="AdminTokens.PinInputEmpty" xml:space="preserve">
+    <value>PIN girişi boştu.</value>
+  </data>
+  <data name="AdminTokens.PinDeliveryFailed" xml:space="preserve">
+    <value>Şifrelenmiş PIN Worker'a teslim edilemedi.</value>
+  </data>
+  <data name="AdminTokens.PinReplaced" xml:space="preserve">
+    <value>PIN, şifrelenmiş Worker akışıyla değiştirildi.</value>
+  </data>
+  <data name="AdminTokens.PinOperationFailed" xml:space="preserve">
+    <value>Tarayıcı PIN işlemi tamamlanamadı.</value>
+  </data>
+  <data name="Common.Back" xml:space="preserve">
+    <value>Geri</value>
+  </data>
+  <data name="Common.Next" xml:space="preserve">
+    <value>İleri</value>
+  </data>
+  <data name="Common.Remove" xml:space="preserve">
+    <value>Kaldır</value>
+  </data>
+  <data name="Common.Removing" xml:space="preserve">
+    <value>Kaldırılıyor…</value>
+  </data>
+  <data name="AdminTokens.PinMode.WorkerSession" xml:space="preserve">
+    <value>Bu Worker oturumu</value>
+  </data>
+  <data name="AdminTokens.PinMode.OneJob" xml:space="preserve">
+    <value>Tek imzalama işi</value>
+  </data>
+  <data name="AdminTokens.PinMode.AcrossRestarts" xml:space="preserve">
+    <value>Worker yeniden başlatmaları arasında</value>
+  </data>
+  <data name="AdminTokens.PinMode.WorkerSessionDescription" xml:space="preserve">
+    <value>PIN'i Worker yeniden başlayana kadar Worker belleğinde tutun.</value>
+  </data>
+  <data name="AdminTokens.PinMode.OneJobDescription" xml:space="preserve">
+    <value>PIN'i bir sonraki imzalama işi için kullanın, ardından otomatik olarak sıfırlayın.</value>
+  </data>
+  <data name="AdminTokens.PinMode.AcrossRestartsDescription" xml:space="preserve">
+    <value>Şifrelenmiş PIN'i ve RSA anahtarını yeniden başlatmalar boyunca yalnızca sahibinin erişebildiği gizli birimde tutun.</value>
+  </data>
+  <data name="Common.Loading" xml:space="preserve">
+    <value>Yükleniyor...</value>
+  </data>
+  <data name="Common.Refreshing" xml:space="preserve">
+    <value>Yenileniyor...</value>
+  </data>
+  <data name="Common.Selected" xml:space="preserve">
+    <value>Seçili</value>
+  </data>
+  <data name="Common.Start" xml:space="preserve">
+    <value>Başlat</value>
+  </data>
+  <data name="Common.Unknown" xml:space="preserve">
+    <value>Bilinmiyor</value>
+  </data>
+  <data name="AdminTokens.Column.Serial" xml:space="preserve">
+    <value>Seri</value>
+  </data>
+  <data name="AdminTokens.Column.Module" xml:space="preserve">
+    <value>Modül</value>
+  </data>
+  <data name="AdminTokens.Status.Operable" xml:space="preserve">
+    <value>Kullanılabilir</value>
+  </data>
+  <data name="AdminTokens.Status.PinRequired" xml:space="preserve">
+    <value>PIN gerekli</value>
+  </data>
+  <data name="AdminTokens.ErrorWithCode" xml:space="preserve">
+    <value>Hata ({0})</value>
+  </data>
+  <data name="AdminHardwareToken.Title" xml:space="preserve">
+    <value>Donanım Token Durumu</value>
+  </data>
+  <data name="AdminHardwareToken.Description" xml:space="preserve">
+    <value>İmzalama Worker'ının bildirdiği canlı token üst verileri.</value>
+  </data>
+  <data name="AdminHardwareToken.Status.Detected" xml:space="preserve">
+    <value>Algılandı</value>
+  </data>
+  <data name="AdminHardwareToken.Status.NotDetected" xml:space="preserve">
+    <value>Algılanmadı</value>
+  </data>
+  <data name="AdminHardwareToken.Status.Unavailable" xml:space="preserve">
+    <value>Kullanılamıyor</value>
+  </data>
+  <data name="AdminHardwareToken.LoadingStatus" xml:space="preserve">
+    <value>Token durumu yükleniyor...</value>
+  </data>
+  <data name="AdminHardwareToken.CertificateThumbprint" xml:space="preserve">
+    <value>Token sertifikası parmak izi</value>
+  </data>
+  <data name="AdminHardwareToken.PinConfiguration" xml:space="preserve">
+    <value>Token PIN yapılandırması</value>
+  </data>
+  <data name="AdminHardwareToken.TimestampAuthorityError" xml:space="preserve">
+    <value>Zaman damgası otoritesi: {0}</value>
+  </data>
+  <data name="AdminHardwareToken.PinEncryptionDescription" xml:space="preserve">
+    <value>PIN, tarayıcıda WebCrypto ile şifrelenir; sunucuya yalnızca bir RSA-OAEP/AES-GCM zarfı gönderilir.</value>
+  </data>
+  <data name="AdminHardwareToken.SaveEncryptedPin" xml:space="preserve">
+    <value>Şifrelenmiş PIN'i kaydet</value>
+  </data>
+  <data name="AdminHardwareToken.NoTokenFound" xml:space="preserve">
+    <value>Token bulunamadı. Token okuyucu bağlantısını ve PKCS#11 modülü yapılandırmasını denetleyin.</value>
+  </data>
+  <data name="AdminHardwareToken.PinZeroizedReenter" xml:space="preserve">
+    <value>PIN sıfırlandı — yeniden girin</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoredPersist" xml:space="preserve">
+    <value>PIN kaydedildi (kalıcı)</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoredSession" xml:space="preserve">
+    <value>PIN kaydedildi (yalnızca oturum)</value>
+  </data>
+  <data name="AdminHardwareToken.PinRequiredReenter" xml:space="preserve">
+    <value>PIN gerekli — yeniden girin</value>
+  </data>
+  <data name="AdminHardwareToken.PinFileMissing" xml:space="preserve">
+    <value>Dosya eksik</value>
+  </data>
+  <data name="AdminHardwareToken.PinNotReadable" xml:space="preserve">
+    <value>Okunamıyor</value>
+  </data>
+  <data name="AdminHardwareToken.PinPermissionsTooBroad" xml:space="preserve">
+    <value>İzinler çok geniş</value>
+  </data>
+  <data name="AdminHardwareToken.PinFileEmpty" xml:space="preserve">
+    <value>Dosya boş</value>
+  </data>
+  <data name="AdminHardwareToken.PinConfiguredReadable" xml:space="preserve">
+    <value>Yapılandırıldı ve okunabilir</value>
+  </data>
+  <data name="AdminHardwareToken.AuthenticationRequired" xml:space="preserve">
+    <value>Token PIN'ini sağlamak için geçerli yönetici kimlik doğrulaması gerekir.</value>
+  </data>
+  <data name="AdminHardwareToken.ProvisioningStartFailed" xml:space="preserve">
+    <value>PIN sağlama işlemi başlatılamadı.</value>
+  </data>
+  <data name="AdminHardwareToken.WorkerPublicKeyUnavailable" xml:space="preserve">
+    <value>Worker genel anahtarı kullanılamıyor.</value>
+  </data>
+  <data name="AdminHardwareToken.StaleRegistration" xml:space="preserve">
+    <value>Token kaydı eskimiş. Durumu yenileyip yeniden deneyin.</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoredSuccess" xml:space="preserve">
+    <value>Şifrelenmiş PIN başarıyla kaydedildi.</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoreFailed" xml:space="preserve">
+    <value>Şifrelenmiş PIN kaydedilemedi.</value>
+  </data>
+  <data name="AdminHardwareToken.PinRequired" xml:space="preserve">
+    <value>PIN gerekli.</value>
+  </data>
+  <data name="AdminHardwareToken.PinEncryptFailed" xml:space="preserve">
+    <value>PIN tarayıcıda şifrelenemedi.</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoreUnavailable" xml:space="preserve">
+    <value>Worker şifrelenmiş PIN deposu kullanılamıyor.</value>
+  </data>
+  <data name="AdminHardwareToken.ProvisioningFailed" xml:space="preserve">
+    <value>PIN sağlama işlemi veya denetim kaydı tamamlanamadı.</value>
+  </data>
+  <data name="AdminHardwareToken.MfaAction.ProvisionPin" xml:space="preserve">
+    <value>token PIN'i sağlanıyor</value>
+  </data>
+  <data name="AdminTokenMigration.Title" xml:space="preserve">
+    <value>Token Taşı</value>
+  </data>
+  <data name="AdminTokenMigration.CompletedTitle" xml:space="preserve">
+    <value>Taşıma tamamlandı</value>
+  </data>
+  <data name="AdminTokenMigration.CloseDialogAria" xml:space="preserve">
+    <value>Token taşıma iletişim kutusunu kapat</value>
+  </data>
+  <data name="AdminTokenMigration.CompletedBody" xml:space="preserve">
+    <value>Token yapılandırması güncellendi. Sonucu inceleyin, ardından bu iletişim kutusunu kapatın.</value>
+  </data>
+  <data name="AdminTokenMigration.Step.ChoosePath" xml:space="preserve">
+    <value>Yol seçin</value>
+  </data>
+  <data name="AdminTokenMigration.ChooseTitle" xml:space="preserve">
+    <value>Neyin taşınacağını seçin</value>
+  </data>
+  <data name="AdminTokenMigration.ChooseDescription" xml:space="preserve">
+    <value>Son onaya kadar hiçbir şey yazılmaz. Kaynak token boyunca görünür kalır.</value>
+  </data>
+  <data name="AdminTokenMigration.MoveNewTitle" xml:space="preserve">
+    <value>Yeni bir token'a geç</value>
+  </data>
+  <data name="AdminTokenMigration.MoveNewDescription" xml:space="preserve">
+    <value>Mevcut kaydı devre dışı bırakın, farklı bir token'ı etkinleştirin ve izinleri açık sertifika eşlemesiyle taşıyın.</value>
+  </data>
+  <data name="AdminTokenMigration.UpdateCurrentTitle" xml:space="preserve">
+    <value>Mevcut token'daki sertifikaları güncelle</value>
+  </data>
+  <data name="AdminTokenMigration.UpdateCurrentDescription" xml:space="preserve">
+    <value>Kayıtlı token'ı koruyun. Yeni bulunan sertifikaları ekleyin ve kaybolan sertifikalar için değiştirmeleri açıkça eşleyin.</value>
+  </data>
+  <data name="AdminTokenMigration.SourceCurrent" xml:space="preserve">
+    <value>Kaynak (mevcut kayıtlı)</value>
+  </data>
+  <data name="AdminTokenMigration.Attached" xml:space="preserve">
+    <value>Bağlı</value>
+  </data>
+  <data name="AdminTokenMigration.NotAttached" xml:space="preserve">
+    <value>Bağlı değil</value>
+  </data>
+  <data name="AdminTokenMigration.NoTokenUsb" xml:space="preserve">
+    <value>Token algılanmadı. Fiziksel USB dağıtımları docker-compose.usb.yml geçersiz kılmasını ve pcscd soket bağlamasını gerektirir.</value>
+  </data>
+  <data name="AdminTokenMigration.NoTokenPcscd" xml:space="preserve">
+    <value>Token algılanmadı. pcscd kapalı, yeniden başlatılıyor veya yanlış yapılandırılmış olabilir.</value>
+  </data>
+  <data name="AdminTokenMigration.NoReader" xml:space="preserve">
+    <value>PC/SC arka plan programına ulaşılabiliyor ancak Worker hiçbir okuyucu görmüyor. USB geçişini ve okuyucu durumunu denetleyin.</value>
+  </data>
+  <data name="AdminTokenMigration.NoTokenGeneric" xml:space="preserve">
+    <value>Token algılanmadı. USB bağlantısını, pcscd durumunu ve PKCS#11 modülü yapılandırmasını doğrulayın.</value>
+  </data>
+  <data name="AdminTokenMigration.NoDifferentToken" xml:space="preserve">
+    <value>Farklı bir token bulunamadı. Yeni token'ı takın ve yeniden tarayın.</value>
+  </data>
+  <data name="AdminTokenMigration.PinTitle" xml:space="preserve">
+    <value>Yeni token PIN'i ve ayarları</value>
+  </data>
+  <data name="AdminTokenMigration.PinDescription" xml:space="preserve">
+    <value>Yeni token bağlı olmalıdır. PIN tarayıcıda şifrelenir; düz metin hiçbir zaman PostgreSQL'e ulaşmaz.</value>
+  </data>
+  <data name="AdminTokenMigration.NewTokenPin" xml:space="preserve">
+    <value>Yeni token PIN'i</value>
+  </data>
+  <data name="AdminTokenMigration.NewTokenPinHelper" xml:space="preserve">
+    <value>Yönetici veya MFA kodunuzu değil, yeni token'ın PKCS#11 kullanıcı PIN'ini girin.</value>
+  </data>
+  <data name="AdminTokenMigration.MapCertificates" xml:space="preserve">
+    <value>Sertifikaları eşle</value>
+  </data>
+  <data name="AdminTokenMigration.MapDescription" xml:space="preserve">
+    <value>Etkin izinleri olan her sertifika için bir hedef gerekir. Devre dışı izinler şimdi taşınabilsin diye görünür kalır.</value>
+  </data>
+  <data name="AdminTokenMigration.MappingCount" xml:space="preserve">
+    <value>{0} etkin, {1} devre dışı</value>
+  </data>
+  <data name="AdminTokenMigration.ReplacementCertificate" xml:space="preserve">
+    <value>Değiştirme sertifikası</value>
+  </data>
+  <data name="AdminTokenMigration.SelectRequiredTarget" xml:space="preserve">
+    <value>Gerekli bir hedef seçin</value>
+  </data>
+  <data name="AdminTokenMigration.LeaveUnchanged" xml:space="preserve">
+    <value>Değiştirmeden bırak</value>
+  </data>
+  <data name="AdminTokenMigration.NotEligible" xml:space="preserve">
+    <value> — uygun değil</value>
+  </data>
+  <data name="AdminTokenMigration.ReactivatableTitle" xml:space="preserve">
+    <value>Daha önce devre dışı bırakılan sertifikalar yeniden bulundu</value>
+  </data>
+  <data name="AdminTokenMigration.Reactivate" xml:space="preserve">
+    <value>{0} sertifikasını yeniden etkinleştir</value>
+  </data>
+  <data name="AdminTokenMigration.ReactivateDescription" xml:space="preserve">
+    <value>Yeniden etkinleştirme, o sertifikadaki mevcut izinleri geri yükler.</value>
+  </data>
+  <data name="AdminTokenMigration.ReviewTitle" xml:space="preserve">
+    <value>Taşımayı incele</value>
+  </data>
+  <data name="AdminTokenMigration.ReviewDescription" xml:space="preserve">
+    <value>Veritabanı işlemi çalışmadan önce kaynağı, hedefi ve sertifika eşlemesini onaylayın.</value>
+  </data>
+  <data name="AdminTokenMigration.Source" xml:space="preserve">
+    <value>Kaynak</value>
+  </data>
+  <data name="AdminTokenMigration.Target" xml:space="preserve">
+    <value>Hedef</value>
+  </data>
+  <data name="AdminTokenMigration.CurrentToken" xml:space="preserve">
+    <value>Mevcut token</value>
+  </data>
+  <data name="AdminTokenMigration.CertificateMappings" xml:space="preserve">
+    <value>Sertifika eşlemeleri</value>
+  </data>
+  <data name="AdminTokenMigration.ReactivatedCertificates" xml:space="preserve">
+    <value>Yeniden etkinleştirilen sertifikalar</value>
+  </data>
+  <data name="AdminTokenMigration.RevisionWarning" xml:space="preserve">
+    <value>İzin revizyonları değişir. Eski revizyona bağlı devam eden işler kapalı başarısız olur ve yeniden gönderilmelidir.</value>
+  </data>
+  <data name="AdminTokenMigration.NewTokenTransactionNote" xml:space="preserve">
+    <value>Eski token devre dışı bırakılır ve yeni token tek bir veritabanı işleminde etkinleştirilir. PIN etkinleştirme işlemi commit sonrasında gerçekleşir; başarısız olursa yeni token, PIN yeniden girilene kadar engelli kalır.</value>
+  </data>
+  <data name="AdminTokenMigration.Reading" xml:space="preserve">
+    <value>Okunuyor…</value>
+  </data>
+  <data name="AdminTokenMigration.Migrating" xml:space="preserve">
+    <value>Taşınıyor…</value>
+  </data>
+  <data name="AdminTokenMigration.NoSigningToken" xml:space="preserve">
+    <value>Kayıtlı imzalama token'ı yok.</value>
+  </data>
+  <data name="AdminTokenMigration.ScanFailedFallback" xml:space="preserve">
+    <value>Token taraması başarısız oldu.</value>
+  </data>
+  <data name="AdminTokenMigration.TargetGone" xml:space="preserve">
+    <value>Seçili yeni token artık bağlı değil. Yeniden bağlayın ve tekrar seçin.</value>
+  </data>
+  <data name="AdminTokenMigration.CurrentTokenNotVisible" xml:space="preserve">
+    <value>Mevcut token görünmüyor. Yeniden bağlayın veya Yeni bir token'a geç seçeneğini kullanın.</value>
+  </data>
+  <data name="AdminTokenMigration.NewTokenReadFailed" xml:space="preserve">
+    <value>Yeni token okunamadı.</value>
+  </data>
+  <data name="AdminTokenMigration.CurrentTokenReadFailed" xml:space="preserve">
+    <value>Mevcut token okunamadı.</value>
+  </data>
+  <data name="AdminTokenMigration.MappingRequired" xml:space="preserve">
+    <value>Etkin izinleri olan her sertifika için bir hedef seçin.</value>
+  </data>
+  <data name="AdminTokenMigration.MigrationFailed" xml:space="preserve">
+    <value>Taşıma tamamlanamadı.</value>
+  </data>
+  <data name="AdminTokenMigration.MigrationCompleted" xml:space="preserve">
+    <value>Token taşıma işlemi tamamlandı.</value>
+  </data>
+  <data name="AdminTokenMigration.MfaCancelled" xml:space="preserve">
+    <value>MFA doğrulaması iptal edildi.</value>
+  </data>
+  <data name="AdminTokenMigration.EnterNewTokenPin" xml:space="preserve">
+    <value>Devam etmek için yeni token'ın PKCS#11 kullanıcı PIN'ini girin.</value>
+  </data>
+  <data name="AdminTokenMigration.MfaAction.Migrate" xml:space="preserve">
+    <value>token taşınıyor</value>
+  </data>
+  <data name="AdminTokenMigration.MfaAction.ReviewCurrentCertificates" xml:space="preserve">
+    <value>mevcut token sertifikaları inceleniyor</value>
+  </data>
+  <data name="AdminTokenMigration.MfaAction.PrepareMigration" xml:space="preserve">
+    <value>token taşıma işlemi hazırlanıyor</value>
+  </data>
+  <data name="AdminTokenMigration.MfaAction.CommitMigration" xml:space="preserve">
+    <value>token taşıma işlemi tamamlanıyor</value>
+  </data>
+  <data name="AdminHealth.ActiveCount" xml:space="preserve">
+    <value>{0} etkin</value>
+  </data>
+  <data name="AdminHealth.ActiveLeases" xml:space="preserve">
+    <value>Etkin kiralamalar</value>
+  </data>
+  <data name="AdminHealth.ArchitectureMismatch" xml:space="preserve">
+    <value>Mimari uyuşmazlığı</value>
+  </data>
+  <data name="AdminHealth.ArtifactStorage" xml:space="preserve">
+    <value>Artefakt depolama</value>
+  </data>
+  <data name="AdminHealth.ArtifactStorageCapacity" xml:space="preserve">
+    <value>Artefakt depolama kapasitesi.</value>
+  </data>
+  <data name="AdminHealth.ArtifactStorageUsedAria" xml:space="preserve">
+    <value>Kullanılan artefakt depolama alanı</value>
+  </data>
+  <data name="AdminHealth.Attention" xml:space="preserve">
+    <value>Dikkat</value>
+  </data>
+  <data name="AdminHealth.AvailableBytes" xml:space="preserve">
+    <value>Kullanılabilir {0}</value>
+  </data>
+  <data name="AdminHealth.Blocked" xml:space="preserve">
+    <value>Engellendi</value>
+  </data>
+  <data name="AdminHealth.BundleFingerprint" xml:space="preserve">
+    <value>Paket parmak izi (SHA-256)</value>
+  </data>
+  <data name="AdminHealth.BundlePath" xml:space="preserve">
+    <value>Paket yolu</value>
+  </data>
+  <data name="AdminHealth.CaCount" xml:space="preserve">
+    <value>CA sayısı</value>
+  </data>
+  <data name="AdminHealth.CaCountValue" xml:space="preserve">
+    <value>{0} CA</value>
+  </data>
+  <data name="AdminHealth.CertificateSelection" xml:space="preserve">
+    <value>Sertifika seçimi</value>
+  </data>
+  <data name="AdminHealth.Check" xml:space="preserve">
+    <value>Kontrol</value>
+  </data>
+  <data name="AdminHealth.ComponentDataUnavailable" xml:space="preserve">
+    <value>Bileşen sağlık verileri kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.Configuration" xml:space="preserve">
+    <value>Yapılandırma</value>
+  </data>
+  <data name="AdminHealth.Configured" xml:space="preserve">
+    <value>Yapılandırıldı</value>
+  </data>
+  <data name="AdminHealth.Connected" xml:space="preserve">
+    <value>Bağlı</value>
+  </data>
+  <data name="AdminHealth.Connection" xml:space="preserve">
+    <value>Bağlantı</value>
+  </data>
+  <data name="AdminHealth.DataVolume" xml:space="preserve">
+    <value>Veri hacmi</value>
+  </data>
+  <data name="AdminHealth.Description" xml:space="preserve">
+    <value>Sistemin temel hizmetlerinin, bağımlılıklarının ve token altyapısının canlı durumu.</value>
+  </data>
+  <data name="AdminHealth.Disk" xml:space="preserve">
+    <value>Disk</value>
+  </data>
+  <data name="AdminHealth.ExplicitSigningPermission" xml:space="preserve">
+    <value>Açık imzalama izni</value>
+  </data>
+  <data name="AdminHealth.FileEmpty" xml:space="preserve">
+    <value>Dosya boş</value>
+  </data>
+  <data name="AdminHealth.LastChecked" xml:space="preserve">
+    <value>Son kontrol</value>
+  </data>
+  <data name="AdminHealth.LastHeartbeat" xml:space="preserve">
+    <value>Son sinyal</value>
+  </data>
+  <data name="AdminHealth.LastReload" xml:space="preserve">
+    <value>Son yeniden yükleme</value>
+  </data>
+  <data name="AdminHealth.LoadError" xml:space="preserve">
+    <value>Sistem durumu verileri yüklenemedi. Yeniden denemek için yenileyin.</value>
+  </data>
+  <data name="AdminHealth.LoadFailed" xml:space="preserve">
+    <value>Yükleme başarısız</value>
+  </data>
+  <data name="AdminHealth.LoadFailure" xml:space="preserve">
+    <value>yükleme hatası</value>
+  </data>
+  <data name="AdminHealth.LoadFailureDetailsAria" xml:space="preserve">
+    <value>Yükleme hatası ayrıntıları</value>
+  </data>
+  <data name="AdminHealth.Loaded" xml:space="preserve">
+    <value>Yüklendi</value>
+  </data>
+  <data name="AdminHealth.LoadedCount" xml:space="preserve">
+    <value>{0} yüklendi</value>
+  </data>
+  <data name="AdminHealth.LockedCount" xml:space="preserve">
+    <value>{0} kilitli</value>
+  </data>
+  <data name="AdminHealth.LockedInstancesWarning" xml:space="preserve">
+    <value>{0} anahtar erişim örneği kilitli ve yönetici incelemesi gerektiriyor.</value>
+  </data>
+  <data name="AdminHealth.LockedKeyAccess" xml:space="preserve">
+    <value>Kilitli anahtar erişimi</value>
+  </data>
+  <data name="AdminHealth.LockedKeyAccessDetails" xml:space="preserve">
+    <value>Kilitli anahtar erişimi ayrıntıları</value>
+  </data>
+  <data name="AdminHealth.LockedKeyAccessInstance" xml:space="preserve">
+    <value>Kilitli anahtar erişim örneği</value>
+  </data>
+  <data name="AdminHealth.ModuleMissing" xml:space="preserve">
+    <value>Modül eksik/yüklenemiyor</value>
+  </data>
+  <data name="AdminHealth.ModulesDiscoveryNotReported" xml:space="preserve">
+    <value>Modül keşfi bildirilmedi.</value>
+  </data>
+  <data name="AdminHealth.ModulesFailedSummary" xml:space="preserve">
+    <value>{0}/{1} modül yüklendi; {2} başarısız ({3}).</value>
+  </data>
+  <data name="AdminHealth.ModulesLoadedSummary" xml:space="preserve">
+    <value>{0}/{1} modül yüklendi.</value>
+  </data>
+  <data name="AdminHealth.ModulesNoneDiscovered" xml:space="preserve">
+    <value>Hiçbir PKCS#11 modülü keşfedilmedi.</value>
+  </data>
+  <data name="AdminHealth.NoneLoaded" xml:space="preserve">
+    <value>Hiçbiri yüklenmedi</value>
+  </data>
+  <data name="AdminHealth.NotInitialized" xml:space="preserve">
+    <value>Başlatılmadı</value>
+  </data>
+  <data name="AdminHealth.NotObserved" xml:space="preserve">
+    <value>Gözlemlenmedi</value>
+  </data>
+  <data name="AdminHealth.NoticeCount" xml:space="preserve">
+    <value>{0} bildirim</value>
+  </data>
+  <data name="AdminHealth.OpenModuleSettings" xml:space="preserve">
+    <value>Modül ayarlarını aç</value>
+  </data>
+  <data name="AdminHealth.OpenTokenSettings" xml:space="preserve">
+    <value>Token ayarlarını aç</value>
+  </data>
+  <data name="AdminHealth.PageTitle" xml:space="preserve">
+    <value>Sistem Durumu — SealForge</value>
+  </data>
+  <data name="AdminHealth.PcscDiagnostic" xml:space="preserve">
+    <value>PC/SC tanılaması</value>
+  </data>
+  <data name="AdminHealth.PermissionsTooBroad" xml:space="preserve">
+    <value>İzinler çok geniş</value>
+  </data>
+  <data name="AdminHealth.PgDataVolumeWarning" xml:space="preserve">
+    <value>PostgreSQL veri hacmi kullanımı %{0} düzeyinde.</value>
+  </data>
+  <data name="AdminHealth.PinSecret" xml:space="preserve">
+    <value>PIN gizli değeri</value>
+  </data>
+  <data name="AdminHealth.Provider" xml:space="preserve">
+    <value>Sağlayıcı</value>
+  </data>
+  <data name="AdminHealth.QueryFailed" xml:space="preserve">
+    <value>Sorgu başarısız</value>
+  </data>
+  <data name="AdminHealth.RateLimitPersistence" xml:space="preserve">
+    <value>İstek sınırı kalıcılığı</value>
+  </data>
+  <data name="AdminHealth.Reachable" xml:space="preserve">
+    <value>Erişilebilir</value>
+  </data>
+  <data name="AdminHealth.ReachableNoReaders" xml:space="preserve">
+    <value>Erişilebilir (okuyucu yok)</value>
+  </data>
+  <data name="AdminHealth.ReachableOneReader" xml:space="preserve">
+    <value>Erişilebilir (1 okuyucu)</value>
+  </data>
+  <data name="AdminHealth.ReachableReaderCountUnavailable" xml:space="preserve">
+    <value>Erişilebilir (okuyucu sayısı kullanılamıyor)</value>
+  </data>
+  <data name="AdminHealth.ReachableReaders" xml:space="preserve">
+    <value>Erişilebilir ({0} okuyucu)</value>
+  </data>
+  <data name="AdminHealth.ReportedAt" xml:space="preserve">
+    <value>Bildirildi: {0}</value>
+  </data>
+  <data name="AdminHealth.SeverityCritical" xml:space="preserve">
+    <value>Kritik</value>
+  </data>
+  <data name="AdminHealth.SigningReadiness" xml:space="preserve">
+    <value>İmzalama hazırlığı</value>
+  </data>
+  <data name="AdminHealth.StaleLeases" xml:space="preserve">
+    <value>Eskimiş kiralamalar</value>
+  </data>
+  <data name="AdminHealth.TimestampError" xml:space="preserve">
+    <value>Zaman damgası hatası</value>
+  </data>
+  <data name="AdminHealth.TimestampUrl" xml:space="preserve">
+    <value>Zaman damgası URL'si</value>
+  </data>
+  <data name="AdminHealth.TokenNotRegistered" xml:space="preserve">
+    <value>Kayıtlı değil — token sihirbazında bir imzalama token'ı kaydedin.</value>
+  </data>
+  <data name="AdminHealth.TokenSerial" xml:space="preserve">
+    <value>Token seri numarası</value>
+  </data>
+  <data name="AdminHealth.ToolMissing" xml:space="preserve">
+    <value>Eksik</value>
+  </data>
+  <data name="AdminHealth.TotalBytes" xml:space="preserve">
+    <value>Toplam {0}</value>
+  </data>
+  <data name="AdminHealth.TrustBundle" xml:space="preserve">
+    <value>Güven Paketi</value>
+  </data>
+  <data name="AdminHealth.TrustBundleAria" xml:space="preserve">
+    <value>Güven paketi</value>
+  </data>
+  <data name="AdminHealth.TsaNotConfigured" xml:space="preserve">
+    <value>TSA yapılandırılmadı</value>
+  </data>
+  <data name="AdminHealth.TsaUnreachable" xml:space="preserve">
+    <value>TSA erişilemiyor</value>
+  </data>
+  <data name="AdminHealth.UnhealthyComponentCountMany" xml:space="preserve">
+    <value>{0} sağlıksız bileşen</value>
+  </data>
+  <data name="AdminHealth.UnhealthyComponentCountOne" xml:space="preserve">
+    <value>{0} sağlıksız bileşen</value>
+  </data>
+  <data name="AdminHealth.UnknownModulePath" xml:space="preserve">
+    <value>Bilinmeyen modül yolu</value>
+  </data>
+  <data name="AdminHealth.Unreachable" xml:space="preserve">
+    <value>Erişilemiyor</value>
+  </data>
+  <data name="AdminHealth.Verification" xml:space="preserve">
+    <value>Doğrulama</value>
+  </data>
+  <data name="AdminHealth.WarningCountMany" xml:space="preserve">
+    <value>{0} uyarı</value>
+  </data>
+  <data name="AdminHealth.WarningCountOne" xml:space="preserve">
+    <value>{0} uyarı</value>
+  </data>
+  <data name="AdminHealth.WarningsDescription" xml:space="preserve">
+    <value>Güvenlik ve operasyonel bildirimler canlı sistem metriklerinin altında gösterilir.</value>
+  </data>
+  <data name="AdminHealth.WarningsEmpty" xml:space="preserve">
+    <value>Sistem durumu uyarısı yok. Sistem sağlıklı.</value>
+  </data>
+  <data name="AdminHealth.WarningsLoadError" xml:space="preserve">
+    <value>Sistem durumu uyarıları yüklenemedi.</value>
+  </data>
+  <data name="AdminHealth.WarningsLoading" xml:space="preserve">
+    <value>Sistem durumu uyarıları yükleniyor…</value>
+  </data>
+  <data name="AdminHealth.WarningsTitle" xml:space="preserve">
+    <value>Sistem durumu uyarıları</value>
+  </data>
+  <data name="AdminHealth.Worker" xml:space="preserve">
+    <value>Worker</value>
+  </data>
+  <data name="Jobs.Status.Queued" xml:space="preserve">
+    <value>Kuyrukta</value>
+  </data>
+  <data name="Jobs.Status.AwaitingPin" xml:space="preserve">
+    <value>PIN bekliyor</value>
+  </data>
+  <data name="Jobs.Status.PendingApproval" xml:space="preserve">
+    <value>Onay bekliyor</value>
+  </data>
+  <data name="Jobs.Status.Processing" xml:space="preserve">
+    <value>İşleniyor</value>
+  </data>
+  <data name="Jobs.Status.ReadyForDownload" xml:space="preserve">
+    <value>İndirmeye hazır</value>
+  </data>
+  <data name="Jobs.Status.Cancelled" xml:space="preserve">
+    <value>İptal edildi</value>
+  </data>
+  <data name="Jobs.Status.Rejected" xml:space="preserve">
+    <value>Reddedildi</value>
+  </data>
+  <data name="Jobs.Status.BlockedByTokenState" xml:space="preserve">
+    <value>Token durumu nedeniyle engellendi</value>
+  </data>
+  <data name="Reconnect.Aria" xml:space="preserve">
+    <value>Sunucu bağlantısı durumu</value>
+  </data>
+  <data name="Reconnect.Title" xml:space="preserve">
+    <value>Bağlantı durumu</value>
+  </data>
+  <data name="Reconnect.Rejoining" xml:space="preserve">
+    <value>Sunucuya yeniden bağlanılıyor...</value>
+  </data>
+  <data name="Reconnect.RejoinFailedPrefix" xml:space="preserve">
+    <value>Yeniden bağlanma başarısız... tekrar deneme:</value>
+  </data>
+  <data name="Reconnect.RejoinFailedSuffix" xml:space="preserve">
+    <value>saniye.</value>
+  </data>
+  <data name="Reconnect.FailedToRejoin" xml:space="preserve">
+    <value>Yeniden bağlanılamadı.</value>
+  </data>
+  <data name="Reconnect.RetryOrReload" xml:space="preserve">
+    <value>Lütfen tekrar deneyin veya sayfayı yenileyin.</value>
+  </data>
+  <data name="Reconnect.Paused" xml:space="preserve">
+    <value>Oturum sunucu tarafından duraklatıldı.</value>
+  </data>
+  <data name="Reconnect.FailedToResume" xml:space="preserve">
+    <value>Oturum devam ettirilemedi.</value>
+  </data>
+  <data name="Reconnect.Resume" xml:space="preserve">
+    <value>Devam ettir</value>
+  </data>
+  <data name="Profile.Language.Title" xml:space="preserve">
+    <value>Arayüz dili</value>
+  </data>
+  <data name="Profile.Language.Description" xml:space="preserve">
+    <value>Yönetici arayüzü için dili seçin. Tercih bu tarayıcıda saklanır.</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.AllKinds" xml:space="preserve">
+    <value>Tüm türler</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.LoginIp" xml:space="preserve">
+    <value>Giriş · IP</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.LoginUsername" xml:space="preserve">
+    <value>Giriş · Kullanıcı adı</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.PasswordResetConsume" xml:space="preserve">
+    <value>Parola Sıfırlama · Kod kullanımı</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.PasswordResetGenerate" xml:space="preserve">
+    <value>Parola Sıfırlama · Kod oluşturma</value>
+  </data>
+  <data name="Jobs.NewJob.WizardStepsAria" xml:space="preserve">
+    <value>Yeni imzalama işi adımları</value>
+  </data>
+  <data name="Jobs.NewJob.SetupStep" xml:space="preserve">
+    <value>Hazırlık</value>
+  </data>
+  <data name="Jobs.NewJob.InnerFilesStep" xml:space="preserve">
+    <value>Paket dosyaları</value>
+  </data>
+  <data name="Jobs.NewJob.InnerSelectedCount" xml:space="preserve">
+    <value>{0} seçili</value>
+  </data>
+  <data name="Jobs.NewJob.InnerInspectFailed" xml:space="preserve">
+    <value>Paket içeriği incelenemedi. İç dosya imzalama kullanılamıyor; paket yalnızca paket olarak imzalanacak.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerPackageOnlyFallback" xml:space="preserve">
+    <value>Bu paket yalnızca paket olarak imzalanacak.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerNoCandidates" xml:space="preserve">
+    <value>Hiç .exe veya .dll dosyası bulunamadı. Paket yalnızca paket olarak imzalanacak.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerSelectAll" xml:space="preserve">
+    <value>Tüm imzasızları seç</value>
+  </data>
+  <data name="Jobs.NewJob.InnerSelectNone" xml:space="preserve">
+    <value>Seçimi temizle</value>
+  </data>
+  <data name="Jobs.NewJob.OtherFilesNote" xml:space="preserve">
+    <value>Diğer seçili dosyalar olduğu gibi imzalanacak.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerStatus.Signable" xml:space="preserve">
+    <value>İmzalanacak</value>
+  </data>
+  <data name="Jobs.NewJob.InnerStatus.AlreadySigned" xml:space="preserve">
+    <value>Zaten imzalı — korunacak</value>
+  </data>
+  <data name="Jobs.NewJob.InnerStatus.InvalidPe" xml:space="preserve">
+    <value>Windows çalıştırılabilir dosyası değil — kullanılamaz</value>
+  </data>
+  <data name="Jobs.NewJob.InnerStatus.TooLarge" xml:space="preserve">
+    <value>İç dosya boyut sınırını aşıyor — kullanılamaz</value>
+  </data>
+  <data name="Jobs.NewJob.InnerPackageAlreadySigned" xml:space="preserve">
+    <value>Devam etmek için bu paketi kaldırın; paket zaten yazar imzalı.</value>
+  </data>
+  <data name="Jobs.NewJob.Prepared" xml:space="preserve">
+    <value>Hazır</value>
+  </data>
+  <data name="Jobs.Errors.InnerLimit" xml:space="preserve">
+    <value>İç dosya seçimi 64 giriş sınırını aşıyor.</value>
+  </data>
+  <data name="Jobs.Summary.CancelledAfterCommit" xml:space="preserve">
+    <value>Toplu iş zaten tamamlanmıştı; işler kuyruğa alındı.</value>
+  </data>
+  <data name="Jobs.Summary.CommittedWithWarning" xml:space="preserve">
+    <value>Toplu iş zaten tamamlanmıştı; iş listesini yenileyin.</value>
+  </data>
+  <data name="ApiDocs.StandardTitle" xml:space="preserve">
+    <value>EXE, DLL veya MSI imzalama</value>
+  </data>
+  <data name="ApiDocs.StandardShort" xml:space="preserve">
+    <value>İmzalama: EXE / DLL / MSI</value>
+  </data>
+  <data name="ApiDocs.NupkgTitle" xml:space="preserve">
+    <value>NuGet paketi imzalama</value>
+  </data>
+  <data name="ApiDocs.NupkgShort" xml:space="preserve">
+    <value>İmzalama: NuGet</value>
+  </data>
+  <data name="ApiDocs.StandardIntro" xml:space="preserve">
+    <value>EXE, DLL veya MSI yükleyin. Sunucu türü belirler ve seçilen izne göre {0} veya {1} durumunu döndürür. NuGet paketleri aşağıdaki ayrı akışı kullanır.</value>
+  </data>
+  <data name="ApiDocs.NupkgArtifactDescription" xml:space="preserve">
+    <value>İmzalanacak NuGet paketi (.nupkg).</value>
+  </data>
+  <data name="ApiDocs.InnerEntriesDescription" xml:space="preserve">
+    <value>Tam ZIP yolu; dosya başına tekrarla, en fazla 64, glob yok. innerExtensions ile kullanılamaz.</value>
+  </data>
+  <data name="ApiDocs.NupkgExtensionCaption" xml:space="preserve">
+    <value>Uzantı seçimi</value>
+  </data>
+  <data name="ApiDocs.NupkgExactCaption" xml:space="preserve">
+    <value>Tam yollar</value>
+  </data>
+  <data name="ApiDocs.InnerModeNote" xml:space="preserve">
+    <value>Uzantı modu imzalı dosyaları korur. Tam yol modunda seçilen dosya zaten imzalıysa iş başarısız olur.</value>
+  </data>
+  <data name="Jobs.Progress.Title" xml:space="preserve">
+    <value>Canlı ilerleme</value>
+  </data>
+  <data name="Jobs.Progress.Count" xml:space="preserve">
+    <value>{0} / {1} dosya doğrulandı</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Queued" xml:space="preserve">
+    <value>Kuyrukta</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Waiting" xml:space="preserve">
+    <value>Bekliyor</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Processing" xml:space="preserve">
+    <value>İşleniyor</value>
+  </data>
+  <data name="Jobs.Progress.Stage.InnerSigning" xml:space="preserve">
+    <value>Paket dosyaları imzalanıyor</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Signing" xml:space="preserve">
+    <value>Artefakt imzalanıyor</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Timestamping" xml:space="preserve">
+    <value>Zaman damgası</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Verifying" xml:space="preserve">
+    <value>Doğrulanıyor</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Completed" xml:space="preserve">
+    <value>Tamamlandı</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Failed" xml:space="preserve">
+    <value>Başarısız</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Blocked" xml:space="preserve">
+    <value>Token durumu nedeniyle engellendi</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Cancelled" xml:space="preserve">
+    <value>İptal edildi</value>
+  </data>
+  <data name="Jobs.Progress.File.Pending" xml:space="preserve">
+    <value>Bekliyor</value>
+  </data>
+  <data name="Jobs.Progress.File.Signing" xml:space="preserve">
+    <value>İmzalanıyor</value>
+  </data>
+  <data name="Jobs.Progress.File.Signed" xml:space="preserve">
+    <value>İmzalandı</value>
+  </data>
+  <data name="Jobs.Progress.File.Verified" xml:space="preserve">
+    <value>Doğrulandı</value>
+  </data>
+  <data name="Jobs.Progress.File.Failed" xml:space="preserve">
+    <value>Başarısız</value>
+  </data>
+  <data name="Jobs.Progress.Action.SigningFile" xml:space="preserve">
+    <value>İç dosya imzalanıyor</value>
+  </data>
+  <data name="Jobs.Progress.Action.TimestampingFile" xml:space="preserve">
+    <value>İç dosyaya zaman damgası vuruluyor</value>
+  </data>
+  <data name="Jobs.Progress.Action.VerifyingFile" xml:space="preserve">
+    <value>İç dosya doğrulanıyor</value>
+  </data>
+  <data name="Jobs.Progress.Action.SigningPackage" xml:space="preserve">
+    <value>Paket imzalanıyor</value>
+  </data>
+  <data name="Jobs.Progress.Action.TimestampingPackage" xml:space="preserve">
+    <value>Pakete zaman damgası vuruluyor</value>
+  </data>
+  <data name="Jobs.Progress.Action.VerifyingPackage" xml:space="preserve">
+    <value>Paket doğrulanıyor</value>
+  </data>
+  <data name="Jobs.Progress.Action.FailedFile" xml:space="preserve">
+    <value>İç dosya başarısız</value>
+  </data>
+  <data name="Jobs.Detail.InnerSelectionCount" xml:space="preserve">
+    <value>{0} dosya seçildi</value>
+  </data>
+  <data name="Jobs.Progress.FilesTitle" xml:space="preserve">
+    <value>{0} iç dosya</value>
+  </data>
+</root>

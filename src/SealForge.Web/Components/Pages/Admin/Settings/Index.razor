@@ -1,0 +1,761 @@
+@page "/admin/settings"
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@using SealForge.Application
+@using SealForge.Application.Interfaces
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
+
+@inject AdminRuntimeConfigurationService RuntimeConfiguration
+@inject IAdminActionAuthorizationService AdminAuthorization
+@inject IAuditService AuditService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject WorkerTokenSlotsService WorkerTokenSlots
+@inject IStringLocalizer<SharedResource> Localizer
+
+<PageTitle>@Localizer["AdminSettings.PageTitle"]</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["AdminSettings.Title"]</MudText>
+<MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+    @Localizer["AdminSettings.Description"]
+</MudText>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Class="my-4" />
+}
+else if (_accessDenied)
+{
+    <MudAlert Severity="Severity.Error" Dense="true" Class="mb-4">
+        @_message
+    </MudAlert>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <MudAlert Severity="@(_messageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+            @_message
+        </MudAlert>
+    }
+
+    <div class="sf-settings-layout">
+        <MudPaper Outlined="true" Elevation="0" Class="sf-settings-nav">
+            <nav class="sf-settings-nav__list" aria-label="@Localizer["AdminSettings.CategoriesAria"]">
+                @for (var index = 0; index < SettingsCategories.Length; index++)
+                {
+                    var category = SettingsCategories[index];
+                    var categoryIndex = index;
+                    var isActive = _activeSection == categoryIndex;
+                    <button type="button"
+                            class="sf-settings-nav__item @(isActive ? "sf-settings-nav__item--active" : null)"
+                            aria-current="@(isActive ? "page" : null)"
+                            @onclick="() => SelectSectionAsync(categoryIndex)">
+                        <MudIcon Icon="@category.Icon" Size="Size.Small" />
+                        <span>@Localizer[category.LabelKey]</span>
+                    </button>
+                }
+            </nav>
+        </MudPaper>
+
+        <MudPaper Outlined="true" Elevation="0" Class="sf-settings-panel">
+            @switch (_activeSection)
+            {
+                case 0:
+                    <div class="sf-settings-panel__content">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                            @Localizer["AdminSettings.Retention.Description"]
+                        </MudText>
+
+                        <MudGrid>
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetNeverDownloadedTtl" ResetLabel="@Localizer["AdminSettings.ResetNeverDownloadedTtl"]">
+                                    <MudNumericField T="int" @bind-Value="_neverDownloadedTtlHours" Label="@Localizer["AdminSettings.Field.NeverDownloadedTtl"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="1"
+                                                     Max="720" />
+                                </SettingField>
+                                <SettingHint Recommended="24" Min="1" Max="720" Unit="@Localizer["AdminSettings.Unit.Hours"]" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetPostDownloadTtl" ResetLabel="@Localizer["AdminSettings.ResetPostDownloadTtl"]">
+                                    <MudNumericField T="int" @bind-Value="_postDownloadTtl" Label="@Localizer["AdminSettings.Field.PostDownloadTtl"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.PostDownloadTtlMinimumMinutes"
+                                                     Max="@RuntimeConfigurationDefaults.PostDownloadTtlMaximumMinutes" />
+                                </SettingField>
+                                <SettingHint Recommended="60" Min="@RuntimeConfigurationDefaults.PostDownloadTtlMinimumMinutes" Max="@RuntimeConfigurationDefaults.PostDownloadTtlMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetFailedInputTtl" ResetLabel="@Localizer["AdminSettings.ResetFailedInputTtl"]">
+                                    <MudNumericField T="int" @bind-Value="_failedInputTtlHours" Label="@Localizer["AdminSettings.Field.FailedInputTtl"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="1"
+                                                     Max="720" />
+                                </SettingField>
+                                <SettingHint Recommended="24" Min="1" Max="720" Unit="@Localizer["AdminSettings.Unit.Hours"]" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetPerJobPostDownloadExpiry" ResetLabel="@Localizer["AdminSettings.ResetPerJobPostDownloadExpiry"]">
+                                    <MudNumericField T="int" @bind-Value="_perJobPostDownloadExpiry" Label="@Localizer["AdminSettings.Field.PerJobPostDownloadExpiry"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.PerJobPostDownloadExpiryMinimumMinutes"
+                                                     Max="@RuntimeConfigurationDefaults.PerJobPostDownloadExpiryMaximumMinutes" />
+                                </SettingField>
+                                <SettingHint Recommended="30" Min="@RuntimeConfigurationDefaults.PerJobPostDownloadExpiryMinimumMinutes" Max="@RuntimeConfigurationDefaults.PerJobPostDownloadExpiryMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetSweepInterval" ResetLabel="@Localizer["AdminSettings.ResetSweepInterval"]">
+                                    <MudNumericField T="int" @bind-Value="_sweepInterval" Label="@Localizer["AdminSettings.Field.SweepInterval"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.SweepIntervalMinimumMinutes"
+                                                     Max="@RuntimeConfigurationDefaults.SweepIntervalMaximumMinutes" />
+                                </SettingField>
+                                <SettingHint Recommended="15" Min="@RuntimeConfigurationDefaults.SweepIntervalMinimumMinutes" Max="@RuntimeConfigurationDefaults.SweepIntervalMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <MudPaper Class="pa-3" Outlined="true">
+                                    <MudSwitch T="bool" @bind-Value="_debugRetention" Color="Color.Warning" Label="@Localizer["AdminSettings.Field.DisableDeletion"]" />
+                                </MudPaper>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
+                                    @Localizer["AdminSettings.Field.DisableDeletionHint"]
+                                </MudText>
+                            </MudItem>
+                        </MudGrid>
+                    </div>
+                    break;
+
+                case 1:
+                    <div class="sf-settings-panel__content">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                            @Localizer["AdminSettings.Modules.Description"]
+                        </MudText>
+
+                        <MudGrid>
+                            <MudItem xs="12">
+                                <MudPaper Outlined="true" Elevation="0" Class="pa-3">
+                                    <div class="d-flex flex-wrap align-center justify-space-between gap-2">
+                                        <div>
+                                            <MudText Typo="Typo.subtitle2">@Localizer["AdminSettings.Modules.Title"]</MudText>
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                                                @Localizer["AdminSettings.Modules.Hint"]
+                                            </MudText>
+                                        </div>
+                                        <MudButton Variant="Variant.Text" Size="Size.Small"
+                                                   StartIcon="@Icons.Material.Filled.Refresh"
+                                                   OnClick="LoadModuleCandidatesAsync"
+                                                   Disabled="@_loadingModuleCandidates">
+                                            @Localizer["Common.Refresh"]
+                                        </MudButton>
+                                    </div>
+
+                                    @if (_loadingModuleCandidates)
+                                    {
+                                        <MudProgressLinear Indeterminate="true" Class="my-2" />
+                                    }
+                                    else
+                                    {
+                                        @if (!string.IsNullOrWhiteSpace(_moduleCandidatesError))
+                                        {
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                                                @Localizer["AdminSettings.Modules.CandidatesError", _moduleCandidatesError]
+                                            </MudText>
+                                        }
+                                        else if (_bundledModulePaths.Count == 0 && _moduleCandidates.Count == 0 && ParseModulePaths().Count == 0)
+                                        {
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                                                @Localizer["AdminSettings.Modules.NoneFound"]
+                                            </MudText>
+                                        }
+
+                                        @if (_bundledModulePaths.Count > 0 || _moduleCandidates.Count > 0 || ParseModulePaths().Count > 0)
+                                        {
+                                            <MudTextField T="string" @bind-Value="_moduleFilter" Label="@Localizer["AdminSettings.Modules.Filter"]"
+                                                          Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                                                          Class="mt-3" />
+
+                                            @if (VisibleBundledModulePaths().Count == 0 && VisibleModulePaths().Count == 0)
+                                            {
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">
+                                                    @Localizer["AdminSettings.Modules.NoMatches"]
+                                                </MudText>
+                                            }
+                                            else
+                                            {
+                                                <div class="d-flex flex-column mt-2">
+                                                    @foreach (var module in VisibleBundledModulePaths())
+                                                    {
+                                                        <div class="sf-module-candidate sf-module-candidate--bundled">
+                                                            <MudCheckBox T="bool" Value="@_includeOpenSc"
+                                                                         ValueChanged="@(value => _includeOpenSc = value)"
+                                                                         Label="@BundledModuleLabel(module)" />
+                                                        </div>
+                                                    }
+                                                    @foreach (var module in VisibleModulePaths())
+                                                    {
+                                                        <div class="sf-module-candidate">
+                                                            <MudCheckBox T="bool" Value="@IsModuleSelected(module)"
+                                                                         ValueChanged="@(value => SetModuleSelected(module, value))"
+                                                                         Label="@ModuleLabel(module)" />
+                                                        </div>
+                                                    }
+                                                </div>
+                                            }
+                                        }
+                                    }
+
+                                    <MudButton Variant="Variant.Text" Size="Size.Small" Class="mt-2"
+                                               OnClick="() => _showRawModuleEditor = !_showRawModuleEditor">
+                                        @(_showRawModuleEditor ? Localizer["AdminSettings.Modules.HideRaw"] : Localizer["AdminSettings.Modules.EditRaw"])
+                                    </MudButton>
+
+                                    @if (_showRawModuleEditor)
+                                    {
+                                        <MudTextField T="string" @bind-Value="_pkcs11Modules" Label="@Localizer["AdminSettings.Modules.RawLabel"]"
+                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true" Lines="4"
+                                                      Class="mt-2" />
+                                    }
+                                </MudPaper>
+                            </MudItem>
+                        </MudGrid>
+                    </div>
+                    break;
+
+                case 2:
+                    <div class="sf-settings-panel__content">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                            @Localizer["AdminSettings.Session.Description"]
+                        </MudText>
+
+                        <MudGrid>
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetSessionIdleTimeout" ResetLabel="@Localizer["AdminSettings.ResetSessionIdleTimeout"]">
+                                    <MudNumericField T="int" @bind-Value="_sessionIdleTimeout" Label="@Localizer["AdminSettings.Field.SessionIdleTimeout"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.SessionIdleTimeoutMinimumMinutes"
+                                                     Max="@RuntimeConfigurationDefaults.SessionIdleTimeoutMaximumMinutes" />
+                                </SettingField>
+                                <SettingHint Recommended="15" Min="@RuntimeConfigurationDefaults.SessionIdleTimeoutMinimumMinutes" Max="@RuntimeConfigurationDefaults.SessionIdleTimeoutMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetSessionAbsoluteLifetime" ResetLabel="@Localizer["AdminSettings.ResetSessionAbsoluteLifetime"]">
+                                    <MudNumericField T="int" @bind-Value="_sessionAbsoluteLifetime" Label="@Localizer["AdminSettings.Field.SessionAbsoluteLifetime"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.SessionAbsoluteLifetimeMinimumMinutes"
+                                                     Max="@RuntimeConfigurationDefaults.SessionAbsoluteLifetimeMaximumMinutes" />
+                                </SettingField>
+                                <SettingHint Recommended="60" Min="@RuntimeConfigurationDefaults.SessionAbsoluteLifetimeMinimumMinutes" Max="@RuntimeConfigurationDefaults.SessionAbsoluteLifetimeMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetMfaFreshnessWindow" ResetLabel="@Localizer["AdminSettings.ResetMfaFreshnessWindow"]">
+                                    <MudNumericField T="int" @bind-Value="_mfaFreshnessWindow" Label="@Localizer["AdminSettings.Field.MfaFreshnessWindow"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.MfaFreshnessWindowMinimumMinutes"
+                                                     Max="@RuntimeConfigurationDefaults.MfaFreshnessWindowMaximumMinutes" />
+                                </SettingField>
+                                <SettingHint Recommended="5" Min="@RuntimeConfigurationDefaults.MfaFreshnessWindowMinimumMinutes" Max="@RuntimeConfigurationDefaults.MfaFreshnessWindowMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
+                            </MudItem>
+                        </MudGrid>
+                    </div>
+                    break;
+
+                case 3:
+                    <div class="sf-settings-panel__content">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                            @Localizer["AdminSettings.Display.Description"]
+                        </MudText>
+                        <MudAutocomplete T="string" @bind-Value="_displayTimeZone"
+                                         SearchFunc="SearchDisplayTimeZones"
+                                         Label="@Localizer["AdminSettings.Field.DisplayTimeZone"]"
+                                         Variant="Variant.Outlined" FullWidth="true"
+                                         Clearable="false" CoerceValue="true"
+                                         ResetValueOnEmptyText="false" OpenOnFocus="true"
+                                         HelperText="@Localizer["AdminSettings.Display.Helper"]" />
+                    </div>
+                    break;
+
+                case 4:
+                    <div class="sf-settings-panel__content">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                            @Localizer["AdminSettings.Nupkg.Description"]
+                        </MudText>
+                        <MudGrid>
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetNupkgInnerMaxEntries" ResetLabel="@Localizer["AdminSettings.ResetNupkgInnerMaxEntries"]">
+                                    <MudNumericField T="int" @bind-Value="_nupkgInnerMaxEntries" Label="@Localizer["AdminSettings.Field.NupkgInnerMaxEntries"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.NupkgInnerMaxEntriesMinimum"
+                                                     Max="@RuntimeConfigurationDefaults.NupkgInnerMaxEntriesMaximum" />
+                                </SettingField>
+                                <SettingHint Recommended="50000" Min="@RuntimeConfigurationDefaults.NupkgInnerMaxEntriesMinimum" Max="@RuntimeConfigurationDefaults.NupkgInnerMaxEntriesMaximum" Unit="@Localizer["AdminSettings.Unit.Entries"]" />
+                            </MudItem>
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetNupkgInnerMaxTargets" ResetLabel="@Localizer["AdminSettings.ResetNupkgInnerMaxTargets"]">
+                                    <MudNumericField T="int" @bind-Value="_nupkgInnerMaxTargets" Label="@Localizer["AdminSettings.Field.NupkgInnerMaxTargets"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMinimum"
+                                                     Max="@RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMaximum" />
+                                </SettingField>
+                                <SettingHint Recommended="64" Min="@RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMinimum" Max="@RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMaximum" Unit="@Localizer["AdminSettings.Unit.Files"]" />
+                            </MudItem>
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetNupkgInnerMaxEntryMiB" ResetLabel="@Localizer["AdminSettings.ResetNupkgInnerMaxEntryMiB"]">
+                                    <MudNumericField T="int" @bind-Value="_nupkgInnerMaxEntryMiB" Label="@Localizer["AdminSettings.Field.NupkgInnerMaxEntryMiB"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMinimum"
+                                                     Max="@RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMaximum" />
+                                </SettingField>
+                                <SettingHint Recommended="512" Min="@RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMinimum" Max="@RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMaximum" Unit="@Localizer["AdminSettings.Unit.MiB"]" />
+                            </MudItem>
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetNupkgInnerMaxTotalMiB" ResetLabel="@Localizer["AdminSettings.ResetNupkgInnerMaxTotalMiB"]">
+                                    <MudNumericField T="int" @bind-Value="_nupkgInnerMaxTotalMiB" Label="@Localizer["AdminSettings.Field.NupkgInnerMaxTotalMiB"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMinimum"
+                                                     Max="@RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum" />
+                                </SettingField>
+                                <SettingHint Recommended="1024" Min="@RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMinimum" Max="@RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum" Unit="@Localizer["AdminSettings.Unit.MiB"]" />
+                            </MudItem>
+                        </MudGrid>
+                    </div>
+                    break;
+            }
+
+            <div class="sf-settings-actions d-flex justify-end align-center gap-3">
+                <MudButton Variant="Variant.Outlined" Color="Color.Default" Disabled="@(!_isDirty || _saving)" OnClick="@ResetActiveSection">
+                    @Localizer["AdminSettings.ResetToRecommended"]
+                </MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_isDirty || !_isValid || _saving)" OnClick="@SaveAsync">
+                    @(_saving ? Localizer["AdminSettings.Saving"] : Localizer["AdminSettings.Save"])
+                </MudButton>
+            </div>
+        </MudPaper>
+    </div>
+}
+
+<MfaReVerificationModal Visible="@_showMfaReVerification"
+                         VisibleChanged="@OnMfaVisibilityChanged"
+                         ActionDescription="@_mfaActionDescription"
+                         OnVerified="@HandleMfaVerified"
+                         OnCancelled="@HandleMfaCancelled" />
+
+@code {
+    private RuntimeConfigurationSnapshot _loadedSnapshot = RuntimeConfigurationDefaults.DefaultSnapshot;
+    private bool _loading = true;
+    private bool _saving;
+    private bool _accessDenied;
+    private bool _showMfaReVerification;
+    private bool _awaitingInitialMfa;
+    private bool _messageIsError;
+    private string? _message;
+    private string _mfaActionDescription = string.Empty;
+    private Func<Task>? _pendingMfaAction;
+    private int _activeSection;
+
+    [SupplyParameterFromQuery(Name = "section")]
+    public string? Section { get; set; }
+
+    private static readonly (string LabelKey, string Icon)[] SettingsCategories =
+    {
+        ("AdminSettings.Category.ArtifactRetention", Icons.Material.Filled.DeleteSweep),
+        ("AdminSettings.Category.Pkcs11Modules", Icons.Material.Filled.Extension),
+        ("AdminSettings.Category.AuthenticationMfa", Icons.Material.Filled.Security),
+        ("AdminSettings.Category.Display", Icons.Material.Filled.Schedule),
+        ("AdminSettings.Category.NupkgInnerSigning", Icons.Material.Filled.Inventory2)
+    };
+
+    private bool _debugRetention;
+    private int _neverDownloadedTtlHours;
+    private int _postDownloadTtl;
+    private int _failedInputTtlHours;
+    private int _perJobPostDownloadExpiry;
+    private int _sweepInterval;
+    private int _sessionIdleTimeout;
+    private int _sessionAbsoluteLifetime;
+    private int _mfaFreshnessWindow;
+    private string _pkcs11Modules = "";
+    private bool _includeOpenSc = RuntimeConfigurationDefaults.IncludeOpenScDefault;
+    private string _displayTimeZone = RuntimeConfigurationDefaults.DisplayTimeZoneDefault;
+    private int _nupkgInnerMaxEntries = RuntimeConfigurationDefaults.NupkgInnerMaxEntriesDefault;
+    private int _nupkgInnerMaxTargets = RuntimeConfigurationDefaults.NupkgInnerMaxTargetsDefault;
+    private int _nupkgInnerMaxEntryMiB = RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBDefault;
+    private int _nupkgInnerMaxTotalMiB = RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBDefault;
+    private string _moduleFilter = "";
+    private bool _showRawModuleEditor;
+    private IReadOnlyList<string> _moduleCandidates = [];
+    private IReadOnlyList<string> _bundledModulePaths = [];
+    private string? _moduleCandidatesError;
+    private bool _loadingModuleCandidates;
+    private bool _moduleCandidatesLoaded;
+
+    private bool _isDirty =>
+        _debugRetention != _loadedSnapshot.DebugRetention
+        || _neverDownloadedTtlHours != (int)(_loadedSnapshot.NeverDownloadedTtl.TotalMinutes / 60)
+        || _postDownloadTtl != (int)_loadedSnapshot.PostDownloadTtl.TotalMinutes
+        || _failedInputTtlHours != (int)(_loadedSnapshot.FailedInputTtl.TotalMinutes / 60)
+        || _perJobPostDownloadExpiry != (int)_loadedSnapshot.PerJobPostDownloadExpiry.TotalMinutes
+        || _sweepInterval != (int)_loadedSnapshot.SweepInterval.TotalMinutes
+        || _sessionIdleTimeout != (int)_loadedSnapshot.SessionIdleTimeout.TotalMinutes
+        || _sessionAbsoluteLifetime != (int)_loadedSnapshot.SessionAbsoluteLifetime.TotalMinutes
+        || _mfaFreshnessWindow != (int)_loadedSnapshot.MfaFreshnessWindow.TotalMinutes
+        || _pkcs11Modules != _loadedSnapshot.Pkcs11Modules
+        || _includeOpenSc != _loadedSnapshot.IncludeOpenSc
+        || _displayTimeZone != _loadedSnapshot.DisplayTimeZone
+        || _nupkgInnerMaxEntries != _loadedSnapshot.NupkgInnerMaxEntries
+        || _nupkgInnerMaxTargets != _loadedSnapshot.NupkgInnerMaxTargets
+        || _nupkgInnerMaxEntryMiB != _loadedSnapshot.NupkgInnerMaxEntryMiB
+        || _nupkgInnerMaxTotalMiB != _loadedSnapshot.NupkgInnerMaxTotalMiB;
+
+    private bool _isValid =>
+        InRange(_neverDownloadedTtlHours, 1, 720)
+        && InRange(_postDownloadTtl, RuntimeConfigurationDefaults.PostDownloadTtlMinimumMinutes, RuntimeConfigurationDefaults.PostDownloadTtlMaximumMinutes)
+        && InRange(_failedInputTtlHours, 1, 720)
+        && InRange(_perJobPostDownloadExpiry, RuntimeConfigurationDefaults.PerJobPostDownloadExpiryMinimumMinutes, RuntimeConfigurationDefaults.PerJobPostDownloadExpiryMaximumMinutes)
+        && InRange(_sweepInterval, RuntimeConfigurationDefaults.SweepIntervalMinimumMinutes, RuntimeConfigurationDefaults.SweepIntervalMaximumMinutes)
+        && InRange(_sessionIdleTimeout, RuntimeConfigurationDefaults.SessionIdleTimeoutMinimumMinutes, RuntimeConfigurationDefaults.SessionIdleTimeoutMaximumMinutes)
+        && InRange(_sessionAbsoluteLifetime, RuntimeConfigurationDefaults.SessionAbsoluteLifetimeMinimumMinutes, RuntimeConfigurationDefaults.SessionAbsoluteLifetimeMaximumMinutes)
+        && InRange(_mfaFreshnessWindow, RuntimeConfigurationDefaults.MfaFreshnessWindowMinimumMinutes, RuntimeConfigurationDefaults.MfaFreshnessWindowMaximumMinutes)
+        && InRange(_nupkgInnerMaxEntries, RuntimeConfigurationDefaults.NupkgInnerMaxEntriesMinimum, RuntimeConfigurationDefaults.NupkgInnerMaxEntriesMaximum)
+        && InRange(_nupkgInnerMaxTargets, RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMinimum, RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMaximum)
+        && InRange(_nupkgInnerMaxEntryMiB, RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMinimum, RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMaximum)
+        && InRange(_nupkgInnerMaxTotalMiB, RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMinimum, RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum)
+        && TimeZoneConversion.TryFind(_displayTimeZone, out _);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _mfaActionDescription = Localizer["AdminSettings.MfaAction.Access"].Value;
+        await RuntimeConfiguration.RefreshAsync();
+        var authorization = await AdminAuthorization.GetCurrentAsync();
+        if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated)
+        {
+            Deny(Localizer["AdminSettings.Access.MfaSessionRequired"].Value);
+            return;
+        }
+
+        if (!authorization.IsMfaFresh)
+        {
+            _loading = false;
+            _awaitingInitialMfa = true;
+            _mfaActionDescription = Localizer["AdminSettings.MfaAction.Access"].Value;
+            _showMfaReVerification = true;
+            return;
+        }
+
+        await LoadSettingsAsync();
+
+        if (string.Equals(Section, "modules", StringComparison.OrdinalIgnoreCase))
+            await SelectSectionAsync(1);
+    }
+
+    private async Task LoadSettingsAsync()
+    {
+        _loadedSnapshot = await RuntimeConfiguration.RefreshAsync();
+        _debugRetention = _loadedSnapshot.DebugRetention;
+        _neverDownloadedTtlHours = (int)(_loadedSnapshot.NeverDownloadedTtl.TotalMinutes / 60);
+        _postDownloadTtl = (int)_loadedSnapshot.PostDownloadTtl.TotalMinutes;
+        _failedInputTtlHours = (int)(_loadedSnapshot.FailedInputTtl.TotalMinutes / 60);
+        _perJobPostDownloadExpiry = (int)_loadedSnapshot.PerJobPostDownloadExpiry.TotalMinutes;
+        _sweepInterval = (int)_loadedSnapshot.SweepInterval.TotalMinutes;
+        _sessionIdleTimeout = (int)_loadedSnapshot.SessionIdleTimeout.TotalMinutes;
+        _sessionAbsoluteLifetime = (int)_loadedSnapshot.SessionAbsoluteLifetime.TotalMinutes;
+        _mfaFreshnessWindow = (int)_loadedSnapshot.MfaFreshnessWindow.TotalMinutes;
+        _pkcs11Modules = _loadedSnapshot.Pkcs11Modules;
+        _includeOpenSc = _loadedSnapshot.IncludeOpenSc;
+        _displayTimeZone = _loadedSnapshot.DisplayTimeZone;
+        _nupkgInnerMaxEntries = _loadedSnapshot.NupkgInnerMaxEntries;
+        _nupkgInnerMaxTargets = _loadedSnapshot.NupkgInnerMaxTargets;
+        _nupkgInnerMaxEntryMiB = _loadedSnapshot.NupkgInnerMaxEntryMiB;
+        _nupkgInnerMaxTotalMiB = _loadedSnapshot.NupkgInnerMaxTotalMiB;
+        _loading = false;
+        _accessDenied = false;
+        _awaitingInitialMfa = false;
+        StateHasChanged();
+    }
+
+    private async Task SelectSectionAsync(int index)
+    {
+        _activeSection = index;
+        if (index == 1 && !_moduleCandidatesLoaded && !_loadingModuleCandidates)
+            await LoadModuleCandidatesAsync();
+    }
+
+    private async Task LoadModuleCandidatesAsync()
+    {
+        _loadingModuleCandidates = true;
+        try
+        {
+            var result = await WorkerTokenSlots.GetModuleCandidatesAsync();
+            _moduleCandidates = result.Paths;
+            _bundledModulePaths = result.BundledPaths ?? [];
+            _moduleCandidatesError = result.Succeeded ? null : result.Error;
+            _moduleCandidatesLoaded = true;
+        }
+        finally
+        {
+            _loadingModuleCandidates = false;
+        }
+    }
+
+    private bool IsModuleSelected(string path)
+        => ParseModulePaths().Contains(path, StringComparer.Ordinal);
+
+    private void SetModuleSelected(string path, bool selected)
+    {
+        var modules = ParseModulePaths();
+        if (selected)
+        {
+            if (!modules.Contains(path, StringComparer.Ordinal))
+                modules.Add(path);
+        }
+        else
+        {
+            modules.RemoveAll(module => string.Equals(module, path, StringComparison.Ordinal));
+        }
+
+        _pkcs11Modules = string.Join('\n', modules);
+    }
+
+    private List<string> VisibleBundledModulePaths()
+        => _bundledModulePaths.Where(MatchesModuleFilter).ToList();
+
+    private List<string> VisibleModulePaths()
+    {
+        var paths = _moduleCandidates
+            .Where(path => !_bundledModulePaths.Contains(path, StringComparer.Ordinal))
+            .ToList();
+        foreach (var path in ParseModulePaths())
+        {
+            if (!_bundledModulePaths.Contains(path, StringComparer.Ordinal) &&
+                !paths.Contains(path, StringComparer.Ordinal))
+            {
+                paths.Add(path);
+            }
+        }
+
+        return paths.Where(MatchesModuleFilter).ToList();
+    }
+
+    private bool MatchesModuleFilter(string path)
+    {
+        var filter = _moduleFilter.Trim();
+        return filter.Length == 0 || path.Contains(filter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static Task<IEnumerable<string>> SearchDisplayTimeZones(
+        string search,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        IEnumerable<string> matches = TimeZoneConversion.GetAvailableZones()
+            .Select(timeZone => timeZone.Id)
+            .Where(id => string.IsNullOrWhiteSpace(search) ||
+                         id.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .Take(string.IsNullOrWhiteSpace(search) ? 50 : 100);
+        return Task.FromResult(matches);
+    }
+
+    private string BundledModuleLabel(string path)
+        => Localizer["AdminSettings.Modules.Bundled", Path.GetFileName(path)].Value;
+
+    private string ModuleLabel(string path)
+        => _moduleCandidates.Contains(path, StringComparer.Ordinal)
+            ? Path.GetFileName(path)
+            : Localizer["AdminSettings.Modules.NotFound", Path.GetFileName(path)].Value;
+
+    private List<string> ParseModulePaths()
+        => _pkcs11Modules
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
+
+    private async Task SaveAsync()
+    {
+        if (!_isDirty || !_isValid || _saving)
+            return;
+
+        if (!await EnsureFreshMfaAsync(Localizer["AdminSettings.MfaAction.Update"].Value, SaveCoreAsync))
+            return;
+
+        await SaveCoreAsync();
+    }
+
+    private async Task SaveCoreAsync()
+    {
+        _saving = true;
+        _message = null;
+        try
+        {
+            var changes = new List<(string Key, string Value)>
+            {
+                (RuntimeConfigurationDefaults.DebugRetentionKey, _debugRetention ? "true" : "false"),
+                (RuntimeConfigurationDefaults.NeverDownloadedTtlKey, (_neverDownloadedTtlHours * 60).ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.PostDownloadTtlKey, _postDownloadTtl.ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.FailedInputTtlKey, (_failedInputTtlHours * 60).ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.PerJobPostDownloadExpiryKey, _perJobPostDownloadExpiry.ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.SweepIntervalKey, _sweepInterval.ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.SessionIdleTimeoutKey, _sessionIdleTimeout.ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.SessionAbsoluteLifetimeKey, _sessionAbsoluteLifetime.ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.MfaFreshnessWindowKey, _mfaFreshnessWindow.ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.Pkcs11ModulesKey, _pkcs11Modules),
+                (RuntimeConfigurationDefaults.IncludeOpenScKey, _includeOpenSc ? "true" : "false"),
+                (RuntimeConfigurationDefaults.DisplayTimeZoneKey, _displayTimeZone),
+                (RuntimeConfigurationDefaults.NupkgInnerMaxEntriesKey, _nupkgInnerMaxEntries.ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.NupkgInnerMaxTargetsKey, _nupkgInnerMaxTargets.ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBKey, _nupkgInnerMaxEntryMiB.ToString(CultureInfo.InvariantCulture)),
+                (RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBKey, _nupkgInnerMaxTotalMiB.ToString(CultureInfo.InvariantCulture))
+            };
+
+            var authorization = await AdminAuthorization.GetCurrentAsync();
+            if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated || !authorization.IsMfaFresh ||
+                !Guid.TryParse(authorization.AdminUserId, out var actorUserId))
+            {
+                Deny(Localizer["AdminSettings.Access.MfaFreshSave"].Value);
+                return;
+            }
+
+            foreach (var (key, value) in changes)
+            {
+                var change = await RuntimeConfiguration.SetValueAsync(key, value);
+                if (!change.Changed)
+                    continue;
+
+                await AuditService.RecordAuditAsync(new AuditRecord(
+                    Category: "RuntimeConfiguration",
+                    EventType: AuditEventTypes.RuntimeConfigurationChanged,
+                    Outcome: AuditOutcomes.Success,
+                    ActorType: AuditActorTypes.AdminUser,
+                    ActorUserId: actorUserId,
+                    Metadata: new Dictionary<string, object?>
+                    {
+                        ["key"] = change.Key,
+                        ["oldValue"] = change.OldValue,
+                        ["newValue"] = change.NewValue
+                    }));
+            }
+
+            _message = Localizer["AdminSettings.Message.Saved"].Value;
+            _messageIsError = false;
+            await LoadSettingsAsync();
+        }
+        catch (Exception exception)
+        {
+            _message = Localizer["AdminSettings.Message.SaveFailed", exception.Message].Value;
+            _messageIsError = true;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task<bool> EnsureFreshMfaAsync(string actionDescription, Func<Task> pendingAction)
+    {
+        var authorization = await AdminAuthorization.GetCurrentAsync();
+        if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated)
+        {
+            Deny(Localizer["AdminSettings.Access.MfaSessionForAction"].Value);
+            return false;
+        }
+
+        if (authorization.IsMfaFresh)
+            return true;
+
+        _mfaActionDescription = actionDescription;
+        _pendingMfaAction = pendingAction;
+        _showMfaReVerification = true;
+        return false;
+    }
+
+    private async Task HandleMfaVerified()
+    {
+        var pendingAction = _pendingMfaAction;
+        _pendingMfaAction = null;
+        if (pendingAction is not null)
+            await pendingAction();
+        else
+            await LoadSettingsAsync();
+    }
+
+    private Task HandleMfaCancelled()
+    {
+        _pendingMfaAction = null;
+        if (_awaitingInitialMfa)
+            Deny(Localizer["AdminSettings.Access.MfaFreshAccess"].Value);
+        return Task.CompletedTask;
+    }
+
+    private Task OnMfaVisibilityChanged(bool visible)
+    {
+        _showMfaReVerification = visible;
+        return Task.CompletedTask;
+    }
+
+    private void Deny(string message)
+    {
+        _loading = false;
+        _accessDenied = true;
+        _message = message;
+        _messageIsError = true;
+    }
+
+    private void ResetActiveSection()
+    {
+        switch (_activeSection)
+        {
+            case 0:
+                ResetDebugRetention();
+                ResetNeverDownloadedTtl();
+                ResetPostDownloadTtl();
+                ResetFailedInputTtl();
+                ResetPerJobPostDownloadExpiry();
+                ResetSweepInterval();
+                break;
+            case 1:
+                _pkcs11Modules = RuntimeConfigurationDefaults.Pkcs11ModulesDefault;
+                _includeOpenSc = RuntimeConfigurationDefaults.IncludeOpenScDefault;
+                break;
+            case 2:
+                ResetSessionIdleTimeout();
+                ResetSessionAbsoluteLifetime();
+                ResetMfaFreshnessWindow();
+                break;
+            case 3:
+                _displayTimeZone = RuntimeConfigurationDefaults.DisplayTimeZoneDefault;
+                break;
+            case 4:
+                ResetNupkgInnerMaxEntries();
+                ResetNupkgInnerMaxTargets();
+                ResetNupkgInnerMaxEntryMiB();
+                ResetNupkgInnerMaxTotalMiB();
+                break;
+        }
+    }
+
+    private void ResetDebugRetention() => _debugRetention = false;
+    private void ResetNeverDownloadedTtl() => _neverDownloadedTtlHours = RuntimeConfigurationDefaults.NeverDownloadedTtlDefaultMinutes / 60;
+    private void ResetPostDownloadTtl() => _postDownloadTtl = RuntimeConfigurationDefaults.PostDownloadTtlDefaultMinutes;
+    private void ResetFailedInputTtl() => _failedInputTtlHours = RuntimeConfigurationDefaults.FailedInputTtlDefaultMinutes / 60;
+    private void ResetPerJobPostDownloadExpiry() => _perJobPostDownloadExpiry = RuntimeConfigurationDefaults.PerJobPostDownloadExpiryDefaultMinutes;
+    private void ResetSweepInterval() => _sweepInterval = RuntimeConfigurationDefaults.SweepIntervalDefaultMinutes;
+    private void ResetSessionIdleTimeout() => _sessionIdleTimeout = RuntimeConfigurationDefaults.SessionIdleTimeoutDefaultMinutes;
+    private void ResetSessionAbsoluteLifetime() => _sessionAbsoluteLifetime = RuntimeConfigurationDefaults.SessionAbsoluteLifetimeDefaultMinutes;
+    private void ResetMfaFreshnessWindow() => _mfaFreshnessWindow = RuntimeConfigurationDefaults.MfaFreshnessWindowDefaultMinutes;
+    private void ResetNupkgInnerMaxEntries() => _nupkgInnerMaxEntries = RuntimeConfigurationDefaults.NupkgInnerMaxEntriesDefault;
+    private void ResetNupkgInnerMaxTargets() => _nupkgInnerMaxTargets = RuntimeConfigurationDefaults.NupkgInnerMaxTargetsDefault;
+    private void ResetNupkgInnerMaxEntryMiB() => _nupkgInnerMaxEntryMiB = RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBDefault;
+    private void ResetNupkgInnerMaxTotalMiB() => _nupkgInnerMaxTotalMiB = RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBDefault;
+
+    private static bool InRange(int value, int minimum, int maximum)
+        => value >= minimum && value <= maximum;
+}

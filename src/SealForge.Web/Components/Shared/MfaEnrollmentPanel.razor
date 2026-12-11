@@ -1,0 +1,131 @@
+@* _MfaEnrollmentPanel — Shared MFA enrollment panel used by both Setup (initial enroll) and MfaReenroll. *@
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+
+@if (ShowRecovery)
+{
+    <MudText Typo="Typo.h5" GutterBottom="true">@Localizer["Mfa.Enrollment.SetupComplete"]</MudText>
+    <MudText Typo="Typo.body1" Class="mb-4 mud-text-secondary">
+        @Localizer["Mfa.Enrollment.SetupCompleteDetail"]
+    </MudText>
+
+    <MudAlert Severity="Severity.Warning" Class="mb-4" Dense="true">
+        <MudText><strong>@Localizer["Mfa.Enrollment.SaveRecoveryCode"]</strong></MudText>
+        <MudText Class="mt-1">
+            @Localizer["Mfa.Enrollment.SaveRecoveryCodeDetail"]
+        </MudText>
+    </MudAlert>
+
+    <MudTextField Value="@RecoveryCodesDisplay" Label="@Localizer["Common.RecoveryCode"]"
+                  Variant="Variant.Outlined" Lines="1" ReadOnly="true"
+                  Margin="Margin.Dense" Class="mb-4 font-monospace" />
+
+    <MudButton Variant="Variant.Outlined" Color="Color.Secondary"
+               OnClick="OnCopyRecoveryCodes" Disabled="@IsVerifying" Class="mb-4 sf-mfa-copy-recovery" FullWidth="true">
+        @Localizer["Mfa.Enrollment.CopyRecoveryCode"]
+    </MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnProceed" Disabled="@IsVerifying" FullWidth="true" Class="sf-mfa-proceed">
+        @(ContinueButtonText ?? Localizer["Mfa.Enrollment.Continue"])
+    </MudButton>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(HeaderText))
+    {
+        <MudText Typo="Typo.h5" GutterBottom="true">@HeaderText</MudText>
+    }
+    @if (!string.IsNullOrEmpty(InstructionText))
+    {
+        <MudText Class="mb-4 mud-text-secondary">@InstructionText</MudText>
+    }
+
+    @* QR code / secret key toggle *@
+    @if (!showSecret && !string.IsNullOrEmpty(QrCodeBase64))
+    {
+        <div class="d-flex justify-center mb-4">
+            <img src="data:image/png;base64,@QrCodeBase64" alt="@Localizer["Mfa.Enrollment.QrCodeAlt"]"
+                 style="width: 200px; height: 200px; image-rendering: pixelated;" />
+        </div>
+        <MudLink OnClick="ToggleSecret" Disabled="@IsVerifying" Typo="Typo.body2" Underline="Underline.None"
+                 Class="d-block text-center mb-4">
+            @Localizer["Mfa.Enrollment.CantScan"]
+        </MudLink>
+    }
+    else if (showSecret && !string.IsNullOrEmpty(Secret))
+    {
+        <MudPaper Class="pa-3 mb-4 sf-info-box" Elevation="0">
+            <MudText><strong>@Localizer["Mfa.Enrollment.SecretKey"]</strong></MudText>
+            <MudText Class="font-monospace user-select-all">@Secret</MudText>
+        </MudPaper>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Secondary"
+                   OnClick="OnCopySecret" Disabled="@IsVerifying" Class="mb-4 sf-mfa-copy-secret">
+            @Localizer["Mfa.Enrollment.CopySecret"]
+        </MudButton>
+        <MudLink OnClick="ToggleSecret" Disabled="@IsVerifying" Typo="Typo.body2" Underline="Underline.None"
+                 Class="d-block mb-4">
+            @Localizer["Mfa.Enrollment.BackToQrCode"]
+        </MudLink>
+    }
+    else if (showSecret && string.IsNullOrEmpty(Secret))
+    {
+        @* Edge case: user toggled to secret view but no secret available yet *@
+        <MudText Class="mb-4 mud-text-secondary">@Localizer["Mfa.Enrollment.SecretGenerating"]</MudText>
+    }
+
+    <MudText Class="mb-3">@Localizer["Mfa.Enrollment.EnterCode"]</MudText>
+
+    <MfaTotpCodeInput Value="@TotpCode"
+                    ValueChanged="@TotpCodeChanged"
+                    Disabled="@IsVerifying"
+                    OnEnterKeyDown="@OnTotpEnterKey"
+                    Class="mb-4" />
+
+    <div class="d-flex gap-2">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                   OnClick="OnVerify" Disabled="@IsVerifying" FullWidth="true" Class="sf-mfa-verify">
+            @(IsVerifying ? Localizer["Common.Verifying"] : Localizer["Mfa.Enrollment.VerifyAndComplete"])
+        </MudButton>
+        @if (OnStartOver.HasDelegate)
+        {
+            <MudButton Variant="Variant.Text" Color="Color.Secondary" OnClick="OnStartOver" Disabled="@IsVerifying" FullWidth="true" Class="sf-mfa-start-over">
+                @Localizer["Mfa.Enrollment.StartOver"]
+            </MudButton>
+        }
+    </div>
+}
+
+@code {
+    private bool showSecret;
+
+    [Parameter] public string? QrCodeBase64 { get; set; }
+    [Parameter] public string? Secret { get; set; }
+    [Parameter] public string? TotpCode { get; set; }
+    [Parameter] public EventCallback<string> TotpCodeChanged { get; set; }
+    [Parameter] public bool IsVerifying { get; set; }
+    [Parameter] public bool ShowRecovery { get; set; }
+    [Parameter] public string? RecoveryCodesDisplay { get; set; }
+    [Parameter] public string? HeaderText { get; set; }
+    [Parameter] public string? InstructionText { get; set; }
+    [Parameter] public string? ContinueButtonText { get; set; }
+    [Parameter] public EventCallback OnVerify { get; set; }
+    [Parameter] public EventCallback OnCopySecret { get; set; }
+    [Parameter] public EventCallback OnCopyRecoveryCodes { get; set; }
+    [Parameter] public EventCallback OnProceed { get; set; }
+    [Parameter] public EventCallback OnStartOver { get; set; }
+
+    private void ToggleSecret()
+    {
+        if (IsVerifying)
+            return;
+
+        showSecret = !showSecret;
+    }
+
+    private async Task OnTotpEnterKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey && !e.Repeat && !IsVerifying)
+        {
+            await OnVerify.InvokeAsync();
+        }
+    }
+}

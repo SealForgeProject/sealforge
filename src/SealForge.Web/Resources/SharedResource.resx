@@ -1,0 +1,4338 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Language.English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language.Switch" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Language.Turkish" xml:space="preserve">
+    <value>Türkçe</value>
+  </data>
+  <data name="Layout.Account.Logout" xml:space="preserve">
+    <value>Logout</value>
+  </data>
+  <data name="Layout.Account.Title" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Layout.Footer.Tagline" xml:space="preserve">
+    <value>Sign code, keep your keys.</value>
+  </data>
+  <data name="Layout.Notifications.AdminAlerts" xml:space="preserve">
+    <value>Admin alerts</value>
+  </data>
+  <data name="Layout.Notifications.All" xml:space="preserve">
+    <value>All notifications</value>
+  </data>
+  <data name="Layout.Notifications.DaysAgo" xml:space="preserve">
+    <value>{0} days ago</value>
+  </data>
+  <data name="Layout.Notifications.Empty" xml:space="preserve">
+    <value>No unread notifications</value>
+  </data>
+  <data name="Layout.Notifications.HoursAgo" xml:space="preserve">
+    <value>{0} hr ago</value>
+  </data>
+  <data name="Layout.Notifications.JustNow" xml:space="preserve">
+    <value>Just now</value>
+  </data>
+  <data name="Layout.Notifications.MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="Layout.Notifications.RefreshFailed" xml:space="preserve">
+    <value>Could not refresh notifications.</value>
+  </data>
+  <data name="Layout.Notifications.UnreadCount" xml:space="preserve">
+    <value>{0} unread notifications</value>
+  </data>
+  <data name="Layout.Notifications.YourNotifications" xml:space="preserve">
+    <value>Your notifications</value>
+  </data>
+  <data name="Layout.Theme.SwitchToDark" xml:space="preserve">
+    <value>Switch to dark mode</value>
+  </data>
+  <data name="Layout.Theme.SwitchToLight" xml:space="preserve">
+    <value>Switch to light mode</value>
+  </data>
+  <data name="Login.Credentials.Checking" xml:space="preserve">
+    <value>Checking...</value>
+  </data>
+  <data name="Login.Credentials.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Login.Credentials.ResetCodeLink" xml:space="preserve">
+    <value>Already have a reset code?</value>
+  </data>
+  <data name="Login.Credentials.SignIn" xml:space="preserve">
+    <value>Sign In</value>
+  </data>
+  <data name="Login.Errors.ClientBindingFailed" xml:space="preserve">
+    <value>Login failed — the client request could not be bound to this session.</value>
+  </data>
+  <data name="Login.Errors.LoadRealms" xml:space="preserve">
+    <value>Unable to load authentication realms: {0}</value>
+  </data>
+  <data name="Login.Errors.LoginError" xml:space="preserve">
+    <value>Login error: {0}</value>
+  </data>
+  <data name="Login.Errors.LoginFailed" xml:space="preserve">
+    <value>Login failed.</value>
+  </data>
+  <data name="Login.Errors.MfaEnrollmentRequired" xml:space="preserve">
+    <value>MFA enrollment is required.</value>
+  </data>
+  <data name="Login.Errors.MfaVerificationError" xml:space="preserve">
+    <value>MFA verification error: {0}</value>
+  </data>
+  <data name="Login.Errors.NoPrincipalReturned" xml:space="preserve">
+    <value>{0} — no principal returned.</value>
+  </data>
+  <data name="Login.Errors.RecoveryCodeLoginError" xml:space="preserve">
+    <value>Recovery code login error: {0}</value>
+  </data>
+  <data name="Login.Errors.RecoveryCodeLoginFailed" xml:space="preserve">
+    <value>Recovery code login failed.</value>
+  </data>
+  <data name="Login.Errors.SessionCreationFailed" xml:space="preserve">
+    <value>Login failed — unable to create session.</value>
+  </data>
+  <data name="Login.Mfa.BackToCredentials" xml:space="preserve">
+    <value>Back to Credentials</value>
+  </data>
+  <data name="Login.Mfa.BackToTotp" xml:space="preserve">
+    <value>Back to TOTP</value>
+  </data>
+  <data name="Login.Mfa.CredentialsAcceptedPrefix" xml:space="preserve">
+    <value>Credentials accepted for</value>
+  </data>
+  <data name="Login.Mfa.CredentialsAcceptedSuffix" xml:space="preserve">
+    <value>. Enter your authenticator code to complete sign in.</value>
+  </data>
+  <data name="Login.Mfa.EnterCode" xml:space="preserve">
+    <value>Enter the 6-digit code from your authenticator app</value>
+  </data>
+  <data name="Login.Mfa.RecoveryRequiresReenrollment" xml:space="preserve">
+    <value>Using a recovery code requires MFA re-enrollment</value>
+  </data>
+  <data name="Login.Mfa.Required" xml:space="preserve">
+    <value>MFA required</value>
+  </data>
+  <data name="Login.Mfa.UseRecoveryCode" xml:space="preserve">
+    <value>Use Recovery Code</value>
+  </data>
+  <data name="Login.Mfa.UseRecoveryInstead" xml:space="preserve">
+    <value>Use recovery code instead</value>
+  </data>
+  <data name="Login.Mfa.VerifyAndSignIn" xml:space="preserve">
+    <value>Verify &amp; Sign In</value>
+  </data>
+  <data name="Login.Page.Title" xml:space="preserve">
+    <value>Login — SealForge</value>
+  </data>
+  <data name="Login.Realms.Unavailable" xml:space="preserve">
+    <value>No authentication realm is available. Contact an administrator.</value>
+  </data>
+  <data name="Login.Session.Error.Expired" xml:space="preserve">
+    <value>The login session expired. Please sign in again.</value>
+  </data>
+  <data name="Login.Session.Error.SessionTerminated" xml:space="preserve">
+    <value>Session terminated — too many invalid attempts.</value>
+  </data>
+  <data name="Login.Session.Reason.SessionEnded" xml:space="preserve">
+    <value>Your session has ended — sign in again.</value>
+  </data>
+  <data name="Login.Session.Reason.SessionError" xml:space="preserve">
+    <value>A session validation error occurred — sign in again.</value>
+  </data>
+  <data name="Login.Session.Reason.SessionExpired" xml:space="preserve">
+    <value>Your session has expired — sign in again.</value>
+  </data>
+  <data name="Login.Session.Reason.SessionInvalid" xml:space="preserve">
+    <value>Your session is no longer valid — sign in again.</value>
+  </data>
+  <data name="Login.Session.Reason.UserDisabled" xml:space="preserve">
+    <value>Your account has been disabled.</value>
+  </data>
+  <data name="Login.Setup.AfterSetup" xml:space="preserve">
+    <value>After that, sign in here to enroll MFA and save your recovery code.</value>
+  </data>
+  <data name="Login.Setup.Instructions" xml:space="preserve">
+    <value>Set up the first administrator in the SealForge TUI on the Docker host. Use</value>
+  </data>
+  <data name="Login.Setup.InstructionsAction" xml:space="preserve">
+    <value>Set up first administrator</value>
+  </data>
+  <data name="Login.Setup.InstructionsSuffix" xml:space="preserve">
+    <value>from the manager menu.</value>
+  </data>
+  <data name="Login.Setup.Required" xml:space="preserve">
+    <value>First administrator required</value>
+  </data>
+  <data name="Login.Validation.CredentialsRequired" xml:space="preserve">
+    <value>Username and password are required.</value>
+  </data>
+  <data name="Login.Validation.RealmRequired" xml:space="preserve">
+    <value>Select an authentication realm.</value>
+  </data>
+  <data name="Login.Validation.RecoveryCodeRequired" xml:space="preserve">
+    <value>Recovery code is required.</value>
+  </data>
+  <data name="Login.Validation.TotpRequired" xml:space="preserve">
+    <value>TOTP code is required.</value>
+  </data>
+  <data name="Nav.Administration" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Nav.ApiDocs" xml:space="preserve">
+    <value>API Docs</value>
+  </data>
+  <data name="Nav.Audit" xml:space="preserve">
+    <value>Audit</value>
+  </data>
+  <data name="Nav.Clients" xml:space="preserve">
+    <value>Clients</value>
+  </data>
+  <data name="Nav.Dashboard" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="Nav.Health" xml:space="preserve">
+    <value>Health</value>
+  </data>
+  <data name="Nav.Jobs" xml:space="preserve">
+    <value>Jobs</value>
+  </data>
+  <data name="Nav.Navigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="Nav.RateLimits" xml:space="preserve">
+    <value>Rate Limits</value>
+  </data>
+  <data name="Nav.Realms" xml:space="preserve">
+    <value>Realms</value>
+  </data>
+  <data name="Nav.Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Nav.SigningPermissions" xml:space="preserve">
+    <value>Signing Permissions</value>
+  </data>
+  <data name="Nav.Tokens" xml:space="preserve">
+    <value>Tokens</value>
+  </data>
+  <data name="Nav.Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Login.Mfa.TotpLabel" xml:space="preserve">
+    <value>TOTP Code *</value>
+  </data>
+  <data name="Mfa.Enrollment.SetupComplete" xml:space="preserve">
+    <value>MFA Setup Complete</value>
+  </data>
+  <data name="Mfa.Enrollment.SetupCompleteDetail" xml:space="preserve">
+    <value>Your TOTP MFA has been enrolled successfully. Save your recovery code before continuing.</value>
+  </data>
+  <data name="Mfa.Enrollment.SaveRecoveryCode" xml:space="preserve">
+    <value>Save this recovery code in a secure location.</value>
+  </data>
+  <data name="Mfa.Enrollment.SaveRecoveryCodeDetail" xml:space="preserve">
+    <value>The code is single-use and can be used to regain access if you lose your authenticator device.</value>
+  </data>
+  <data name="Mfa.Enrollment.CopyRecoveryCode" xml:space="preserve">
+    <value>Copy Recovery Code</value>
+  </data>
+  <data name="Mfa.Enrollment.Continue" xml:space="preserve">
+    <value>Continue to Application</value>
+  </data>
+  <data name="Mfa.Enrollment.QrCodeAlt" xml:space="preserve">
+    <value>TOTP QR Code</value>
+  </data>
+  <data name="Mfa.Enrollment.CantScan" xml:space="preserve">
+    <value>Can't scan the QR code? Enter the secret key manually</value>
+  </data>
+  <data name="Mfa.Enrollment.SecretKey" xml:space="preserve">
+    <value>Secret key:</value>
+  </data>
+  <data name="Mfa.Enrollment.CopySecret" xml:space="preserve">
+    <value>Copy Secret</value>
+  </data>
+  <data name="Mfa.Enrollment.BackToQrCode" xml:space="preserve">
+    <value>Back to QR code</value>
+  </data>
+  <data name="Mfa.Enrollment.SecretGenerating" xml:space="preserve">
+    <value>Secret key is being generated...</value>
+  </data>
+  <data name="Mfa.Enrollment.EnterCode" xml:space="preserve">
+    <value>Enter the 6-digit code from your authenticator app to verify:</value>
+  </data>
+  <data name="Mfa.Enrollment.VerifyAndComplete" xml:space="preserve">
+    <value>Verify &amp; Complete</value>
+  </data>
+  <data name="Mfa.Enrollment.StartOver" xml:space="preserve">
+    <value>Start Over</value>
+  </data>
+  <data name="Mfa.Reenroll.PageTitle" xml:space="preserve">
+    <value>MFA Re-enroll — SealForge</value>
+  </data>
+  <data name="Mfa.Reenroll.AlreadyConfigured" xml:space="preserve">
+    <value>MFA Already Configured</value>
+  </data>
+  <data name="Mfa.Reenroll.AlreadyConfiguredDetail" xml:space="preserve">
+    <value>Your MFA is already configured and active. No re-enrollment is required for your account. If you believe this is an error, please log out and try again.</value>
+  </data>
+  <data name="Mfa.Reenroll.LogoutAndReturn" xml:space="preserve">
+    <value>Log Out and Return to Login</value>
+  </data>
+  <data name="Mfa.Reenroll.Required" xml:space="preserve">
+    <value>MFA Re-Enrollment Required</value>
+  </data>
+  <data name="Mfa.Reenroll.RequiredInstructions" xml:space="preserve">
+    <value>Your MFA needs to be re-enrolled — required after using a recovery code or when an administrator resets your MFA. Scan the QR code below with your authenticator app, or enter the secret key manually, then enter the 6-digit code to verify.</value>
+  </data>
+  <data name="Mfa.Reenroll.AccessRestricted" xml:space="preserve">
+    <value>Access Restricted</value>
+  </data>
+  <data name="Mfa.Reenroll.AccessRestrictedDetail" xml:space="preserve">
+    <value>You are not in a state that requires MFA re-enrollment. If you believe this is an error, please log out and try again.</value>
+  </data>
+  <data name="Mfa.Reenroll.AlreadyActiveMessage" xml:space="preserve">
+    <value>Your MFA is already configured and active.</value>
+  </data>
+  <data name="Mfa.Reenroll.AlreadyConfiguredMessage" xml:space="preserve">
+    <value>MFA is already configured. Sign in again.</value>
+  </data>
+  <data name="Mfa.Reenroll.Completed" xml:space="preserve">
+    <value>MFA enrollment completed successfully!</value>
+  </data>
+  <data name="Mfa.Reenroll.RecoveryCodeCopied" xml:space="preserve">
+    <value>Recovery code copied to clipboard!</value>
+  </data>
+  <data name="Mfa.Reenroll.SecretCopied" xml:space="preserve">
+    <value>Secret key copied to clipboard!</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.IdentityUnavailable" xml:space="preserve">
+    <value>Could not determine your user identity. Please log in again.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.IdentityMissing" xml:space="preserve">
+    <value>Could not determine your user identity.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.AccountNotFound" xml:space="preserve">
+    <value>Could not find your account. Please log in again.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.CodeRequired" xml:space="preserve">
+    <value>Please enter the 6-digit code from your authenticator app.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.SetupExpired" xml:space="preserve">
+    <value>Setup session expired. Please start over.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.InvalidCode" xml:space="preserve">
+    <value>Invalid code. Please try again or generate a new secret.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.CompletionFailed" xml:space="preserve">
+    <value>Unable to complete MFA re-enrollment. Please start over.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.NoRecoveryCode" xml:space="preserve">
+    <value>No recovery code is available. Please restart setup.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.CopyFailed" xml:space="preserve">
+    <value>Could not copy automatically. Select and copy manually.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.NoSecret" xml:space="preserve">
+    <value>No secret to copy. Please restart setup.</value>
+  </data>
+  <data name="Mfa.Reenroll.Errors.NavigationFailed" xml:space="preserve">
+    <value>Unable to start navigation. Please try again.</value>
+  </data>
+  <data name="PasswordReset.PageTitle" xml:space="preserve">
+    <value>Password Reset — SealForge</value>
+  </data>
+  <data name="PasswordReset.Title" xml:space="preserve">
+    <value>Password Reset</value>
+  </data>
+  <data name="PasswordReset.Description" xml:space="preserve">
+    <value>Enter the reset code provided by your administrator and choose a new password.</value>
+  </data>
+  <data name="PasswordReset.ResetCodeLabel" xml:space="preserve">
+    <value>Reset Code *</value>
+  </data>
+  <data name="PasswordReset.ResetCodePlaceholder" xml:space="preserve">
+    <value>Enter the reset code from your administrator</value>
+  </data>
+  <data name="PasswordReset.NewPasswordPlaceholder" xml:space="preserve">
+    <value>At least 12 characters</value>
+  </data>
+  <data name="PasswordReset.ConfirmPasswordPlaceholder" xml:space="preserve">
+    <value>Re-enter your new password</value>
+  </data>
+  <data name="PasswordReset.Processing" xml:space="preserve">
+    <value>Processing...</value>
+  </data>
+  <data name="PasswordReset.Submit" xml:space="preserve">
+    <value>Reset Password</value>
+  </data>
+  <data name="PasswordReset.BackToLogin" xml:space="preserve">
+    <value>Back to Login</value>
+  </data>
+  <data name="PasswordReset.SuccessTitle" xml:space="preserve">
+    <value>Password has been successfully reset!</value>
+  </data>
+  <data name="PasswordReset.SuccessPrefix" xml:space="preserve">
+    <value>You can now </value>
+  </data>
+  <data name="PasswordReset.SuccessSuffix" xml:space="preserve">
+    <value> with your new password.</value>
+  </data>
+  <data name="PasswordReset.Validation.ResetCodeRequired" xml:space="preserve">
+    <value>Reset code is required.</value>
+  </data>
+  <data name="PasswordReset.Validation.NewPasswordRequired" xml:space="preserve">
+    <value>New password is required.</value>
+  </data>
+  <data name="PasswordReset.Validation.PasswordTooShort" xml:space="preserve">
+    <value>Password must be at least 12 characters.</value>
+  </data>
+  <data name="PasswordReset.Errors.Unexpected" xml:space="preserve">
+    <value>An error occurred: {0}</value>
+  </data>
+  <data name="Error.PageTitle" xml:space="preserve">
+    <value>Error — SealForge</value>
+  </data>
+  <data name="Error.Title" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Error.Detail" xml:space="preserve">
+    <value>An error occurred while processing your request.</value>
+  </data>
+  <data name="Error.RequestId" xml:space="preserve">
+    <value>Request ID:</value>
+  </data>
+  <data name="Error.Development.Title" xml:space="preserve">
+    <value>Development Mode</value>
+  </data>
+  <data name="Error.Development.SwapPrefix" xml:space="preserve">
+    <value>Swapping to </value>
+  </data>
+  <data name="Error.Development.Environment" xml:space="preserve">
+    <value>Development</value>
+  </data>
+  <data name="Error.Development.SwapSuffix" xml:space="preserve">
+    <value> environment will display more detailed information about the error that occurred.</value>
+  </data>
+  <data name="Error.Development.NotForDeployment" xml:space="preserve">
+    <value>The Development environment shouldn't be enabled for deployed applications.</value>
+  </data>
+  <data name="Error.Development.SensitiveInfo" xml:space="preserve">
+    <value> It can result in displaying sensitive information from exceptions to end users.</value>
+  </data>
+  <data name="Error.Development.LocalDebugPrefix" xml:space="preserve">
+    <value> For local debugging, enable the </value>
+  </data>
+  <data name="Error.Development.LocalDebugMiddle" xml:space="preserve">
+    <value> environment by setting the </value>
+  </data>
+  <data name="Error.Development.AspNetCoreEnvironment" xml:space="preserve">
+    <value>ASPNETCORE_ENVIRONMENT</value>
+  </data>
+  <data name="Error.Development.LocalDebugSuffix" xml:space="preserve">
+    <value> environment variable to </value>
+  </data>
+  <data name="Error.Development.RestartSuffix" xml:space="preserve">
+    <value> and restarting the app.</value>
+  </data>
+  <data name="Error.AccessDenied.PageTitle" xml:space="preserve">
+    <value>Access Denied — SealForge</value>
+  </data>
+  <data name="Error.AccessDenied.Title" xml:space="preserve">
+    <value>Access Denied</value>
+  </data>
+  <data name="Error.AccessDenied.Detail" xml:space="preserve">
+    <value>You do not have permission to access this resource.</value>
+  </data>
+  <data name="Error.AccessDenied.Reasons" xml:space="preserve">
+    <value>This may be because:</value>
+  </data>
+  <data name="Error.AccessDenied.NotLoggedIn" xml:space="preserve">
+    <value>You are not logged in.</value>
+  </data>
+  <data name="Error.AccessDenied.MfaNotAuthenticated" xml:space="preserve">
+    <value>Your session does not have MFA authentication.</value>
+  </data>
+  <data name="Error.AccessDenied.ReenrollmentRequired" xml:space="preserve">
+    <value>Your MFA re-enrollment is required (recovery code was used).</value>
+  </data>
+  <data name="Error.AccessDenied.SessionExpired" xml:space="preserve">
+    <value>Your session has expired.</value>
+  </data>
+  <data name="DatabaseUnavailable.PageTitle" xml:space="preserve">
+    <value>Database Unavailable — SealForge</value>
+  </data>
+  <data name="DatabaseUnavailable.Title" xml:space="preserve">
+    <value>Database connection unavailable</value>
+  </data>
+  <data name="DatabaseUnavailable.Detail" xml:space="preserve">
+    <value>The SealForge database cannot be reached. Check the database service and try again.</value>
+  </data>
+  <data name="DatabaseUnavailable.StillUnavailable" xml:space="preserve">
+    <value>Still unavailable — retry</value>
+  </data>
+  <data name="DatabaseUnavailable.StillUnreachable" xml:space="preserve">
+    <value>Database is still unreachable.</value>
+  </data>
+  <data name="Session.Status" xml:space="preserve">
+    <value>Session status</value>
+  </data>
+  <data name="Session.Absolute" xml:space="preserve">
+    <value>Absolute session</value>
+  </data>
+  <data name="Session.IdleTimeout" xml:space="preserve">
+    <value>Idle timeout</value>
+  </data>
+  <data name="Session.RefreshMfa" xml:space="preserve">
+    <value>Refresh MFA verification</value>
+  </data>
+  <data name="Session.MfaFreshness" xml:space="preserve">
+    <value>MFA freshness</value>
+  </data>
+  <data name="Session.InactivityTitle" xml:space="preserve">
+    <value>Session inactivity</value>
+  </data>
+  <data name="Session.WillExpireInactivity" xml:space="preserve">
+    <value>Session will expire due to inactivity</value>
+  </data>
+  <data name="Session.InactivityBody" xml:space="preserve">
+    <value>You have not interacted with the page for a while. Your session will expire in</value>
+  </data>
+  <data name="Session.Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Session.UpdateFailed" xml:space="preserve">
+    <value>Unable to update the session. Please try again.</value>
+  </data>
+  <data name="Session.LimitTitle" xml:space="preserve">
+    <value>Session limit</value>
+  </data>
+  <data name="Session.ExpiresIn" xml:space="preserve">
+    <value>Session expires in</value>
+  </data>
+  <data name="Session.SecurityLimit" xml:space="preserve">
+    <value>Security limit — you will be signed out automatically</value>
+  </data>
+  <data name="Session.SignOut" xml:space="preserve">
+    <value>Sign Out</value>
+  </data>
+  <data name="Session.Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Session.ActionFailed" xml:space="preserve">
+    <value>Unable to complete the session action. Please try again.</value>
+  </data>
+  <data name="Home.Loading" xml:space="preserve">
+    <value>Loading SealForge...</value>
+  </data>
+  <data name="Dashboard.PageTitle" xml:space="preserve">
+    <value>Dashboard — SealForge</value>
+  </data>
+  <data name="Dashboard.Welcome" xml:space="preserve">
+    <value>Welcome, {0}</value>
+  </data>
+  <data name="Dashboard.Subtitle" xml:space="preserve">
+    <value>Monitor signing activity and platform health at a glance.</value>
+  </data>
+  <data name="Dashboard.StatisticsUnavailable" xml:space="preserve">
+    <value>Dashboard statistics are currently unavailable. Please try again later.</value>
+  </data>
+  <data name="Dashboard.PersonalTitle" xml:space="preserve">
+    <value>Your signing activity</value>
+  </data>
+  <data name="Dashboard.Stat.TotalJobs" xml:space="preserve">
+    <value>Total jobs</value>
+  </data>
+  <data name="Dashboard.Stat.InProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="Dashboard.Stat.Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="Dashboard.Stat.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Dashboard.Stat.AllUsers" xml:space="preserve">
+    <value>All users — {0}</value>
+  </data>
+  <data name="Dashboard.Stat.AllTime" xml:space="preserve">
+    <value>All time</value>
+  </data>
+  <data name="Dashboard.Stat.Last24Hours" xml:space="preserve">
+    <value>{0} in the last 24 hours</value>
+  </data>
+  <data name="Dashboard.Stat.QueuedOrProcessing" xml:space="preserve">
+    <value>Queued or currently processing</value>
+  </data>
+  <data name="Dashboard.Stat.SuccessfullySigned" xml:space="preserve">
+    <value>Successfully signed artifacts</value>
+  </data>
+  <data name="Dashboard.Stat.RequireAttention" xml:space="preserve">
+    <value>Jobs that require attention</value>
+  </data>
+  <data name="Dashboard.Stat.CancelledRejectedExpired" xml:space="preserve">
+    <value>Cancelled, rejected, expired</value>
+  </data>
+  <data name="Dashboard.Stat.CancelledRejectedExpiredTitle" xml:space="preserve">
+    <value>Cancelled, rejected, or expired jobs</value>
+  </data>
+  <data name="Dashboard.Stat.ReadyForDownload" xml:space="preserve">
+    <value>Ready-for-download artifacts</value>
+  </data>
+  <data name="Dashboard.Stat.FailedOrAwaitingAdmin" xml:space="preserve">
+    <value>Jobs requiring attention</value>
+  </data>
+  <data name="Dashboard.SystemOverview" xml:space="preserve">
+    <value>System overview</value>
+  </data>
+  <data name="Dashboard.SystemHealth" xml:space="preserve">
+    <value>System health</value>
+  </data>
+  <data name="Dashboard.Health.LastChecked" xml:space="preserve">
+    <value>Last checked {0}</value>
+  </data>
+  <data name="Dashboard.Health.Open" xml:space="preserve">
+    <value>Open health</value>
+  </data>
+  <data name="Dashboard.Health.NotReported" xml:space="preserve">
+    <value>Not reported</value>
+  </data>
+  <data name="Dashboard.Health.Healthy" xml:space="preserve">
+    <value>Healthy</value>
+  </data>
+  <data name="Dashboard.Health.Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="Dashboard.Health.Unhealthy" xml:space="preserve">
+    <value>Unhealthy</value>
+  </data>
+  <data name="Dashboard.Health.NoSnapshot" xml:space="preserve">
+    <value>No health snapshot yet.</value>
+  </data>
+  <data name="Dashboard.Health.NoChecks" xml:space="preserve">
+    <value>No health checks reported.</value>
+  </data>
+  <data name="Dashboard.Health.AllPassing" xml:space="preserve">
+    <value>All checks passing.</value>
+  </data>
+  <data name="Dashboard.Health.AttentionOne" xml:space="preserve">
+    <value>{0} check needs attention.</value>
+  </data>
+  <data name="Dashboard.Health.AttentionMany" xml:space="preserve">
+    <value>{0} checks need attention.</value>
+  </data>
+  <data name="Profile.PageTitle" xml:space="preserve">
+    <value>Profile — SealForge</value>
+  </data>
+  <data name="Profile.Description" xml:space="preserve">
+    <value>Review your account details and manage authentication settings.</value>
+  </data>
+  <data name="Profile.LoadFailed" xml:space="preserve">
+    <value>The current account could not be loaded. Please sign in again.</value>
+  </data>
+  <data name="Profile.DisplayName" xml:space="preserve">
+    <value>Display Name</value>
+  </data>
+  <data name="Profile.ChangePassword" xml:space="preserve">
+    <value>Change Password</value>
+  </data>
+  <data name="Profile.PasswordHint" xml:space="preserve">
+    <value>Use at least {0} characters. Changing your password signs out existing sessions.</value>
+  </data>
+  <data name="Profile.ExternalPassword" xml:space="preserve">
+    <value>Password changes are managed by your external authentication provider for this account.</value>
+  </data>
+  <data name="Profile.CurrentPasswordLabel" xml:space="preserve">
+    <value>Current password *</value>
+  </data>
+  <data name="Profile.Changing" xml:space="preserve">
+    <value>Changing...</value>
+  </data>
+  <data name="Profile.Validation.CurrentRequired" xml:space="preserve">
+    <value>Current password is required.</value>
+  </data>
+  <data name="Profile.Errors.ChangeFailed" xml:space="preserve">
+    <value>Password change failed.</value>
+  </data>
+  <data name="Profile.Errors.ChangeFailedDetail" xml:space="preserve">
+    <value>Password change failed: {0}</value>
+  </data>
+  <data name="Profile.Success.Detail" xml:space="preserve">
+    <value>Password changed successfully. Use {0} and sign in again to refresh this session.</value>
+  </data>
+  <data name="Profile.Success.Snackbar" xml:space="preserve">
+    <value>Password changed successfully.</value>
+  </data>
+  <data name="Notifications.PageTitle" xml:space="preserve">
+    <value>Notifications — SealForge</value>
+  </data>
+  <data name="Notifications.Title" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Notifications.Description" xml:space="preserve">
+    <value>Read and unread notifications, newest first.</value>
+  </data>
+  <data name="Notifications.Delete.Selected" xml:space="preserve">
+    <value>Delete selected</value>
+  </data>
+  <data name="Notifications.Delete.Filtered" xml:space="preserve">
+    <value>Delete filtered</value>
+  </data>
+  <data name="Notifications.Delete.All" xml:space="preserve">
+    <value>Delete all</value>
+  </data>
+  <data name="Notifications.Filter.Button" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Notifications.Filter.WithCount" xml:space="preserve">
+    <value>Filter ({0})</value>
+  </data>
+  <data name="Notifications.MarkAllRead" xml:space="preserve">
+    <value>Mark all as read</value>
+  </data>
+  <data name="Notifications.Search.Placeholder" xml:space="preserve">
+    <value>Notification message</value>
+  </data>
+  <data name="Notifications.Filter.ReadStatus" xml:space="preserve">
+    <value>Read status</value>
+  </data>
+  <data name="Notifications.Filter.AllStatuses" xml:space="preserve">
+    <value>All statuses</value>
+  </data>
+  <data name="Notifications.Delete.Warning.Selected" xml:space="preserve">
+    <value>Only the {0} notification(s) you select will be deleted. The filter is ignored for a manual selection.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.Filtered" xml:space="preserve">
+    <value>All {0} notification(s) matching the current filter will be deleted.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.All" xml:space="preserve">
+    <value>All {0} notification(s) will be deleted.</value>
+  </data>
+  <data name="Notifications.Column.Notification" xml:space="preserve">
+    <value>Notification</value>
+  </data>
+  <data name="Notifications.Column.Audience" xml:space="preserve">
+    <value>Audience</value>
+  </data>
+  <data name="Notifications.Column.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Notifications.SelectAria" xml:space="preserve">
+    <value>Select {0}</value>
+  </data>
+  <data name="Notifications.Loading" xml:space="preserve">
+    <value>Loading notifications…</value>
+  </data>
+  <data name="Notifications.LoadFailed" xml:space="preserve">
+    <value>Could not load notifications. Reload the page to try again.</value>
+  </data>
+  <data name="Notifications.Empty.Filtered" xml:space="preserve">
+    <value>No notifications match the selected filters.</value>
+  </data>
+  <data name="Notifications.Empty.None" xml:space="preserve">
+    <value>No notifications yet.</value>
+  </data>
+  <data name="Notifications.MarkUnread" xml:space="preserve">
+    <value>Mark as unread</value>
+  </data>
+  <data name="Notifications.MarkRead" xml:space="preserve">
+    <value>Mark as read</value>
+  </data>
+  <data name="Notifications.Errors.Refresh" xml:space="preserve">
+    <value>Could not refresh notifications. Try again.</value>
+  </data>
+  <data name="Notifications.Errors.MarkAllRead" xml:space="preserve">
+    <value>Could not update the notifications. Try again.</value>
+  </data>
+  <data name="Notifications.Errors.Delete" xml:space="preserve">
+    <value>Could not delete the notifications. Try again.</value>
+  </data>
+  <data name="Notifications.Errors.Update" xml:space="preserve">
+    <value>Could not update the notification. Try again.</value>
+  </data>
+  <data name="Notifications.Validation.FromNonexistent" xml:space="preserve">
+    <value>From date starts at a nonexistent local time in {0}.</value>
+  </data>
+  <data name="Notifications.Validation.ToOutOfRange" xml:space="preserve">
+    <value>To date is out of range.</value>
+  </data>
+  <data name="Notifications.Validation.ToNonexistent" xml:space="preserve">
+    <value>To date ends at a nonexistent local time in {0}.</value>
+  </data>
+  <data name="Notifications.Validation.RangeOrder" xml:space="preserve">
+    <value>From date cannot be later than To date.</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Common.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Common.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Common.Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Common.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Common.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Common.Select" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="Common.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Common.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Common.Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="Common.Unread" xml:space="preserve">
+    <value>Unread</value>
+  </data>
+  <data name="Common.Resolved" xml:space="preserve">
+    <value>Resolved</value>
+  </data>
+  <data name="Common.Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Common.User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Session.RefreshMfaAction" xml:space="preserve">
+    <value>refreshing your MFA verification</value>
+  </data>
+  <data name="Mfa.Reverify.Title" xml:space="preserve">
+    <value>MFA verification</value>
+  </data>
+  <data name="Mfa.Reverify.Close" xml:space="preserve">
+    <value>Close MFA verification dialog</value>
+  </data>
+  <data name="Mfa.Reverify.Instruction" xml:space="preserve">
+    <value>Enter the 6-digit TOTP code to continue with {0}.</value>
+  </data>
+  <data name="Mfa.Reverify.InvalidAttempts" xml:space="preserve">
+    <value>Invalid attempts: {0}/{1}</value>
+  </data>
+  <data name="Mfa.Reverify.Verify" xml:space="preserve">
+    <value>Verify</value>
+  </data>
+  <data name="Mfa.Reverify.DefaultAction" xml:space="preserve">
+    <value>this action</value>
+  </data>
+  <data name="Mfa.Reverify.Error" xml:space="preserve">
+    <value>Unable to verify MFA at this time. Please try again.</value>
+  </data>
+  <data name="Routes.UnauthorizedTitle" xml:space="preserve">
+    <value>Unauthorized Access</value>
+  </data>
+  <data name="Routes.UnauthorizedDetail" xml:space="preserve">
+    <value>You do not have permission to view this page, or your session has ended. Please sign in again.</value>
+  </data>
+  <data name="Jobs.PageTitle" xml:space="preserve">
+    <value>Jobs — SealForge</value>
+  </data>
+  <data name="Jobs.Description" xml:space="preserve">
+    <value>Upload an artifact and track your signing jobs here. Your own jobs and jobs from API clients you own are shown.</value>
+  </data>
+  <data name="Jobs.New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Jobs.Search.Placeholder" xml:space="preserve">
+    <value>Job ID or file name</value>
+  </data>
+  <data name="Jobs.Column.FileJobId" xml:space="preserve">
+    <value>File / Job ID</value>
+  </data>
+  <data name="Jobs.Column.Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Jobs.Column.Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Jobs.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Jobs.Empty.None" xml:space="preserve">
+    <value>You have no signing jobs yet. Use New Job to submit an artifact.</value>
+  </data>
+  <data name="Jobs.Empty.Filtered" xml:space="preserve">
+    <value>No jobs match the selected filters.</value>
+  </data>
+  <data name="Jobs.NewJob.Title" xml:space="preserve">
+    <value>New Job</value>
+  </data>
+  <data name="Jobs.NewJob.Close" xml:space="preserve">
+    <value>Close new job dialog</value>
+  </data>
+  <data name="Jobs.NewJob.SupportedFormats" xml:space="preserve">
+    <value>Supported formats: .exe, .dll, .msi, and .nupkg. The artifact type is detected and validated from its content.</value>
+  </data>
+  <data name="Jobs.NewJob.NoPermission" xml:space="preserve">
+    <value>No usable signing permission is granted to your account. Contact an administrator.</value>
+  </data>
+  <data name="Jobs.NewJob.SigningPermission" xml:space="preserve">
+    <value>Signing Permission</value>
+  </data>
+  <data name="Jobs.NewJob.RequiresApproval" xml:space="preserve">
+    <value>An administrator must approve these jobs before signing can begin.</value>
+  </data>
+  <data name="Jobs.NewJob.ArtifactLabel" xml:space="preserve">
+    <value>Artifact *</value>
+  </data>
+  <data name="Jobs.NewJob.ChooseFiles" xml:space="preserve">
+    <value>Choose files</value>
+  </data>
+  <data name="Jobs.NewJob.RemoveFile" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Jobs.NewJob.UploadingFile" xml:space="preserve">
+    <value>Uploading {0}</value>
+  </data>
+  <data name="Jobs.NewJob.Uploaded" xml:space="preserve">
+    <value>Uploaded</value>
+  </data>
+  <data name="Jobs.NewJob.InnerFilesTitle" xml:space="preserve">
+    <value>Files inside the package</value>
+  </data>
+  <data name="Jobs.NewJob.InnerFilesDescription" xml:space="preserve">
+    <value>The package is always signed. Choose the unsigned files inside it that should also carry your signature; already-signed files are preserved.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerExe" xml:space="preserve">
+    <value>.exe files</value>
+  </data>
+  <data name="Jobs.NewJob.InnerDll" xml:space="preserve">
+    <value>.dll files</value>
+  </data>
+  <data name="Jobs.NewJob.SelectAllSupported" xml:space="preserve">
+    <value>Select all supported</value>
+  </data>
+  <data name="Jobs.NewJob.PackageOnly" xml:space="preserve">
+    <value>Package only</value>
+  </data>
+  <data name="Jobs.NewJob.PackageAndInner" xml:space="preserve">
+    <value>Package and the selected inner files</value>
+  </data>
+  <data name="Jobs.NewJob.CancelUpload" xml:space="preserve">
+    <value>Cancel upload</value>
+  </data>
+  <data name="Jobs.NewJob.Submitting" xml:space="preserve">
+    <value>Submitting…</value>
+  </data>
+  <data name="Jobs.NewJob.Sign" xml:space="preserve">
+    <value>Sign</value>
+  </data>
+  <data name="Jobs.Details.Title" xml:space="preserve">
+    <value>Job Details</value>
+  </data>
+  <data name="Jobs.Details.Close" xml:space="preserve">
+    <value>Close signing result dialog</value>
+  </data>
+  <data name="Jobs.Detail.JobId" xml:space="preserve">
+    <value>Job ID</value>
+  </data>
+  <data name="Common.File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Jobs.Detail.OwnerType" xml:space="preserve">
+    <value>Owner type</value>
+  </data>
+  <data name="Jobs.Detail.ArtifactType" xml:space="preserve">
+    <value>Artifact type</value>
+  </data>
+  <data name="Jobs.Detail.InnerFiles" xml:space="preserve">
+    <value>Inner files</value>
+  </data>
+  <data name="Jobs.Detail.Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Jobs.Detail.FailureReason" xml:space="preserve">
+    <value>Failure reason</value>
+  </data>
+  <data name="Jobs.Details.ClientOutput" xml:space="preserve">
+    <value>Signed output is available to the API client that submitted this job.</value>
+  </data>
+  <data name="Jobs.Details.CancelConfirm" xml:space="preserve">
+    <value>Cancel this job? It will not be signed.</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Jobs.Details.ConfirmCancellation" xml:space="preserve">
+    <value>Confirm cancellation</value>
+  </data>
+  <data name="Jobs.Details.CancelJob" xml:space="preserve">
+    <value>Cancel job</value>
+  </data>
+  <data name="Jobs.Details.PreparingDownload" xml:space="preserve">
+    <value>Preparing download…</value>
+  </data>
+  <data name="Jobs.Details.Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Jobs.Footer.InteractiveSession" xml:space="preserve">
+    <value>Interactive signing requests use your authenticated session. Signing automation is documented in the </value>
+  </data>
+  <data name="Jobs.Owner.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Jobs.Owner.You" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Jobs.Errors.Unavailable" xml:space="preserve">
+    <value>This job is no longer available to your account.</value>
+  </data>
+  <data name="Jobs.Errors.ConfirmStatus" xml:space="preserve">
+    <value>Could not confirm the job status. Reload before trying again.</value>
+  </data>
+  <data name="Jobs.Errors.Download" xml:space="preserve">
+    <value>The browser could not start the download. Try again.</value>
+  </data>
+  <data name="Jobs.Errors.FileName" xml:space="preserve">
+    <value>The selected file name is not valid.</value>
+  </data>
+  <data name="Jobs.Errors.FileSize" xml:space="preserve">
+    <value>The selected file exceeds the configured upload limit of {0}.</value>
+  </data>
+  <data name="Jobs.Upload.Preparing" xml:space="preserve">
+    <value>Preparing the signing jobs…</value>
+  </data>
+  <data name="Jobs.Upload.RefreshFailed" xml:space="preserve">
+    <value>The queue finished, but the job list could not be refreshed.</value>
+  </data>
+  <data name="Jobs.Upload.NoFiles" xml:space="preserve">
+    <value>No pending files were left to upload.</value>
+  </data>
+  <data name="Jobs.Upload.Cancelled" xml:space="preserve">
+    <value>Upload cancelled. Files uploaded before cancellation remain queued.</value>
+  </data>
+  <data name="Jobs.Upload.Stopped" xml:space="preserve">
+    <value>The upload queue stopped unexpectedly. Review each file before resubmitting.</value>
+  </data>
+  <data name="Jobs.Errors.Identity" xml:space="preserve">
+    <value>The authenticated user identity could not be resolved.</value>
+  </data>
+  <data name="Jobs.Errors.Permission" xml:space="preserve">
+    <value>The signing permission is unavailable or unauthorized.</value>
+  </data>
+  <data name="Jobs.Errors.Storage" xml:space="preserve">
+    <value>There is not enough storage capacity to process this artifact.</value>
+  </data>
+  <data name="Jobs.Errors.Validation" xml:space="preserve">
+    <value>The uploaded artifact could not be validated.</value>
+  </data>
+  <data name="Jobs.Errors.PermissionChanged" xml:space="preserve">
+    <value>The signing permission changed during upload. Submit again with a current permission.</value>
+  </data>
+  <data name="Jobs.Errors.Submission" xml:space="preserve">
+    <value>The artifact could not be submitted for signing.</value>
+  </data>
+  <data name="Jobs.Size.Bytes" xml:space="preserve">
+    <value>{0} bytes</value>
+  </data>
+  <data name="Jobs.Summary.SigningOne" xml:space="preserve">
+    <value>{0} file queued for signing</value>
+  </data>
+  <data name="Jobs.Summary.SigningMany" xml:space="preserve">
+    <value>{0} files queued for signing</value>
+  </data>
+  <data name="Jobs.Summary.QueuedOne" xml:space="preserve">
+    <value>{0} file queued</value>
+  </data>
+  <data name="Jobs.Summary.QueuedMany" xml:space="preserve">
+    <value>{0} files queued</value>
+  </data>
+  <data name="Jobs.Summary.ApprovalOne" xml:space="preserve">
+    <value>{0} file awaiting administrator approval</value>
+  </data>
+  <data name="Jobs.Summary.ApprovalMany" xml:space="preserve">
+    <value>{0} files awaiting administrator approval</value>
+  </data>
+  <data name="Jobs.Summary.FailedOne" xml:space="preserve">
+    <value>{0} file failed</value>
+  </data>
+  <data name="Jobs.Summary.FailedMany" xml:space="preserve">
+    <value>{0} files failed</value>
+  </data>
+  <data name="Jobs.Summary.Retry" xml:space="preserve">
+    <value>. Select failed files again to resubmit.</value>
+  </data>
+  <data name="ApiDocs.PageTitle" xml:space="preserve">
+    <value>API Docs — SealForge</value>
+  </data>
+  <data name="ApiDocs.Kicker" xml:space="preserve">
+    <value>Developer API · V1</value>
+  </data>
+  <data name="ApiDocs.Title" xml:space="preserve">
+    <value>Build with SealForge</value>
+  </data>
+  <data name="ApiDocs.Intro" xml:space="preserve">
+    <value>Submit artifacts for signing, track asynchronous jobs, and download verified outputs from a predictable REST API.</value>
+  </data>
+  <data name="ApiDocs.Navigation" xml:space="preserve">
+    <value>API documentation navigation</value>
+  </data>
+  <data name="ApiDocs.Contents" xml:space="preserve">
+    <value>On this page</value>
+  </data>
+  <data name="ApiDocs.Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="ApiDocs.Authentication" xml:space="preserve">
+    <value>Authentication</value>
+  </data>
+  <data name="ApiDocs.SubmitJob" xml:space="preserve">
+    <value>Submit a signing job</value>
+  </data>
+  <data name="ApiDocs.InnerFiles" xml:space="preserve">
+    <value>NuGet inner files</value>
+  </data>
+  <data name="ApiDocs.GetStatus" xml:space="preserve">
+    <value>Get job status</value>
+  </data>
+  <data name="ApiDocs.DownloadArtifact" xml:space="preserve">
+    <value>Download artifact</value>
+  </data>
+  <data name="ApiDocs.Health" xml:space="preserve">
+    <value>Health check</value>
+  </data>
+  <data name="ApiDocs.Errors" xml:space="preserve">
+    <value>Errors</value>
+  </data>
+  <data name="ApiDocs.Reference" xml:space="preserve">
+    <value>Need the full operational reference? See {0} in the repository.</value>
+  </data>
+  <data name="ApiDocs.Flow" xml:space="preserve">
+    <value>Integration flow</value>
+  </data>
+  <data name="ApiDocs.Async" xml:space="preserve">
+    <value>SealForge uses an asynchronous job model. There is no synchronous sign-and-wait endpoint.</value>
+  </data>
+  <data name="ApiDocs.Submit" xml:space="preserve">
+    <value>Submit</value>
+  </data>
+  <data name="ApiDocs.Upload" xml:space="preserve">
+    <value>Upload the artifact</value>
+  </data>
+  <data name="ApiDocs.Poll" xml:space="preserve">
+    <value>Poll</value>
+  </data>
+  <data name="ApiDocs.ReadStatus" xml:space="preserve">
+    <value>Read job status</value>
+  </data>
+  <data name="ApiDocs.Fetch" xml:space="preserve">
+    <value>Fetch the signed artifact</value>
+  </data>
+  <data name="ApiDocs.BearerScheme" xml:space="preserve">
+    <value>Use an API key with the Bearer scheme on every {0} request.</value>
+  </data>
+  <data name="ApiDocs.Secure" xml:space="preserve">
+    <value>SECURE</value>
+  </data>
+  <data name="ApiDocs.KeyWarning" xml:space="preserve">
+    <value>API keys are created and scoped by an administrator. Never commit a key to source control or expose it in browser-side code.</value>
+  </data>
+  <data name="ApiDocs.BearerToken" xml:space="preserve">
+    <value>Bearer token</value>
+  </data>
+  <data name="ApiDocs.Header" xml:space="preserve">
+    <value>Send the key in the standard Authorization header.</value>
+  </data>
+  <data name="ApiDocs.Scopes" xml:space="preserve">
+    <value>Scopes</value>
+  </data>
+  <data name="ApiDocs.LeastPrivilege" xml:space="preserve">
+    <value>Grant only the permissions a client needs.</value>
+  </data>
+  <data name="ApiDocs.SubmitScope" xml:space="preserve">
+    <value>Submit and cancel signing jobs</value>
+  </data>
+  <data name="ApiDocs.DownloadScope" xml:space="preserve">
+    <value>Download signed output</value>
+  </data>
+  <data name="ApiDocs.Cookie" xml:space="preserve">
+    <value>The interactive Admin UI uses an MFA-protected cookie session. That session is not accepted by the V1 API; Clients must use a Bearer API key.</value>
+  </data>
+  <data name="ApiDocs.SubmitIntro" xml:space="preserve">
+    <value>Upload a supported artifact. The server detects its type and gives it status {0}
+                        or {1}, depending on the chosen permission.</value>
+  </data>
+  <data name="ApiDocs.Request" xml:space="preserve">
+    <value>Request</value>
+  </data>
+  <data name="ApiDocs.Field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="ApiDocs.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="ApiDocs.Required" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="ApiDocs.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="ApiDocs.Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="ApiDocs.No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="ApiDocs.ArtifactDescription" xml:space="preserve">
+    <value>Executable, DLL, or MSI to sign.</value>
+  </data>
+  <data name="ApiDocs.Assignment" xml:space="preserve">
+    <value>An active permission ID from {0}.</value>
+  </data>
+  <data name="ApiDocs.StringType" xml:space="preserve">
+    <value>string</value>
+  </data>
+  <data name="ApiDocs.Correlation" xml:space="preserve">
+    <value>Caller-supplied identifier for CI/CD tracking.</value>
+  </data>
+  <data name="ApiDocs.RepeatedString" xml:space="preserve">
+    <value>repeated string</value>
+  </data>
+  <data name="ApiDocs.Extensions" xml:space="preserve">
+    <value>All matching .exe/.dll files; signed files are preserved.</value>
+  </data>
+  <data name="ApiDocs.Response" xml:space="preserve">
+    <value>Response</value>
+  </data>
+  <data name="ApiDocs.AlsoReturns" xml:space="preserve">
+    <value>Also returns</value>
+  </data>
+  <data name="ApiDocs.InnerTitle" xml:space="preserve">
+    <value>Sign files inside a NuGet package</value>
+  </data>
+  <data name="ApiDocs.InnerIntro" xml:space="preserve">
+    <value>Sign the package, or also sign selected inner .exe/.dll files. Choose one selector: {0} (all unsigned matches; signed files are preserved) or {1} (exact paths; a signed selection fails). The selectors are mutually exclusive.</value>
+  </data>
+  <data name="ApiDocs.InnerResponse" xml:space="preserve">
+    <value>The status response echoes both fields; package-only jobs return empty arrays.</value>
+  </data>
+  <data name="ApiDocs.StatusIntro" xml:space="preserve">
+    <value>Retrieve the current state and metadata for a signing job. Poll this endpoint until a terminal status is reached.
+                        {0} means the job needs an administrator's decision. {1}
+                        means it needs token PIN setup. {2} and {3} are terminal.</value>
+  </data>
+  <data name="ApiDocs.PathParameters" xml:space="preserve">
+    <value>Path parameters</value>
+  </data>
+  <data name="ApiDocs.Parameter" xml:space="preserve">
+    <value>Parameter</value>
+  </data>
+  <data name="ApiDocs.JobIdDescription" xml:space="preserve">
+    <value>The identifier returned by the submit endpoint.</value>
+  </data>
+  <data name="ApiDocs.ReadOnly" xml:space="preserve">
+    <value>read-only</value>
+  </data>
+  <data name="ApiDocs.CancelIntro" xml:space="preserve">
+    <value>Requires the {0} scope. Only the submitting API client can cancel a job before a worker lease is acquired.</value>
+  </data>
+  <data name="ApiDocs.CancelId" xml:space="preserve">
+    <value>The signing job to cancel.</value>
+  </data>
+  <data name="ApiDocs.NoBody" xml:space="preserve">
+    <value>no request body</value>
+  </data>
+  <data name="ApiDocs.DownloadTitle" xml:space="preserve">
+    <value>Download signed artifact</value>
+  </data>
+  <data name="ApiDocs.DownloadIntro" xml:space="preserve">
+    <value>Stream the signed artifact after the job reaches {0}. A successful download starts the short output retention window.</value>
+  </data>
+  <data name="ApiDocs.DownloadId" xml:space="preserve">
+    <value>The completed signing job to download.</value>
+  </data>
+  <data name="ApiDocs.BinaryResponse" xml:space="preserve">
+    <value>binary response</value>
+  </data>
+  <data name="ApiDocs.DownloadBody" xml:space="preserve">
+    <value>The response body is the signed binary. The original file name is returned in the {0} header.</value>
+  </data>
+  <data name="ApiDocs.Public" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="ApiDocs.HealthIntro" xml:space="preserve">
+    <value>Minimal health check for Docker and orchestrator probes. This endpoint does not require authentication and reveals no internal details. With an API key bearing the {0} scope, the response includes a full component breakdown.</value>
+  </data>
+  <data name="ApiDocs.PublicRequest" xml:space="preserve">
+    <value>Public request</value>
+  </data>
+  <data name="ApiDocs.HealthyOrWarning" xml:space="preserve">
+    <value>Healthy or Warning</value>
+  </data>
+  <data name="ApiDocs.PublicResponse" xml:space="preserve">
+    <value>Public response</value>
+  </data>
+  <data name="ApiDocs.DetailedRequest" xml:space="preserve">
+    <value>Detailed request (API key)</value>
+  </data>
+  <data name="ApiDocs.HealthScope" xml:space="preserve">
+    <value>Requires {0} scope on the client's API key.</value>
+  </data>
+  <data name="ApiDocs.DetailedResponse" xml:space="preserve">
+    <value>Detailed response</value>
+  </data>
+  <data name="ApiDocs.ErrorTitle" xml:space="preserve">
+    <value>Response status codes and errors</value>
+  </data>
+  <data name="ApiDocs.ErrorIntro" xml:space="preserve">
+    <value>Use the HTTP status first, then inspect the JSON error message when a request fails.</value>
+  </data>
+  <data name="ApiDocs.Meaning" xml:space="preserve">
+    <value>Meaning</value>
+  </data>
+  <data name="ApiDocs.TypicalCause" xml:space="preserve">
+    <value>Typical cause</value>
+  </data>
+  <data name="ApiDocs.Success" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="ApiDocs.SuccessCause" xml:space="preserve">
+    <value>Request completed.</value>
+  </data>
+  <data name="ApiDocs.BadRequest" xml:space="preserve">
+    <value>Bad Request</value>
+  </data>
+  <data name="ApiDocs.BadRequestCause" xml:space="preserve">
+    <value>Missing field or invalid artifact content.</value>
+  </data>
+  <data name="ApiDocs.Unauthorized" xml:space="preserve">
+    <value>Unauthorized</value>
+  </data>
+  <data name="ApiDocs.UnauthorizedCause" xml:space="preserve">
+    <value>Missing or invalid Bearer API key.</value>
+  </data>
+  <data name="ApiDocs.Forbidden" xml:space="preserve">
+    <value>Forbidden</value>
+  </data>
+  <data name="ApiDocs.ForbiddenCause" xml:space="preserve">
+    <value>API scope is missing, signing permission is denied, or download is not ready.</value>
+  </data>
+  <data name="ApiDocs.NotFound" xml:space="preserve">
+    <value>Not Found</value>
+  </data>
+  <data name="ApiDocs.NotFoundCause" xml:space="preserve">
+    <value>Job or output artifact does not exist.</value>
+  </data>
+  <data name="ApiDocs.TooLarge" xml:space="preserve">
+    <value>Payload Too Large</value>
+  </data>
+  <data name="ApiDocs.TooLargeCause" xml:space="preserve">
+    <value>Artifact exceeds the configured upload limit.</value>
+  </data>
+  <data name="ApiDocs.Unsupported" xml:space="preserve">
+    <value>Unsupported Artifact Type</value>
+  </data>
+  <data name="ApiDocs.UnsupportedCause" xml:space="preserve">
+    <value>Extension is not one of .exe, .dll, .msi, or .nupkg.</value>
+  </data>
+  <data name="ApiDocs.ServerError" xml:space="preserve">
+    <value>Server or dependency error</value>
+  </data>
+  <data name="ApiDocs.ServerErrorCause" xml:space="preserve">
+    <value>Temporary service, TLS, storage, or health failure.</value>
+  </data>
+  <data name="ApiDocs.ErrorBody" xml:space="preserve">
+    <value>Standard error body</value>
+  </data>
+  <data name="ApiDocs.ForbiddenBody" xml:space="preserve">
+    <value>{0} responses also use this standard JSON body.</value>
+  </data>
+  <data name="Common.RowsPerPage" xml:space="preserve">
+    <value>Rows per page:</value>
+  </data>
+  <data name="Common.PageRange" xml:space="preserve">
+    <value>{first_item}-{last_item} of {all_items}</value>
+  </data>
+  <data name="Common.AuthenticationRealm" xml:space="preserve">
+    <value>Authentication realm</value>
+  </data>
+  <data name="Common.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Common.PasswordMismatch" xml:space="preserve">
+    <value>Passwords do not match.</value>
+  </data>
+  <data name="Common.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Common.Username" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="Common.Verifying" xml:space="preserve">
+    <value>Verifying...</value>
+  </data>
+  <data name="Common.ConfirmNewPassword" xml:space="preserve">
+    <value>Confirm New Password *</value>
+  </data>
+  <data name="Common.NewPassword" xml:space="preserve">
+    <value>New Password *</value>
+  </data>
+  <data name="Common.RecoveryCode" xml:space="preserve">
+    <value>Recovery Code *</value>
+  </data>
+  <data name="Common.LogIn" xml:space="preserve">
+    <value>Log In</value>
+  </data>
+  <data name="Common.SignInAgain" xml:space="preserve">
+    <value>Sign In Again</value>
+  </data>
+  <data name="Notifications.Message.SigningCompleted" xml:space="preserve">
+    <value>Signing completed</value>
+  </data>
+  <data name="Notifications.Message.SigningFailed" xml:space="preserve">
+    <value>Signing failed</value>
+  </data>
+  <data name="Notifications.Message.SigningCancelled" xml:space="preserve">
+    <value>Signing cancelled</value>
+  </data>
+  <data name="Notifications.Message.SigningRejected" xml:space="preserve">
+    <value>Signing rejected</value>
+  </data>
+  <data name="Notifications.Message.SigningExpired" xml:space="preserve">
+    <value>Signing expired</value>
+  </data>
+  <data name="Notifications.Message.AwaitingPin" xml:space="preserve">
+    <value>Job awaiting PIN</value>
+  </data>
+  <data name="Notifications.Message.PendingApproval" xml:space="preserve">
+    <value>Job awaiting approval</value>
+  </data>
+  <data name="Common.PagerInfo" xml:space="preserve">
+    <value>{first_item}–{last_item} of {all_items}</value>
+  </data>
+  <data name="AdminJobs.PageTitle" xml:space="preserve">
+    <value>Signing Jobs — SealForge</value>
+  </data>
+  <data name="AdminJobs.Title" xml:space="preserve">
+    <value>Signing Jobs</value>
+  </data>
+  <data name="AdminJobs.Description" xml:space="preserve">
+    <value>Review recent signing jobs. Select a row for details and audit records.</value>
+  </data>
+  <data name="AdminJobs.SearchPlaceholder" xml:space="preserve">
+    <value>External job ID or file name</value>
+  </data>
+  <data name="AdminJobs.ShowDeleted" xml:space="preserve">
+    <value>Show deleted</value>
+  </data>
+  <data name="AdminJobs.LoadFailed" xml:space="preserve">
+    <value>Could not load signing jobs. Refresh to try again.</value>
+  </data>
+  <data name="AdminJobs.Empty.None" xml:space="preserve">
+    <value>No signing jobs found.</value>
+  </data>
+  <data name="AdminJobs.Empty.Filtered" xml:space="preserve">
+    <value>No signing jobs match the selected filters.</value>
+  </data>
+  <data name="AdminJobs.DialogTitle" xml:space="preserve">
+    <value>Signing job {0}</value>
+  </data>
+  <data name="AdminJobs.DetailsLoadFailed" xml:space="preserve">
+    <value>Could not load the job details. Refresh to try again.</value>
+  </data>
+  <data name="AdminJobs.AdminSessionRequired" xml:space="preserve">
+    <value>A current administrator session is required.</value>
+  </data>
+  <data name="AdminJobs.Action.Approved" xml:space="preserve">
+    <value>Job approved and queued.</value>
+  </data>
+  <data name="AdminJobs.Action.Rejected" xml:space="preserve">
+    <value>Job rejected.</value>
+  </data>
+  <data name="AdminJobs.Action.Cancelled" xml:space="preserve">
+    <value>Job cancelled.</value>
+  </data>
+  <data name="AdminJobs.ActionStatusUnknown" xml:space="preserve">
+    <value>Could not confirm the job status. Refresh before trying again.</value>
+  </data>
+  <data name="AdminJobs.MfaAction" xml:space="preserve">
+    <value>this signing job action</value>
+  </data>
+  <data name="AdminJobs.DetailsTitle" xml:space="preserve">
+    <value>Signing Job Details</value>
+  </data>
+  <data name="AdminJobs.Tab.Summary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="AdminJobs.Tab.Diagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="AdminJobs.Tab.Events" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="AdminJobs.ConfirmApprove" xml:space="preserve">
+    <value>The job will be queued for signing. Confirm to continue.</value>
+  </data>
+  <data name="AdminJobs.ConfirmReject" xml:space="preserve">
+    <value>The job will not be signed. Confirm to continue.</value>
+  </data>
+  <data name="AdminJobs.Field.SigningPermissionId" xml:space="preserve">
+    <value>Signing permission ID</value>
+  </data>
+  <data name="AdminJobs.Field.CertificateThumbprint" xml:space="preserve">
+    <value>Certificate thumbprint</value>
+  </data>
+  <data name="AdminJobs.Field.ErrorCode" xml:space="preserve">
+    <value>Error code</value>
+  </data>
+  <data name="AdminJobs.NotRecorded" xml:space="preserve">
+    <value>Not recorded</value>
+  </data>
+  <data name="AdminJobs.NoDiagnostics" xml:space="preserve">
+    <value>No diagnostic detail was recorded for this job.</value>
+  </data>
+  <data name="AdminJobs.NoEvents" xml:space="preserve">
+    <value>No lifecycle events were recorded.</value>
+  </data>
+  <data name="AdminJobs.NoAudit" xml:space="preserve">
+    <value>No audit records were recorded for this job.</value>
+  </data>
+  <data name="AdminJobs.SanitizedData" xml:space="preserve">
+    <value>Sanitized data</value>
+  </data>
+  <data name="AdminJobs.OpenAuditData" xml:space="preserve">
+    <value>Open formatted audit data</value>
+  </data>
+  <data name="AdminJobs.Approve" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="AdminJobs.Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="AdminJobs.ConfirmApproval" xml:space="preserve">
+    <value>Confirm approval</value>
+  </data>
+  <data name="AdminJobs.ConfirmRejection" xml:space="preserve">
+    <value>Confirm rejection</value>
+  </data>
+  <data name="AdminJobs.AuditDataTitle" xml:space="preserve">
+    <value>Audit Event Data</value>
+  </data>
+  <data name="AdminAudit.PageTitle" xml:space="preserve">
+    <value>Audit Log — SealForge</value>
+  </data>
+  <data name="AdminAudit.Title" xml:space="preserve">
+    <value>Audit Log</value>
+  </data>
+  <data name="AdminAudit.Description" xml:space="preserve">
+    <value>Review and export sanitized administrative audit events.</value>
+  </data>
+  <data name="AdminAudit.Export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="AdminAudit.ActorPlaceholder" xml:space="preserve">
+    <value>Display name, username or actor type</value>
+  </data>
+  <data name="AdminAudit.AllOutcomes" xml:space="preserve">
+    <value>All outcomes</value>
+  </data>
+  <data name="AdminAudit.Empty.Filtered" xml:space="preserve">
+    <value>No audit events recorded for the selected filters.</value>
+  </data>
+  <data name="AdminAudit.ExportTitle" xml:space="preserve">
+    <value>Export audit log</value>
+  </data>
+  <data name="AdminAudit.CloseExportDialog" xml:space="preserve">
+    <value>Close export dialog</value>
+  </data>
+  <data name="AdminAudit.ExportDescription" xml:space="preserve">
+    <value>Exports are limited to the latest {0} matching records. Timestamps use the application time zone and include offsets; source IP addresses are excluded and sensitive data is redacted.</value>
+  </data>
+  <data name="AdminAudit.ExportFormat" xml:space="preserve">
+    <value>Export format</value>
+  </data>
+  <data name="AdminAudit.EventDetailsTitle" xml:space="preserve">
+    <value>Audit event details</value>
+  </data>
+  <data name="AdminAudit.CloseEventDetails" xml:space="preserve">
+    <value>Close event details</value>
+  </data>
+  <data name="AdminAudit.Tab.Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="AdminAudit.Tab.Data" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="AdminAudit.Field.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="AdminAudit.Field.ActorType" xml:space="preserve">
+    <value>Actor type</value>
+  </data>
+  <data name="AdminAudit.Field.UserId" xml:space="preserve">
+    <value>User ID</value>
+  </data>
+  <data name="AdminAudit.Field.ApiClientId" xml:space="preserve">
+    <value>API client ID</value>
+  </data>
+  <data name="AdminAudit.Field.SourceIp" xml:space="preserve">
+    <value>Source IP</value>
+  </data>
+  <data name="AdminAudit.Field.CorrelationId" xml:space="preserve">
+    <value>Correlation ID</value>
+  </data>
+  <data name="AdminAudit.Field.RequestId" xml:space="preserve">
+    <value>Request ID</value>
+  </data>
+  <data name="AdminAudit.Field.EventId" xml:space="preserve">
+    <value>Event ID</value>
+  </data>
+  <data name="AdminAudit.MfaExportAction" xml:space="preserve">
+    <value>exporting the audit log</value>
+  </data>
+  <data name="AdminAudit.ExportSessionRequired" xml:space="preserve">
+    <value>An MFA-authenticated administrator session is required to export the audit log.</value>
+  </data>
+  <data name="AdminLoginLimit.PageTitle" xml:space="preserve">
+    <value>Rate Limits — SealForge</value>
+  </data>
+  <data name="AdminLoginLimit.Description" xml:space="preserve">
+    <value>Review and clear temporarily blocked IP addresses and users.</value>
+  </data>
+  <data name="AdminLoginLimit.RateLimitType" xml:space="preserve">
+    <value>Rate Limit Type</value>
+  </data>
+  <data name="AdminLoginLimit.AllTypes" xml:space="preserve">
+    <value>All types</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.Login" xml:space="preserve">
+    <value>Login</value>
+  </data>
+  <data name="AdminLoginLimit.LimitKind" xml:space="preserve">
+    <value>Limit Kind</value>
+  </data>
+  <data name="AdminLoginLimit.Empty.None" xml:space="preserve">
+    <value>No IPs or users are currently blocked.</value>
+  </data>
+  <data name="AdminLoginLimit.Empty.Filtered" xml:space="preserve">
+    <value>No blocked entries match the filter.</value>
+  </data>
+  <data name="AdminLoginLimit.Column.Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="AdminLoginLimit.Column.Count" xml:space="preserve">
+    <value>Count</value>
+  </data>
+  <data name="AdminLoginLimit.Column.BlockedUntil" xml:space="preserve">
+    <value>Blocked Until</value>
+  </data>
+  <data name="AdminLoginLimit.Unlock" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="AdminLoginLimit.MfaActionGeneric" xml:space="preserve">
+    <value>unlocking a rate limit</value>
+  </data>
+  <data name="AdminLoginLimit.MfaActionDescription" xml:space="preserve">
+    <value>unlocking {0} {1}</value>
+  </data>
+  <data name="AdminLoginLimit.SessionRequired" xml:space="preserve">
+    <value>An MFA-authenticated administrator session is required to unlock a rate limit.</value>
+  </data>
+  <data name="AdminLoginLimit.UnlockFailed" xml:space="preserve">
+    <value>The block could not be removed.</value>
+  </data>
+  <data name="AdminLoginLimit.Unlocked" xml:space="preserve">
+    <value>Unlocked {0}: {1}</value>
+  </data>
+  <data name="AdminSettings.PageTitle" xml:space="preserve">
+    <value>Runtime Settings — SealForge</value>
+  </data>
+  <data name="AdminSettings.Title" xml:space="preserve">
+    <value>Runtime Settings</value>
+  </data>
+  <data name="AdminSettings.Description" xml:space="preserve">
+    <value>Changes are applied without restarting the Web or Worker processes.</value>
+  </data>
+  <data name="AdminSettings.CategoriesAria" xml:space="preserve">
+    <value>Runtime settings categories</value>
+  </data>
+  <data name="AdminSettings.Category.ArtifactRetention" xml:space="preserve">
+    <value>Artifact Retention</value>
+  </data>
+  <data name="AdminSettings.Category.Pkcs11Modules" xml:space="preserve">
+    <value>PKCS#11 Modules</value>
+  </data>
+  <data name="AdminSettings.Category.AuthenticationMfa" xml:space="preserve">
+    <value>Authentication &amp; MFA</value>
+  </data>
+  <data name="AdminSettings.Category.Display" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="AdminSettings.Category.NupkgInnerSigning" xml:space="preserve">
+    <value>NUPKG Inner Signing</value>
+  </data>
+  <data name="AdminSettings.Retention.Description" xml:space="preserve">
+    <value>Configure cleanup behavior for output and input artifacts.</value>
+  </data>
+  <data name="AdminSettings.Field.NeverDownloadedTtl" xml:space="preserve">
+    <value>Never-downloaded artifact TTL (hours)</value>
+  </data>
+  <data name="AdminSettings.Field.PostDownloadTtl" xml:space="preserve">
+    <value>Post-download artifact TTL (minutes)</value>
+  </data>
+  <data name="AdminSettings.Field.FailedInputTtl" xml:space="preserve">
+    <value>Failed-input artifact TTL (hours)</value>
+  </data>
+  <data name="AdminSettings.Field.PerJobPostDownloadExpiry" xml:space="preserve">
+    <value>Per-job post-download expiry (minutes)</value>
+  </data>
+  <data name="AdminSettings.Field.SweepInterval" xml:space="preserve">
+    <value>Retention sweep interval (minutes)</value>
+  </data>
+  <data name="AdminSettings.Field.DisableDeletion" xml:space="preserve">
+    <value>Disable automatic artifact deletion</value>
+  </data>
+  <data name="AdminSettings.Field.DisableDeletionHint" xml:space="preserve">
+    <value>Recommended: off. Artifacts are kept and never deleted automatically.</value>
+  </data>
+  <data name="AdminSettings.ResetNeverDownloadedTtl" xml:space="preserve">
+    <value>Reset never-downloaded artifact TTL to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetPostDownloadTtl" xml:space="preserve">
+    <value>Reset post-download artifact TTL to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetFailedInputTtl" xml:space="preserve">
+    <value>Reset failed-input artifact TTL to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetPerJobPostDownloadExpiry" xml:space="preserve">
+    <value>Reset per-job post-download expiry to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetSweepInterval" xml:space="preserve">
+    <value>Reset retention sweep interval to recommended</value>
+  </data>
+  <data name="AdminSettings.Modules.Description" xml:space="preserve">
+    <value>PKCS#11 module discovery. Token selection and the timestamp authority are configured per token on Admin → Tokens.</value>
+  </data>
+  <data name="AdminSettings.Modules.Title" xml:space="preserve">
+    <value>PKCS#11 modules</value>
+  </data>
+  <data name="AdminSettings.Modules.Hint" xml:space="preserve">
+    <value>Bundled OpenSC and modules under /usr/lib/pkcs11. Uncheck all to load no module.</value>
+  </data>
+  <data name="AdminSettings.Modules.CandidatesError" xml:space="preserve">
+    <value>{0} Use the raw list below to enter a path.</value>
+  </data>
+  <data name="AdminSettings.Modules.NoneFound" xml:space="preserve">
+    <value>No .so files found. Add the vendor module to the PKCS11_DIR mount or use the raw list below.</value>
+  </data>
+  <data name="AdminSettings.Modules.Filter" xml:space="preserve">
+    <value>Filter modules</value>
+  </data>
+  <data name="AdminSettings.Modules.NoMatches" xml:space="preserve">
+    <value>No modules match the filter.</value>
+  </data>
+  <data name="AdminSettings.Modules.HideRaw" xml:space="preserve">
+    <value>Hide raw list</value>
+  </data>
+  <data name="AdminSettings.Modules.EditRaw" xml:space="preserve">
+    <value>Advanced: edit raw list</value>
+  </data>
+  <data name="AdminSettings.Modules.RawLabel" xml:space="preserve">
+    <value>PKCS#11 modules (one absolute .so path per line)</value>
+  </data>
+  <data name="AdminSettings.Modules.Bundled" xml:space="preserve">
+    <value>{0} (bundled)</value>
+  </data>
+  <data name="AdminSettings.Modules.NotFound" xml:space="preserve">
+    <value>{0} — not found under /usr/lib/pkcs11</value>
+  </data>
+  <data name="AdminSettings.Session.Description" xml:space="preserve">
+    <value>These values affect newly issued sessions and the next server-side validation or high-risk action.</value>
+  </data>
+  <data name="AdminSettings.Field.SessionIdleTimeout" xml:space="preserve">
+    <value>Session idle timeout (minutes)</value>
+  </data>
+  <data name="AdminSettings.Field.SessionAbsoluteLifetime" xml:space="preserve">
+    <value>Session absolute lifetime (minutes)</value>
+  </data>
+  <data name="AdminSettings.Field.MfaFreshnessWindow" xml:space="preserve">
+    <value>MFA freshness window (minutes)</value>
+  </data>
+  <data name="AdminSettings.ResetSessionIdleTimeout" xml:space="preserve">
+    <value>Reset session idle timeout to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetSessionAbsoluteLifetime" xml:space="preserve">
+    <value>Reset session absolute lifetime to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetMfaFreshnessWindow" xml:space="preserve">
+    <value>Reset MFA freshness window to recommended</value>
+  </data>
+  <data name="AdminSettings.Display.Description" xml:space="preserve">
+    <value>User-visible timestamps and zone-less time input use this application time zone. Stored timestamps remain UTC.</value>
+  </data>
+  <data name="AdminSettings.Field.DisplayTimeZone" xml:space="preserve">
+    <value>Application time zone</value>
+  </data>
+  <data name="AdminSettings.Display.Helper" xml:space="preserve">
+    <value>Select an available IANA time zone.</value>
+  </data>
+  <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
+    <value>Limits use uncompressed sizes and are checked before any package-internal .exe or .dll is signed. Entry and total limits cover the whole package; the per-file limit covers only the selected files. They bound ZIP parsing, disk use and token-signing time.</value>
+  </data>
+  <data name="AdminSettings.Field.NupkgInnerMaxEntries" xml:space="preserve">
+    <value>NUPKG inner entry limit (entries)</value>
+  </data>
+  <data name="AdminSettings.Field.NupkgInnerMaxTargets" xml:space="preserve">
+    <value>NUPKG inner file limit (files)</value>
+  </data>
+  <data name="AdminSettings.Field.NupkgInnerMaxEntryMiB" xml:space="preserve">
+    <value>NUPKG inner per-file limit (MiB)</value>
+  </data>
+  <data name="AdminSettings.Field.NupkgInnerMaxTotalMiB" xml:space="preserve">
+    <value>NUPKG inner total limit (MiB)</value>
+  </data>
+  <data name="AdminSettings.ResetNupkgInnerMaxEntries" xml:space="preserve">
+    <value>Reset NUPKG entry limit to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetNupkgInnerMaxTargets" xml:space="preserve">
+    <value>Reset NUPKG file limit to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetNupkgInnerMaxEntryMiB" xml:space="preserve">
+    <value>Reset NUPKG per-file limit to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetNupkgInnerMaxTotalMiB" xml:space="preserve">
+    <value>Reset NUPKG total limit to recommended</value>
+  </data>
+  <data name="AdminSettings.ResetToRecommended" xml:space="preserve">
+    <value>Reset to recommended</value>
+  </data>
+  <data name="AdminSettings.Saving" xml:space="preserve">
+    <value>Saving...</value>
+  </data>
+  <data name="AdminSettings.Save" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="AdminSettings.Unit.Hours" xml:space="preserve">
+    <value>hours</value>
+  </data>
+  <data name="AdminSettings.Unit.Minutes" xml:space="preserve">
+    <value>minutes</value>
+  </data>
+  <data name="AdminSettings.Unit.Entries" xml:space="preserve">
+    <value>entries</value>
+  </data>
+  <data name="AdminSettings.Unit.Files" xml:space="preserve">
+    <value>files</value>
+  </data>
+  <data name="AdminSettings.Unit.MiB" xml:space="preserve">
+    <value>MiB</value>
+  </data>
+  <data name="AdminSettings.Hint" xml:space="preserve">
+    <value>Recommended: {0} · Allowed: {1}–{2} {3}</value>
+  </data>
+  <data name="AdminSettings.Message.Saved" xml:space="preserve">
+    <value>Runtime settings saved and applied without restart.</value>
+  </data>
+  <data name="AdminSettings.Message.SaveFailed" xml:space="preserve">
+    <value>Runtime settings could not be saved: {0}</value>
+  </data>
+  <data name="AdminSettings.Access.MfaSessionRequired" xml:space="preserve">
+    <value>An MFA-authenticated administrator session is required to access Runtime Settings.</value>
+  </data>
+  <data name="AdminSettings.Access.MfaFreshAccess" xml:space="preserve">
+    <value>Fresh MFA verification is required to access Runtime Settings.</value>
+  </data>
+  <data name="AdminSettings.Access.MfaFreshSave" xml:space="preserve">
+    <value>Fresh MFA verification is required before saving runtime settings.</value>
+  </data>
+  <data name="AdminSettings.Access.MfaSessionForAction" xml:space="preserve">
+    <value>An MFA-authenticated administrator session is required for this action.</value>
+  </data>
+  <data name="AdminSettings.MfaAction.Access" xml:space="preserve">
+    <value>accessing runtime settings</value>
+  </data>
+  <data name="AdminSettings.MfaAction.Update" xml:space="preserve">
+    <value>updating runtime settings</value>
+  </data>
+  <data name="Common.Actor" xml:space="preserve">
+    <value>Actor</value>
+  </data>
+  <data name="Common.EventType" xml:space="preserve">
+    <value>Event Type</value>
+  </data>
+  <data name="Common.Outcome" xml:space="preserve">
+    <value>Outcome</value>
+  </data>
+  <data name="Common.UserFormat" xml:space="preserve">
+    <value>{0} (user)</value>
+  </data>
+  <data name="Common.ClientFormat" xml:space="preserve">
+    <value>{0} (client)</value>
+  </data>
+  <data name="Common.UserIdentity" xml:space="preserve">
+    <value>User · {0}</value>
+  </data>
+  <data name="Common.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Common.Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Common.Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Common.EnabledOnly" xml:space="preserve">
+    <value>Enabled only</value>
+  </data>
+  <data name="Common.DisabledOnly" xml:space="preserve">
+    <value>Disabled only</value>
+  </data>
+  <data name="Common.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Common.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Common.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Common.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Common.Enable" xml:space="preserve">
+    <value>Enable</value>
+  </data>
+  <data name="Common.Disable" xml:space="preserve">
+    <value>Disable</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Common.None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Common.Certificate" xml:space="preserve">
+    <value>Certificate</value>
+  </data>
+  <data name="Common.Deleting" xml:space="preserve">
+    <value>Deleting…</value>
+  </data>
+  <data name="Common.Disabling" xml:space="preserve">
+    <value>Disabling…</value>
+  </data>
+  <data name="Common.Creating" xml:space="preserve">
+    <value>Creating...</value>
+  </data>
+  <data name="Common.CreatingEllipsis" xml:space="preserve">
+    <value>Creating…</value>
+  </data>
+  <data name="Common.Test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Common.Testing" xml:space="preserve">
+    <value>Testing…</value>
+  </data>
+  <data name="Common.TestingDots" xml:space="preserve">
+    <value>Testing...</value>
+  </data>
+  <data name="Common.NameRequired" xml:space="preserve">
+    <value>Name *</value>
+  </data>
+  <data name="Common.UsernameRequired" xml:space="preserve">
+    <value>Username *</value>
+  </data>
+  <data name="Common.PasswordRequired" xml:space="preserve">
+    <value>Password *</value>
+  </data>
+  <data name="Common.UsernameRequiredError" xml:space="preserve">
+    <value>Username is required.</value>
+  </data>
+  <data name="Common.PasswordRequiredError" xml:space="preserve">
+    <value>Password is required.</value>
+  </data>
+  <data name="Common.NoChanges" xml:space="preserve">
+    <value>No changes detected.</value>
+  </data>
+  <data name="Common.AdminSessionInvalid" xml:space="preserve">
+    <value>Current administrator authentication is no longer valid.</value>
+  </data>
+  <data name="AdminClients.PageTitle" xml:space="preserve">
+    <value>Clients — SealForge</value>
+  </data>
+  <data name="AdminClients.Description" xml:space="preserve">
+    <value>Manage API clients used to access SealForge programmatically.</value>
+  </data>
+  <data name="AdminClients.SearchPlaceholder" xml:space="preserve">
+    <value>Client name, owner name, or username</value>
+  </data>
+  <data name="AdminClients.Column.KeyPrefix" xml:space="preserve">
+    <value>Key Prefix</value>
+  </data>
+  <data name="AdminClients.Permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="AdminClients.Expires" xml:space="preserve">
+    <value>Expires</value>
+  </data>
+  <data name="AdminClients.NotAssigned" xml:space="preserve">
+    <value>Not assigned</value>
+  </data>
+  <data name="AdminClients.DisabledOwnerFormat" xml:space="preserve">
+    <value>{0} (disabled)</value>
+  </data>
+  <data name="AdminClients.NoActiveUsername" xml:space="preserve">
+    <value>No active username</value>
+  </data>
+  <data name="AdminClients.Empty.None" xml:space="preserve">
+    <value>No clients configured. Click "Create" to add one.</value>
+  </data>
+  <data name="AdminClients.Empty.Filtered" xml:space="preserve">
+    <value>No clients match the selected filters.</value>
+  </data>
+  <data name="AdminClients.CreateTitle" xml:space="preserve">
+    <value>Create Client</value>
+  </data>
+  <data name="AdminClients.CloseCreateDialog" xml:space="preserve">
+    <value>Close create client dialog</value>
+  </data>
+  <data name="AdminClients.NamePlaceholder" xml:space="preserve">
+    <value>e.g. CI Pipeline</value>
+  </data>
+  <data name="AdminClients.OwnerHelper" xml:space="preserve">
+    <value>The accountable user for this machine credential. Disabling the owner does not disable the client.</value>
+  </data>
+  <data name="AdminClients.NoScopesWarning" xml:space="preserve">
+    <value>No scopes selected — the key cannot access any API endpoints.</value>
+  </data>
+  <data name="AdminClients.ExpiryOptional" xml:space="preserve">
+    <value>Expiry (optional)</value>
+  </data>
+  <data name="AdminClients.IpAllowlistLabel" xml:space="preserve">
+    <value>IP Allowlist (semicolon-separated, optional)</value>
+  </data>
+  <data name="AdminClients.IpAllowlistPlaceholder" xml:space="preserve">
+    <value>e.g. 10.0.0.1;192.168.1.100</value>
+  </data>
+  <data name="AdminClients.DialogAria" xml:space="preserve">
+    <value>Client — {0}</value>
+  </data>
+  <data name="AdminClients.DetailsTitle" xml:space="preserve">
+    <value>Client Details</value>
+  </data>
+  <data name="AdminClients.CloseDetailsDialog" xml:space="preserve">
+    <value>Close client details</value>
+  </data>
+  <data name="AdminClients.Tab.Info" xml:space="preserve">
+    <value>Client Info</value>
+  </data>
+  <data name="AdminClients.SigningPermissions" xml:space="preserve">
+    <value>Signing permissions</value>
+  </data>
+  <data name="AdminClients.ClientId" xml:space="preserve">
+    <value>Client ID</value>
+  </data>
+  <data name="AdminClients.NoExpiry" xml:space="preserve">
+    <value>No expiry</value>
+  </data>
+  <data name="AdminClients.NoScopesDetail" xml:space="preserve">
+    <value>No scopes — the key cannot access any API endpoints.</value>
+  </data>
+  <data name="AdminClients.IpAllowlistAll" xml:space="preserve">
+    <value>All IP addresses allowed</value>
+  </data>
+  <data name="AdminClients.PermissionCountOne" xml:space="preserve">
+    <value>{0} certificate permission</value>
+  </data>
+  <data name="AdminClients.PermissionCountMany" xml:space="preserve">
+    <value>{0} certificate permissions</value>
+  </data>
+  <data name="AdminClients.PermissionsHeading" xml:space="preserve">
+    <value>Signing permissions for this client</value>
+  </data>
+  <data name="AdminClients.PermissionsHelper" xml:space="preserve">
+    <value>Granted directly to this client. The accountable owner does not inherit them.</value>
+  </data>
+  <data name="AdminClients.PermissionsEmpty" xml:space="preserve">
+    <value>No signing permissions. This client cannot sign until an explicit certificate permission is granted.</value>
+  </data>
+  <data name="AdminClients.RuntimeAccess" xml:space="preserve">
+    <value>Runtime access</value>
+  </data>
+  <data name="AdminClients.RuntimeAccessHelper" xml:space="preserve">
+    <value>Changes apply to the existing key immediately. The owner is accountability metadata only and does not affect the client when disabled. Unknown scopes and malformed IP addresses are rejected.</value>
+  </data>
+  <data name="AdminClients.ClientName" xml:space="preserve">
+    <value>Client Name</value>
+  </data>
+  <data name="AdminClients.ClientNameRequired" xml:space="preserve">
+    <value>Client name is required.</value>
+  </data>
+  <data name="AdminClients.ClientNameHelper" xml:space="preserve">
+    <value>Used in lists, audit records, and signing-permission summaries.</value>
+  </data>
+  <data name="AdminClients.OwnerShortHelper" xml:space="preserve">
+    <value>The accountable user for this machine credential.</value>
+  </data>
+  <data name="AdminClients.SaveSettings" xml:space="preserve">
+    <value>Save Settings</value>
+  </data>
+  <data name="AdminClients.DangerZone" xml:space="preserve">
+    <value>Danger zone</value>
+  </data>
+  <data name="AdminClients.DeleteWarning" xml:space="preserve">
+    <value>Deleting revokes the key, disables the client and removes it from the list. Audit, signing permission and job history are preserved.</value>
+  </data>
+  <data name="AdminClients.DeleteTitle" xml:space="preserve">
+    <value>Delete Client</value>
+  </data>
+  <data name="AdminClients.DisableTitle" xml:space="preserve">
+    <value>Disable Client</value>
+  </data>
+  <data name="AdminClients.DisableWarning" xml:space="preserve">
+    <value>Its key stops working immediately. The client stays listed and can be enabled again. Audit and signing history are preserved.</value>
+  </data>
+  <data name="AdminClients.RotateKey" xml:space="preserve">
+    <value>Rotate Key</value>
+  </data>
+  <data name="AdminClients.GeneratedKeyAria" xml:space="preserve">
+    <value>Generated client key</value>
+  </data>
+  <data name="AdminClients.CloseKeyDialog" xml:space="preserve">
+    <value>Close generated key dialog</value>
+  </data>
+  <data name="AdminClients.ClientCreated" xml:space="preserve">
+    <value>Client Created</value>
+  </data>
+  <data name="AdminClients.KeyRotated" xml:space="preserve">
+    <value>Key Rotated</value>
+  </data>
+  <data name="AdminClients.Important" xml:space="preserve">
+    <value>Important:</value>
+  </data>
+  <data name="AdminClients.KeyWarning" xml:space="preserve">
+    <value>This key will only be shown once. Copy it now — it cannot be retrieved later.</value>
+  </data>
+  <data name="AdminClients.KeyFor" xml:space="preserve">
+    <value>API key for</value>
+  </data>
+  <data name="AdminClients.KeyStorageHint" xml:space="preserve">
+    <value>Store this key securely. For security, SealForge only stores a hash of this key — the plaintext cannot be recovered.</value>
+  </data>
+  <data name="AdminClients.NotFound" xml:space="preserve">
+    <value>The selected client could not be found.</value>
+  </data>
+  <data name="AdminClients.NameRequiredError" xml:space="preserve">
+    <value>Name is required.</value>
+  </data>
+  <data name="AdminClients.OwnerRequired" xml:space="preserve">
+    <value>Owner is required.</value>
+  </data>
+  <data name="AdminClients.IpAllowlistInvalid" xml:space="preserve">
+    <value>IP allowlist entries must be individual IPv4 or IPv6 addresses separated by semicolons.</value>
+  </data>
+  <data name="AdminClients.AuthorizationFailed" xml:space="preserve">
+    <value>Authorization failed — a fresh MFA-authenticated admin session and an enabled owner are required.</value>
+  </data>
+  <data name="AdminClients.Created" xml:space="preserve">
+    <value>Client "{0}" created successfully.</value>
+  </data>
+  <data name="AdminClients.CreateFailed" xml:space="preserve">
+    <value>Failed to create client: {0}</value>
+  </data>
+  <data name="AdminClients.EnableSuccess" xml:space="preserve">
+    <value>Client enabled successfully.</value>
+  </data>
+  <data name="AdminClients.DisableSuccess" xml:space="preserve">
+    <value>Client disabled successfully.</value>
+  </data>
+  <data name="AdminClients.AlreadyEnabled" xml:space="preserve">
+    <value>Client not found or already enabled.</value>
+  </data>
+  <data name="AdminClients.AlreadyDisabled" xml:space="preserve">
+    <value>Client not found or already disabled.</value>
+  </data>
+  <data name="AdminClients.OperationFailed" xml:space="preserve">
+    <value>Operation failed: {0}</value>
+  </data>
+  <data name="AdminClients.OwnerAssignFailed" xml:space="preserve">
+    <value>Owner could not be assigned. Select an enabled owner and try again.</value>
+  </data>
+  <data name="AdminClients.SettingsUpdateFailed" xml:space="preserve">
+    <value>Settings could not be updated.</value>
+  </data>
+  <data name="AdminClients.SettingsUpdated" xml:space="preserve">
+    <value>Client settings updated successfully.</value>
+  </data>
+  <data name="AdminClients.SettingsUpdateException" xml:space="preserve">
+    <value>Failed to update client settings: {0}</value>
+  </data>
+  <data name="AdminClients.DeleteFailed" xml:space="preserve">
+    <value>Client not found, already deleted, or authorization failed.</value>
+  </data>
+  <data name="AdminClients.Deleted" xml:space="preserve">
+    <value>Client "{0}" deleted. Its key is revoked and history is preserved.</value>
+  </data>
+  <data name="AdminClients.DeleteException" xml:space="preserve">
+    <value>Failed to delete client: {0}</value>
+  </data>
+  <data name="AdminClients.RotateFailedAuthorization" xml:space="preserve">
+    <value>Client not found or authorization failed.</value>
+  </data>
+  <data name="AdminClients.KeyRotatedSuccess" xml:space="preserve">
+    <value>Key rotated successfully for "{0}".</value>
+  </data>
+  <data name="AdminClients.RotateException" xml:space="preserve">
+    <value>Failed to rotate key: {0}</value>
+  </data>
+  <data name="AdminClients.KeyCopied" xml:space="preserve">
+    <value>Key copied to clipboard.</value>
+  </data>
+  <data name="AdminClients.KeyCopyFailed" xml:space="preserve">
+    <value>Could not copy automatically — please copy it manually (Ctrl+C or Cmd+C).</value>
+  </data>
+  <data name="AdminClients.MfaAction.Create" xml:space="preserve">
+    <value>creating this client</value>
+  </data>
+  <data name="AdminClients.MfaAction.Enable" xml:space="preserve">
+    <value>enabling this client</value>
+  </data>
+  <data name="AdminClients.MfaAction.Disable" xml:space="preserve">
+    <value>disabling this client</value>
+  </data>
+  <data name="AdminClients.MfaAction.UpdateSettings" xml:space="preserve">
+    <value>updating this client's access settings</value>
+  </data>
+  <data name="AdminClients.MfaAction.Delete" xml:space="preserve">
+    <value>deleting this client</value>
+  </data>
+  <data name="AdminClients.MfaAction.RotateKey" xml:space="preserve">
+    <value>rotating this client key</value>
+  </data>
+  <data name="AdminPermissions.PageTitle" xml:space="preserve">
+    <value>Signing Permissions — SealForge</value>
+  </data>
+  <data name="AdminPermissions.Description" xml:space="preserve">
+    <value>Grant a user or client access to one enrolled certificate. Multiple principals can use the same certificate.</value>
+  </data>
+  <data name="AdminPermissions.Principal" xml:space="preserve">
+    <value>Principal</value>
+  </data>
+  <data name="AdminPermissions.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="AdminPermissions.AllStates" xml:space="preserve">
+    <value>All states</value>
+  </data>
+  <data name="AdminPermissions.Approval" xml:space="preserve">
+    <value>Approval</value>
+  </data>
+  <data name="AdminPermissions.AllApprovals" xml:space="preserve">
+    <value>All approvals</value>
+  </data>
+  <data name="AdminPermissions.NotRequired" xml:space="preserve">
+    <value>Not required</value>
+  </data>
+  <data name="AdminPermissions.NupkgLimit" xml:space="preserve">
+    <value>NUPKG limit</value>
+  </data>
+  <data name="AdminPermissions.AllPolicies" xml:space="preserve">
+    <value>All policies</value>
+  </data>
+  <data name="AdminPermissions.PolicyAllow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="AdminPermissions.AllCertificates" xml:space="preserve">
+    <value>All certificates</value>
+  </data>
+  <data name="AdminPermissions.Empty.None" xml:space="preserve">
+    <value>No signing permissions configured. Click "Create" to grant one.</value>
+  </data>
+  <data name="AdminPermissions.Empty.Filtered" xml:space="preserve">
+    <value>No signing permissions match the selected filters.</value>
+  </data>
+  <data name="AdminPermissions.EditTitle" xml:space="preserve">
+    <value>Edit Permission</value>
+  </data>
+  <data name="AdminPermissions.NewTitle" xml:space="preserve">
+    <value>New Permission</value>
+  </data>
+  <data name="AdminPermissions.CloseDialog" xml:space="preserve">
+    <value>Close signing permission dialog</value>
+  </data>
+  <data name="AdminPermissions.AssignmentId" xml:space="preserve">
+    <value>Assignment ID</value>
+  </data>
+  <data name="AdminPermissions.PrincipalLabel" xml:space="preserve">
+    <value>User or client *</value>
+  </data>
+  <data name="AdminPermissions.Token" xml:space="preserve">
+    <value>Token</value>
+  </data>
+  <data name="AdminPermissions.Stale" xml:space="preserve">
+    <value>(stale)</value>
+  </data>
+  <data name="AdminPermissions.AdministratorApproval" xml:space="preserve">
+    <value>Administrator approval</value>
+  </data>
+  <data name="AdminPermissions.RequiredBeforeSigning" xml:space="preserve">
+    <value>Required before signing</value>
+  </data>
+  <data name="AdminPermissions.NupkgExceeded" xml:space="preserve">
+    <value>When NUPKG inner-signing limits are exceeded</value>
+  </data>
+  <data name="AdminPermissions.RejectUpload" xml:space="preserve">
+    <value>Reject the upload</value>
+  </data>
+  <data name="AdminPermissions.RequireApproval" xml:space="preserve">
+    <value>Require administrator approval</value>
+  </data>
+  <data name="AdminPermissions.AllowCeilings" xml:space="preserve">
+    <value>Allow up to hard safety ceilings</value>
+  </data>
+  <data name="AdminPermissions.NoEligibleTokenEdit" xml:space="preserve">
+    <value>No enabled token with an eligible certificate is available. You can still disable this permission.</value>
+  </data>
+  <data name="AdminPermissions.NoUsableToken" xml:space="preserve">
+    <value>No usable token or certificate is available. Enroll or enable a token before creating a signing permission.</value>
+  </data>
+  <data name="AdminPermissions.AddPermission" xml:space="preserve">
+    <value>Add Permission</value>
+  </data>
+  <data name="AdminPermissions.DeleteTitle" xml:space="preserve">
+    <value>Delete Permission</value>
+  </data>
+  <data name="AdminPermissions.DeleteWarning" xml:space="preserve">
+    <value>The principal loses signing access through this permission. Audit and job history are preserved.</value>
+  </data>
+  <data name="AdminPermissions.DisableTitle" xml:space="preserve">
+    <value>Disable Permission</value>
+  </data>
+  <data name="AdminPermissions.DisableWarning" xml:space="preserve">
+    <value>Signing through this permission stops until it is enabled again. The permission and its history are preserved.</value>
+  </data>
+  <data name="AdminPermissions.CertificateThumbprint" xml:space="preserve">
+    <value>Certificate / thumbprint</value>
+  </data>
+  <data name="AdminPermissions.ApiClientOwnerFormat" xml:space="preserve">
+    <value>{0} (owner: {1})</value>
+  </data>
+  <data name="AdminPermissions.ClientOwnerNotAssigned" xml:space="preserve">
+    <value>Client · Owner not assigned</value>
+  </data>
+  <data name="AdminPermissions.ClientOwnerFormat" xml:space="preserve">
+    <value>Client · {0} ({1})</value>
+  </data>
+  <data name="AdminPermissions.Updated" xml:space="preserve">
+    <value>Permission updated successfully.</value>
+  </data>
+  <data name="AdminPermissions.UpdateFailed" xml:space="preserve">
+    <value>Update failed.</value>
+  </data>
+  <data name="AdminPermissions.Created" xml:space="preserve">
+    <value>Permission granted successfully.</value>
+  </data>
+  <data name="AdminPermissions.CreateFailed" xml:space="preserve">
+    <value>Creation failed.</value>
+  </data>
+  <data name="AdminPermissions.StateUpdateFailed" xml:space="preserve">
+    <value>Permission state could not be updated.</value>
+  </data>
+  <data name="AdminPermissions.EnableSuccess" xml:space="preserve">
+    <value>Permission enabled successfully.</value>
+  </data>
+  <data name="AdminPermissions.DisableSuccess" xml:space="preserve">
+    <value>Permission disabled successfully.</value>
+  </data>
+  <data name="AdminPermissions.DeleteFailed" xml:space="preserve">
+    <value>Permission could not be deleted.</value>
+  </data>
+  <data name="AdminPermissions.Deleted" xml:space="preserve">
+    <value>Permission "{0}" deleted successfully.</value>
+  </data>
+  <data name="AdminPermissions.SelectPrincipal" xml:space="preserve">
+    <value>Select a user or client.</value>
+  </data>
+  <data name="AdminPermissions.SelectCertificate" xml:space="preserve">
+    <value>Select a certificate.</value>
+  </data>
+  <data name="AdminPermissions.NameRequired" xml:space="preserve">
+    <value>Permission name is required.</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Create" xml:space="preserve">
+    <value>creating this signing permission</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Update" xml:space="preserve">
+    <value>updating this signing permission</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Enable" xml:space="preserve">
+    <value>enabling this signing permission</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Disable" xml:space="preserve">
+    <value>disabling this signing permission</value>
+  </data>
+  <data name="AdminPermissions.MfaAction.Delete" xml:space="preserve">
+    <value>deleting this signing permission</value>
+  </data>
+  <data name="AdminLdap.PageTitle" xml:space="preserve">
+    <value>Realms — SealForge</value>
+  </data>
+  <data name="AdminLdap.Description" xml:space="preserve">
+    <value>Review and manage authentication realms.</value>
+  </data>
+  <data name="AdminLdap.SearchPlaceholder" xml:space="preserve">
+    <value>Realm name</value>
+  </data>
+  <data name="AdminLdap.Ldap" xml:space="preserve">
+    <value>LDAP</value>
+  </data>
+  <data name="AdminLdap.Local" xml:space="preserve">
+    <value>Local</value>
+  </data>
+  <data name="AdminLdap.Unsupported" xml:space="preserve">
+    <value>Unsupported</value>
+  </data>
+  <data name="AdminLdap.Empty.None" xml:space="preserve">
+    <value>No authentication realms configured.</value>
+  </data>
+  <data name="AdminLdap.Empty.Filtered" xml:space="preserve">
+    <value>No authentication realms match the selected filters.</value>
+  </data>
+  <data name="AdminLdap.DisabledTooltip" xml:space="preserve">
+    <value>Disabled realms cannot sign anyone in. The local realm cannot be disabled.</value>
+  </data>
+  <data name="AdminLdap.AddTitle" xml:space="preserve">
+    <value>Add Realm</value>
+  </data>
+  <data name="AdminLdap.CloseAddDialog" xml:space="preserve">
+    <value>Close add realm dialog</value>
+  </data>
+  <data name="AdminLdap.ServerLabel" xml:space="preserve">
+    <value>LDAP Server *</value>
+  </data>
+  <data name="AdminLdap.ServerPlaceholder" xml:space="preserve">
+    <value>ldap.example.com</value>
+  </data>
+  <data name="AdminLdap.PortLabel" xml:space="preserve">
+    <value>Port *</value>
+  </data>
+  <data name="AdminLdap.TransportLabel" xml:space="preserve">
+    <value>Transport *</value>
+  </data>
+  <data name="AdminLdap.TransportLdaps" xml:space="preserve">
+    <value>LDAPS (recommended)</value>
+  </data>
+  <data name="AdminLdap.TransportStartTls" xml:space="preserve">
+    <value>StartTLS</value>
+  </data>
+  <data name="AdminLdap.TransportInsecure" xml:space="preserve">
+    <value>Insecure — no transport encryption</value>
+  </data>
+  <data name="AdminLdap.InsecureWarning" xml:space="preserve">
+    <value>Bind identity and bind secret will travel over the network in clear text. Use only in an isolated lab network.</value>
+  </data>
+  <data name="AdminLdap.BaseDnLabel" xml:space="preserve">
+    <value>Base DN *</value>
+  </data>
+  <data name="AdminLdap.BaseDn" xml:space="preserve">
+    <value>Base DN</value>
+  </data>
+  <data name="AdminLdap.BaseDnPlaceholder" xml:space="preserve">
+    <value>DC=example,DC=com</value>
+  </data>
+  <data name="AdminLdap.BindIdentity" xml:space="preserve">
+    <value>Bind identity</value>
+  </data>
+  <data name="AdminLdap.BindSecret" xml:space="preserve">
+    <value>Bind Secret</value>
+  </data>
+  <data name="AdminLdap.BindIdentityHelper" xml:space="preserve">
+    <value>DN, UPN, DOMAIN\account, or a bare account name. Bare names become name@&lt;Base DN domain&gt;.</value>
+  </data>
+  <data name="AdminLdap.BindSecretHelperCreate" xml:space="preserve">
+    <value>Required when a bind identity is configured.</value>
+  </data>
+  <data name="AdminLdap.SearchFilter" xml:space="preserve">
+    <value>Search Filter</value>
+  </data>
+  <data name="AdminLdap.SearchFilterPlaceholder" xml:space="preserve">
+    <value>(sAMAccountName={0})</value>
+  </data>
+  <data name="AdminLdap.SearchFilterHelper" xml:space="preserve">
+    <value>Use {0} for the username.</value>
+  </data>
+  <data name="AdminLdap.TestTitle" xml:space="preserve">
+    <value>Test LDAP Authentication</value>
+  </data>
+  <data name="AdminLdap.CloseTestDialog" xml:space="preserve">
+    <value>Close test authentication dialog</value>
+  </data>
+  <data name="AdminLdap.LockoutWarning" xml:space="preserve">
+    <value>Account lockout warning: invalid credentials may lock your LDAP account.</value>
+  </data>
+  <data name="AdminLdap.NoServiceBindInfo" xml:space="preserve">
+    <value>No service bind is configured. The supplied Username is used as a DN/UPN; Search Filter was not used.</value>
+  </data>
+  <data name="AdminLdap.DetailsAria" xml:space="preserve">
+    <value>Realm details — {0}</value>
+  </data>
+  <data name="AdminLdap.RealmHeading" xml:space="preserve">
+    <value>Realm</value>
+  </data>
+  <data name="AdminLdap.CloseDetails" xml:space="preserve">
+    <value>Close realm details</value>
+  </data>
+  <data name="AdminLdap.EditBindSecretHelper" xml:space="preserve">
+    <value>Leave blank only when the server, port, transport, and bind identity stay unchanged.</value>
+  </data>
+  <data name="AdminLdap.EditSearchFilterHelper" xml:space="preserve">
+    <value>Use {0} for the username. Examples: (sAMAccountName={0}) or (uid={0})</value>
+  </data>
+  <data name="AdminLdap.CreatedAt" xml:space="preserve">
+    <value>Created At</value>
+  </data>
+  <data name="AdminLdap.LdapServer" xml:space="preserve">
+    <value>LDAP Server</value>
+  </data>
+  <data name="AdminLdap.LdapPort" xml:space="preserve">
+    <value>LDAP Port</value>
+  </data>
+  <data name="AdminLdap.LdapTransport" xml:space="preserve">
+    <value>LDAP Transport</value>
+  </data>
+  <data name="AdminLdap.NotConfigured" xml:space="preserve">
+    <value>Not configured</value>
+  </data>
+  <data name="AdminLdap.ConfiguredEncrypted" xml:space="preserve">
+    <value>Configured (encrypted at rest)</value>
+  </data>
+  <data name="AdminLdap.Sync" xml:space="preserve">
+    <value>Sync</value>
+  </data>
+  <data name="AdminLdap.Syncing" xml:space="preserve">
+    <value>Syncing…</value>
+  </data>
+  <data name="AdminLdap.SyncingAria" xml:space="preserve">
+    <value>Syncing LDAP users</value>
+  </data>
+  <data name="AdminLdap.SyncingUsers" xml:space="preserve">
+    <value>Syncing LDAP users…</value>
+  </data>
+  <data name="AdminLdap.SyncingDetail" xml:space="preserve">
+    <value>Reading the directory and updating linked identities.</value>
+  </data>
+  <data name="AdminLdap.DeleteTitle" xml:space="preserve">
+    <value>Delete Realm</value>
+  </data>
+  <data name="AdminLdap.DeleteIrreversible" xml:space="preserve">
+    <value>Warning: this action cannot be undone.</value>
+  </data>
+  <data name="AdminLdap.DeleteAccounts" xml:space="preserve">
+    <value>Remove {0} SealForge accounts.</value>
+  </data>
+  <data name="AdminLdap.AccountsLosingIdentity" xml:space="preserve">
+    <value>{0} accounts will keep their SealForge account but will lose this sign-in method.</value>
+  </data>
+  <data name="AdminLdap.DirectoryUnchanged" xml:space="preserve">
+    <value>Directory accounts in the LDAP server are not changed.</value>
+  </data>
+  <data name="AdminLdap.DisableTitle" xml:space="preserve">
+    <value>Disable Realm</value>
+  </data>
+  <data name="AdminLdap.DisableWarning" xml:space="preserve">
+    <value>Users cannot sign in through this realm until it is enabled again. Accounts, permissions and audit history are preserved.</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Create" xml:space="preserve">
+    <value>creating this LDAP realm</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Sync" xml:space="preserve">
+    <value>syncing LDAP users</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Edit" xml:space="preserve">
+    <value>editing this realm</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Toggle" xml:space="preserve">
+    <value>changing this realm's availability</value>
+  </data>
+  <data name="AdminLdap.MfaAction.Delete" xml:space="preserve">
+    <value>preparing this realm's deletion</value>
+  </data>
+  <data name="AdminLdap.UnsupportedProvider" xml:space="preserve">
+    <value>Provider type '{0}' is not supported.</value>
+  </data>
+  <data name="AdminLdap.NameRequired" xml:space="preserve">
+    <value>Realm name is required.</value>
+  </data>
+  <data name="AdminLdap.ServerRequired" xml:space="preserve">
+    <value>LDAP server is required.</value>
+  </data>
+  <data name="AdminLdap.PortRange" xml:space="preserve">
+    <value>Port must be between 1 and 65535.</value>
+  </data>
+  <data name="AdminLdap.BaseDnRequired" xml:space="preserve">
+    <value>Base DN is required.</value>
+  </data>
+  <data name="AdminLdap.BindSecretRequired" xml:space="preserve">
+    <value>Bind secret is required when a bind identity is configured.</value>
+  </data>
+  <data name="AdminLdap.BindIdentityRequired" xml:space="preserve">
+    <value>Bind identity is required when a bind secret is configured.</value>
+  </data>
+  <data name="AdminLdap.FilterPlaceholderRequired" xml:space="preserve">
+    <value>Search filter must contain the {0} username placeholder.</value>
+  </data>
+  <data name="AdminLdap.BindPairRequired" xml:space="preserve">
+    <value>Bind identity and Bind Secret must both be configured.</value>
+  </data>
+  <data name="AdminLdap.BindSecretChanged" xml:space="preserve">
+    <value>Enter a new Bind Secret when the server, port, transport, or bind identity changes.</value>
+  </data>
+  <data name="AdminLdap.TestFailed" xml:space="preserve">
+    <value>The LDAP authentication test failed. Please try again.</value>
+  </data>
+  <data name="AdminLdap.CreateFailed" xml:space="preserve">
+    <value>LDAP realm creation failed. Please try again.</value>
+  </data>
+  <data name="AdminLdap.Created" xml:space="preserve">
+    <value>LDAP realm created successfully.</value>
+  </data>
+  <data name="AdminLdap.CreateFailedShort" xml:space="preserve">
+    <value>LDAP realm creation failed.</value>
+  </data>
+  <data name="AdminLdap.SyncSessionRequired" xml:space="preserve">
+    <value>An MFA-authenticated administrator session is required to sync this realm.</value>
+  </data>
+  <data name="AdminLdap.SyncFailed" xml:space="preserve">
+    <value>LDAP synchronization failed.</value>
+  </data>
+  <data name="AdminLdap.SyncSummary" xml:space="preserve">
+    <value>LDAP sync: {0} updated, {1} unchanged, {2} missing, {3} conflict(s).</value>
+  </data>
+  <data name="AdminLdap.UpdateException" xml:space="preserve">
+    <value>Realm update failed. Please try again.</value>
+  </data>
+  <data name="AdminLdap.UpdateFailed" xml:space="preserve">
+    <value>Realm update failed.</value>
+  </data>
+  <data name="AdminLdap.Updated" xml:space="preserve">
+    <value>Realm updated.</value>
+  </data>
+  <data name="AdminLdap.UpdateExceptionShort" xml:space="preserve">
+    <value>The realm could not be updated. Please try again.</value>
+  </data>
+  <data name="AdminLdap.AvailabilityUpdated" xml:space="preserve">
+    <value>Realm availability updated.</value>
+  </data>
+  <data name="AdminLdap.UpdateFailedShort" xml:space="preserve">
+    <value>The realm could not be updated.</value>
+  </data>
+  <data name="AdminLdap.DeleteImpactFailed" xml:space="preserve">
+    <value>Failed to load deletion impact. Please try again.</value>
+  </data>
+  <data name="AdminLdap.Deleted" xml:space="preserve">
+    <value>Realm deleted.</value>
+  </data>
+  <data name="AdminLdap.DeleteFailedShort" xml:space="preserve">
+    <value>Realm deletion failed.</value>
+  </data>
+  <data name="AdminLdap.DeleteException" xml:space="preserve">
+    <value>An unexpected error occurred during realm deletion.</value>
+  </data>
+  <data name="AdminClients.IpAllowlist" xml:space="preserve">
+    <value>IP Allowlist</value>
+  </data>
+  <data name="AdminUsers.AdminAlreadyInState" xml:space="preserve">
+    <value>Admin role was already in the requested state.</value>
+  </data>
+  <data name="AdminUsers.AdminGranted" xml:space="preserve">
+    <value>Admin role granted successfully.</value>
+  </data>
+  <data name="AdminUsers.AdminIdentityUnknown" xml:space="preserve">
+    <value>Could not determine your admin identity.</value>
+  </data>
+  <data name="AdminUsers.AdminRevoked" xml:space="preserve">
+    <value>Admin role revoked successfully.</value>
+  </data>
+  <data name="AdminUsers.Administrator" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="AdminUsers.AdministratorRole" xml:space="preserve">
+    <value>Administrator role</value>
+  </data>
+  <data name="AdminUsers.AllRealms" xml:space="preserve">
+    <value>All realms</value>
+  </data>
+  <data name="AdminUsers.AlreadyInState" xml:space="preserve">
+    <value>User was already in the requested state.</value>
+  </data>
+  <data name="AdminUsers.AuthenticationRealm" xml:space="preserve">
+    <value>Authentication Realm</value>
+  </data>
+  <data name="AdminUsers.CloseConfirmationDialog" xml:space="preserve">
+    <value>Close confirmation dialog</value>
+  </data>
+  <data name="AdminUsers.CloseCreateDialog" xml:space="preserve">
+    <value>Close create user dialog</value>
+  </data>
+  <data name="AdminUsers.CloseDeleteDialog" xml:space="preserve">
+    <value>Close delete user dialog</value>
+  </data>
+  <data name="AdminUsers.CloseDetails" xml:space="preserve">
+    <value>Close user details</value>
+  </data>
+  <data name="AdminUsers.CloseEditDialog" xml:space="preserve">
+    <value>Close edit user dialog</value>
+  </data>
+  <data name="AdminUsers.CloseGeneratedPasswordDialog" xml:space="preserve">
+    <value>Close generated password dialog</value>
+  </data>
+  <data name="AdminUsers.CloseResetCodeDialog" xml:space="preserve">
+    <value>Close reset code dialog</value>
+  </data>
+  <data name="AdminUsers.CodeCopied" xml:space="preserve">
+    <value>Code copied to clipboard.</value>
+  </data>
+  <data name="AdminUsers.CodeCopyFailed" xml:space="preserve">
+    <value>Could not copy automatically — please copy it manually.</value>
+  </data>
+  <data name="AdminUsers.ConfirmMfaPrompt" xml:space="preserve">
+    <value>Are you sure you want to reset MFA for {0}?</value>
+  </data>
+  <data name="AdminUsers.ConfirmPasswordRequired" xml:space="preserve">
+    <value>Confirm Password *</value>
+  </data>
+  <data name="AdminUsers.ConfirmPasswordWithoutPassword" xml:space="preserve">
+    <value>Enter the initial password first or leave confirmation blank.</value>
+  </data>
+  <data name="AdminUsers.ConfirmTitle" xml:space="preserve">
+    <value>Confirm {0}</value>
+  </data>
+  <data name="AdminUsers.CreateFailed" xml:space="preserve">
+    <value>User creation failed.</value>
+  </data>
+  <data name="AdminUsers.CreateFailedFormat" xml:space="preserve">
+    <value>User creation failed: {0}</value>
+  </data>
+  <data name="AdminUsers.CreateTitle" xml:space="preserve">
+    <value>Create User</value>
+  </data>
+  <data name="AdminUsers.Created" xml:space="preserve">
+    <value>User created successfully.</value>
+  </data>
+  <data name="AdminUsers.CreatedTitle" xml:space="preserve">
+    <value>User Created</value>
+  </data>
+  <data name="AdminUsers.DeleteFailed" xml:space="preserve">
+    <value>The user could not be deleted.</value>
+  </data>
+  <data name="AdminUsers.DeleteTitle" xml:space="preserve">
+    <value>Delete User</value>
+  </data>
+  <data name="AdminUsers.DeleteWarning" xml:space="preserve">
+    <value>Access and existing sessions will be revoked. Audit and signing history will be preserved. The username can be added again as a new account with no previous permissions or MFA enrollment. Owned clients will not be revoked or transferred to the new account.</value>
+  </data>
+  <data name="AdminUsers.Deleted" xml:space="preserve">
+    <value>User deleted successfully.</value>
+  </data>
+  <data name="AdminUsers.Description" xml:space="preserve">
+    <value>Manage user access, roles, and MFA enrollment.</value>
+  </data>
+  <data name="AdminUsers.DetailsTitle" xml:space="preserve">
+    <value>User Details</value>
+  </data>
+  <data name="AdminUsers.DirectPermissionsHelper" xml:space="preserve">
+    <value>Granted directly to this user. Permissions held by clients they own are separate and appear in each client's details.</value>
+  </data>
+  <data name="AdminUsers.DirectSigningPermissions" xml:space="preserve">
+    <value>Direct signing permissions</value>
+  </data>
+  <data name="AdminUsers.DirectoryLookupRequired" xml:space="preserve">
+    <value>Look up the directory account before creating this user.</value>
+  </data>
+  <data name="AdminUsers.DisableUser" xml:space="preserve">
+    <value>Disable User</value>
+  </data>
+  <data name="AdminUsers.DisabledSuccess" xml:space="preserve">
+    <value>User disabled successfully.</value>
+  </data>
+  <data name="AdminUsers.DisplayNameDirectoryHelper" xml:space="preserve">
+    <value>Filled from the directory lookup.</value>
+  </data>
+  <data name="AdminUsers.DisplayNameRequired" xml:space="preserve">
+    <value>Display name is required.</value>
+  </data>
+  <data name="AdminUsers.DisplayNameTooLong" xml:space="preserve">
+    <value>Display name must not exceed 255 characters.</value>
+  </data>
+  <data name="AdminUsers.DistinguishedName" xml:space="preserve">
+    <value>Distinguished Name</value>
+  </data>
+  <data name="AdminUsers.DistinguishedNameHelper" xml:space="preserve">
+    <value>Filled from the directory lookup. A DN that does not match the directory account blocks sign-in.</value>
+  </data>
+  <data name="AdminUsers.EditTitle" xml:space="preserve">
+    <value>Edit User</value>
+  </data>
+  <data name="AdminUsers.Empty.Filtered" xml:space="preserve">
+    <value>No users match the selected filters.</value>
+  </data>
+  <data name="AdminUsers.Empty.None" xml:space="preserve">
+    <value>No users found.</value>
+  </data>
+  <data name="AdminUsers.EnableUser" xml:space="preserve">
+    <value>Enable User</value>
+  </data>
+  <data name="AdminUsers.EnabledSuccess" xml:space="preserve">
+    <value>User enabled successfully.</value>
+  </data>
+  <data name="AdminUsers.Enrolled" xml:space="preserve">
+    <value>Enrolled</value>
+  </data>
+  <data name="AdminUsers.FreshMfaRequired" xml:space="preserve">
+    <value>Fresh MFA verification is required before this operation.</value>
+  </data>
+  <data name="AdminUsers.InitialPassword" xml:space="preserve">
+    <value>Initial Password</value>
+  </data>
+  <data name="AdminUsers.InitialPasswordFor" xml:space="preserve">
+    <value>Initial password for {0}:</value>
+  </data>
+  <data name="AdminUsers.InitialPasswordHelper" xml:space="preserve">
+    <value>At least 12 characters. Leave blank to generate a password that is shown once for you to hand over.</value>
+  </data>
+  <data name="AdminUsers.InitialPasswordHint" xml:space="preserve">
+    <value>The user signs in with this password, then enrolls MFA.</value>
+  </data>
+  <data name="AdminUsers.InitialPasswordWarning" xml:space="preserve">
+    <value>This password is shown once. Give it to the user now — it cannot be retrieved later.</value>
+  </data>
+  <data name="AdminUsers.LastActivityUpdated" xml:space="preserve">
+    <value>Last activity / updated</value>
+  </data>
+  <data name="AdminUsers.LastUpdated" xml:space="preserve">
+    <value>Last Updated</value>
+  </data>
+  <data name="AdminUsers.LdapLookupFailed" xml:space="preserve">
+    <value>The LDAP directory lookup failed. Please try again.</value>
+  </data>
+  <data name="AdminUsers.LdapResolveFailed" xml:space="preserve">
+    <value>The LDAP directory account could not be resolved.</value>
+  </data>
+  <data name="AdminUsers.LocalUsernameHelper" xml:space="preserve">
+    <value>This is the local realm login name.</value>
+  </data>
+  <data name="AdminUsers.LookupDirectoryAccount" xml:space="preserve">
+    <value>Look up directory account</value>
+  </data>
+  <data name="AdminUsers.MakeAdmin" xml:space="preserve">
+    <value>Make Admin</value>
+  </data>
+  <data name="AdminUsers.MfaAction" xml:space="preserve">
+    <value>MFA action</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Create" xml:space="preserve">
+    <value>creating this user</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Delete" xml:space="preserve">
+    <value>deleting this user</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Disable" xml:space="preserve">
+    <value>disabling this user</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Enable" xml:space="preserve">
+    <value>enabling this user</value>
+  </data>
+  <data name="AdminUsers.MfaAction.GrantAdmin" xml:space="preserve">
+    <value>granting administrator access</value>
+  </data>
+  <data name="AdminUsers.MfaAction.ResetPassword" xml:space="preserve">
+    <value>generating a password reset code</value>
+  </data>
+  <data name="AdminUsers.MfaAction.RevokeAdmin" xml:space="preserve">
+    <value>revoking administrator access</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Sync" xml:space="preserve">
+    <value>syncing this LDAP user</value>
+  </data>
+  <data name="AdminUsers.MfaAction.Update" xml:space="preserve">
+    <value>updating this user</value>
+  </data>
+  <data name="AdminUsers.MfaEnrolled" xml:space="preserve">
+    <value>MFA Enrolled</value>
+  </data>
+  <data name="AdminUsers.MfaOperationFailed" xml:space="preserve">
+    <value>The MFA management operation could not be completed.</value>
+  </data>
+  <data name="AdminUsers.MfaRequiredNotice" xml:space="preserve">
+    <value>MFA enrollment is required on first login.</value>
+  </data>
+  <data name="AdminUsers.MfaResetSuccess" xml:space="preserve">
+    <value>MFA was reset successfully. The user must re-enroll TOTP and receive a new recovery code after signing in with their password.</value>
+  </data>
+  <data name="AdminUsers.MfaTitle" xml:space="preserve">
+    <value>MFA</value>
+  </data>
+  <data name="AdminUsers.MfaUnavailable" xml:space="preserve">
+    <value>MFA state is not available for this user.</value>
+  </data>
+  <data name="AdminUsers.NoDirectPermissions" xml:space="preserve">
+    <value>No direct signing permissions. Access is granted only through an explicit certificate permission.</value>
+  </data>
+  <data name="AdminUsers.NoOwnedClients" xml:space="preserve">
+    <value>This user does not own any clients.</value>
+  </data>
+  <data name="AdminUsers.NotAvailable" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="AdminUsers.NotFound" xml:space="preserve">
+    <value>The selected user could not be found.</value>
+  </data>
+  <data name="AdminUsers.OperationFailed" xml:space="preserve">
+    <value>Operation failed.</value>
+  </data>
+  <data name="AdminUsers.OwnedClients" xml:space="preserve">
+    <value>Owned clients</value>
+  </data>
+  <data name="AdminUsers.OwnedClientsHelper" xml:space="preserve">
+    <value>Ownership is accountability metadata. It grants no signing authority and does not affect these clients when the user is disabled.</value>
+  </data>
+  <data name="AdminUsers.PageTitle" xml:space="preserve">
+    <value>Users — SealForge</value>
+  </data>
+  <data name="AdminUsers.PasswordDirectoryOwned" xml:space="preserve">
+    <value>SealForge does not manage this password. The directory for this realm owns it.</value>
+  </data>
+  <data name="AdminUsers.PasswordManagedDirectory" xml:space="preserve">
+    <value>Managed by the directory for this realm.</value>
+  </data>
+  <data name="AdminUsers.PasswordManagedLocal" xml:space="preserve">
+    <value>Managed by SealForge.</value>
+  </data>
+  <data name="AdminUsers.PasswordManagement" xml:space="preserve">
+    <value>Password Management</value>
+  </data>
+  <data name="AdminUsers.PasswordResetPage" xml:space="preserve">
+    <value>Password Reset page</value>
+  </data>
+  <data name="AdminUsers.RecoveryReenrollRequired" xml:space="preserve">
+    <value>Recovery Re-enroll Required</value>
+  </data>
+  <data name="AdminUsers.ResetCodeDescription" xml:space="preserve">
+    <value>Issue a one-time code so this user can choose a new password. The code is shown once and expires after 30 minutes.</value>
+  </data>
+  <data name="AdminUsers.ResetCodeExpiry" xml:space="preserve">
+    <value>This code expires in 30 minutes and can only be used once. Share it with the user through a secure channel.</value>
+  </data>
+  <data name="AdminUsers.ResetCodeFailedFormat" xml:space="preserve">
+    <value>Failed to generate reset code: {0}</value>
+  </data>
+  <data name="AdminUsers.ResetCodeFor" xml:space="preserve">
+    <value>Reset code for {0}:</value>
+  </data>
+  <data name="AdminUsers.ResetCodeInstructionPrefix" xml:space="preserve">
+    <value>The user opens the</value>
+  </data>
+  <data name="AdminUsers.ResetCodeInstructionSuffix" xml:space="preserve">
+    <value>, enters this code, and chooses a new password.</value>
+  </data>
+  <data name="AdminUsers.ResetCodeTitle" xml:space="preserve">
+    <value>Password Reset Code Generated</value>
+  </data>
+  <data name="AdminUsers.ResetCodeWarning" xml:space="preserve">
+    <value>This code will only be shown once. Copy it now — it cannot be retrieved later.</value>
+  </data>
+  <data name="AdminUsers.ResetMfa" xml:space="preserve">
+    <value>Reset MFA</value>
+  </data>
+  <data name="AdminUsers.ResetMfaImpact" xml:space="preserve">
+    <value>This deletes the TOTP secret and the recovery code. The user must re-enroll TOTP and receive a new recovery code after signing in with their password.</value>
+  </data>
+  <data name="AdminUsers.ResetRequired" xml:space="preserve">
+    <value>Reset Required</value>
+  </data>
+  <data name="AdminUsers.RevokeAdmin" xml:space="preserve">
+    <value>Revoke Admin</value>
+  </data>
+  <data name="AdminUsers.Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="AdminUsers.SearchPlaceholder" xml:space="preserve">
+    <value>Display name or username</value>
+  </data>
+  <data name="AdminUsers.SelectLdapRealm" xml:space="preserve">
+    <value>Select an LDAP realm first.</value>
+  </data>
+  <data name="AdminUsers.SelfMfaWarning" xml:space="preserve">
+    <value>This action applies to your own administrator account. You will be signed out immediately after it completes and must sign in again.</value>
+  </data>
+  <data name="AdminUsers.SyncFromRealm" xml:space="preserve">
+    <value>Sync from realm</value>
+  </data>
+  <data name="AdminUsers.SyncingLdap" xml:space="preserve">
+    <value>Syncing LDAP user…</value>
+  </data>
+  <data name="AdminUsers.SyncingLdapAria" xml:space="preserve">
+    <value>Syncing LDAP user</value>
+  </data>
+  <data name="AdminUsers.SyncingLdapDetail" xml:space="preserve">
+    <value>Reading the directory and updating this identity.</value>
+  </data>
+  <data name="AdminUsers.Tab.ClientsPermissions" xml:space="preserve">
+    <value>Clients &amp; Permissions</value>
+  </data>
+  <data name="AdminUsers.Tab.Info" xml:space="preserve">
+    <value>User Info</value>
+  </data>
+  <data name="AdminUsers.Tab.PasswordMfa" xml:space="preserve">
+    <value>Password &amp; MFA</value>
+  </data>
+  <data name="AdminUsers.UpdateFailed" xml:space="preserve">
+    <value>User details could not be updated.</value>
+  </data>
+  <data name="AdminUsers.Updated" xml:space="preserve">
+    <value>User details updated successfully.</value>
+  </data>
+  <data name="AdminUsers.UsernameChangeWarning" xml:space="preserve">
+    <value>Changing your own username signs you out and requires a new sign-in.</value>
+  </data>
+  <data name="AdminUsers.UsernameTooLong" xml:space="preserve">
+    <value>Username must not exceed 255 characters.</value>
+  </data>
+  <data name="Common.CloseDialogAria" xml:space="preserve">
+    <value>Close {0} dialog</value>
+  </data>
+  <data name="Common.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Common.ConfirmActionTitle" xml:space="preserve">
+    <value>Confirm action</value>
+  </data>
+  <data name="Common.Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Common.Working" xml:space="preserve">
+    <value>Working…</value>
+  </data>
+  <data name="AdminUsers.AuthenticationRealmRequired" xml:space="preserve">
+    <value>Authentication Realm *</value>
+  </data>
+  <data name="AdminTokens.PageTitle" xml:space="preserve">
+    <value>Tokens — SealForge</value>
+  </data>
+  <data name="AdminTokens.Description" xml:space="preserve">
+    <value>Manage the PKCS#11 token used by the signing worker.</value>
+  </data>
+  <data name="AdminTokens.Migrate" xml:space="preserve">
+    <value>Migrate</value>
+  </data>
+  <data name="AdminTokens.MultipleTokensUnsupported" xml:space="preserve">
+    <value>Multiple registered tokens are not supported in this version; remove the registered token to add another</value>
+  </data>
+  <data name="AdminTokens.CheckingRegistration" xml:space="preserve">
+    <value>Checking whether a token is registered</value>
+  </data>
+  <data name="AdminTokens.ViewTokenHealth" xml:space="preserve">
+    <value>View Token Health</value>
+  </data>
+  <data name="AdminTokens.LoadingRegisteredToken" xml:space="preserve">
+    <value>Loading registered token status...</value>
+  </data>
+  <data name="AdminTokens.CheckingForToken" xml:space="preserve">
+    <value>Checking for a registered token...</value>
+  </data>
+  <data name="AdminTokens.Empty.NoToken" xml:space="preserve">
+    <value>No signing token is registered. Use Add Token to connect and enroll one.</value>
+  </data>
+  <data name="AdminTokens.Column.TokenCertificate" xml:space="preserve">
+    <value>Token / certificate</value>
+  </data>
+  <data name="AdminTokens.Column.Slot" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="AdminTokens.SourceLibrary" xml:space="preserve">
+    <value>Source library</value>
+  </data>
+  <data name="AdminTokens.Pin" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="AdminTokens.KeyAccess" xml:space="preserve">
+    <value>Key access</value>
+  </data>
+  <data name="AdminTokens.OpenSigningDetailsAria" xml:space="preserve">
+    <value>Open Signing details: {0}</value>
+  </data>
+  <data name="AdminTokens.OpenSecurityDetailsAria" xml:space="preserve">
+    <value>Open Security details: {0}</value>
+  </data>
+  <data name="AdminTokens.AddTokenTitle" xml:space="preserve">
+    <value>Add Token</value>
+  </data>
+  <data name="AdminTokens.CloseAddTokenWizard" xml:space="preserve">
+    <value>Close add token wizard</value>
+  </data>
+  <data name="AdminTokens.Step.ScanSelect" xml:space="preserve">
+    <value>Scan &amp; Select</value>
+  </data>
+  <data name="AdminTokens.ScanTitle" xml:space="preserve">
+    <value>Scan for a token</value>
+  </data>
+  <data name="AdminTokens.ScanDescription" xml:space="preserve">
+    <value>Plug the token into the worker host. SealForge watches the worker inventory and updates this list automatically.</value>
+  </data>
+  <data name="AdminTokens.Listening" xml:space="preserve">
+    <value>Listening...</value>
+  </data>
+  <data name="AdminTokens.VendorTokenHintPrefix" xml:space="preserve">
+    <value>Using a vendor token? Select its PKCS#11 module under</value>
+  </data>
+  <data name="AdminTokens.VendorTokenHintSuffix" xml:space="preserve">
+    <value>, then scan again.</value>
+  </data>
+  <data name="AdminTokens.WaitingFirstScan" xml:space="preserve">
+    <value>Waiting for the first token scan.</value>
+  </data>
+  <data name="AdminTokens.TokenLabel" xml:space="preserve">
+    <value>Token Label</value>
+  </data>
+  <data name="AdminTokens.SerialNumber" xml:space="preserve">
+    <value>Serial number</value>
+  </data>
+  <data name="AdminTokens.DetectedCertificates" xml:space="preserve">
+    <value>Detected certificates ({0})</value>
+  </data>
+  <data name="AdminTokens.NoPublicCertificates" xml:space="preserve">
+    <value>No public certificates detected. If this token stores them behind a PIN, they are read after the PIN step; otherwise enrollment cannot continue.</value>
+  </data>
+  <data name="AdminTokens.ProvisionPinTitle" xml:space="preserve">
+    <value>Provision the token PIN</value>
+  </data>
+  <data name="AdminTokens.ProvisionPinDescription" xml:space="preserve">
+    <value>The worker uses the token's PKCS#11 user PIN to read the full certificate inventory. Your browser encrypts the PIN before review. Only the encrypted PIN is sent to the worker on Save.</value>
+  </data>
+  <data name="AdminTokens.TimestampAuthorityOptional" xml:space="preserve">
+    <value>Timestamp authority URL (optional)</value>
+  </data>
+  <data name="AdminTokens.TimestampUrlHelper" xml:space="preserve">
+    <value>Use an absolute HTTP or HTTPS URL. Leave empty to block signing until configured.</value>
+  </data>
+  <data name="AdminTokens.TokenPinRequired" xml:space="preserve">
+    <value>Token PIN *</value>
+  </data>
+  <data name="AdminTokens.TokenPin" xml:space="preserve">
+    <value>Token PIN</value>
+  </data>
+  <data name="AdminTokens.TokenPinHelper" xml:space="preserve">
+    <value>Enter the user PIN for the selected token, not your administrator or MFA code.</value>
+  </data>
+  <data name="AdminTokens.PinLifetime" xml:space="preserve">
+    <value>PIN lifetime</value>
+  </data>
+  <data name="AdminTokens.PersistedKeyInvalid" xml:space="preserve">
+    <value>The persisted key is invalid or unavailable. A new key will be created when the PIN is provisioned.</value>
+  </data>
+  <data name="AdminTokens.HostSwapWarning" xml:space="preserve">
+    <value>Host swap is active — the PIN lease is kept in RAM, but host swap can page process memory to disk. Review the deployment documentation before continuing.</value>
+  </data>
+  <data name="AdminTokens.Step.VerifySave" xml:space="preserve">
+    <value>Verify &amp; Save</value>
+  </data>
+  <data name="AdminTokens.VerifySaveTitle" xml:space="preserve">
+    <value>Verify and save</value>
+  </data>
+  <data name="AdminTokens.VerifySaveDescription" xml:space="preserve">
+    <value>Confirm the token details and PIN persistence choice. Save sends the encrypted PIN to the worker before reading the full certificate inventory.</value>
+  </data>
+  <data name="AdminTokens.SelectTokenBeforeSaving" xml:space="preserve">
+    <value>Select a token before saving.</value>
+  </data>
+  <data name="AdminTokens.ReEnterPin" xml:space="preserve">
+    <value>Go back and re-enter the token PIN before retrying.</value>
+  </data>
+  <data name="AdminTokens.CertificatesBeforeLogin" xml:space="preserve">
+    <value>Certificates visible before login</value>
+  </data>
+  <data name="AdminTokens.CertificateCount" xml:space="preserve">
+    <value>{0} certificate(s)</value>
+  </data>
+  <data name="AdminTokens.TimestampAuthority" xml:space="preserve">
+    <value>Timestamp authority</value>
+  </data>
+  <data name="AdminTokens.NoTimestampWarning" xml:space="preserve">
+    <value>No timestamp authority is configured. Signing stays blocked until one is set in Token Details after saving.</value>
+  </data>
+  <data name="AdminTokens.Encrypting" xml:space="preserve">
+    <value>Encrypting...</value>
+  </data>
+  <data name="AdminTokens.SavingTokenAria" xml:space="preserve">
+    <value>Saving token</value>
+  </data>
+  <data name="AdminTokens.EncryptingPin" xml:space="preserve">
+    <value>Encrypting PIN…</value>
+  </data>
+  <data name="AdminTokens.SavingToken" xml:space="preserve">
+    <value>Saving token…</value>
+  </data>
+  <data name="AdminTokens.KeepWindowOpen" xml:space="preserve">
+    <value>Keep this window open until the worker confirms the operation.</value>
+  </data>
+  <data name="AdminTokens.DetailsTitle" xml:space="preserve">
+    <value>Token Details</value>
+  </data>
+  <data name="AdminTokens.CloseDetails" xml:space="preserve">
+    <value>Close token details</value>
+  </data>
+  <data name="AdminTokens.Tab.General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="AdminTokens.Tab.Signing" xml:space="preserve">
+    <value>Signing</value>
+  </data>
+  <data name="AdminTokens.Tab.Security" xml:space="preserve">
+    <value>Security</value>
+  </data>
+  <data name="AdminTokens.WorkerUnavailable" xml:space="preserve">
+    <value>Worker status is unavailable. Operational status is shown fail-closed and is never treated as healthy.</value>
+  </data>
+  <data name="AdminTokens.LastSeenSlot" xml:space="preserve">
+    <value>Last seen slot</value>
+  </data>
+  <data name="AdminTokens.TokenLabelField" xml:space="preserve">
+    <value>Token label</value>
+  </data>
+  <data name="AdminTokens.Manufacturer" xml:space="preserve">
+    <value>Manufacturer</value>
+  </data>
+  <data name="AdminTokens.PinState" xml:space="preserve">
+    <value>PIN state</value>
+  </data>
+  <data name="AdminTokens.LastStatus" xml:space="preserve">
+    <value>Last status</value>
+  </data>
+  <data name="AdminTokens.CertificatesCount" xml:space="preserve">
+    <value>Certificates ({0})</value>
+  </data>
+  <data name="AdminTokens.NoCertificates" xml:space="preserve">
+    <value>No certificates inventoried.</value>
+  </data>
+  <data name="AdminTokens.TimestampAuthorityUrl" xml:space="preserve">
+    <value>Timestamp authority URL</value>
+  </data>
+  <data name="AdminTokens.SaveTimestampAuthority" xml:space="preserve">
+    <value>Save timestamp authority</value>
+  </data>
+  <data name="AdminTokens.SavePin" xml:space="preserve">
+    <value>Save PIN</value>
+  </data>
+  <data name="AdminTokens.EditPin" xml:space="preserve">
+    <value>Edit PIN</value>
+  </data>
+  <data name="AdminTokens.PinFieldHelp" xml:space="preserve">
+    <value>PIN field is locked. Unlock it with the key button, enter a new PIN, then save. Leaving it empty when you save keeps the current PIN. A new PIN is encrypted in-browser and sent only on save; plaintext never reaches PostgreSQL.</value>
+  </data>
+  <data name="AdminTokens.SavingConfiguration" xml:space="preserve">
+    <value>Saving configuration…</value>
+  </data>
+  <data name="AdminTokens.NoKeyStates" xml:space="preserve">
+    <value>No token key access states found.</value>
+  </data>
+  <data name="AdminTokens.Column.KeyInstance" xml:space="preserve">
+    <value>Key Instance</value>
+  </data>
+  <data name="AdminTokens.Column.SanitizedSummary" xml:space="preserve">
+    <value>Sanitized Summary</value>
+  </data>
+  <data name="AdminTokens.Column.LockedAt" xml:space="preserve">
+    <value>Locked At</value>
+  </data>
+  <data name="AdminTokens.Column.ReEnabledBy" xml:space="preserve">
+    <value>Re-enabled By</value>
+  </data>
+  <data name="AdminTokens.Column.Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="AdminTokens.Review" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="AdminTokens.ReEnableToken" xml:space="preserve">
+    <value>Re-enable Token</value>
+  </data>
+  <data name="AdminTokens.CloseReEnableDialog" xml:space="preserve">
+    <value>Close re-enable token dialog</value>
+  </data>
+  <data name="AdminTokens.AuthenticationRequired" xml:space="preserve">
+    <value>Authentication required.</value>
+  </data>
+  <data name="AdminTokens.ReEnableAuthBody" xml:space="preserve">
+    <value>Token re-enable requires a current MFA-authenticated admin session. The re-enable action is unavailable until an authenticated admin session is established.</value>
+  </data>
+  <data name="AdminTokens.ConfirmationPhraseRequired" xml:space="preserve">
+    <value>Confirmation Phrase *</value>
+  </data>
+  <data name="AdminTokens.ConfirmationPhrasePlaceholder" xml:space="preserve">
+    <value>Enter the required confirmation phrase to re-enable...</value>
+  </data>
+  <data name="AdminTokens.RequiredPhrase" xml:space="preserve">
+    <value>Required phrase:</value>
+  </data>
+  <data name="AdminTokens.RemoveWarning" xml:space="preserve">
+    <value>Removing clears the registered token and zeroizes the worker PIN. This action requires a fresh MFA-authenticated administrator session.</value>
+  </data>
+  <data name="AdminTokens.RemoveTokenButton" xml:space="preserve">
+    <value>Remove token</value>
+  </data>
+  <data name="AdminTokens.RemoveToken" xml:space="preserve">
+    <value>Remove Token</value>
+  </data>
+  <data name="AdminTokens.RemoveConfirmQuestion" xml:space="preserve">
+    <value>Remove the registered token configuration?</value>
+  </data>
+  <data name="AdminTokens.RemoveConfirmWarning" xml:space="preserve">
+    <value>This clears the registered token, revokes its key access and zeroizes the worker PIN. Signing stops until a token is enrolled again.</value>
+  </data>
+  <data name="AdminTokens.SavingPinAria" xml:space="preserve">
+    <value>Saving PIN</value>
+  </data>
+  <data name="AdminTokens.SavingPin" xml:space="preserve">
+    <value>Saving PIN…</value>
+  </data>
+  <data name="AdminTokens.SavingPinDetail" xml:space="preserve">
+    <value>Encrypting the PIN in the browser and delivering it to the signing worker.</value>
+  </data>
+  <data name="AdminTokens.TimestampNotConfigured" xml:space="preserve">
+    <value>Not configured — signing blocked</value>
+  </data>
+  <data name="AdminTokens.WorkerStatusEndpointUnavailable" xml:space="preserve">
+    <value>Worker status endpoint is unavailable.</value>
+  </data>
+  <data name="AdminTokens.CertificateCountAvailable" xml:space="preserve">
+    <value>{0} certificate(s) available</value>
+  </data>
+  <data name="AdminTokens.NoCertificateInventory" xml:space="preserve">
+    <value>No certificate inventory available</value>
+  </data>
+  <data name="AdminTokens.ValidationTimestampUrl" xml:space="preserve">
+    <value>Enter an absolute HTTP or HTTPS timestamp authority URL without user information.</value>
+  </data>
+  <data name="AdminTokens.MfaSessionSaveRequired" xml:space="preserve">
+    <value>An MFA-authenticated administrator session is required to save the token configuration.</value>
+  </data>
+  <data name="AdminTokens.FreshMfaSaveRequired" xml:space="preserve">
+    <value>Fresh MFA verification is required to save the token configuration.</value>
+  </data>
+  <data name="AdminTokens.SaveFailed" xml:space="preserve">
+    <value>The token configuration could not be saved.</value>
+  </data>
+  <data name="AdminTokens.Saved" xml:space="preserve">
+    <value>Token configuration saved.</value>
+  </data>
+  <data name="AdminTokens.MfaAction.ReEnable" xml:space="preserve">
+    <value>re-enabling this token</value>
+  </data>
+  <data name="AdminTokens.FreshMfaReEnableRequired" xml:space="preserve">
+    <value>Fresh MFA verification is required to re-enable this token.</value>
+  </data>
+  <data name="AdminTokens.ReEnableFailed" xml:space="preserve">
+    <value>The token could not be re-enabled.</value>
+  </data>
+  <data name="AdminTokens.ReEnabledSuccess" xml:space="preserve">
+    <value>Token "{0}" re-enabled successfully.</value>
+  </data>
+  <data name="AdminTokens.ErrorFormat" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="AdminTokens.MfaAction.Save" xml:space="preserve">
+    <value>saving the token configuration</value>
+  </data>
+  <data name="AdminTokens.InventoryLoadFailed" xml:space="preserve">
+    <value>Token inventory could not be loaded.</value>
+  </data>
+  <data name="AdminTokens.NoOperableToken" xml:space="preserve">
+    <value>A token was found, but no operable token is available. Review the token status before continuing.</value>
+  </data>
+  <data name="AdminTokens.ShowingLastInventory" xml:space="preserve">
+    <value>{0} Showing the last known inventory until the worker responds.</value>
+  </data>
+  <data name="AdminTokens.ScanFailed" xml:space="preserve">
+    <value>Token scan failed. Verify the USB connection, driver, and PKCS#11 module.</value>
+  </data>
+  <data name="AdminTokens.MfaSessionRemoveRequired" xml:space="preserve">
+    <value>An MFA-authenticated administrator session is required to remove the token configuration.</value>
+  </data>
+  <data name="AdminTokens.MfaAction.Remove" xml:space="preserve">
+    <value>removing the token configuration</value>
+  </data>
+  <data name="AdminTokens.FreshMfaRemoveRequired" xml:space="preserve">
+    <value>Fresh MFA verification is required to remove the token configuration.</value>
+  </data>
+  <data name="AdminTokens.RemoveFailed" xml:space="preserve">
+    <value>The token configuration could not be removed.</value>
+  </data>
+  <data name="AdminTokens.Removed" xml:space="preserve">
+    <value>Token configuration removed.</value>
+  </data>
+  <data name="AdminTokens.ValidationTimestampUrlOptional" xml:space="preserve">
+    <value>Enter an absolute HTTP or HTTPS timestamp authority URL without user information, or leave it empty.</value>
+  </data>
+  <data name="AdminTokens.EnterPinToContinue" xml:space="preserve">
+    <value>Enter the PKCS#11 user PIN to continue.</value>
+  </data>
+  <data name="AdminTokens.PinKeyUnavailable" xml:space="preserve">
+    <value>The worker PIN encryption key is unavailable.</value>
+  </data>
+  <data name="AdminTokens.PinEncryptFailed" xml:space="preserve">
+    <value>The browser did not encrypt the token PIN.</value>
+  </data>
+  <data name="AdminTokens.SelectedTokenGone" xml:space="preserve">
+    <value>The selected token is no longer available. Go back and scan again.</value>
+  </data>
+  <data name="AdminTokens.PinEncryptHttpsFailed" xml:space="preserve">
+    <value>The browser could not encrypt the token PIN. Use HTTPS and try again.</value>
+  </data>
+  <data name="AdminTokens.SelectionSaveFailed" xml:space="preserve">
+    <value>Token selection could not be saved.</value>
+  </data>
+  <data name="AdminTokens.SavedAndProvisioned" xml:space="preserve">
+    <value>Token saved and PIN provisioned through the encrypted worker flow.</value>
+  </data>
+  <data name="AdminTokens.NoTimestampSavedWarning" xml:space="preserve">
+    <value>No timestamp authority is configured; signing remains blocked until one is set in Token Details.</value>
+  </data>
+  <data name="AdminTokens.MfaPinReEntry" xml:space="preserve">
+    <value>MFA verification succeeded. Re-enter the token PIN, then continue to Verify &amp; Save.</value>
+  </data>
+  <data name="AdminTokens.FreshMfaBeforeAction" xml:space="preserve">
+    <value>Fresh MFA verification is required before {0}.</value>
+  </data>
+  <data name="AdminTokens.NoTokenUsb" xml:space="preserve">
+    <value>No token was detected. Physical USB deployments require the docker-compose.usb.yml override and the pcscd socket mount. Check the USB connection and deployment configuration.</value>
+  </data>
+  <data name="AdminTokens.NoTokenPcscd" xml:space="preserve">
+    <value>No token was detected. pcscd may be down, restarting, or misconfigured. Check the worker and pcscd sidecar health before scanning again.</value>
+  </data>
+  <data name="AdminTokens.NoReader" xml:space="preserve">
+    <value>The PC/SC daemon is reachable, but no reader is visible to the worker. If the token is attached through USB passthrough, check the USB device filter; the host pcscd service may hold the reader.</value>
+  </data>
+  <data name="AdminTokens.NoUsableSlot" xml:space="preserve">
+    <value>The PC/SC daemon is reachable, but no usable token slot or certificate was found. Check the token, reader, and certificate contents.</value>
+  </data>
+  <data name="AdminTokens.NoTokenModule" xml:space="preserve">
+    <value>No token was detected. Verify the token reader connection, pcscd status, and PKCS#11 module configuration, then review Health.</value>
+  </data>
+  <data name="AdminTokens.ModuleLoadedNoToken" xml:space="preserve">
+    <value>The PKCS#11 module loaded but no token was detected — verify the token reader connection and pcscd status.</value>
+  </data>
+  <data name="AdminTokens.NoTokenPath" xml:space="preserve">
+    <value>No token was detected. Verify the PKCS#11 module path, token reader connection, and pcscd status.</value>
+  </data>
+  <data name="AdminTokens.WorkerStatusLoading" xml:space="preserve">
+    <value>Worker status is loading.</value>
+  </data>
+  <data name="AdminTokens.WorkerTokenAvailable" xml:space="preserve">
+    <value>Worker reports the configured token is available.</value>
+  </data>
+  <data name="AdminTokens.WorkerTokenStatusFormat" xml:space="preserve">
+    <value>Worker token status: {0}.</value>
+  </data>
+  <data name="AdminTokens.PinInputUnavailable" xml:space="preserve">
+    <value>The browser PIN input is unavailable.</value>
+  </data>
+  <data name="AdminTokens.MfaSessionPinRequired" xml:space="preserve">
+    <value>An MFA-authenticated administrator session is required to provision the token PIN.</value>
+  </data>
+  <data name="AdminTokens.MfaAction.ReplacePin" xml:space="preserve">
+    <value>replacing the token PIN</value>
+  </data>
+  <data name="AdminTokens.StaleRegistration" xml:space="preserve">
+    <value>Token registration is stale. Reload and retry.</value>
+  </data>
+  <data name="AdminTokens.FreshMfaPinRequired" xml:space="preserve">
+    <value>Fresh MFA verification is required to provision the token PIN.</value>
+  </data>
+  <data name="AdminTokens.EnterPinBeforeProvisioning" xml:space="preserve">
+    <value>Enter a PIN before provisioning the worker.</value>
+  </data>
+  <data name="AdminTokens.WebCryptoFailed" xml:space="preserve">
+    <value>WebCrypto could not encrypt the PIN.</value>
+  </data>
+  <data name="AdminTokens.PinInputEmpty" xml:space="preserve">
+    <value>The PIN input was empty.</value>
+  </data>
+  <data name="AdminTokens.PinDeliveryFailed" xml:space="preserve">
+    <value>The encrypted PIN could not be delivered to the worker.</value>
+  </data>
+  <data name="AdminTokens.PinReplaced" xml:space="preserve">
+    <value>PIN replaced through the encrypted worker flow.</value>
+  </data>
+  <data name="AdminTokens.PinOperationFailed" xml:space="preserve">
+    <value>The browser PIN operation could not be completed.</value>
+  </data>
+  <data name="Common.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Common.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Common.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Common.Removing" xml:space="preserve">
+    <value>Removing…</value>
+  </data>
+  <data name="AdminTokens.PinMode.WorkerSession" xml:space="preserve">
+    <value>This worker session</value>
+  </data>
+  <data name="AdminTokens.PinMode.OneJob" xml:space="preserve">
+    <value>One signing job</value>
+  </data>
+  <data name="AdminTokens.PinMode.AcrossRestarts" xml:space="preserve">
+    <value>Across worker restarts</value>
+  </data>
+  <data name="AdminTokens.PinMode.WorkerSessionDescription" xml:space="preserve">
+    <value>Keep the PIN in worker memory until the worker restarts.</value>
+  </data>
+  <data name="AdminTokens.PinMode.OneJobDescription" xml:space="preserve">
+    <value>Use the PIN for the next signing job, then zeroize it automatically.</value>
+  </data>
+  <data name="AdminTokens.PinMode.AcrossRestartsDescription" xml:space="preserve">
+    <value>Keep the encrypted PIN and RSA key in the owner-only secret volume across restarts.</value>
+  </data>
+  <data name="Common.Loading" xml:space="preserve">
+    <value>Loading...</value>
+  </data>
+  <data name="Common.Refreshing" xml:space="preserve">
+    <value>Refreshing...</value>
+  </data>
+  <data name="Common.Selected" xml:space="preserve">
+    <value>Selected</value>
+  </data>
+  <data name="Common.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Common.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="AdminTokens.Column.Serial" xml:space="preserve">
+    <value>Serial</value>
+  </data>
+  <data name="AdminTokens.Column.Module" xml:space="preserve">
+    <value>Module</value>
+  </data>
+  <data name="AdminTokens.Status.Operable" xml:space="preserve">
+    <value>Operable</value>
+  </data>
+  <data name="AdminTokens.Status.PinRequired" xml:space="preserve">
+    <value>PIN required</value>
+  </data>
+  <data name="AdminTokens.ErrorWithCode" xml:space="preserve">
+    <value>Error ({0})</value>
+  </data>
+  <data name="AdminHardwareToken.Title" xml:space="preserve">
+    <value>Hardware Token Status</value>
+  </data>
+  <data name="AdminHardwareToken.Description" xml:space="preserve">
+    <value>Live token metadata reported by the signing worker.</value>
+  </data>
+  <data name="AdminHardwareToken.Status.Detected" xml:space="preserve">
+    <value>Detected</value>
+  </data>
+  <data name="AdminHardwareToken.Status.NotDetected" xml:space="preserve">
+    <value>Not detected</value>
+  </data>
+  <data name="AdminHardwareToken.Status.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="AdminHardwareToken.LoadingStatus" xml:space="preserve">
+    <value>Loading token status...</value>
+  </data>
+  <data name="AdminHardwareToken.CertificateThumbprint" xml:space="preserve">
+    <value>Token certificate thumbprint</value>
+  </data>
+  <data name="AdminHardwareToken.PinConfiguration" xml:space="preserve">
+    <value>Token PIN configuration</value>
+  </data>
+  <data name="AdminHardwareToken.TimestampAuthorityError" xml:space="preserve">
+    <value>Timestamp authority: {0}</value>
+  </data>
+  <data name="AdminHardwareToken.PinEncryptionDescription" xml:space="preserve">
+    <value>PIN is encrypted in the browser with WebCrypto; only an RSA-OAEP/AES-GCM envelope is sent to the server.</value>
+  </data>
+  <data name="AdminHardwareToken.SaveEncryptedPin" xml:space="preserve">
+    <value>Save encrypted PIN</value>
+  </data>
+  <data name="AdminHardwareToken.NoTokenFound" xml:space="preserve">
+    <value>No token found. Check the token reader connection and PKCS#11 module configuration.</value>
+  </data>
+  <data name="AdminHardwareToken.PinZeroizedReenter" xml:space="preserve">
+    <value>PIN zeroized — re-enter</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoredPersist" xml:space="preserve">
+    <value>PIN stored (persist)</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoredSession" xml:space="preserve">
+    <value>PIN stored (session only)</value>
+  </data>
+  <data name="AdminHardwareToken.PinRequiredReenter" xml:space="preserve">
+    <value>PIN required — re-enter</value>
+  </data>
+  <data name="AdminHardwareToken.PinFileMissing" xml:space="preserve">
+    <value>File missing</value>
+  </data>
+  <data name="AdminHardwareToken.PinNotReadable" xml:space="preserve">
+    <value>Not readable</value>
+  </data>
+  <data name="AdminHardwareToken.PinPermissionsTooBroad" xml:space="preserve">
+    <value>Permissions are too broad</value>
+  </data>
+  <data name="AdminHardwareToken.PinFileEmpty" xml:space="preserve">
+    <value>File is empty</value>
+  </data>
+  <data name="AdminHardwareToken.PinConfiguredReadable" xml:space="preserve">
+    <value>Configured and readable</value>
+  </data>
+  <data name="AdminHardwareToken.AuthenticationRequired" xml:space="preserve">
+    <value>Current administrator authentication is required to provision the token PIN.</value>
+  </data>
+  <data name="AdminHardwareToken.ProvisioningStartFailed" xml:space="preserve">
+    <value>PIN provisioning could not be started.</value>
+  </data>
+  <data name="AdminHardwareToken.WorkerPublicKeyUnavailable" xml:space="preserve">
+    <value>Worker public key is unavailable.</value>
+  </data>
+  <data name="AdminHardwareToken.StaleRegistration" xml:space="preserve">
+    <value>Token registration is stale. Refresh the status and retry.</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoredSuccess" xml:space="preserve">
+    <value>Encrypted PIN stored successfully.</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoreFailed" xml:space="preserve">
+    <value>Encrypted PIN could not be stored.</value>
+  </data>
+  <data name="AdminHardwareToken.PinRequired" xml:space="preserve">
+    <value>PIN is required.</value>
+  </data>
+  <data name="AdminHardwareToken.PinEncryptFailed" xml:space="preserve">
+    <value>PIN could not be encrypted in the browser.</value>
+  </data>
+  <data name="AdminHardwareToken.PinStoreUnavailable" xml:space="preserve">
+    <value>Worker encrypted PIN store is unavailable.</value>
+  </data>
+  <data name="AdminHardwareToken.ProvisioningFailed" xml:space="preserve">
+    <value>PIN provisioning or its audit record could not be completed.</value>
+  </data>
+  <data name="AdminHardwareToken.MfaAction.ProvisionPin" xml:space="preserve">
+    <value>provisioning the token PIN</value>
+  </data>
+  <data name="AdminTokenMigration.Title" xml:space="preserve">
+    <value>Migrate Token</value>
+  </data>
+  <data name="AdminTokenMigration.CompletedTitle" xml:space="preserve">
+    <value>Migration completed</value>
+  </data>
+  <data name="AdminTokenMigration.CloseDialogAria" xml:space="preserve">
+    <value>Close migrate token dialog</value>
+  </data>
+  <data name="AdminTokenMigration.CompletedBody" xml:space="preserve">
+    <value>The token configuration was updated. Review the result, then close this dialog.</value>
+  </data>
+  <data name="AdminTokenMigration.Step.ChoosePath" xml:space="preserve">
+    <value>Choose path</value>
+  </data>
+  <data name="AdminTokenMigration.ChooseTitle" xml:space="preserve">
+    <value>Choose what to migrate</value>
+  </data>
+  <data name="AdminTokenMigration.ChooseDescription" xml:space="preserve">
+    <value>Nothing is written until the final confirmation. The source token stays visible throughout.</value>
+  </data>
+  <data name="AdminTokenMigration.MoveNewTitle" xml:space="preserve">
+    <value>Move to a new token</value>
+  </data>
+  <data name="AdminTokenMigration.MoveNewDescription" xml:space="preserve">
+    <value>Retire the current registration, activate a different token, and move permissions through explicit certificate mapping.</value>
+  </data>
+  <data name="AdminTokenMigration.UpdateCurrentTitle" xml:space="preserve">
+    <value>Update certificates on the current token</value>
+  </data>
+  <data name="AdminTokenMigration.UpdateCurrentDescription" xml:space="preserve">
+    <value>Keep the registered token. Add newly found certificates and explicitly map replacements for certificates that disappeared.</value>
+  </data>
+  <data name="AdminTokenMigration.SourceCurrent" xml:space="preserve">
+    <value>Source (current registered)</value>
+  </data>
+  <data name="AdminTokenMigration.Attached" xml:space="preserve">
+    <value>Attached</value>
+  </data>
+  <data name="AdminTokenMigration.NotAttached" xml:space="preserve">
+    <value>Not attached</value>
+  </data>
+  <data name="AdminTokenMigration.NoTokenUsb" xml:space="preserve">
+    <value>No token was detected. Physical USB deployments require the docker-compose.usb.yml override and the pcscd socket mount.</value>
+  </data>
+  <data name="AdminTokenMigration.NoTokenPcscd" xml:space="preserve">
+    <value>No token was detected. pcscd may be down, restarting, or misconfigured.</value>
+  </data>
+  <data name="AdminTokenMigration.NoReader" xml:space="preserve">
+    <value>The PC/SC daemon is reachable, but no reader is visible to the worker. Check the USB passthrough and reader state.</value>
+  </data>
+  <data name="AdminTokenMigration.NoTokenGeneric" xml:space="preserve">
+    <value>No token was detected. Verify the USB connection, pcscd status, and PKCS#11 module configuration.</value>
+  </data>
+  <data name="AdminTokenMigration.NoDifferentToken" xml:space="preserve">
+    <value>No different token was found. Attach the new token and rescan.</value>
+  </data>
+  <data name="AdminTokenMigration.PinTitle" xml:space="preserve">
+    <value>New token PIN and settings</value>
+  </data>
+  <data name="AdminTokenMigration.PinDescription" xml:space="preserve">
+    <value>The new token must be attached. The PIN is encrypted in the browser; plaintext never reaches PostgreSQL.</value>
+  </data>
+  <data name="AdminTokenMigration.NewTokenPin" xml:space="preserve">
+    <value>New token PIN</value>
+  </data>
+  <data name="AdminTokenMigration.NewTokenPinHelper" xml:space="preserve">
+    <value>Enter the PKCS#11 user PIN for the new token, not your administrator or MFA code.</value>
+  </data>
+  <data name="AdminTokenMigration.MapCertificates" xml:space="preserve">
+    <value>Map certificates</value>
+  </data>
+  <data name="AdminTokenMigration.MapDescription" xml:space="preserve">
+    <value>A target is required for every certificate with enabled permissions. Disabled permissions stay visible so they can be moved now.</value>
+  </data>
+  <data name="AdminTokenMigration.MappingCount" xml:space="preserve">
+    <value>{0} enabled, {1} disabled</value>
+  </data>
+  <data name="AdminTokenMigration.ReplacementCertificate" xml:space="preserve">
+    <value>Replacement certificate</value>
+  </data>
+  <data name="AdminTokenMigration.SelectRequiredTarget" xml:space="preserve">
+    <value>Select a required target</value>
+  </data>
+  <data name="AdminTokenMigration.LeaveUnchanged" xml:space="preserve">
+    <value>Leave unchanged</value>
+  </data>
+  <data name="AdminTokenMigration.NotEligible" xml:space="preserve">
+    <value> — not eligible</value>
+  </data>
+  <data name="AdminTokenMigration.ReactivatableTitle" xml:space="preserve">
+    <value>Previously retired certificates found again</value>
+  </data>
+  <data name="AdminTokenMigration.Reactivate" xml:space="preserve">
+    <value>Reactivate {0}</value>
+  </data>
+  <data name="AdminTokenMigration.ReactivateDescription" xml:space="preserve">
+    <value>Reactivation restores the existing permissions on that certificate.</value>
+  </data>
+  <data name="AdminTokenMigration.ReviewTitle" xml:space="preserve">
+    <value>Review migration</value>
+  </data>
+  <data name="AdminTokenMigration.ReviewDescription" xml:space="preserve">
+    <value>Confirm the source, target, and certificate mapping before the database transaction runs.</value>
+  </data>
+  <data name="AdminTokenMigration.Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="AdminTokenMigration.Target" xml:space="preserve">
+    <value>Target</value>
+  </data>
+  <data name="AdminTokenMigration.CurrentToken" xml:space="preserve">
+    <value>Current token</value>
+  </data>
+  <data name="AdminTokenMigration.CertificateMappings" xml:space="preserve">
+    <value>Certificate mappings</value>
+  </data>
+  <data name="AdminTokenMigration.ReactivatedCertificates" xml:space="preserve">
+    <value>Reactivated certificates</value>
+  </data>
+  <data name="AdminTokenMigration.RevisionWarning" xml:space="preserve">
+    <value>Permission revisions change. In-flight jobs bound to the old revision fail closed and must be resubmitted.</value>
+  </data>
+  <data name="AdminTokenMigration.NewTokenTransactionNote" xml:space="preserve">
+    <value>The old token is retired and the new token is activated in one database transaction. PIN activation happens after the commit; if it fails, the new token stays blocked until the PIN is re-entered.</value>
+  </data>
+  <data name="AdminTokenMigration.Reading" xml:space="preserve">
+    <value>Reading…</value>
+  </data>
+  <data name="AdminTokenMigration.Migrating" xml:space="preserve">
+    <value>Migrating…</value>
+  </data>
+  <data name="AdminTokenMigration.NoSigningToken" xml:space="preserve">
+    <value>No signing token is registered.</value>
+  </data>
+  <data name="AdminTokenMigration.ScanFailedFallback" xml:space="preserve">
+    <value>The token scan failed.</value>
+  </data>
+  <data name="AdminTokenMigration.TargetGone" xml:space="preserve">
+    <value>The selected new token is no longer attached. Reconnect it and select it again.</value>
+  </data>
+  <data name="AdminTokenMigration.CurrentTokenNotVisible" xml:space="preserve">
+    <value>The current token is not visible. Reconnect it, or use Move to a new token.</value>
+  </data>
+  <data name="AdminTokenMigration.NewTokenReadFailed" xml:space="preserve">
+    <value>The new token could not be read.</value>
+  </data>
+  <data name="AdminTokenMigration.CurrentTokenReadFailed" xml:space="preserve">
+    <value>The current token could not be read.</value>
+  </data>
+  <data name="AdminTokenMigration.MappingRequired" xml:space="preserve">
+    <value>Select a target for every certificate with enabled permissions.</value>
+  </data>
+  <data name="AdminTokenMigration.MigrationFailed" xml:space="preserve">
+    <value>The migration could not be completed.</value>
+  </data>
+  <data name="AdminTokenMigration.MigrationCompleted" xml:space="preserve">
+    <value>Token migration completed.</value>
+  </data>
+  <data name="AdminTokenMigration.MfaCancelled" xml:space="preserve">
+    <value>MFA verification was cancelled.</value>
+  </data>
+  <data name="AdminTokenMigration.EnterNewTokenPin" xml:space="preserve">
+    <value>Enter the new token's PKCS#11 user PIN to continue.</value>
+  </data>
+  <data name="AdminTokenMigration.MfaAction.Migrate" xml:space="preserve">
+    <value>migrating the token</value>
+  </data>
+  <data name="AdminTokenMigration.MfaAction.ReviewCurrentCertificates" xml:space="preserve">
+    <value>reviewing current token certificates</value>
+  </data>
+  <data name="AdminTokenMigration.MfaAction.PrepareMigration" xml:space="preserve">
+    <value>preparing the token migration</value>
+  </data>
+  <data name="AdminTokenMigration.MfaAction.CommitMigration" xml:space="preserve">
+    <value>committing the token migration</value>
+  </data>
+  <data name="AdminHealth.ActiveCount" xml:space="preserve">
+    <value>{0} active</value>
+  </data>
+  <data name="AdminHealth.ActiveLeases" xml:space="preserve">
+    <value>Active leases</value>
+  </data>
+  <data name="AdminHealth.ArchitectureMismatch" xml:space="preserve">
+    <value>Architecture mismatch</value>
+  </data>
+  <data name="AdminHealth.ArtifactStorage" xml:space="preserve">
+    <value>Artifact storage</value>
+  </data>
+  <data name="AdminHealth.ArtifactStorageCapacity" xml:space="preserve">
+    <value>Artifact storage capacity.</value>
+  </data>
+  <data name="AdminHealth.ArtifactStorageUsedAria" xml:space="preserve">
+    <value>Artifact storage used</value>
+  </data>
+  <data name="AdminHealth.Attention" xml:space="preserve">
+    <value>Attention</value>
+  </data>
+  <data name="AdminHealth.AvailableBytes" xml:space="preserve">
+    <value>Available {0}</value>
+  </data>
+  <data name="AdminHealth.Blocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="AdminHealth.BundleFingerprint" xml:space="preserve">
+    <value>Bundle fingerprint (SHA-256)</value>
+  </data>
+  <data name="AdminHealth.BundlePath" xml:space="preserve">
+    <value>Bundle path</value>
+  </data>
+  <data name="AdminHealth.CaCount" xml:space="preserve">
+    <value>CA count</value>
+  </data>
+  <data name="AdminHealth.CaCountValue" xml:space="preserve">
+    <value>{0} CA(s)</value>
+  </data>
+  <data name="AdminHealth.CertificateSelection" xml:space="preserve">
+    <value>Certificate selection</value>
+  </data>
+  <data name="AdminHealth.Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="AdminHealth.ComponentDataUnavailable" xml:space="preserve">
+    <value>Component health data is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Configuration" xml:space="preserve">
+    <value>Configuration</value>
+  </data>
+  <data name="AdminHealth.Configured" xml:space="preserve">
+    <value>Configured</value>
+  </data>
+  <data name="AdminHealth.Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="AdminHealth.Connection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="AdminHealth.DataVolume" xml:space="preserve">
+    <value>Data volume</value>
+  </data>
+  <data name="AdminHealth.Description" xml:space="preserve">
+    <value>Live status of the system's core services, dependencies, and token infrastructure.</value>
+  </data>
+  <data name="AdminHealth.Disk" xml:space="preserve">
+    <value>Disk</value>
+  </data>
+  <data name="AdminHealth.ExplicitSigningPermission" xml:space="preserve">
+    <value>Explicit signing permission</value>
+  </data>
+  <data name="AdminHealth.FileEmpty" xml:space="preserve">
+    <value>File empty</value>
+  </data>
+  <data name="AdminHealth.LastChecked" xml:space="preserve">
+    <value>Last checked</value>
+  </data>
+  <data name="AdminHealth.LastHeartbeat" xml:space="preserve">
+    <value>Last heartbeat</value>
+  </data>
+  <data name="AdminHealth.LastReload" xml:space="preserve">
+    <value>Last reload</value>
+  </data>
+  <data name="AdminHealth.LoadError" xml:space="preserve">
+    <value>Health data could not be loaded. Refresh to try again.</value>
+  </data>
+  <data name="AdminHealth.LoadFailed" xml:space="preserve">
+    <value>Load failed</value>
+  </data>
+  <data name="AdminHealth.LoadFailure" xml:space="preserve">
+    <value>load failure</value>
+  </data>
+  <data name="AdminHealth.LoadFailureDetailsAria" xml:space="preserve">
+    <value>Load failure details</value>
+  </data>
+  <data name="AdminHealth.Loaded" xml:space="preserve">
+    <value>Loaded</value>
+  </data>
+  <data name="AdminHealth.LoadedCount" xml:space="preserve">
+    <value>{0} loaded</value>
+  </data>
+  <data name="AdminHealth.LockedCount" xml:space="preserve">
+    <value>{0} locked</value>
+  </data>
+  <data name="AdminHealth.LockedInstancesWarning" xml:space="preserve">
+    <value>{0} key access instance(s) are locked and require admin review.</value>
+  </data>
+  <data name="AdminHealth.LockedKeyAccess" xml:space="preserve">
+    <value>Locked key access</value>
+  </data>
+  <data name="AdminHealth.LockedKeyAccessDetails" xml:space="preserve">
+    <value>Locked key access details</value>
+  </data>
+  <data name="AdminHealth.LockedKeyAccessInstance" xml:space="preserve">
+    <value>Locked key access instance</value>
+  </data>
+  <data name="AdminHealth.ModuleMissing" xml:space="preserve">
+    <value>Module missing/not loadable</value>
+  </data>
+  <data name="AdminHealth.ModulesDiscoveryNotReported" xml:space="preserve">
+    <value>Module discovery was not reported.</value>
+  </data>
+  <data name="AdminHealth.ModulesFailedSummary" xml:space="preserve">
+    <value>{0} of {1} modules loaded; {2} failed ({3}).</value>
+  </data>
+  <data name="AdminHealth.ModulesLoadedSummary" xml:space="preserve">
+    <value>{0} of {1} modules loaded.</value>
+  </data>
+  <data name="AdminHealth.ModulesNoneDiscovered" xml:space="preserve">
+    <value>No PKCS#11 modules were discovered.</value>
+  </data>
+  <data name="AdminHealth.NoneLoaded" xml:space="preserve">
+    <value>None loaded</value>
+  </data>
+  <data name="AdminHealth.NotInitialized" xml:space="preserve">
+    <value>Not initialized</value>
+  </data>
+  <data name="AdminHealth.NotObserved" xml:space="preserve">
+    <value>Not observed</value>
+  </data>
+  <data name="AdminHealth.NoticeCount" xml:space="preserve">
+    <value>{0} notice(s)</value>
+  </data>
+  <data name="AdminHealth.OpenModuleSettings" xml:space="preserve">
+    <value>Open module settings</value>
+  </data>
+  <data name="AdminHealth.OpenTokenSettings" xml:space="preserve">
+    <value>Open token settings</value>
+  </data>
+  <data name="AdminHealth.PageTitle" xml:space="preserve">
+    <value>Health — SealForge</value>
+  </data>
+  <data name="AdminHealth.PcscDiagnostic" xml:space="preserve">
+    <value>PC/SC diagnostic</value>
+  </data>
+  <data name="AdminHealth.PermissionsTooBroad" xml:space="preserve">
+    <value>Permissions too broad</value>
+  </data>
+  <data name="AdminHealth.PgDataVolumeWarning" xml:space="preserve">
+    <value>PostgreSQL data volume usage is at {0}%.</value>
+  </data>
+  <data name="AdminHealth.PinSecret" xml:space="preserve">
+    <value>PIN secret</value>
+  </data>
+  <data name="AdminHealth.Provider" xml:space="preserve">
+    <value>Provider</value>
+  </data>
+  <data name="AdminHealth.QueryFailed" xml:space="preserve">
+    <value>Query failed</value>
+  </data>
+  <data name="AdminHealth.RateLimitPersistence" xml:space="preserve">
+    <value>Rate-limit persistence</value>
+  </data>
+  <data name="AdminHealth.Reachable" xml:space="preserve">
+    <value>Reachable</value>
+  </data>
+  <data name="AdminHealth.ReachableNoReaders" xml:space="preserve">
+    <value>Reachable (no readers)</value>
+  </data>
+  <data name="AdminHealth.ReachableOneReader" xml:space="preserve">
+    <value>Reachable (1 reader)</value>
+  </data>
+  <data name="AdminHealth.ReachableReaderCountUnavailable" xml:space="preserve">
+    <value>Reachable (reader count unavailable)</value>
+  </data>
+  <data name="AdminHealth.ReachableReaders" xml:space="preserve">
+    <value>Reachable ({0} readers)</value>
+  </data>
+  <data name="AdminHealth.ReportedAt" xml:space="preserve">
+    <value>Reported: {0}</value>
+  </data>
+  <data name="AdminHealth.SeverityCritical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+  <data name="AdminHealth.SigningReadiness" xml:space="preserve">
+    <value>Signing readiness</value>
+  </data>
+  <data name="AdminHealth.StaleLeases" xml:space="preserve">
+    <value>Stale leases</value>
+  </data>
+  <data name="AdminHealth.TimestampError" xml:space="preserve">
+    <value>Timestamp error</value>
+  </data>
+  <data name="AdminHealth.TimestampUrl" xml:space="preserve">
+    <value>Timestamp URL</value>
+  </data>
+  <data name="AdminHealth.TokenNotRegistered" xml:space="preserve">
+    <value>Not registered — enroll a signing token in the token wizard.</value>
+  </data>
+  <data name="AdminHealth.TokenSerial" xml:space="preserve">
+    <value>Token serial</value>
+  </data>
+  <data name="AdminHealth.ToolMissing" xml:space="preserve">
+    <value>Missing</value>
+  </data>
+  <data name="AdminHealth.TotalBytes" xml:space="preserve">
+    <value>Total {0}</value>
+  </data>
+  <data name="AdminHealth.TrustBundle" xml:space="preserve">
+    <value>Trust Bundle</value>
+  </data>
+  <data name="AdminHealth.TrustBundleAria" xml:space="preserve">
+    <value>Trust bundle</value>
+  </data>
+  <data name="AdminHealth.TsaNotConfigured" xml:space="preserve">
+    <value>TSA not configured</value>
+  </data>
+  <data name="AdminHealth.TsaUnreachable" xml:space="preserve">
+    <value>TSA unreachable</value>
+  </data>
+  <data name="AdminHealth.UnhealthyComponentCountMany" xml:space="preserve">
+    <value>{0} unhealthy components</value>
+  </data>
+  <data name="AdminHealth.UnhealthyComponentCountOne" xml:space="preserve">
+    <value>{0} unhealthy component</value>
+  </data>
+  <data name="AdminHealth.UnknownModulePath" xml:space="preserve">
+    <value>Unknown module path</value>
+  </data>
+  <data name="AdminHealth.Unreachable" xml:space="preserve">
+    <value>Unreachable</value>
+  </data>
+  <data name="AdminHealth.Verification" xml:space="preserve">
+    <value>Verification</value>
+  </data>
+  <data name="AdminHealth.WarningCountMany" xml:space="preserve">
+    <value>{0} warnings</value>
+  </data>
+  <data name="AdminHealth.WarningCountOne" xml:space="preserve">
+    <value>{0} warning</value>
+  </data>
+  <data name="AdminHealth.WarningsDescription" xml:space="preserve">
+    <value>Security and operational notices are shown below the live system metrics.</value>
+  </data>
+  <data name="AdminHealth.WarningsEmpty" xml:space="preserve">
+    <value>No health warnings. System is healthy.</value>
+  </data>
+  <data name="AdminHealth.WarningsLoadError" xml:space="preserve">
+    <value>Health warnings could not be loaded.</value>
+  </data>
+  <data name="AdminHealth.WarningsLoading" xml:space="preserve">
+    <value>Loading health warnings…</value>
+  </data>
+  <data name="AdminHealth.WarningsTitle" xml:space="preserve">
+    <value>Health warnings</value>
+  </data>
+  <data name="AdminHealth.Worker" xml:space="preserve">
+    <value>Worker</value>
+  </data>
+  <data name="Jobs.Status.Queued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="Jobs.Status.AwaitingPin" xml:space="preserve">
+    <value>Awaiting PIN</value>
+  </data>
+  <data name="Jobs.Status.PendingApproval" xml:space="preserve">
+    <value>Awaiting approval</value>
+  </data>
+  <data name="Jobs.Status.Processing" xml:space="preserve">
+    <value>Processing</value>
+  </data>
+  <data name="Jobs.Status.ReadyForDownload" xml:space="preserve">
+    <value>Ready for download</value>
+  </data>
+  <data name="Jobs.Status.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Jobs.Status.Rejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="Jobs.Status.BlockedByTokenState" xml:space="preserve">
+    <value>Blocked by token state</value>
+  </data>
+  <data name="Reconnect.Aria" xml:space="preserve">
+    <value>Server connection status</value>
+  </data>
+  <data name="Reconnect.Title" xml:space="preserve">
+    <value>Connection status</value>
+  </data>
+  <data name="Reconnect.Rejoining" xml:space="preserve">
+    <value>Rejoining the server...</value>
+  </data>
+  <data name="Reconnect.RejoinFailedPrefix" xml:space="preserve">
+    <value>Rejoin failed... trying again in</value>
+  </data>
+  <data name="Reconnect.RejoinFailedSuffix" xml:space="preserve">
+    <value>seconds.</value>
+  </data>
+  <data name="Reconnect.FailedToRejoin" xml:space="preserve">
+    <value>Failed to rejoin.</value>
+  </data>
+  <data name="Reconnect.RetryOrReload" xml:space="preserve">
+    <value>Please retry or reload the page.</value>
+  </data>
+  <data name="Reconnect.Paused" xml:space="preserve">
+    <value>The session has been paused by the server.</value>
+  </data>
+  <data name="Reconnect.FailedToResume" xml:space="preserve">
+    <value>Failed to resume the session.</value>
+  </data>
+  <data name="Reconnect.Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Profile.Language.Title" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="Profile.Language.Description" xml:space="preserve">
+    <value>Choose the language for the admin interface. The preference is stored in this browser.</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.AllKinds" xml:space="preserve">
+    <value>All kinds</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.LoginIp" xml:space="preserve">
+    <value>Login · IP</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.LoginUsername" xml:space="preserve">
+    <value>Login · Username</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.PasswordResetConsume" xml:space="preserve">
+    <value>Password Reset · Code use</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.PasswordResetGenerate" xml:space="preserve">
+    <value>Password Reset · Code creation</value>
+  </data>
+  <data name="Jobs.NewJob.WizardStepsAria" xml:space="preserve">
+    <value>New signing job steps</value>
+  </data>
+  <data name="Jobs.NewJob.SetupStep" xml:space="preserve">
+    <value>Setup</value>
+  </data>
+  <data name="Jobs.NewJob.InnerFilesStep" xml:space="preserve">
+    <value>Package files</value>
+  </data>
+  <data name="Jobs.NewJob.InnerSelectedCount" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="Jobs.NewJob.InnerInspectFailed" xml:space="preserve">
+    <value>The package contents could not be inspected. Inner signing is unavailable; the package will be signed as package-only.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerPackageOnlyFallback" xml:space="preserve">
+    <value>This package will be signed as package-only.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerNoCandidates" xml:space="preserve">
+    <value>No .exe or .dll files were found. The package will be signed as package-only.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerSelectAll" xml:space="preserve">
+    <value>Select all unsigned</value>
+  </data>
+  <data name="Jobs.NewJob.InnerSelectNone" xml:space="preserve">
+    <value>Clear selection</value>
+  </data>
+  <data name="Jobs.NewJob.OtherFilesNote" xml:space="preserve">
+    <value>Other selected files will be signed as-is.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerStatus.Signable" xml:space="preserve">
+    <value>Will be signed</value>
+  </data>
+  <data name="Jobs.NewJob.InnerStatus.AlreadySigned" xml:space="preserve">
+    <value>Already signed — preserved</value>
+  </data>
+  <data name="Jobs.NewJob.InnerStatus.InvalidPe" xml:space="preserve">
+    <value>Not a Windows executable — unavailable</value>
+  </data>
+  <data name="Jobs.NewJob.InnerStatus.TooLarge" xml:space="preserve">
+    <value>Exceeds the inner-file size limit — unavailable</value>
+  </data>
+  <data name="Jobs.NewJob.InnerPackageAlreadySigned" xml:space="preserve">
+    <value>Remove this package to continue; it is already author-signed.</value>
+  </data>
+  <data name="Jobs.NewJob.Prepared" xml:space="preserve">
+    <value>Prepared</value>
+  </data>
+  <data name="Jobs.Errors.InnerLimit" xml:space="preserve">
+    <value>The inner-file selection exceeds the 64-entry limit.</value>
+  </data>
+  <data name="Jobs.Summary.CancelledAfterCommit" xml:space="preserve">
+    <value>The batch was already committed; the jobs are queued.</value>
+  </data>
+  <data name="Jobs.Summary.CommittedWithWarning" xml:space="preserve">
+    <value>The batch was already committed; refresh the job list.</value>
+  </data>
+  <data name="ApiDocs.StandardTitle" xml:space="preserve">
+    <value>Sign EXE, DLL, or MSI</value>
+  </data>
+  <data name="ApiDocs.StandardShort" xml:space="preserve">
+    <value>Sign: EXE / DLL / MSI</value>
+  </data>
+  <data name="ApiDocs.NupkgTitle" xml:space="preserve">
+    <value>Sign a NuGet package</value>
+  </data>
+  <data name="ApiDocs.NupkgShort" xml:space="preserve">
+    <value>Sign: NuGet</value>
+  </data>
+  <data name="ApiDocs.StandardIntro" xml:space="preserve">
+    <value>Upload an EXE, DLL, or MSI. The server detects the type and returns status {0} or {1} depending on the selected permission. NuGet packages use the dedicated flow below.</value>
+  </data>
+  <data name="ApiDocs.NupkgArtifactDescription" xml:space="preserve">
+    <value>NuGet package (.nupkg) to sign.</value>
+  </data>
+  <data name="ApiDocs.InnerEntriesDescription" xml:space="preserve">
+    <value>Exact ZIP path; repeat per file, at most 64, no globs. Cannot be combined with innerExtensions.</value>
+  </data>
+  <data name="ApiDocs.NupkgExtensionCaption" xml:space="preserve">
+    <value>Extension selection</value>
+  </data>
+  <data name="ApiDocs.NupkgExactCaption" xml:space="preserve">
+    <value>Exact paths</value>
+  </data>
+  <data name="ApiDocs.InnerModeNote" xml:space="preserve">
+    <value>Extension mode preserves signed files. Exact mode fails if a selected file already has a signature.</value>
+  </data>
+  <data name="Jobs.Progress.Title" xml:space="preserve">
+    <value>Live progress</value>
+  </data>
+  <data name="Jobs.Progress.Count" xml:space="preserve">
+    <value>{0} of {1} files verified</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Queued" xml:space="preserve">
+    <value>Job queued</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Waiting" xml:space="preserve">
+    <value>Job waiting</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Processing" xml:space="preserve">
+    <value>Job processing</value>
+  </data>
+  <data name="Jobs.Progress.Stage.InnerSigning" xml:space="preserve">
+    <value>Signing package files</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Signing" xml:space="preserve">
+    <value>Signing artifact</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Timestamping" xml:space="preserve">
+    <value>Timestamping artifact</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Verifying" xml:space="preserve">
+    <value>Verifying artifact</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Completed" xml:space="preserve">
+    <value>Job completed</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Failed" xml:space="preserve">
+    <value>Job failed</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Blocked" xml:space="preserve">
+    <value>Job blocked by token state</value>
+  </data>
+  <data name="Jobs.Progress.Stage.Cancelled" xml:space="preserve">
+    <value>Job cancelled</value>
+  </data>
+  <data name="Jobs.Progress.File.Pending" xml:space="preserve">
+    <value>File pending</value>
+  </data>
+  <data name="Jobs.Progress.File.Signing" xml:space="preserve">
+    <value>Signing file</value>
+  </data>
+  <data name="Jobs.Progress.File.Signed" xml:space="preserve">
+    <value>File signed</value>
+  </data>
+  <data name="Jobs.Progress.File.Verified" xml:space="preserve">
+    <value>File verified</value>
+  </data>
+  <data name="Jobs.Progress.File.Failed" xml:space="preserve">
+    <value>File failed</value>
+  </data>
+  <data name="Jobs.Progress.Action.SigningFile" xml:space="preserve">
+    <value>Signing inner file</value>
+  </data>
+  <data name="Jobs.Progress.Action.TimestampingFile" xml:space="preserve">
+    <value>Timestamping inner file</value>
+  </data>
+  <data name="Jobs.Progress.Action.VerifyingFile" xml:space="preserve">
+    <value>Verifying inner file</value>
+  </data>
+  <data name="Jobs.Progress.Action.SigningPackage" xml:space="preserve">
+    <value>Signing package</value>
+  </data>
+  <data name="Jobs.Progress.Action.TimestampingPackage" xml:space="preserve">
+    <value>Timestamping package</value>
+  </data>
+  <data name="Jobs.Progress.Action.VerifyingPackage" xml:space="preserve">
+    <value>Verifying package</value>
+  </data>
+  <data name="Jobs.Progress.Action.FailedFile" xml:space="preserve">
+    <value>Inner file failed</value>
+  </data>
+  <data name="Jobs.Detail.InnerSelectionCount" xml:space="preserve">
+    <value>{0} files selected</value>
+  </data>
+  <data name="Jobs.Progress.FilesTitle" xml:space="preserve">
+    <value>{0} inner files</value>
+  </data>
+</root>

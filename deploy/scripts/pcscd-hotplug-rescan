@@ -1,0 +1,142 @@
+#!/bin/bash
+set -Eeuo pipefail
+IFS=$'\n\t'
+umask 077
+
+readonly docker=/usr/bin/docker
+readonly flock=/usr/bin/flock
+readonly timeout=/usr/bin/timeout
+readonly docker_socket=unix:///run/docker.sock
+readonly lock=/run/sealforge-hotplug/pcscd.lock
+readonly project_file=/etc/sealforge/pcscd-project
+readonly default_project=sealforge
+readonly docker_timeout_grace=0.5s
+readonly docker_list_timeout=2s
+readonly docker_action_timeout=5s
+readonly docker_verify_timeout=2s
+readonly verification_attempts=2
+readonly worker_binary=/app/SealForge.Worker.Jsign
+readonly pcsc_reachability_argument=--pcsc-reachability-child
+readonly pcsc_socket=/run/pcscd/pcscd.comm
+
+export HOME=/
+export DOCKER_CONFIG=/run/sealforge-hotplug
+
+if (( $# != 0 )); then
+    printf '%s\n' 'pcscd hotplug refused: arguments are not accepted' >&2
+    exit 64
+fi
+
+compose_project=$default_project
+if [[ -e "$project_file" ]]; then
+    if [[ -L "$project_file" || ! -f "$project_file" ]]; then
+        printf '%s\n' 'pcscd hotplug refused: project configuration is not a regular file' >&2
+        exit 75
+    fi
+
+    owner=$(/usr/bin/stat -c '%u' "$project_file")
+    group=$(/usr/bin/stat -c '%g' "$project_file")
+    mode=$(/usr/bin/stat -c '%a' "$project_file")
+    if [[ "$owner" != 0 || "$group" != 0 ]] || (( 8#$mode & 0022 )); then
+        printf '%s\n' 'pcscd hotplug refused: project configuration is not root-owned' >&2
+        exit 75
+    fi
+
+    mapfile -t project_lines < "$project_file"
+    if (( ${#project_lines[@]} != 1 )); then
+        printf '%s\n' 'pcscd hotplug refused: project configuration is invalid' >&2
+        exit 75
+    fi
+    compose_project=${project_lines[0]}
+fi
+
+if [[ ! "$compose_project" =~ ^[a-z0-9][a-z0-9_.-]{0,62}$ ]]; then
+    printf '%s\n' 'pcscd hotplug refused: project configuration is invalid' >&2
+    exit 75
+fi
+
+exec 9>"$lock"
+if ! "$flock" -n 9; then
+    exit 0
+fi
+
+mapfile -t ids < <(
+    "$timeout" --signal=TERM --kill-after="$docker_timeout_grace" "$docker_list_timeout" \
+        "$docker" --host "$docker_socket" ps \
+        --filter status=running \
+        --filter "label=com.docker.compose.project=${compose_project}" \
+        --filter 'label=com.docker.compose.service=sealforge-pcscd' \
+        --format '{{.ID}}' 2>/dev/null
+)
+
+if (( ${#ids[@]} != 1 )); then
+    printf '%s\n' 'pcscd hotplug refused: expected exactly one running target' >&2
+    exit 75
+fi
+
+restart_rc=0
+if "$timeout" --signal=TERM --kill-after="$docker_timeout_grace" "$docker_action_timeout" \
+    "$docker" --host "$docker_socket" restart "${ids[0]}" >/dev/null 2>&1; then
+    restart_rc=0
+else
+    restart_rc=$?
+fi
+
+if (( restart_rc != 0 )); then
+    if (( restart_rc == 124 || restart_rc == 137 )); then
+        printf '%s\n' 'SEALFORGE_HOTPLUG_RESULT=timeout'
+    else
+        printf '%s\n' 'SEALFORGE_HOTPLUG_RESULT=failed'
+    fi
+    exit 1
+fi
+
+verification_timeouts=0
+for ((attempt = 1; attempt <= verification_attempts; attempt++)); do
+    probe_output=''
+    probe_rc=0
+    if probe_output=$(
+        "$timeout" --signal=KILL "$docker_verify_timeout" \
+            "$docker" --host "$docker_socket" exec "${ids[0]}" \
+            "$worker_binary" "$pcsc_reachability_argument" "$pcsc_socket" \
+            2>/dev/null
+    ); then
+        probe_rc=0
+    else
+        probe_rc=$?
+    fi
+
+    if (( probe_rc == 124 || probe_rc == 137 )); then
+        ((verification_timeouts += 1))
+        continue
+    fi
+
+    if (( probe_rc != 0 )); then
+        if [[ -z "$probe_output" ]]; then
+            ((verification_timeouts += 1))
+        fi
+        continue
+    fi
+
+    case "$probe_output" in
+        Reachable)
+            printf '%s\n' 'SEALFORGE_HOTPLUG_RESULT=verified'
+            exit 0
+            ;;
+        ConnectionFailed|SocketMissing|NotApplicable|NotConfigured|Unknown)
+            ;;
+        '')
+            ((verification_timeouts += 1))
+            ;;
+        *)
+            ((verification_timeouts += 1))
+            ;;
+    esac
+done
+
+if (( verification_timeouts == verification_attempts )); then
+    printf '%s\n' 'SEALFORGE_HOTPLUG_RESULT=timeout'
+else
+    printf '%s\n' 'SEALFORGE_HOTPLUG_RESULT=failed'
+fi
+exit 1

@@ -1,0 +1,25 @@
+﻿<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name" class="mud-application">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="SealForge — sign code, keep your keys." />
+    <base href="/" />
+    <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    <link rel="icon" type="image/png" href="@Assets["favicon.png"]" />
+    <link rel="shortcut icon" href="@Assets["favicon.ico"]" />
+    <link rel="apple-touch-icon" href="@Assets["apple-touch-icon.png"]" />
+    <title>SealForge</title>
+    <script src="/app.js"></script>
+    <link href="/_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+    <link href="@Assets["app.css"]" rel="stylesheet" />
+    <link href="@Assets["SealForge.Web.styles.css"]" rel="stylesheet" />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+    <script src="_framework/blazor.web.js"></script>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+</body>
+</html>

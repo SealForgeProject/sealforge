@@ -1,0 +1,1635 @@
+@page "/admin/health"
+@using System.Collections
+@using System.Globalization
+@using System.Text.Json
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Diagnostics.HealthChecks
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@using SealForge.Application.Dtos
+@using SealForge.Application.Interfaces
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
+@inject HealthSnapshotService HealthSnapshotService
+@inject IHealthWarningService HealthWarningService
+@inject IDialogService DialogService
+@inject ILogger<Index> Logger
+@inject IPagePollingTimerFactory PagePollingTimerFactory
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject IStringLocalizer<SharedResource> Localizer
+@implements IAsyncDisposable
+
+<PageTitle>@Localizer["AdminHealth.PageTitle"]</PageTitle>
+
+<div class="sf-health-page">
+    <div class="sf-health-header">
+        <MudText Typo="Typo.h4">@Localizer["Nav.Health"]</MudText>
+        <div class="sf-health-section-header">
+            <div class="sf-health-page-description">
+                <MudText Typo="Typo.body2" Class="sf-health-description mud-text-secondary">
+                    @Localizer["AdminHealth.Description"]
+                </MudText>
+                <span class="sf-health-last-checked mud-typography mud-typography-body2 mud-text-secondary">
+                    @Localizer["AdminHealth.LastChecked"] <strong class="sf-health-last-checked__time">@LastUpdatedLabel</strong>
+                </span>
+            </div>
+            <div class="sf-health-actions">
+                <MudButton Variant="Variant.Outlined" Color="Color.Default"
+                           OnClick="RefreshAsync"
+                           StartIcon="@Icons.Material.Filled.Refresh"
+                           Disabled="@_loading">
+                    @(_loading ? Localizer["Common.Refreshing"] : Localizer["Common.Refresh"])
+                </MudButton>
+            </div>
+        </div>
+    </div>
+
+    @if (_loading && _healthReport is null)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-4" />
+    }
+
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-5" Dense="true">
+            @Localizer["AdminHealth.LoadError"]
+        </MudAlert>
+    }
+
+    @if (_healthReport is not null)
+    {
+        var healthIssueCounts = GetHealthIssueCounts();
+        @if (healthIssueCounts.Warning > 0 || healthIssueCounts.Unhealthy > 0)
+        {
+            <div class="sf-health-summary @(healthIssueCounts.Unhealthy > 0 ? "sf-health-summary--error" : "sf-health-summary--warning")"
+                 role="status">
+                <MudIcon Icon="@(healthIssueCounts.Unhealthy > 0
+                                    ? Icons.Material.Filled.Error
+                                    : Icons.Material.Filled.WarningAmber)"
+                         Size="Size.Small" aria-hidden="true" />
+                <span>@GetHealthSummaryLabel(healthIssueCounts)</span>
+            </div>
+        }
+
+        <section class="sf-health-section">
+            <MudGrid Class="sf-health-grid" Spacing="2">
+            <MudItem xs="12" sm="6" md="4">
+                <MudPaper Class="@GetCardClass(PostgresEntry)" Elevation="0"
+                          role="region" aria-label="PostgreSQL">
+                    <div class="sf-health-card__body"
+                         @onclick="@(() => OpenPostgresDialogAsync())"
+                         @onkeydown="@(async (KeyboardEventArgs e) => await HandleCardKeyAsync(e, OpenPostgresDialogAsync))"
+                         tabindex="0" role="button">
+                        <div class="sf-health-card__header">
+                            <div class="sf-health-card__title-group">
+                                <span class="sf-health-card__icon"><MudIcon Icon="@Icons.Material.Filled.Storage" Size="Size.Small" /></span>
+                                <span class="sf-health-card__label">PostgreSQL</span>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"
+                                     Class="sf-health-card__chevron" aria-hidden="true" />
+                        </div>
+                        <div class="sf-health-card__content">
+                            <span class="sf-health-card__value">@GetDatabaseValue(PostgresEntry)</span>
+                            <MudText Typo="Typo.body2" Class="sf-health-card__description">
+                                @GetDescription(PostgresEntry)
+                            </MudText>
+                        </div>
+                        <div class="@GetHealthCardStatusClass(GetStatusColor(PostgresEntry))">
+                            <span class="sf-health-card__status-dot" aria-hidden="true"></span>
+                            <span class="sf-health-card__status-label">@GetStatusLabel(PostgresEntry)</span>
+                        </div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="4">
+                <MudPaper Class="@GetCardClass(WorkerEntry)" Elevation="0"
+                          role="region" aria-label="@Localizer["AdminHealth.Worker"]">
+                    <div class="sf-health-card__body"
+                         @onclick="@(() => OpenWorkerDialogAsync())"
+                         @onkeydown="@(async (KeyboardEventArgs e) => await HandleCardKeyAsync(e, OpenWorkerDialogAsync))"
+                         tabindex="0" role="button">
+                        <div class="sf-health-card__header">
+                            <div class="sf-health-card__title-group">
+                                <span class="sf-health-card__icon"><MudIcon Icon="@Icons.Material.Filled.Memory" Size="Size.Small" /></span>
+                                <span class="sf-health-card__label">@Localizer["AdminHealth.Worker"]</span>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"
+                                     Class="sf-health-card__chevron" aria-hidden="true" />
+                        </div>
+                        <div class="sf-health-card__content">
+                            <span class="sf-health-card__value">@GetWorkerValue()</span>
+                            <MudText Typo="Typo.body2" Class="sf-health-card__description">
+                                @GetDescription(WorkerEntry)
+                            </MudText>
+                        </div>
+                        <div class="@GetHealthCardStatusClass(GetStatusColor(WorkerEntry))">
+                            <span class="sf-health-card__status-dot" aria-hidden="true"></span>
+                            <span class="sf-health-card__status-label">@GetStatusLabel(WorkerEntry)</span>
+                        </div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="4">
+                <MudPaper Class="@GetCardClass(DiskEntry)" Elevation="0"
+                          role="region" aria-label="@Localizer["AdminHealth.Disk"]">
+                    <div class="sf-health-card__body"
+                         @onclick="@(() => OpenDiskDialogAsync())"
+                         @onkeydown="@(async (KeyboardEventArgs e) => await HandleCardKeyAsync(e, OpenDiskDialogAsync))"
+                         tabindex="0" role="button">
+                        <div class="sf-health-card__header">
+                            <div class="sf-health-card__title-group">
+                                <span class="sf-health-card__icon"><MudIcon Icon="@Icons.Material.Filled.Storage" Size="Size.Small" /></span>
+                                <span class="sf-health-card__label">@Localizer["AdminHealth.Disk"]</span>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"
+                                     Class="sf-health-card__chevron" aria-hidden="true" />
+                        </div>
+                        <div class="sf-health-card__content">
+                            <span class="sf-health-card__value">@GetDiskValue()</span>
+                            @if (GetDiskUsedPercentage() is double usedPercentage)
+                            {
+                                <div class="sf-health-progress sf-health-card__progress @GetVolumeClass(_volumes[0])"
+                                     role="progressbar" aria-label="@Localizer["AdminHealth.ArtifactStorageUsedAria"]"
+                                     aria-valuemin="0" aria-valuemax="100"
+                                     aria-valuenow="@GetPercentageValue(usedPercentage)"
+                                     aria-valuetext="@FormatPercentage(usedPercentage)">
+                                    <span style="width:@FormatPercentageCss(usedPercentage)"></span>
+                                </div>
+                            }
+                            <MudText Typo="Typo.body2" Class="sf-health-card__description">
+                                @Localizer["AdminHealth.ArtifactStorageCapacity"]
+                            </MudText>
+                        </div>
+                        <div class="@GetHealthCardStatusClass(GetStatusColor(DiskEntry))">
+                            <span class="sf-health-card__status-dot" aria-hidden="true"></span>
+                            <span class="sf-health-card__status-label">@GetStatusLabel(DiskEntry)</span>
+                        </div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="4">
+                <MudPaper Class="@GetCardClass(TrustBundleEntry)" Elevation="0"
+                          role="region" aria-label="@Localizer["AdminHealth.TrustBundleAria"]">
+                    <div class="sf-health-card__body"
+                         @onclick="@(() => OpenTrustBundleDialogAsync())"
+                         @onkeydown="@(async (KeyboardEventArgs e) => await HandleCardKeyAsync(e, OpenTrustBundleDialogAsync))"
+                         tabindex="0" role="button">
+                        <div class="sf-health-card__header">
+                            <div class="sf-health-card__title-group">
+                                <span class="sf-health-card__icon"><MudIcon Icon="@Icons.Material.Filled.Shield" Size="Size.Small" /></span>
+                                <span class="sf-health-card__label">@Localizer["AdminHealth.TrustBundle"]</span>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"
+                                     Class="sf-health-card__chevron" aria-hidden="true" />
+                        </div>
+                        <div class="sf-health-card__content">
+                            <span class="sf-health-card__value">@GetTrustBundleValue()</span>
+                            <MudText Typo="Typo.body2" Class="sf-health-card__description">
+                                @GetDescription(TrustBundleEntry)
+                            </MudText>
+                        </div>
+                        <div class="@GetHealthCardStatusClass(GetStatusColor(TrustBundleEntry))">
+                            <span class="sf-health-card__status-dot" aria-hidden="true"></span>
+                            <span class="sf-health-card__status-label">@GetStatusLabel(TrustBundleEntry)</span>
+                        </div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="4">
+                <MudPaper id="hardware-token-status" Class="@GetTokenCardClass()" Elevation="0"
+                          role="region" aria-label="@Localizer["AdminPermissions.Token"]">
+                    <div class="sf-health-card__body"
+                         @onclick="@(() => OpenTokenDialogAsync())"
+                         @onkeydown="@(async (KeyboardEventArgs e) => await HandleCardKeyAsync(e, OpenTokenDialogAsync))"
+                         tabindex="0" role="button">
+                        <div class="sf-health-card__header">
+                            <div class="sf-health-card__title-group">
+                                <span class="sf-health-card__icon"><MudIcon Icon="@Icons.Material.Filled.Token" Size="Size.Small" /></span>
+                                <span class="sf-health-card__label">@Localizer["AdminPermissions.Token"]</span>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"
+                                     Class="sf-health-card__chevron" aria-hidden="true" />
+                        </div>
+                        <div class="sf-health-card__content">
+                            <span class="sf-health-card__value">@GetTokenValue()</span>
+                            @if (GetLockedCount() > 0)
+                            {
+                                <span class="sf-health-card__note sf-health-card__note--warning">
+                                    @Localizer["AdminHealth.LockedCount", GetLockedCount()]
+                                </span>
+                            }
+                            @if (GetTsaCardNote() is { } tsaNote)
+                            {
+                                <span class="sf-health-card__note sf-health-card__note--warning">@tsaNote</span>
+                            }
+                            <MudText Typo="Typo.body2" Class="sf-health-card__description">
+                                @GetDescription(TokenEntry)
+                            </MudText>
+                        </div>
+                        <div class="@GetHealthCardStatusClass(GetTokenStatusColor())">
+                            <span class="sf-health-card__status-dot" aria-hidden="true"></span>
+                            <span class="sf-health-card__status-label">@GetTokenStatusLabel()</span>
+                        </div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="4">
+                <MudPaper Class="@GetModulesCardClass()" Elevation="0"
+                          role="region" aria-label="@Localizer["AdminSettings.Modules.Title"]">
+                    <div class="sf-health-card__body"
+                         @onclick="@(() => OpenModulesDialogAsync())"
+                         @onkeydown="@(async (KeyboardEventArgs e) => await HandleCardKeyAsync(e, OpenModulesDialogAsync))"
+                         tabindex="0" role="button">
+                        <div class="sf-health-card__header">
+                            <div class="sf-health-card__title-group">
+                                <span class="sf-health-card__icon"><MudIcon Icon="@Icons.Material.Filled.Extension" Size="Size.Small" /></span>
+                                <span class="sf-health-card__label">@Localizer["AdminSettings.Category.Pkcs11Modules"]</span>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"
+                                     Class="sf-health-card__chevron" aria-hidden="true" />
+                        </div>
+                        <div class="sf-health-card__content">
+                            <span class="sf-health-card__value">@GetModulesValue()</span>
+                            <MudText Typo="Typo.body2" Class="sf-health-card__description">
+                                @GetModulesDescription()
+                            </MudText>
+                        </div>
+                        <div class="@GetHealthCardStatusClass(GetModulesColor())">
+                            <span class="sf-health-card__status-dot" aria-hidden="true"></span>
+                            <span class="sf-health-card__status-label">@GetModulesLabel()</span>
+                        </div>
+                    </div>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+        </section>
+    }
+
+    <section class="sf-health-warnings">
+        <div class="sf-health-section-header">
+            <div>
+                <MudText Typo="Typo.h6">@Localizer["AdminHealth.WarningsTitle"]</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    @Localizer["AdminHealth.WarningsDescription"]
+                </MudText>
+            </div>
+            @if (_warnings is not null && !_warningsFailed)
+            {
+                <MudChip T="string" Color="@GetWarningsChipColor()" Size="Size.Small">
+                    @Localizer["AdminHealth.NoticeCount", _warnings.Count]
+                </MudChip>
+            }
+        </div>
+
+        @if (_warningsFailed)
+        {
+            <div role="alert">
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">
+                    @Localizer["AdminHealth.WarningsLoadError"]
+                </MudAlert>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mt-3"
+                           OnClick="RetryWarningsAsync">
+                    @Localizer["Common.Retry"]
+                </MudButton>
+            </div>
+        }
+        else if (_warnings is null)
+        {
+            <div class="mt-4" role="status" aria-live="polite">
+                <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+                <MudText Typo="Typo.body2" Class="mt-2 mud-text-secondary">@Localizer["AdminHealth.WarningsLoading"]</MudText>
+            </div>
+        }
+        else if (_warnings.Count == 0)
+        {
+            <MudAlert Severity="Severity.Success" Dense="true" Class="mt-4">
+                @Localizer["AdminHealth.WarningsEmpty"]
+            </MudAlert>
+        }
+        else
+        {
+            <MudExpansionPanels MultiExpansion="true" Class="mt-4">
+                @foreach (var group in _grouped)
+                {
+                    var groupKey = group.Key;
+                    var severityIcon = groupKey switch
+                    {
+                        HealthWarningSeverity.Critical => Icons.Material.Filled.Error,
+                        HealthWarningSeverity.Warning => Icons.Material.Filled.Warning,
+                        _ => Icons.Material.Filled.Info
+                    };
+                    var severityLabel = groupKey switch
+                    {
+                        HealthWarningSeverity.Critical => Localizer["AdminHealth.SeverityCritical"].Value,
+                        HealthWarningSeverity.Warning => Localizer["Dashboard.Health.Warning"].Value,
+                        _ => Localizer["AdminAudit.Tab.Info"].Value
+                    };
+                    var alertSeverity = GetWarningSeverity(groupKey);
+
+                    <MudExpansionPanel Expanded="groupKey == HealthWarningSeverity.Critical">
+                        <TitleContent>
+                            <div class="d-flex align-center">
+                                <MudIcon Icon="@severityIcon" Size="Size.Small"
+                                         Class="@GetSeverityIconClass(groupKey)" />
+                                <span class="ms-2">@severityLabel (@group.Count())</span>
+                            </div>
+                        </TitleContent>
+                        <ChildContent>
+                            @foreach (var warning in group)
+                            {
+                                <MudAlert Severity="@alertSeverity" Class="mb-3" Dense="true">
+                                    <MudText Typo="Typo.subtitle2">
+                                        <code>@warning.Code</code>
+                                    </MudText>
+                                    <MudText Typo="Typo.body2">
+                                        @warning.Message
+                                    </MudText>
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                        @Localizer["AdminHealth.ReportedAt", DisplayTimeZone.Format(warning.Timestamp)]
+                                    </MudText>
+                                </MudAlert>
+                            }
+                        </ChildContent>
+                    </MudExpansionPanel>
+                }
+            </MudExpansionPanels>
+        }
+    </section>
+</div>
+
+@code {
+    private HealthReport? _healthReport;
+    private List<HealthWarning>? _warnings;
+    private List<IGrouping<HealthWarningSeverity, HealthWarning>> _grouped = [];
+    private bool _warningsFailed;
+    private IReadOnlyList<HealthVolumeMetric> _volumes = [];
+    private DateTimeOffset? _lastUpdatedAt;
+    private string? _loadError;
+    private bool _loading;
+    private readonly SemaphoreSlim _warningsGate = new(1, 1);
+    private int _warningsRequestId;
+    private CancellationTokenSource? _autoRefreshCts;
+    private Task? _autoRefreshTask;
+    private bool _disposed;
+
+    private HealthReportEntry? PostgresEntry => GetEntry("postgres");
+    private HealthReportEntry? WorkerEntry => GetEntry("worker");
+    private HealthReportEntry? DiskEntry => GetEntry("disk-space");
+    private HealthReportEntry? TokenEntry => GetEntry("token-health");
+    private HealthReportEntry? TrustBundleEntry => GetEntry("trust-bundle");
+    private string LastUpdatedLabel => _lastUpdatedAt.HasValue
+        ? DisplayTimeZone.Format(_lastUpdatedAt.Value, "HH:mm:ss")
+        : "—";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadHealthAsync();
+        StartAutoRefresh();
+        await LoadWarningsAsync();
+    }
+
+    private void StartAutoRefresh()
+    {
+        if (_autoRefreshTask is not null)
+            return;
+
+        _autoRefreshCts = new CancellationTokenSource();
+        _autoRefreshTask = RunAutoRefreshAsync(_autoRefreshCts.Token);
+    }
+
+    private async Task RunAutoRefreshAsync(CancellationToken cancellationToken)
+    {
+        await using var timer = PagePollingTimerFactory.Create(
+            TimeSpan.FromSeconds(TokenPollingIntervals.TokensHealthRefreshInterval));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                var changed = await RefreshPollingDataAsync(cancellationToken);
+                if (changed && !_disposed)
+                    await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Normal page navigation.
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not refresh admin health dashboard data.");
+        }
+    }
+
+    private async Task<bool> RefreshPollingDataAsync(CancellationToken cancellationToken)
+    {
+        var snapshot = HealthSnapshotService.GetCurrent() ??
+                       await HealthSnapshotService.RefreshNowAsync(cancellationToken);
+        var warningsChanged = await LoadWarningsAsync();
+        var volumes = BuildVolumeMetrics(snapshot.Report.Entries.TryGetValue(
+            "disk-space", out var diskEntry) ? diskEntry : null);
+        var changed = warningsChanged ||
+                      snapshot.CheckedAtUtc != _lastUpdatedAt ||
+                      !PagePollingSemanticComparer.HealthReportsEqual(_healthReport, snapshot.Report) ||
+                      !_volumes.SequenceEqual(volumes);
+        if (!changed)
+            return false;
+
+        _healthReport = snapshot.Report;
+        _lastUpdatedAt = snapshot.CheckedAtUtc;
+        _volumes = volumes;
+        _loadError = null;
+        return true;
+    }
+
+    private async Task StopAutoRefreshAsync()
+    {
+        var cancellation = _autoRefreshCts;
+        var task = _autoRefreshTask;
+        if (cancellation is null)
+            return;
+
+        cancellation.Cancel();
+        if (task is not null)
+        {
+            try
+            {
+                await task;
+            }
+            catch (OperationCanceledException)
+            {
+                // Normal page navigation.
+            }
+        }
+
+        cancellation.Dispose();
+        _autoRefreshCts = null;
+        _autoRefreshTask = null;
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_loading)
+            return;
+
+        _loading = true;
+        try
+        {
+            try
+            {
+                // Force an immediate health check, cache update, and render
+                var snapshot = await HealthSnapshotService.RefreshNowAsync(CancellationToken.None);
+                _healthReport = snapshot.Report;
+                _lastUpdatedAt = snapshot.CheckedAtUtc;
+                _loadError = null;
+
+                _volumes = BuildVolumeMetrics(DiskEntry);
+            }
+            catch (Exception exception)
+            {
+                Logger.LogError(exception, "Could not refresh admin health dashboard data.");
+                _loadError = exception.Message;
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        await LoadWarningsAsync();
+    }
+
+    private async Task LoadHealthAsync()
+    {
+        _loading = true;
+        try
+        {
+            try
+            {
+                // Read from the snapshot cache — instant, no spinner wait
+                var snapshot = HealthSnapshotService.GetCurrent();
+
+                if (snapshot is null)
+                {
+                    // First tick has not completed yet (only possible in the first
+                    // milliseconds of startup) — run a live check.
+                    snapshot = await HealthSnapshotService.RefreshNowAsync(CancellationToken.None);
+                }
+
+                _healthReport = snapshot.Report;
+                _lastUpdatedAt = snapshot.CheckedAtUtc;
+
+                _volumes = BuildVolumeMetrics(DiskEntry);
+                _loadError = null;
+            }
+            catch (Exception exception)
+            {
+                Logger.LogError(exception, "Could not load admin health dashboard data.");
+                _loadError = exception.Message;
+            }
+        }
+        finally
+        {
+            // Never hold the page in Refreshing while warnings are still loading.
+            _loading = false;
+        }
+    }
+
+    private async Task<List<HealthWarning>?> FetchWarningsAsync()
+    {
+        try
+        {
+            return await HealthWarningService.GetWarningsAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load health warnings.");
+            return null;
+        }
+    }
+
+    // Warning requests are serialized and versioned: a late response from an
+    // older request can never overwrite the state produced by a newer one.
+    private async Task<bool> LoadWarningsAsync()
+    {
+        var requestId = ++_warningsRequestId;
+
+        await _warningsGate.WaitAsync();
+        try
+        {
+            if (requestId != _warningsRequestId)
+                return false;
+
+            var warnings = await FetchWarningsAsync();
+            if (requestId != _warningsRequestId)
+                return false;
+
+            var changed = (warnings is null) != _warningsFailed ||
+                          (warnings is not null &&
+                           !PagePollingSemanticComparer.HealthWarningsEqual(_warnings, warnings));
+            if (!changed)
+                return false;
+
+            if (warnings is null)
+                MarkWarningsFailed();
+            else
+                ApplyWarnings(warnings);
+
+            return true;
+        }
+        finally
+        {
+            _warningsGate.Release();
+        }
+    }
+
+    private void ApplyWarnings(List<HealthWarning> warnings)
+    {
+        _warnings = warnings;
+        _grouped = warnings
+            .OrderByDescending(warning => warning.Severity)
+            .ThenBy(warning => warning.Code)
+            .GroupBy(warning => warning.Severity)
+            .ToList();
+        _warningsFailed = false;
+    }
+
+    private void MarkWarningsFailed()
+    {
+        _warnings = null;
+        _grouped = [];
+        _warningsFailed = true;
+    }
+
+    private async Task RetryWarningsAsync()
+    {
+        _warningsFailed = false;
+        _warnings = null;
+        _grouped = [];
+        await LoadWarningsAsync();
+    }
+
+    private HealthReportEntry? GetEntry(string name)
+    {
+        if (_healthReport is null)
+            return null;
+
+        return _healthReport.Entries.TryGetValue(name, out var entry) ? entry : null;
+    }
+
+    private static HealthStatus GetStatus(HealthReportEntry? entry) => entry?.Status ?? HealthStatus.Unhealthy;
+
+    private static Color GetStatusColor(HealthReportEntry? entry) => entry?.Status switch
+    {
+        HealthStatus.Healthy => Color.Success,
+        HealthStatus.Degraded => Color.Warning,
+        HealthStatus.Unhealthy => Color.Error,
+        _ => Color.Default
+    };
+
+    private string GetStatusLabel(HealthReportEntry? entry) => entry?.Status switch
+    {
+        HealthStatus.Healthy => Localizer["Dashboard.Health.Healthy"].Value,
+        HealthStatus.Degraded => Localizer["Dashboard.Health.Warning"].Value,
+        HealthStatus.Unhealthy => Localizer["Dashboard.Health.Unhealthy"].Value,
+        _ => Localizer["Dashboard.Health.NotReported"].Value
+    };
+
+    private (int Warning, int Unhealthy) GetHealthIssueCounts()
+    {
+        var colors = new[]
+        {
+            GetStatusColor(PostgresEntry),
+            GetStatusColor(WorkerEntry),
+            GetStatusColor(DiskEntry),
+            GetStatusColor(TrustBundleEntry),
+            GetTokenStatusColor(),
+            GetModulesColor()
+        };
+
+        return (
+            colors.Count(color => color == Color.Warning),
+            colors.Count(color => color == Color.Error));
+    }
+
+    private static string GetHealthCardStatusClass(Color color) =>
+        $"sf-health-card__status sf-health-card__status--{color switch
+        {
+            Color.Success => "healthy",
+            Color.Warning => "warning",
+            Color.Error => "unhealthy",
+            _ => "neutral"
+        }}";
+
+    private string GetHealthSummaryLabel((int Warning, int Unhealthy) counts)
+    {
+        var labels = new List<string>(2);
+        if (counts.Warning > 0)
+            labels.Add(Localizer[counts.Warning == 1
+                ? "AdminHealth.WarningCountOne"
+                : "AdminHealth.WarningCountMany", counts.Warning].Value);
+        if (counts.Unhealthy > 0)
+            labels.Add(Localizer[counts.Unhealthy == 1
+                ? "AdminHealth.UnhealthyComponentCountOne"
+                : "AdminHealth.UnhealthyComponentCountMany", counts.Unhealthy].Value);
+        return string.Join(" · ", labels);
+    }
+
+    private static string GetCardClass(HealthReportEntry? entry)
+    {
+        if (entry is null)
+            return GetNeutralCardClass();
+
+        return $"sf-health-card sf-health-card--{entry.Value.Status.ToString().ToLowerInvariant()} sf-health-card--equal";
+    }
+
+    private string GetDescription(HealthReportEntry? entry) =>
+        entry?.Description ?? Localizer["AdminHealth.ComponentDataUnavailable"].Value;
+
+    private static string GetNeutralCardClass() =>
+        "sf-health-card sf-health-card--neutral sf-health-card--equal";
+
+    private string GetDatabaseValue(HealthReportEntry? entry) => entry is null
+        ? Localizer["Dashboard.Health.NotReported"].Value
+        : GetStatus(entry) switch
+        {
+            HealthStatus.Healthy => Localizer["AdminHealth.Connected"].Value,
+            HealthStatus.Degraded => Localizer["AdminHealth.Attention"].Value,
+            _ => Localizer["AdminHardwareToken.Status.Unavailable"].Value
+        };
+
+    private string GetWorkerValue()
+    {
+        var activeLeases = GetDataLong(WorkerEntry, "activeLeases");
+        return activeLeases.HasValue
+            ? Localizer["AdminHealth.ActiveCount", activeLeases.Value].Value
+            : Localizer["AdminHardwareToken.Status.Unavailable"].Value;
+    }
+
+    private string GetTrustBundleValue()
+    {
+        var caCount = GetDataLong(TrustBundleEntry, "caCount");
+        return caCount.HasValue
+            ? Localizer["AdminHealth.CaCountValue", caCount.Value].Value
+            : Localizer["AdminHardwareToken.Status.Unavailable"].Value;
+    }
+
+    private string GetDiskValue()
+    {
+        var highestUsage = GetDiskUsedPercentage();
+        return highestUsage.HasValue
+            ? FormatPercentage(highestUsage.Value)
+            : Localizer["AdminHardwareToken.Status.Unavailable"].Value;
+    }
+
+    private double? GetDiskUsedPercentage() =>
+        _volumes
+            .Where(volume => volume.UsedPercentage.HasValue)
+            .Select(volume => volume.UsedPercentage)
+            .Max();
+
+    private string GetHeartbeatLabel() =>
+        FormatTimestamp(GetDataString(WorkerEntry, "lastHeartbeat"));
+
+    private static string GetDataString(HealthReportEntry? entry, string key) =>
+        GetDataString(entry?.Data, key) ?? "—";
+
+    private static string? GetDataString(IReadOnlyDictionary<string, object>? data, string key)
+    {
+        var value = GetDataValue(data, key);
+        if (value is null)
+            return null;
+        if (value is JsonElement json)
+        {
+            return json.ValueKind == JsonValueKind.String
+                ? json.GetString()
+                : json.ToString();
+        }
+
+        return Convert.ToString(value, CultureInfo.InvariantCulture);
+    }
+
+    private static string GetDataNumber(HealthReportEntry? entry, string key) =>
+        GetDataLong(entry, key)?.ToString(CultureInfo.CurrentCulture) ?? "—";
+
+    private static long? GetDataLong(HealthReportEntry? entry, string key) =>
+        GetDataLong(entry?.Data, key);
+
+    private static long? GetDataLong(IReadOnlyDictionary<string, object>? data, string key)
+    {
+        var value = GetDataValue(data, key);
+        if (value is null)
+            return null;
+        if (value is long longValue)
+            return longValue;
+        if (value is int intValue)
+            return intValue;
+
+        return long.TryParse(
+            Convert.ToString(value, CultureInfo.InvariantCulture),
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out var parsed)
+            ? parsed
+            : null;
+    }
+
+    private static double? GetDataDouble(IReadOnlyDictionary<string, object>? data, string key)
+    {
+        var value = GetDataValue(data, key);
+        if (value is null)
+            return null;
+        if (value is double doubleValue)
+            return doubleValue;
+        if (value is float floatValue)
+            return floatValue;
+        if (value is decimal decimalValue)
+            return (double)decimalValue;
+
+        return double.TryParse(
+            Convert.ToString(value, CultureInfo.InvariantCulture),
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture,
+            out var parsed)
+            ? parsed
+            : null;
+    }
+
+    private static bool? GetDataBoolean(IReadOnlyDictionary<string, object>? data, string key)
+    {
+        var value = GetDataValue(data, key);
+        if (value is bool boolValue)
+            return boolValue;
+
+        return bool.TryParse(GetDataString(data, key), out var parsed)
+            ? parsed
+            : null;
+    }
+
+    private static object? GetDataValue(IReadOnlyDictionary<string, object>? data, string key) =>
+        data is not null && data.TryGetValue(key, out var value) ? value : null;
+
+    private static long? ToLong(object? value)
+    {
+        if (value is null)
+            return null;
+        if (value is long longValue)
+            return longValue;
+        if (value is int intValue)
+            return intValue;
+        if (value is double doubleValue && double.IsFinite(doubleValue))
+            return (long)doubleValue;
+
+        return long.TryParse(
+            Convert.ToString(value, CultureInfo.InvariantCulture),
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out var parsed)
+            ? parsed
+            : null;
+    }
+
+    private static IReadOnlyDictionary<string, object>? GetNestedData(
+        HealthReportEntry? entry,
+        string key)
+    {
+        return GetDataDictionary(GetDataValue(entry?.Data, key));
+    }
+
+    private IReadOnlyList<HealthVolumeMetric> BuildVolumeMetrics(HealthReportEntry? entry)
+    {
+        var volumeData = GetNestedData(entry, "volumes");
+        var volumes = new List<HealthVolumeMetric>();
+
+        foreach (var (key, label) in new[]
+        {
+            ("artifactStorage", Localizer["AdminHealth.ArtifactStorage"].Value)
+        })
+        {
+            var data = GetNestedData(volumeData, key);
+            volumes.Add(new HealthVolumeMetric(
+                label,
+                GetDataString(data, "path") ?? "—",
+                GetDataLong(data, "totalBytes"),
+                GetDataLong(data, "availableBytes"),
+                GetDataDouble(data, "usedPercentage")));
+        }
+
+        return volumes;
+    }
+
+    private static IReadOnlyDictionary<string, object>? GetNestedData(
+        IReadOnlyDictionary<string, object>? data,
+        string key)
+    {
+        return GetDataDictionary(GetDataValue(data, key));
+    }
+
+    private string FormatTimestamp(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Localizer["AdminJobs.NotRecorded"].Value;
+        if (!DateTimeOffset.TryParse(
+                value,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal,
+                out var timestamp))
+            return value;
+
+        return DisplayTimeZone.Format(timestamp);
+    }
+
+    private static string FormatPercentage(double? value) =>
+        value.HasValue ? $"{value.Value:0.##}%" : "—";
+
+    private static string FormatPercentageCss(double? value) =>
+        value.HasValue
+            ? $"{Math.Clamp(value.Value, 0d, 100d).ToString("0.##", CultureInfo.InvariantCulture)}%"
+            : "0%";
+
+    private static string GetPercentageValue(double? value) =>
+        value.HasValue
+            ? Math.Clamp(value.Value, 0d, 100d).ToString("0.##", CultureInfo.InvariantCulture)
+            : "0";
+
+    private static string FormatBytes(long? bytes)
+    {
+        if (!bytes.HasValue)
+            return "—";
+
+        var value = bytes.Value;
+        if (value < 1024)
+            return $"{value} B";
+
+        var size = (double)value;
+        var unit = "B";
+        foreach (var candidate in new[] { "KB", "MB", "GB", "TB", "PB" })
+        {
+            size /= 1024d;
+            unit = candidate;
+            if (size < 1024d)
+                break;
+        }
+
+        return $"{size:0.##} {unit}";
+    }
+
+    private static string GetVolumeClass(HealthVolumeMetric volume)
+    {
+        if (!volume.UsedPercentage.HasValue)
+            return "sf-health-volume--unavailable";
+        return volume.UsedPercentage.Value >= 90d
+            ? "sf-health-volume--warning"
+            : "sf-health-volume--healthy";
+    }
+
+    private static Severity GetWarningSeverity(HealthWarningSeverity severity) => severity switch
+    {
+        HealthWarningSeverity.Critical => Severity.Error,
+        HealthWarningSeverity.Warning => Severity.Warning,
+        _ => Severity.Info
+    };
+
+    private Color GetWarningsChipColor() => _warnings is not { Count: > 0 }
+        ? Color.Success
+        : _warnings.Max(warning => warning.Severity) switch
+        {
+            HealthWarningSeverity.Critical => Color.Error,
+            HealthWarningSeverity.Warning => Color.Warning,
+            _ => Color.Info
+        };
+
+    private static string GetSeverityIconClass(HealthWarningSeverity severity) => severity switch
+    {
+        HealthWarningSeverity.Critical => "me-2 text-error",
+        HealthWarningSeverity.Warning => "me-2 text-warning",
+        _ => "me-2 text-info"
+    };
+
+    // ── Dialog helpers ──────────────────────────────────────
+
+    private async Task HandleCardKeyAsync(KeyboardEventArgs args, Func<Task> openDialog)
+    {
+        if (args.Key is "Enter" or " ")
+        {
+            await openDialog();
+        }
+    }
+
+    private async Task OpenPostgresDialogAsync()
+    {
+        var rateLimitEntry = GetEntry("rate-limit-persistence");
+        var details = new List<DetailItem>
+        {
+            new(Localizer["AdminHealth.Provider"].Value, GetDataString(PostgresEntry, "provider")),
+            new(Localizer["AdminHealth.RateLimitPersistence"].Value, GetStatusLabel(rateLimitEntry), ValueColor: GetStatusColor(rateLimitEntry)),
+            new(Localizer["AdminHealth.Check"].Value, Localizer["AdminHealth.Connection"].Value)
+        };
+
+        // pgdata volume usage (when available) — same volume presentation as the Disk dialog
+        var volumes = new List<HealthVolumeMetric>();
+        var pgdataVolume = GetNestedData(PostgresEntry, "pgdataVolume");
+        if (pgdataVolume is not null)
+        {
+            volumes.Add(new HealthVolumeMetric(
+                Localizer["AdminHealth.DataVolume"].Value,
+                GetDataString(pgdataVolume, "path") ?? "",
+                ToLong(GetDataValue(pgdataVolume, "totalBytes")),
+                ToLong(GetDataValue(pgdataVolume, "availableBytes")),
+                GetDataDouble(pgdataVolume, "usedPercentage")));
+        }
+
+        var pgdataUsedPct = GetDataDouble(pgdataVolume, "usedPercentage");
+        var inlineAlert = pgdataUsedPct is >= 90d
+            ? Localizer["AdminHealth.PgDataVolumeWarning", pgdataUsedPct.Value].Value
+            : null;
+
+        await ShowCardDetailsDialogAsync("PostgreSQL", "postgres", PostgresEntry, details, inlineAlert, volumes);
+    }
+
+    private async Task OpenWorkerDialogAsync()
+    {
+        var details = new List<DetailItem>
+        {
+            new(Localizer["AdminHealth.LastHeartbeat"].Value, GetHeartbeatLabel()),
+            new(Localizer["AdminHealth.ActiveLeases"].Value, GetDataNumber(WorkerEntry, "activeLeases")),
+            new(Localizer["AdminHealth.StaleLeases"].Value, GetDataNumber(WorkerEntry, "staleLeases")),
+            new("Jsign", GetToolValue("jsignAvailable"), ValueColor: GetToolColor("jsignAvailable")),
+            new(Localizer["AdminHealth.Verification"].Value, GetToolValue("verificationAvailable"), ValueColor: GetToolColor("verificationAvailable"))
+        };
+        await ShowCardDetailsDialogAsync(Localizer["AdminHealth.Worker"].Value, "worker", WorkerEntry, details);
+    }
+
+    private async Task OpenDiskDialogAsync()
+    {
+        var parameters = new DialogParameters<HealthCardDetailsDialog>
+        {
+            { d => d.CardType, "disk" },
+            { d => d.Title, Localizer["AdminHealth.Disk"].Value },
+            { d => d.StatusLabel, GetStatusLabel(DiskEntry) },
+            { d => d.StatusColor, GetStatusColor(DiskEntry) },
+            { d => d.Volumes, _volumes.ToList() }
+        };
+
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Medium,
+            CloseButton = true,
+            BackdropClick = false
+        };
+
+        await DialogService.ShowAsync<HealthCardDetailsDialog>(Localizer["AdminHealth.Disk"].Value, parameters, options);
+    }
+
+    private async Task ShowCardDetailsDialogAsync(
+        string title,
+        string cardType,
+        HealthReportEntry? entry,
+        List<DetailItem> details,
+        string? inlineAlert = null,
+        List<HealthVolumeMetric>? volumes = null,
+        string? statusLabel = null,
+        Color? statusColor = null,
+        IReadOnlyList<LockedInstanceDetail>? lockedInstances = null,
+        List<ModuleDetailRow>? moduleRows = null,
+        string? shortcutText = null,
+        string? shortcutHref = null)
+    {
+        var parameters = new DialogParameters<HealthCardDetailsDialog>
+        {
+            { d => d.CardType, cardType },
+            { d => d.Title, title },
+            { d => d.StatusLabel, statusLabel ?? GetStatusLabel(entry) },
+            { d => d.StatusColor, statusColor ?? GetStatusColor(entry) },
+            { d => d.DetailItems, details },
+            { d => d.LockedInstances, lockedInstances?.ToList() ?? [] },
+            { d => d.InlineAlert, inlineAlert },
+            { d => d.Volumes, volumes ?? [] },
+            { d => d.ModuleRows, moduleRows ?? [] },
+            { d => d.ShortcutText, shortcutText },
+            { d => d.ShortcutHref, shortcutHref }
+        };
+
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Medium,
+            CloseButton = true,
+            BackdropClick = false
+        };
+
+        await DialogService.ShowAsync<HealthCardDetailsDialog>(title, parameters, options);
+    }
+
+    // ── Token health value helpers ──────────────────────────
+
+    private string GetTokenValue()
+    {
+        if (IsTokenNotConfigured())
+            return Localizer["AdminLdap.NotConfigured"].Value;
+
+        var moduleState = GetDataString(GetNestedData(TokenEntry, "pkcs11Module"), "state");
+        return moduleState switch
+        {
+            nameof(Pkcs11ModuleState.NotConfigured) => Localizer["AdminLdap.NotConfigured"].Value,
+            nameof(Pkcs11ModuleState.Missing) or nameof(Pkcs11ModuleState.PresentButNotLoadable)
+                => Localizer["AdminHealth.ModuleMissing"].Value,
+            nameof(Pkcs11ModuleState.Loaded) => GetStructuredTokenValue() ?? Localizer["AdminHardwareToken.Status.Unavailable"].Value,
+            _ => Localizer["AdminHardwareToken.Status.Unavailable"].Value
+        };
+    }
+
+    private string? GetStructuredTokenValue()
+    {
+        var tokenState = GetDataString(GetNestedData(TokenEntry, "token"), "state");
+        return tokenState switch
+        {
+            nameof(HardwareTokenState.NoTokenPresent) => Localizer["AdminHardwareToken.Status.NotDetected"].Value,
+            nameof(HardwareTokenState.TokenUninitialized) => Localizer["AdminHealth.NotInitialized"].Value,
+            nameof(HardwareTokenState.TokenQueryFailed) => Localizer["AdminHealth.QueryFailed"].Value,
+            nameof(HardwareTokenState.NotQueried) => Localizer["AdminHealth.QueryFailed"].Value,
+            nameof(HardwareTokenState.TokenPresent) => Localizer["AdminHardwareToken.Status.Detected"].Value,
+            _ => null
+        };
+    }
+
+    private int GetLockedCount()
+    {
+        var reportedCount = (int?)GetDataLong(TokenEntry, "lockedInstanceCount") ?? 0;
+        return Math.Max(reportedCount, GetLockedInstances().Count);
+    }
+
+    private string GetSigningReadinessValue()
+    {
+        var state = GetDataString(GetNestedData(TokenEntry, "signingReadiness"), "state");
+        if (state == nameof(SigningReadinessState.Ready))
+            return Localizer["Dashboard.Stat.Ready"].Value;
+        if (state == nameof(SigningReadinessState.Blocked))
+            return Localizer["AdminHealth.Blocked"].Value;
+
+        return Localizer["AdminHealth.NotObserved"].Value;
+    }
+
+    private bool IsTokenNotConfigured() =>
+        string.Equals(
+            GetDataString(TokenEntry, "tokenStatus"),
+            nameof(HardwareTokenStatus.NotConfigured),
+            StringComparison.Ordinal);
+
+    private bool IsExpectedUnregisteredToken() =>
+        IsTokenNotConfigured() && TokenEntry?.Status == HealthStatus.Healthy;
+
+    private string GetTokenStatusLabel() =>
+        IsExpectedUnregisteredToken() ? Localizer["AdminLdap.NotConfigured"].Value
+        : GetTokenStatusColor() == Color.Warning ? Localizer["Dashboard.Health.Warning"].Value
+        : GetStatusLabel(TokenEntry);
+
+    private Color GetTokenStatusColor()
+    {
+        if (IsExpectedUnregisteredToken())
+            return Color.Default;
+
+        var status = GetStatusColor(TokenEntry);
+        return status == Color.Success && IsTsaWarning() ? Color.Warning : status;
+    }
+
+    private string GetTokenCardClass()
+    {
+        if (IsExpectedUnregisteredToken())
+            return GetNeutralCardClass();
+
+        return GetStatusColor(TokenEntry) == Color.Success && IsTsaWarning()
+            ? "sf-health-card sf-health-card--degraded sf-health-card--equal"
+            : GetCardClass(TokenEntry);
+    }
+
+    private bool IsTsaWarning() =>
+        IsTokenRegistered() &&
+        GetTsaState() is TsaState.NotConfigured or TsaState.Unreachable;
+
+    private string GetPinSecretValue()
+    {
+        var configured = GetDataBoolean(TokenEntry?.Data, "pinSecretFileConfigured");
+        if (configured == false)
+            return Localizer["AdminLdap.NotConfigured"].Value;
+        if (configured == true)
+        {
+            if (GetDataBoolean(TokenEntry?.Data, "pinSecretFileExists") == false)
+                return Localizer["AdminHardwareToken.PinFileMissing"].Value;
+            if (GetDataBoolean(TokenEntry?.Data, "pinSecretFileReadable") == false)
+                return Localizer["AdminHardwareToken.PinNotReadable"].Value;
+            if (GetDataBoolean(TokenEntry?.Data, "pinSecretFileOwnerOnly") == false)
+                return Localizer["AdminHealth.PermissionsTooBroad"].Value;
+            if (GetDataBoolean(TokenEntry?.Data, "pinSecretFileHasContent") == false)
+                return Localizer["AdminHealth.FileEmpty"].Value;
+            return Localizer["AdminHealth.Configured"].Value;
+        }
+
+        return GetDataBoolean(TokenEntry?.Data, "pinConfigured") switch
+        {
+            true => Localizer["AdminHealth.Configured"].Value,
+            false => Localizer["AdminLdap.NotConfigured"].Value,
+            _ => Localizer["AdminHealth.NotObserved"].Value
+        };
+    }
+
+    private string GetLockedKeyAccessValue(IReadOnlyList<LockedInstanceDetail> lockedInstances)
+    {
+        var reportedCount = (int?)GetDataLong(TokenEntry, "lockedInstanceCount") ?? 0;
+        var count = Math.Max(reportedCount, lockedInstances.Count);
+        return count == 0 ? Localizer["Common.None"].Value : Localizer["AdminHealth.LockedCount", count].Value;
+    }
+
+    private string GetTokenLastCheckedLabel()
+    {
+        var checkedAt = GetOptionalDataString(TokenEntry?.Data, "checkedAtUtc");
+        if (DateTimeOffset.TryParse(
+                checkedAt,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal,
+                out var parsed))
+        {
+            return DisplayTimeZone.Format(parsed);
+        }
+
+        return _lastUpdatedAt.HasValue
+            ? DisplayTimeZone.Format(_lastUpdatedAt.Value)
+            : Localizer["AdminHealth.NotObserved"].Value;
+    }
+
+    private IReadOnlyList<LockedInstanceDetail> GetLockedInstances()
+    {
+        var value = GetDataValue(TokenEntry?.Data, "lockedInstances");
+        if (value is JsonElement json && json.ValueKind == JsonValueKind.Array)
+            return GetLockedInstances(json.EnumerateArray().Cast<object>());
+        if (value is not IEnumerable enumerable || value is string)
+            return [];
+
+        return GetLockedInstances(enumerable.Cast<object>());
+    }
+
+    private IReadOnlyList<LockedInstanceDetail> GetLockedInstances(
+        IEnumerable<object> values)
+    {
+        var result = new List<LockedInstanceDetail>();
+        foreach (var value in values)
+        {
+            var data = GetDataDictionary(value);
+            if (data is null)
+                continue;
+
+            var displayName = GetOptionalDataString(data, "displayName")
+                ?? Localizer["AdminHealth.LockedKeyAccessInstance"].Value;
+            var lockedAt = GetOptionalDataString(data, "lockedAt");
+            var keyInstanceId = GetOptionalDataString(data, "keyInstanceId") ?? string.Empty;
+            result.Add(new(displayName, FormatLockedTimestamp(lockedAt), keyInstanceId));
+        }
+
+        return result;
+    }
+
+    private static IReadOnlyDictionary<string, object>? GetDataDictionary(object? value)
+    {
+        if (value is IReadOnlyDictionary<string, object> readOnlyDictionary)
+            return readOnlyDictionary;
+        if (value is IDictionary<string, object> dictionary)
+            return new Dictionary<string, object>(dictionary);
+        if (value is not JsonElement json || json.ValueKind != JsonValueKind.Object)
+            return null;
+
+        var result = new Dictionary<string, object>();
+        foreach (var property in json.EnumerateObject())
+            result[property.Name] = property.Value;
+        return result;
+    }
+
+    private static string? GetOptionalDataString(
+        IReadOnlyDictionary<string, object>? data,
+        string key)
+    {
+        var value = GetDataString(data, key);
+        return string.IsNullOrWhiteSpace(value) || value == "—" ? null : value;
+    }
+
+    private string FormatLockedTimestamp(string? value)
+    {
+        if (!DateTimeOffset.TryParse(
+                value,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal,
+                out var timestamp))
+        {
+            return Localizer["AdminJobs.NotRecorded"].Value;
+        }
+
+        return DisplayTimeZone.Format(timestamp);
+    }
+
+    private enum TsaState
+    {
+        NotReported,
+        NotRequired,
+        NotConfigured,
+        Reachable,
+        Unreachable
+    }
+
+    // "timestampUrl" absent means the worker did not report TSA status at all
+    // (the Degraded fallback omits the key). An explicitly empty value means the
+    // operator has not configured a TSA. Only a present URL can be reachable or
+    // unreachable.
+    private TsaState GetTsaState()
+    {
+        if (GetDataBoolean(TokenEntry?.Data, "tokenRegistered") == false)
+            return TsaState.NotRequired;
+
+        if (TokenEntry?.Data is not { } data || !data.ContainsKey("timestampUrl"))
+            return TsaState.NotReported;
+
+        if (GetOptionalDataString(data, "timestampUrl") is null)
+            return TsaState.NotConfigured;
+
+        return GetDataBoolean(data, "timestampReachable") == true
+            ? TsaState.Reachable
+            : TsaState.Unreachable;
+    }
+
+    private string GetTsaValue() => GetTsaState() switch
+    {
+        TsaState.NotReported => Localizer["Dashboard.Health.NotReported"].Value,
+        TsaState.NotRequired => Localizer["AdminPermissions.NotRequired"].Value,
+        TsaState.NotConfigured => Localizer["AdminLdap.NotConfigured"].Value,
+        TsaState.Reachable => Localizer["AdminHealth.Reachable"].Value,
+        _ => Localizer["AdminHealth.Unreachable"].Value
+    };
+
+    private string? GetTsaCardNote() => GetTsaState() switch
+    {
+        TsaState.NotConfigured => Localizer["AdminHealth.TsaNotConfigured"].Value,
+        TsaState.Unreachable => Localizer["AdminHealth.TsaUnreachable"].Value,
+        _ => null
+    };
+
+    private Color GetTsaColor() => GetTsaState() switch
+    {
+        TsaState.Reachable => Color.Success,
+        TsaState.NotConfigured => IsTokenRegistered() ? Color.Warning : Color.Default,
+        TsaState.Unreachable => Color.Warning,
+        _ => Color.Default
+    };
+
+    private bool IsTokenRegistered() =>
+        GetDataBoolean(TokenEntry?.Data, "tokenRegistered") == true;
+
+    private string GetToolValue(string key) => GetDataBoolean(TokenEntry?.Data, key) switch
+    {
+        true => Localizer["Dashboard.Stat.Ready"].Value,
+        false => Localizer["AdminHealth.ToolMissing"].Value,
+        _ => Localizer["Dashboard.Health.NotReported"].Value
+    };
+
+    private Color GetToolColor(string key) => GetDataBoolean(TokenEntry?.Data, key) switch
+    {
+        true => Color.Success,
+        false => Color.Error,
+        _ => Color.Default
+    };
+
+    // ── PKCS#11 modules helpers ─────────────────────────────
+    // Evaluated from the worker token-slots inventory only — never from the
+    // composite token entry status (same isolation as the TSA state above).
+
+    private bool HasModulesData() => GetDataValue(TokenEntry?.Data, "loadedLibraries") is not null;
+
+    private IReadOnlyList<ModuleLibraryDetail> GetModules()
+    {
+        var value = GetDataValue(TokenEntry?.Data, "loadedLibraries");
+        if (value is JsonElement json && json.ValueKind == JsonValueKind.Array)
+            return GetModules(json.EnumerateArray().Cast<object>());
+        if (value is not IEnumerable enumerable || value is string)
+            return [];
+        return GetModules(enumerable.Cast<object>());
+    }
+
+    private IReadOnlyList<ModuleLibraryDetail> GetModules(IEnumerable<object> values)
+    {
+        var result = new List<ModuleLibraryDetail>();
+        foreach (var value in values)
+        {
+            var data = GetDataDictionary(value);
+            if (data is null)
+                continue;
+
+            result.Add(new ModuleLibraryDetail(
+                GetOptionalDataString(data, "path") ?? Localizer["AdminHealth.UnknownModulePath"].Value,
+                GetOptionalDataString(data, "status") ?? string.Empty,
+                GetOptionalDataString(data, "failureCode") ?? string.Empty,
+                GetOptionalDataString(data, "reason") ?? string.Empty));
+        }
+
+        return result;
+    }
+
+    private string GetModulesValue()
+    {
+        if (!HasModulesData())
+            return Localizer["Dashboard.Health.NotReported"].Value;
+
+        var loaded = GetModules().Count(module =>
+            string.Equals(module.Status, nameof(Pkcs11LibraryLoadStatus.Loaded), StringComparison.Ordinal));
+        return loaded > 0
+            ? Localizer["AdminHealth.LoadedCount", loaded].Value
+            : Localizer["AdminHealth.NoneLoaded"].Value;
+    }
+
+    private string GetModulesLabel()
+    {
+        if (!HasModulesData())
+            return Localizer["Dashboard.Health.NotReported"].Value;
+
+        var modules = GetModules();
+        var loaded = modules.Count(module =>
+            string.Equals(module.Status, nameof(Pkcs11LibraryLoadStatus.Loaded), StringComparison.Ordinal));
+        if (loaded == modules.Count && modules.Count > 0)
+            return Localizer["Dashboard.Health.Healthy"].Value;
+        return loaded > 0 ? Localizer["Dashboard.Health.Warning"].Value : Localizer["Dashboard.Health.Unhealthy"].Value;
+    }
+
+    private Color GetModulesColor()
+    {
+        if (!HasModulesData())
+            return Color.Default;
+
+        var modules = GetModules();
+        var loaded = modules.Count(module =>
+            string.Equals(module.Status, nameof(Pkcs11LibraryLoadStatus.Loaded), StringComparison.Ordinal));
+        if (loaded == modules.Count && modules.Count > 0)
+            return Color.Success;
+        return loaded > 0 ? Color.Warning : Color.Error;
+    }
+
+    private string GetModulesCardClass()
+    {
+        if (!HasModulesData())
+            return GetNeutralCardClass();
+
+        var modules = GetModules();
+        var loaded = modules.Count(module =>
+            string.Equals(module.Status, nameof(Pkcs11LibraryLoadStatus.Loaded), StringComparison.Ordinal));
+        if (loaded == modules.Count && modules.Count > 0)
+            return "sf-health-card sf-health-card--healthy sf-health-card--equal";
+        return loaded > 0
+            ? "sf-health-card sf-health-card--degraded sf-health-card--equal"
+            : "sf-health-card sf-health-card--unhealthy sf-health-card--equal";
+    }
+
+    private string GetModulesDescription()
+    {
+        if (!HasModulesData())
+            return Localizer["AdminHealth.ModulesDiscoveryNotReported"].Value;
+
+        var modules = GetModules();
+        if (modules.Count == 0)
+            return Localizer["AdminHealth.ModulesNoneDiscovered"].Value;
+
+        var loaded = modules.Count(module =>
+            string.Equals(module.Status, nameof(Pkcs11LibraryLoadStatus.Loaded), StringComparison.Ordinal));
+        var failed = modules.Count - loaded;
+        if (failed == 0)
+            return Localizer["AdminHealth.ModulesLoadedSummary", loaded, modules.Count].Value;
+
+        var codes = modules
+            .Where(module => !string.Equals(
+                module.Status, nameof(Pkcs11LibraryLoadStatus.Loaded), StringComparison.Ordinal))
+            .Select(module => string.IsNullOrWhiteSpace(module.FailureCode)
+                ? Localizer["AdminHealth.LoadFailure"].Value
+                : module.FailureCode)
+            .Distinct(StringComparer.Ordinal)
+            .Take(2);
+        return Localizer[
+            "AdminHealth.ModulesFailedSummary",
+            loaded,
+            modules.Count,
+            failed,
+            string.Join(", ", codes)].Value;
+    }
+
+    private string GetModuleStatusLabel(string status) => status switch
+    {
+        nameof(Pkcs11LibraryLoadStatus.Loaded) => Localizer["AdminHealth.Loaded"].Value,
+        nameof(Pkcs11LibraryLoadStatus.LoadFailed) => Localizer["AdminHealth.LoadFailed"].Value,
+        nameof(Pkcs11LibraryLoadStatus.Missing) => Localizer["AdminHealth.ToolMissing"].Value,
+        nameof(Pkcs11LibraryLoadStatus.ArchitectureMismatch) => Localizer["AdminHealth.ArchitectureMismatch"].Value,
+        _ => string.IsNullOrWhiteSpace(status) ? Localizer["Dashboard.Health.NotReported"].Value : status
+    };
+
+    private static Color GetModuleStatusColor(string status) => status switch
+    {
+        nameof(Pkcs11LibraryLoadStatus.Loaded) => Color.Success,
+        nameof(Pkcs11LibraryLoadStatus.Missing) => Color.Warning,
+        nameof(Pkcs11LibraryLoadStatus.ArchitectureMismatch) => Color.Warning,
+        nameof(Pkcs11LibraryLoadStatus.LoadFailed) => Color.Error,
+        _ => Color.Default
+    };
+
+    private string GetPcscDiagnosticLabel()
+    {
+        var diagnostic = GetDataString(TokenEntry, "pcscDiagnostic");
+        if (string.IsNullOrWhiteSpace(diagnostic) || diagnostic == "—")
+            return Localizer["Dashboard.Health.NotReported"].Value;
+
+        if (string.Equals(diagnostic, nameof(PcscDiagnosticStatus.Reachable), StringComparison.Ordinal))
+        {
+            var readerCount = GetDataLong(TokenEntry, "pcscReaderCount") ?? -1;
+            return readerCount switch
+            {
+                0 => Localizer["AdminHealth.ReachableNoReaders"].Value,
+                > 0 => readerCount == 1
+                    ? Localizer["AdminHealth.ReachableOneReader"].Value
+                    : Localizer["AdminHealth.ReachableReaders", readerCount].Value,
+                _ => Localizer["AdminHealth.ReachableReaderCountUnavailable"].Value
+            };
+        }
+
+        return diagnostic;
+    }
+
+    // ── Token dialog handlers ───────────────────────────────
+
+    private async Task OpenTokenDialogAsync()
+    {
+        var tokenStatus = GetDataString(TokenEntry, "tokenStatus");
+        if (string.Equals(tokenStatus, nameof(HardwareTokenStatus.NotConfigured), StringComparison.Ordinal))
+        {
+            await ShowCardDetailsDialogAsync(
+                Localizer["AdminPermissions.Token"].Value, "token", TokenEntry,
+                new List<DetailItem>
+                {
+                    new(Localizer["AdminHealth.Configuration"].Value, Localizer["AdminHealth.TokenNotRegistered"].Value),
+                    new(Localizer["AdminHealth.SigningReadiness"].Value, GetSigningReadinessValue()),
+                    new(Localizer["AdminTokens.TimestampAuthority"].Value, GetTsaValue(), ValueColor: GetTsaColor())
+                },
+                statusLabel: GetTokenStatusLabel(),
+                statusColor: GetTokenStatusColor(),
+                shortcutText: Localizer["AdminHealth.OpenTokenSettings"].Value,
+                shortcutHref: "/admin/tokens");
+            return;
+        }
+
+        var lockedInstances = GetLockedInstances();
+        var details = new List<DetailItem>
+        {
+            new(Localizer["AdminHealth.SigningReadiness"].Value, GetSigningReadinessValue()),
+            new(Localizer["AdminPermissions.Token"].Value, GetTokenValue())
+        };
+
+        var tokenData = GetNestedData(TokenEntry, "token");
+        var tokenLabel = GetOptionalDataString(tokenData, "label")
+            ?? GetOptionalDataString(TokenEntry?.Data, "tokenLabel");
+        if (tokenLabel is not null)
+        {
+            details.Add(new(Localizer["AdminTokens.TokenLabelField"].Value, tokenLabel));
+        }
+
+        var tokenSerialNumber = GetOptionalDataString(tokenData, "serialNumber")
+            ?? GetOptionalDataString(TokenEntry?.Data, "tokenSerialNumber");
+        if (tokenSerialNumber is not null)
+        {
+            details.Add(new(Localizer["AdminHealth.TokenSerial"].Value, tokenSerialNumber));
+        }
+
+        details.Add(new(Localizer["AdminHealth.CertificateSelection"].Value, Localizer["AdminHealth.ExplicitSigningPermission"].Value));
+        details.Add(new(Localizer["AdminHealth.PinSecret"].Value, GetPinSecretValue()));
+        details.Add(new(Localizer["AdminTokens.TimestampAuthority"].Value, GetTsaValue(), ValueColor: GetTsaColor()));
+        details.Add(new(Localizer["AdminHealth.TimestampUrl"].Value, GetDataString(TokenEntry, "timestampUrl")));
+        var timestampError = GetDataString(TokenEntry, "timestampError");
+        if (!string.IsNullOrWhiteSpace(timestampError))
+            details.Add(new(Localizer["AdminHealth.TimestampError"].Value, timestampError));
+        details.Add(new(Localizer["AdminHealth.LockedKeyAccess"].Value, GetLockedKeyAccessValue(lockedInstances)));
+        details.Add(new(Localizer["AdminHealth.LastChecked"].Value, GetTokenLastCheckedLabel()));
+
+        var inlineAlert = lockedInstances.Count > 0
+            ? Localizer["AdminHealth.LockedInstancesWarning", lockedInstances.Count].Value
+            : null;
+
+        await ShowCardDetailsDialogAsync(
+            Localizer["AdminPermissions.Token"].Value,
+            "token",
+            TokenEntry,
+            details,
+            inlineAlert,
+            lockedInstances: lockedInstances,
+            shortcutText: Localizer["AdminHealth.OpenTokenSettings"].Value,
+            shortcutHref: "/admin/tokens");
+    }
+
+    private async Task OpenModulesDialogAsync()
+    {
+        var rows = new List<ModuleDetailRow>();
+
+        foreach (var module in GetModules())
+        {
+            var loaded = string.Equals(
+                module.Status,
+                nameof(Pkcs11LibraryLoadStatus.Loaded),
+                StringComparison.Ordinal);
+
+            rows.Add(new ModuleDetailRow(
+                module.Path,
+                GetModuleStatusLabel(module.Status),
+                GetModuleStatusColor(module.Status),
+                loaded
+                    ? null
+                    : string.IsNullOrWhiteSpace(module.FailureCode)
+                        ? Localizer["Dashboard.Health.NotReported"].Value
+                        : module.FailureCode,
+                loaded ? null : module.Reason));
+        }
+
+        var details = new List<DetailItem>
+        {
+            new(Localizer["AdminHealth.PcscDiagnostic"].Value, GetPcscDiagnosticLabel())
+        };
+
+        await ShowCardDetailsDialogAsync(
+            Localizer["AdminSettings.Category.Pkcs11Modules"].Value,
+            "modules",
+            TokenEntry,
+            details,
+            statusLabel: GetModulesLabel(),
+            statusColor: GetModulesColor(),
+            moduleRows: rows,
+            shortcutText: Localizer["AdminHealth.OpenModuleSettings"].Value,
+            shortcutHref: "/admin/settings?section=modules");
+    }
+
+    private async Task OpenTrustBundleDialogAsync()
+    {
+        var details = new List<DetailItem>
+        {
+            new(Localizer["AdminHealth.CaCount"].Value, GetDataNumber(TrustBundleEntry, "caCount")),
+            new(Localizer["AdminHealth.BundleFingerprint"].Value, GetDataString(TrustBundleEntry, "fingerprintSha256")),
+            new(Localizer["AdminHealth.LastReload"].Value, FormatTimestamp(GetDataString(TrustBundleEntry, "lastReloadUtc"))),
+            new(Localizer["AdminHealth.BundlePath"].Value, GetDataString(TrustBundleEntry, "bundlePath"))
+        };
+
+        await ShowCardDetailsDialogAsync(
+            Localizer["AdminHealth.TrustBundle"].Value,
+            "trust-bundle",
+            TrustBundleEntry,
+            details);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        await StopAutoRefreshAsync();
+    }
+}

@@ -1,0 +1,71 @@
+@using SealForge.Application.Dtos
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+
+@if (Progress is not null && IsVisible)
+{
+    <MudPaper Outlined="true" Class="pa-4 sf-job-progress">
+        <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-2">
+            <MudText Typo="Typo.subtitle1">@Localizer["Jobs.Progress.Title"]</MudText>
+            <MudChip T="string" Size="Size.Small" Color="@StageColor">@StageText</MudChip>
+        </div>
+        <MudProgressLinear Color="Color.Primary"
+                           Value="@Percent"
+                           Indeterminate="@(Progress.TotalFiles == 0 || IsPackageAction)"
+                           Class="mb-2" />
+        @if (Progress.TotalFiles > 0)
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mb-2">
+                @Localizer["Jobs.Progress.Count", Progress.CompletedFiles, Progress.TotalFiles]
+            </MudText>
+        }
+        @if (Progress.CurrentAction != JobProgressAction.None)
+        {
+            <div class="sf-job-progress__current">
+                <MudText Typo="Typo.body2">@ActionText</MudText>
+                <code>@(Progress.CurrentFile ?? FileName)</code>
+            </div>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public JobProgress? Progress { get; set; }
+    [Parameter] public string FileName { get; set; } = string.Empty;
+
+    private bool IsVisible => Progress is { } progress &&
+        progress.Stage is JobProgressStage.Processing or
+            JobProgressStage.InnerSigning or JobProgressStage.Signing or
+            JobProgressStage.Timestamping or JobProgressStage.Verifying;
+
+    private bool IsPackageAction => Progress?.CurrentAction is
+        JobProgressAction.SigningPackage or JobProgressAction.TimestampingPackage or
+        JobProgressAction.VerifyingPackage;
+
+    private int Percent => Progress is { TotalFiles: > 0 }
+        ? (int)Math.Round(Progress.CompletedFiles * 100d / Progress.TotalFiles)
+        : 0;
+
+    private Color StageColor => Progress?.Stage switch
+    {
+        JobProgressStage.Completed => Color.Success,
+        JobProgressStage.Failed or JobProgressStage.Blocked => Color.Error,
+        JobProgressStage.Cancelled => Color.Default,
+        JobProgressStage.Waiting => Color.Warning,
+        _ => Color.Info
+    };
+
+    private string StageText => Localizer[$"Jobs.Progress.Stage.{Progress?.Stage ?? JobProgressStage.Queued}"].Value;
+
+    private string ActionText => Progress?.CurrentAction switch
+    {
+        JobProgressAction.SigningFile => Localizer["Jobs.Progress.Action.SigningFile"].Value,
+        JobProgressAction.TimestampingFile => Localizer["Jobs.Progress.Action.TimestampingFile"].Value,
+        JobProgressAction.VerifyingFile => Localizer["Jobs.Progress.Action.VerifyingFile"].Value,
+        JobProgressAction.SigningPackage => Localizer["Jobs.Progress.Action.SigningPackage"].Value,
+        JobProgressAction.TimestampingPackage => Localizer["Jobs.Progress.Action.TimestampingPackage"].Value,
+        JobProgressAction.VerifyingPackage => Localizer["Jobs.Progress.Action.VerifyingPackage"].Value,
+        JobProgressAction.FailedFile => Localizer["Jobs.Progress.Action.FailedFile"].Value,
+        _ => string.Empty
+    };
+}

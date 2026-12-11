@@ -1,0 +1,1415 @@
+@page "/admin/clients"
+@using Microsoft.Extensions.Localization
+<PageTitle>@Localizer["AdminClients.PageTitle"]</PageTitle>
+@using Microsoft.EntityFrameworkCore
+@using SealForge.Application.Interfaces
+@using SealForge.Domain.Entities
+@using SealForge.Domain.Enums
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@using System.Net
+@using Microsoft.AspNetCore.Authorization
+@using System.Linq
+@attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
+@inject SealForgeDbContext Db
+@inject AdminApiClientService ApiClientService
+@inject IAdminActionAuthorizationService AdminAuth
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Nav.Clients"]</MudText>
+<div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-4">
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["AdminClients.Description"]</MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        <MudButton Variant="Variant.Outlined" Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)"
+                   StartIcon="@Icons.Material.Filled.FilterAlt"
+                   aria-expanded="@_showFilters.ToString().ToLowerInvariant()"
+                   @onclick="@(() => _showFilters = !_showFilters)">
+            @GetFilterButtonText()
+        </MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" @onclick="@(() => OpenCreateDialog())">
+            @Localizer["Common.Create"]
+        </MudButton>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(StatusMessage) && !showCreateDialog
+     && !(showManageDialog && _selectedClient is not null) && !showKeyDialog)
+{
+    <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+        @StatusMessage
+    </MudAlert>
+}
+
+@if (_showFilters)
+{
+    <MudPaper Class="pa-3 mb-4">
+        <div class="d-flex flex-wrap align-center gap-3">
+            <MudTextField @bind-Value="clientSearch" Immediate="true" Label="@Localizer["Common.Search"]"
+                          Placeholder="@Localizer["AdminClients.SearchPlaceholder"]" Variant="Variant.Outlined"
+                          Clearable="true" Class="sf-filter-field"
+                          UserAttributes='new Dictionary<string, object> { ["autocomplete"] = "off", ["name"] = "api-client-search" }' />
+            <MudAutocomplete T="OwnerFilterOption" @bind-Value="ownerFilter" Label="@Localizer["Jobs.Column.Owner"]"
+                             Variant="Variant.Outlined" Class="sf-filter-field"
+                             SearchFunc="SearchOwnerOptions"
+                             ToStringFunc="@(owner => owner?.Label ?? string.Empty)"
+                             Clearable="true" CoerceValue="false" />
+            <MudSelect T="ApiScope" MultiSelection="true" @bind-SelectedValues="scopeFilter" Label="@Localizer["ApiDocs.Scopes"]"
+                       Variant="Variant.Outlined" Class="sf-filter-field"
+                       AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter">
+                @foreach (var scope in Enum.GetValues<ApiScope>())
+                {
+                    <MudSelectItem Value="scope" T="ApiScope">@scope.GetLabel()</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="ClientEnabledFilter" @bind-Value="enabledFilter" Label="@Localizer["Common.Enabled"]"
+                       Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="ClientEnabledFilter" Value="@ClientEnabledFilter.All">@Localizer["Common.All"]</MudSelectItem>
+                <MudSelectItem T="ClientEnabledFilter" Value="@ClientEnabledFilter.EnabledOnly">@Localizer["Common.EnabledOnly"]</MudSelectItem>
+                <MudSelectItem T="ClientEnabledFilter" Value="@ClientEnabledFilter.DisabledOnly">@Localizer["Common.DisabledOnly"]</MudSelectItem>
+            </MudSelect>
+            <MudButton Variant="Variant.Text" Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.ClearAll"
+                       @onclick="ClearFilters" Class="sf-filter-bar__clear">
+                @Localizer["Common.Clear"]
+            </MudButton>
+        </div>
+    </MudPaper>
+}
+
+@if (clients is null)
+{
+    <MudProgressLinear Indeterminate="true" Class="my-4" />
+}
+else
+{
+    <MudPaper Class="mb-8">
+        @if (!FilteredClients.Any())
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4 sf-empty-state">
+                @(clients.Count == 0 ? Localizer["AdminClients.Empty.None"] : Localizer["AdminClients.Empty.Filtered"])
+            </MudText>
+        }
+        else
+        {
+            <MudTable Items="@FilteredClients" Hover="true" Striped="true">
+                <HeaderContent>
+                    <MudTh>@Localizer["Common.Name"]</MudTh>
+                    <MudTh>@Localizer["Jobs.Column.Owner"]</MudTh>
+                    <MudTh>@Localizer["AdminClients.Column.KeyPrefix"]</MudTh>
+                    <MudTh>@Localizer["Common.Enabled"]</MudTh>
+                    <MudTh>@Localizer["ApiDocs.Scopes"]</MudTh>
+                    <MudTh>@Localizer["AdminClients.Permissions"]</MudTh>
+                    <MudTh>@Localizer["AdminClients.Expires"]</MudTh>
+                    <MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@Localizer["Common.Name"]">@context.Name</MudTd>
+                    <MudTd DataLabel="@Localizer["Jobs.Column.Owner"]">
+                        @if (context.OwnerUser is not null)
+                        {
+                            <MudText Typo="Typo.body2">@OwnerDisplayName(context)</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["Common.UserIdentity", OwnerUsername(context)]</MudText>
+                        }
+                        else
+                        {
+                            <span>@Localizer["AdminClients.NotAssigned"]</span>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@Localizer["AdminClients.Column.KeyPrefix"]"><code>@context.KeyPrefix...</code></MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Enabled"]">@(context.Enabled ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</MudTd>
+                    <MudTd DataLabel="@Localizer["ApiDocs.Scopes"]">@(context.Scopes ?? "—")</MudTd>
+                    <MudTd DataLabel="@Localizer["AdminClients.Permissions"]">@PermissionCountDisplay(context.Id)</MudTd>
+                    <MudTd DataLabel="@Localizer["AdminClients.Expires"]">@DisplayTimeZone.Format(context.ExpiresAt)</MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Visibility"
+                                   @onclick="() => OpenManageDialog(context)">
+                            @Localizer["Jobs.Details"]
+                        </MudButton>
+                    </MudTd>
+                </RowTemplate>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }"
+                                   RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" />
+            </PagerContent>
+            </MudTable>
+        }
+    </MudPaper>
+}
+
+@* ── Create Dialog ── *@
+@if (showCreateDialog)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@Localizer["AdminClients.CreateTitle"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["AdminClients.CreateTitle"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               OnClick="CloseCreateDialog" Disabled="@isCreating"
+                               aria-label="@Localizer["AdminClients.CloseCreateDialog"]" />
+            </div>
+            <div class="sf-modal__body">
+            @if (!string.IsNullOrEmpty(StatusMessage))
+            {
+                <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+                    @StatusMessage
+                </MudAlert>
+            }
+
+            <div class="mb-3">
+                <MudTextField @bind-Value="createName" Variant="Variant.Outlined" FullWidth="true" Immediate="true" Label="@Localizer["Common.NameRequired"]" Placeholder="@Localizer["AdminClients.NamePlaceholder"]" />
+            </div>
+            <div class="mb-3">
+                <MudAutocomplete T="Guid?" @bind-Value="createOwnerUserId" Label="@Localizer["Jobs.Column.Owner"]" Required="true"
+                                 Variant="Variant.Outlined" FullWidth="true"
+                                 SearchFunc="SearchOwnerIds"
+                                 ToStringFunc="OwnerLabelForId"
+                                 Clearable="false" />
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    @Localizer["AdminClients.OwnerHelper"]
+                </MudText>
+            </div>
+            <div class="mb-3">
+                <MudSelect T="ApiScope" MultiSelection="true" @bind-SelectedValues="createScopes" Variant="Variant.Outlined" FullWidth="true"
+                           Label="@Localizer["ApiDocs.Scopes"]" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter" Class="sf-scope-select">
+                    @foreach (var scope in Enum.GetValues<ApiScope>())
+                    {
+                        <MudSelectItem Value="scope" T="ApiScope">@scope.GetLabel()</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminClients.NoScopesWarning"]</MudText>
+            </div>
+            <div class="mb-3">
+                <MudDatePicker @bind-Date="createExpiry" Variant="Variant.Outlined" Label="@Localizer["AdminClients.ExpiryOptional"]" />
+            </div>
+            <div class="mb-3">
+                <MudTextField @bind-Value="createIpAllowlist" Variant="Variant.Outlined" FullWidth="true" Immediate="true" Label="@Localizer["AdminClients.IpAllowlistLabel"]" Placeholder="@Localizer["AdminClients.IpAllowlistPlaceholder"]" />
+            </div>
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                <MudButton Variant="Variant.Text" Color="Color.Default" @onclick="CloseCreateDialog" Disabled="@isCreating">@Localizer["Common.Cancel"]</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="CreateClient" Disabled="@isCreating">
+                    @(isCreating ? Localizer["Common.Creating"] : Localizer["Common.Create"])
+                </MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@* ── Manage Dialog (tabbed client details) ── *@
+@if (showManageDialog && _selectedClient is not null)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card sf-dialog-card-lg" role="dialog" aria-modal="true" aria-label="@Localizer["AdminClients.DialogAria", _selectedClient.Name]">
+            <div class="sf-modal__header">
+                <div>
+                    <MudText Typo="Typo.h5">@Localizer["AdminClients.DetailsTitle"]</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@_selectedClient.Name</MudText>
+                </div>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               OnClick="@CloseManageDialog" aria-label="@Localizer["AdminClients.CloseDetailsDialog"]"
+                               Disabled="@_manageActionBusy" />
+            </div>
+
+            <div class="sf-modal__body sf-modal__body--tabs">
+                @* Actions taken inside this modal report here, not on the page behind it. *@
+                @if (!showKeyDialog && !string.IsNullOrEmpty(StatusMessage))
+                {
+                    <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+                        @StatusMessage
+                    </MudAlert>
+                }
+
+                <MudTabs Rounded="true" Elevation="0" Class="sf-user-details-tabs">
+                    <MudTabPanel Text="@Localizer["AdminClients.Tab.Info"]">
+                        <div class="sf-detail-grid">
+                            <DetailField Label="@Localizer["Common.Name"]" Value="@_selectedClient.Name" />
+                            <DetailField Label="@Localizer["Jobs.Column.Owner"]" Value="@OwnerDisplayName(_selectedClient)" />
+                            <DetailField Label="@Localizer["AdminClients.Column.KeyPrefix"]" Value="@(_selectedClient.KeyPrefix + "...")" Code="true" />
+                            <DetailField Label="@Localizer["Layout.Account.Title"]" Value="@(_selectedClient.Enabled ? Localizer["Common.Enabled"].Value : Localizer["Common.Disabled"].Value)" />
+                            <DetailField Label="@Localizer["Jobs.Column.Created"]" Value="@DisplayTimeZone.Format(_selectedClient.CreatedAt)" />
+                            <DetailField Label="@Localizer["AdminClients.Expires"]" Value="@DisplayTimeZone.Format(_selectedClient.ExpiresAt, missingValue: Localizer["AdminClients.NoExpiry"].Value)" />
+                            <DetailField Label="@Localizer["ApiDocs.Scopes"]" Value="@(_selectedClient.Scopes ?? Localizer["AdminClients.NoScopesDetail"].Value)" />
+                            <DetailField Label="@Localizer["AdminClients.IpAllowlist"]" Value="@(_selectedClient.IpAllowlist ?? Localizer["AdminClients.IpAllowlistAll"].Value)" />
+                            <DetailField Label="@Localizer["AdminClients.SigningPermissions"]" Value="@SelectedPermissionSummary" />
+                            <DetailField Label="@Localizer["AdminClients.ClientId"]" Value="@_selectedClient.Id.ToString()" Code="true" Full="true" />
+                        </div>
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="@Localizer["AdminClients.Permissions"]">
+                        <div class="d-flex flex-wrap align-center justify-space-between mb-2" style="gap: 8px;">
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["AdminClients.PermissionsHeading"]</MudText>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                    @Localizer["AdminClients.PermissionsHelper"]
+                                </MudText>
+                            </div>
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Add"
+                                       Disabled="@(_manageActionBusy || !IsSelectedClientEligibleForPermission)"
+                                       OnClick="GrantSigningPermission">
+                                @Localizer["AdminPermissions.AddPermission"]
+                            </MudButton>
+                        </div>
+                        @if (selectedClientPermissions.Count == 0)
+                        {
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                @Localizer["AdminClients.PermissionsEmpty"]
+                            </MudText>
+                        }
+                        else
+                        {
+                            <MudSimpleTable Dense="true" Hover="true" Class="mb-2">
+                                <thead>
+                                    <tr>
+                                        <th>@Localizer["Common.Certificate"]</th>
+                                        <th>@Localizer["Common.Enabled"]</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var permission in selectedClientPermissions)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <MudText Typo="Typo.body2">@permission.TokenCertificate.Label</MudText>
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary font-monospace sf-permission-thumbprint">
+                                                    @permission.TokenCertificate.Thumbprint
+                                                </MudText>
+                                            </td>
+                                            <td>@(permission.Enabled ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        }
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="@Localizer["Nav.Settings"]">
+                        <MudText Typo="Typo.h6">@Localizer["AdminClients.RuntimeAccess"]</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-3">
+                            @Localizer["AdminClients.RuntimeAccessHelper"]
+                        </MudText>
+                        <MudGrid Spacing="2">
+                            <MudItem xs="12" md="6">
+                                <MudTextField @bind-Value="_editClientName" Label="@Localizer["AdminClients.ClientName"]"
+                                              Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                              Required="true" RequiredError="@Localizer["AdminClients.ClientNameRequired"]" />
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
+                                    @Localizer["AdminClients.ClientNameHelper"]
+                                </MudText>
+                            </MudItem>
+                            <MudItem xs="12" md="6">
+                                <MudAutocomplete T="Guid?" @bind-Value="manageOwnerUserId" Label="@Localizer["Jobs.Column.Owner"]"
+                                                 Variant="Variant.Outlined" FullWidth="true"
+                                                 Clearable="false"
+                                                 SearchFunc="SearchOwnerIds"
+                                                 ToStringFunc="OwnerLabelForId" />
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
+                                    @Localizer["AdminClients.OwnerShortHelper"]
+                                </MudText>
+                            </MudItem>
+                            <MudItem xs="12" md="6">
+                                <MudSelect T="ApiScope" MultiSelection="true" @bind-SelectedValues="_editScopes"
+                                           Variant="Variant.Outlined" FullWidth="true" Label="@Localizer["ApiDocs.Scopes"]"
+                                           AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter">
+                                    @foreach (var scope in Enum.GetValues<ApiScope>())
+                                    {
+                                        <MudSelectItem Value="scope" T="ApiScope">@scope.GetLabel()</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+                            <MudItem xs="12" md="6">
+                                <MudDatePicker @bind-Date="_editExpiry" Variant="Variant.Outlined"
+                                               Label="@Localizer["AdminClients.ExpiryOptional"]" Clearable="true" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_editIpAllowlist" Variant="Variant.Outlined" FullWidth="true"
+                                              Immediate="true" Label="@Localizer["AdminClients.IpAllowlistLabel"]"
+                                              Placeholder="@Localizer["AdminClients.IpAllowlistPlaceholder"]" />
+                            </MudItem>
+                        </MudGrid>
+                        <div class="sf-detail-actions mt-3">
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Save"
+                                       Disabled="@_manageActionBusy"
+                                       OnClick="SaveClientSettings">
+                                @Localizer["AdminClients.SaveSettings"]
+                            </MudButton>
+                        </div>
+
+                        <MudDivider Class="my-4" />
+                        <MudText Typo="Typo.h6" Class="sf-warning-text">@Localizer["AdminClients.DangerZone"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                            @Localizer["AdminClients.DeleteWarning"]
+                        </MudText>
+                        <div class="sf-detail-actions mt-3">
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Error"
+                                       StartIcon="@Icons.Material.Filled.Delete"
+                                       Disabled="@_manageActionBusy"
+                                       OnClick="BeginDeleteClient">
+                                @Localizer["AdminClients.DeleteTitle"]
+                            </MudButton>
+                        </div>
+                    </MudTabPanel>
+                </MudTabs>
+            </div>
+
+            <div class="sf-modal__footer">
+                <div class="sf-modal__secondary-actions sf-detail-actions">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small"
+                               Color="@(_selectedClient.Enabled ? Color.Error : Color.Success)"
+                               StartIcon="@(_selectedClient.Enabled ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                               Disabled="@_manageActionBusy"
+                               OnClick="ToggleClientEnabled">
+                        @(_selectedClient.Enabled ? Localizer["Common.Disable"] : Localizer["Common.Enable"])
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Warning"
+                               StartIcon="@Icons.Material.Filled.Refresh"
+                               Disabled="@(_manageActionBusy || _selectedClient.IsDeleted)"
+                               OnClick="@(() => RotateKey(_selectedClient.Id, _selectedClient.Name))">
+                        @Localizer["AdminClients.RotateKey"]
+                    </MudButton>
+                </div>
+                <div class="sf-modal__primary-actions">
+                    <MudButton Variant="Variant.Text" Color="Color.Default"
+                               Disabled="@_manageActionBusy" OnClick="CloseManageDialog">@Localizer["Common.Close"]</MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+<ConfirmActionDialog Visible="_showDeleteConfirmation"
+                     Title="@Localizer["AdminClients.DeleteTitle"]"
+                     ConfirmText="@Localizer["Common.Delete"]"
+                     BusyText="@Localizer["Common.Deleting"]"
+                     Busy="@_manageActionBusy"
+                     OnConfirm="DeleteClient"
+                     OnCancel="CancelDeleteClient">
+    <MudText>@Localizer["Common.Delete"] <strong>@_selectedClient?.Name</strong>?</MudText>
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+        @Localizer["AdminClients.DeleteWarning"]
+    </MudAlert>
+</ConfirmActionDialog>
+
+<ConfirmActionDialog Visible="_showDisableConfirmation"
+                     Title="@Localizer["AdminClients.DisableTitle"]"
+                     ConfirmText="@Localizer["Common.Disable"]"
+                     BusyText="@Localizer["Common.Disabling"]"
+                     Busy="@_manageActionBusy"
+                     OnConfirm="ConfirmDisableClient"
+                     OnCancel="CancelDisableClient">
+    <MudText>@Localizer["Common.Disable"] <strong>@_selectedClient?.Name</strong>?</MudText>
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+        @Localizer["AdminClients.DisableWarning"]
+    </MudAlert>
+</ConfirmActionDialog>
+
+@* ── Key Display Dialog (shown once after Create or Rotate) ── *@
+@if (showKeyDialog)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@Localizer["AdminClients.GeneratedKeyAria"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@keyDialogTitle</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               OnClick="CloseKeyDialog"
+                               aria-label="@Localizer["AdminClients.CloseKeyDialog"]" />
+            </div>
+            <div class="sf-modal__body">
+            @if (!string.IsNullOrEmpty(StatusMessage))
+            {
+                <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+                    @StatusMessage
+                </MudAlert>
+            }
+
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-4">
+                <strong>@Localizer["AdminClients.Important"]</strong> @Localizer["AdminClients.KeyWarning"]
+            </MudAlert>
+            <MudText Typo="Typo.body1">
+                @Localizer["AdminClients.KeyFor"] <strong>@keyDialogClientName</strong>:
+            </MudText>
+            <div class="mb-3">
+                <MudTextField Variant="Variant.Outlined" FullWidth="true"
+                              Value="@plaintextKey" ReadOnly="true"
+                              Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy"
+                              OnAdornmentClick="@((MouseEventArgs e) => CopyKeyToClipboard())" />
+            </div>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                @Localizer["AdminClients.KeyStorageHint"]
+            </MudText>
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="CloseKeyDialog">@Localizer["Common.Done"]</MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+<MfaReVerificationModal Visible="@_showMfaReVerification"
+                         VisibleChanged="@OnMfaVisibilityChanged"
+                         ActionDescription="@_mfaActionDescription"
+                         OnVerified="@HandleMfaVerified"
+                         OnCancelled="@HandleMfaCancelled" />
+
+@code {
+    private List<ApiClient>? clients;
+    private List<User> availableOwners = new();
+    private Dictionary<Guid, string> ownerUsernames = new();
+    private Dictionary<Guid, int> permissionCounts = new();
+    private List<SigningAssignment> selectedClientPermissions = new();
+    private string? StatusMessage;
+    private bool StatusMessageIsError;
+
+    // Filter state
+    private bool _showFilters;
+    private string clientSearch = string.Empty;
+    private ClientEnabledFilter enabledFilter = ClientEnabledFilter.All;
+    private OwnerFilterOption? ownerFilter;
+    private IReadOnlyCollection<ApiScope> scopeFilter = new HashSet<ApiScope>();
+    private List<OwnerFilterOption> ownerOptions = new();
+
+    // Create dialog state
+    private bool showCreateDialog;
+    private bool isCreating;
+    private string createName = string.Empty;
+    private Guid? createOwnerUserId;
+    private IReadOnlyCollection<ApiScope> createScopes = new HashSet<ApiScope>();
+    private string createIpAllowlist = string.Empty;
+    private DateTime? createExpiry;
+
+    // Manage dialog state
+    private bool showManageDialog;
+    private bool _manageActionBusy;
+    private ApiClient? _selectedClient;
+    private Guid? manageOwnerUserId;
+    private string _editClientName = string.Empty;
+    private IReadOnlyCollection<ApiScope> _editScopes = new HashSet<ApiScope>();
+    private DateTime? _editExpiry;
+    private string _editIpAllowlist = string.Empty;
+    private bool _showDeleteConfirmation;
+    private bool _showDisableConfirmation;
+
+    // Key display dialog state
+    private bool showKeyDialog;
+    private string keyDialogTitle = string.Empty;
+    private string keyDialogClientName = string.Empty;
+    private string plaintextKey = string.Empty;
+    private bool _showMfaReVerification;
+    private string? _mfaActionDescription;
+    private Func<Task>? _pendingMfaAction;
+
+    private int ActiveFilterCount =>
+        (string.IsNullOrWhiteSpace(clientSearch) ? 0 : 1) +
+        (enabledFilter != ClientEnabledFilter.All ? 1 : 0) +
+        (ownerFilter is null ? 0 : 1) +
+        (scopeFilter.Count == 0 ? 0 : 1);
+
+    private string GetFilterButtonText() => ActiveFilterCount > 0
+        ? Localizer["Notifications.Filter.WithCount", ActiveFilterCount].Value
+        : Localizer["Notifications.Filter.Button"].Value;
+
+    private string OwnerDisplayName(ApiClient client)
+    {
+        if (client.OwnerUser is null)
+            return Localizer["AdminClients.NotAssigned"].Value;
+
+        return client.OwnerUser.Enabled
+            ? client.OwnerUser.DisplayName
+            : Localizer["AdminClients.DisabledOwnerFormat", client.OwnerUser.DisplayName].Value;
+    }
+
+    private string OwnerLabel(User user)
+    {
+        var username = ownerUsernames.GetValueOrDefault(user.Id);
+        return string.IsNullOrWhiteSpace(username)
+            ? user.DisplayName
+            : $"{user.DisplayName} ({username})";
+    }
+
+    private string OwnerUsername(ApiClient client) =>
+        client.OwnerUserId is Guid ownerId && ownerUsernames.TryGetValue(ownerId, out var username)
+            ? username
+            : Localizer["AdminClients.NoActiveUsername"].Value;
+
+    private void LoadEditState(ApiClient client)
+    {
+        _editClientName = client.Name;
+        _editScopes = ParseScopes(client.Scopes);
+        _editExpiry = client.ExpiresAt.HasValue
+            ? DisplayTimeZone.ToLocalDate(client.ExpiresAt.Value)
+            : null;
+        _editIpAllowlist = client.IpAllowlist ?? string.Empty;
+        _showDeleteConfirmation = false;
+        _showDisableConfirmation = false;
+    }
+
+    private static bool IsValidIpAllowlist(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return true;
+
+        return value
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .All(entry => IPAddress.TryParse(entry, out _));
+    }
+
+    private static HashSet<ApiScope> ParseScopes(string? scopes)
+    {
+        var parsed = new HashSet<ApiScope>();
+        if (string.IsNullOrWhiteSpace(scopes))
+            return parsed;
+
+        var lookup = Enum.GetValues<ApiScope>()
+            .ToDictionary(scope => scope.GetName(), StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in scopes.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (lookup.TryGetValue(entry, out var scope))
+                parsed.Add(scope);
+        }
+
+        return parsed;
+    }
+
+    private string PermissionCountDisplay(Guid clientId) =>
+        permissionCounts.TryGetValue(clientId, out var count) && count > 0
+            ? count.ToString()
+            : Localizer["Common.None"].Value;
+
+    private string SelectedPermissionSummary =>
+        selectedClientPermissions.Count == 0
+            ? Localizer["Common.None"].Value
+            : Localizer[selectedClientPermissions.Count == 1
+                ? "AdminClients.PermissionCountOne"
+                : "AdminClients.PermissionCountMany", selectedClientPermissions.Count].Value;
+
+    private bool IsSelectedClientEligibleForPermission =>
+        _selectedClient is { Enabled: true } && !_selectedClient.IsExpired();
+
+    private IEnumerable<ApiClient> FilteredClients
+    {
+        get
+        {
+            if (clients is null)
+                return Enumerable.Empty<ApiClient>();
+
+            IEnumerable<ApiClient> filtered = clients;
+            if (!string.IsNullOrWhiteSpace(clientSearch))
+            {
+                var search = clientSearch.Trim();
+                filtered = filtered.Where(client =>
+                    client.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    client.OwnerUser?.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase) == true ||
+                    (client.OwnerUserId is Guid ownerId &&
+                     ownerUsernames.TryGetValue(ownerId, out var username) &&
+                     username.Contains(search, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            if (ownerFilter is not null)
+                filtered = filtered.Where(client => client.OwnerUserId == ownerFilter.Id);
+
+            if (scopeFilter.Count > 0)
+            {
+                filtered = filtered.Where(client =>
+                    scopeFilter.Any(scope => client.HasScope(scope.GetName())));
+            }
+
+            if (enabledFilter == ClientEnabledFilter.EnabledOnly)
+                filtered = filtered.Where(client => client.Enabled);
+            else if (enabledFilter == ClientEnabledFilter.DisabledOnly)
+                filtered = filtered.Where(client => !client.Enabled);
+
+            return filtered;
+        }
+    }
+
+    private void ClearFilters()
+    {
+        clientSearch = string.Empty;
+        enabledFilter = ClientEnabledFilter.All;
+        ownerFilter = null;
+        scopeFilter = new HashSet<ApiScope>();
+    }
+
+    private async Task<IEnumerable<OwnerFilterOption>> SearchOwnerOptions(string value, CancellationToken cancellationToken)
+    {
+        var search = value?.Trim() ?? string.Empty;
+        return await Task.FromResult(ownerOptions
+            .Where(option => option.Label.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .ToList());
+    }
+
+    private Task<IEnumerable<Guid?>> SearchOwnerIds(string value, CancellationToken cancellationToken)
+    {
+        var search = value?.Trim() ?? string.Empty;
+        return Task.FromResult<IEnumerable<Guid?>>(ownerOptions
+            .Where(option => option.Label.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .Select(option => (Guid?)option.Id)
+            .ToList());
+    }
+
+    private string OwnerLabelForId(Guid? ownerId) =>
+        ownerId is Guid id
+            ? ownerOptions.FirstOrDefault(option => option.Id == id)?.Label ?? string.Empty
+            : string.Empty;
+
+    [SupplyParameterFromQuery(Name = "ownerId")]
+    public string? OwnerIdQuery { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+        if (Guid.TryParse(OwnerIdQuery, out var ownerId) &&
+            availableOwners.Any(owner => owner.Id == ownerId))
+        {
+            OpenCreateDialog(ownerId.ToString());
+        }
+    }
+
+    private async Task LoadData()
+    {
+        clients = await Db.ApiClients
+            .Include(c => c.OwnerUser)
+            .AsNoTracking()
+            .Where(c => c.DeletedAt == null)
+            .OrderBy(c => c.Name)
+            .ToListAsync();
+
+        availableOwners = await Db.Users
+            .AsNoTracking()
+            .Where(user => user.Enabled)
+            .OrderBy(user => user.DisplayName)
+            .ToListAsync();
+
+        var ownerIdentityRows = await Db.UserIdentities
+            .AsNoTracking()
+            .Where(identity => identity.Enabled && identity.DeletedAt == null &&
+                identity.AuthRealm != null && identity.AuthRealm.Enabled && identity.AuthRealm.DeletedAt == null)
+            .Select(identity => new
+            {
+                identity.UserId,
+                identity.Username,
+                ProviderType = identity.AuthRealm!.ProviderType
+            })
+            .ToListAsync();
+
+        // Only active identities label an owner: a rotated/deleted local identity
+        // must not mask the LDAP username the user signs in with today.
+        // A user may own both a local and LDAP identity: keep the local username,
+        // otherwise pick one LDAP username deterministically.
+        ownerUsernames = ownerIdentityRows
+            .GroupBy(identity => identity.UserId)
+            .ToDictionary(
+                group => group.Key,
+                group => group
+                    .OrderBy(identity => identity.ProviderType == AuthRealmProviderType.Local ? 0 : 1)
+                    .ThenBy(identity => identity.Username, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(identity => identity.Username, StringComparer.Ordinal)
+                    .First()
+                    .Username);
+
+        ownerOptions = availableOwners
+            .Select(owner => new OwnerFilterOption(owner.Id, OwnerLabel(owner)))
+            .OrderBy(option => option.Label)
+            .ToList();
+
+        permissionCounts = await Db.SigningAssignments
+            .AsNoTracking()
+            .Where(assignment => assignment.ApiClientId.HasValue)
+            .GroupBy(assignment => assignment.ApiClientId!.Value)
+            .Select(group => new { ApiClientId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.ApiClientId, row => row.Count);
+    }
+
+    private async Task RefreshClients()
+    {
+        await LoadData();
+        if (_selectedClient is not null)
+        {
+            _selectedClient = clients?.FirstOrDefault(client => client.Id == _selectedClient.Id);
+            manageOwnerUserId = _selectedClient?.OwnerUserId is Guid ownerId &&
+                ownerOptions.Any(option => option.Id == ownerId)
+                ? ownerId
+                : null;
+            if (_selectedClient is not null)
+                LoadEditState(_selectedClient);
+            await LoadSelectedClientPermissions();
+        }
+    }
+
+    private async Task LoadSelectedClientPermissions()
+    {
+        if (_selectedClient is null)
+        {
+            selectedClientPermissions = new List<SigningAssignment>();
+            return;
+        }
+
+        selectedClientPermissions = await Db.SigningAssignments
+            .AsNoTracking()
+            .Include(assignment => assignment.TokenCertificate)
+            .Where(assignment => assignment.ApiClientId == _selectedClient.Id)
+            .OrderBy(assignment => assignment.Name)
+            .ToListAsync();
+    }
+
+    // ── Manage dialog ───────────────────────────────────────────
+
+    private async Task OpenManageDialog(ApiClient row)
+    {
+        if (_manageActionBusy || showKeyDialog)
+            return;
+
+        StatusMessage = null;
+        _selectedClient = await Db.ApiClients
+            .Include(client => client.OwnerUser)
+            .AsNoTracking()
+            .SingleOrDefaultAsync(client => client.Id == row.Id && client.DeletedAt == null);
+
+        if (_selectedClient is null)
+        {
+            StatusMessage = Localizer["AdminClients.NotFound"].Value;
+            StatusMessageIsError = true;
+            return;
+        }
+
+        manageOwnerUserId = _selectedClient.OwnerUserId is Guid ownerId &&
+            ownerOptions.Any(option => option.Id == ownerId)
+            ? ownerId
+            : null;
+        LoadEditState(_selectedClient);
+        await LoadSelectedClientPermissions();
+        showManageDialog = true;
+    }
+
+    private void CloseManageDialog()
+    {
+        // Source callbacks queued behind a busy action or the one-time key dialog must not close it.
+        if (_manageActionBusy || showKeyDialog || !showManageDialog)
+            return;
+
+        showManageDialog = false;
+        _selectedClient = null;
+        manageOwnerUserId = null;
+        selectedClientPermissions = new List<SigningAssignment>();
+        _editClientName = string.Empty;
+        _editScopes = new HashSet<ApiScope>();
+        _editExpiry = null;
+        _editIpAllowlist = string.Empty;
+        _showDeleteConfirmation = false;
+        _showDisableConfirmation = false;
+        StatusMessage = null;
+        StatusMessageIsError = false;
+    }
+
+    // ── Create ──────────────────────────────────────────────────
+
+    private void OpenCreateDialog(string? ownerId = null)
+    {
+        if (isCreating || showKeyDialog)
+            return;
+
+        StatusMessage = null;
+        createName = string.Empty;
+        createOwnerUserId = Guid.TryParse(ownerId, out var selectedOwnerId) &&
+            ownerOptions.Any(option => option.Id == selectedOwnerId)
+            ? selectedOwnerId
+            : null;
+        createScopes = new HashSet<ApiScope>();
+        createIpAllowlist = string.Empty;
+        createExpiry = null;
+        showCreateDialog = true;
+    }
+
+    private void CloseCreateDialog()
+    {
+        // Closing must not clear an in-flight create lock (a queued close can arrive mid-request).
+        if (isCreating || !showCreateDialog)
+            return;
+
+        showCreateDialog = false;
+        StatusMessage = null;
+        StatusMessageIsError = false;
+    }
+
+    private async Task CreateClient()
+    {
+        if (isCreating || !showCreateDialog)
+            return;
+
+        isCreating = true;
+        var keepLocked = false;
+        try
+        {
+            StatusMessage = null;
+
+            if (string.IsNullOrWhiteSpace(createName))
+            {
+                StatusMessage = Localizer["AdminClients.NameRequiredError"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            if (createOwnerUserId is not Guid ownerUserId || ownerUserId == Guid.Empty)
+            {
+                StatusMessage = Localizer["AdminClients.OwnerRequired"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            if (!IsValidIpAllowlist(createIpAllowlist))
+            {
+                StatusMessage = Localizer["AdminClients.IpAllowlistInvalid"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            if (!await EnsureFreshMfaAsync(
+                    CreateClientCore,
+                    Localizer["AdminClients.MfaAction.Create"].Value))
+            {
+                // The MFA modal now owns the lock; its cancel handler releases it.
+                keepLocked = _showMfaReVerification;
+                return;
+            }
+
+            await CreateClientCore();
+        }
+        finally
+        {
+            if (!keepLocked)
+                isCreating = false;
+        }
+    }
+
+    private async Task CreateClientCore()
+    {
+        StatusMessage = null;
+        isCreating = true;
+
+        try
+        {
+            DateTimeOffset? expiry = createExpiry.HasValue
+                ? DisplayTimeZone.ConvertLocalToUtc(createExpiry.Value)
+                : null;
+
+            var scopesString = createScopes.Any()
+                ? string.Join(";", createScopes.Select(s => s.GetName()))
+                : null;
+
+            var ownerUserId = createOwnerUserId ?? Guid.Empty;
+            if (ownerUserId == Guid.Empty)
+            {
+                StatusMessage = Localizer["AdminClients.OwnerRequired"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            var result = await ApiClientService.CreateAsync(
+                createName.Trim(),
+                ownerUserId,
+                scopesString,
+                expiry,
+                string.IsNullOrWhiteSpace(createIpAllowlist) ? null : createIpAllowlist.Trim());
+
+            if (result == null)
+            {
+                StatusMessage = Localizer["AdminClients.AuthorizationFailed"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            showCreateDialog = false;
+
+            // Show the plaintext key once
+            keyDialogTitle = Localizer["AdminClients.ClientCreated"].Value;
+            keyDialogClientName = result.Value.Client.Name;
+            plaintextKey = result.Value.PlaintextKey;
+            showKeyDialog = true;
+
+            StatusMessage = Localizer["AdminClients.Created", result.Value.Client.Name].Value;
+            StatusMessageIsError = false;
+            await RefreshClients();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = Localizer["AdminClients.CreateFailed", ex.Message].Value;
+            StatusMessageIsError = true;
+        }
+        finally
+        {
+            isCreating = false;
+        }
+    }
+
+    // ── Enable / Disable ────────────────────────────────────────
+
+    private async Task ToggleEnable(Guid clientId, bool enable)
+    {
+        if (_manageActionBusy || !showManageDialog || showKeyDialog || _selectedClient?.Id != clientId)
+            return;
+
+        _manageActionBusy = true;
+        var keepLocked = false;
+        try
+        {
+            if (!await EnsureFreshMfaAsync(
+                    () => ToggleEnableCore(clientId, enable),
+                    enable
+                        ? Localizer["AdminClients.MfaAction.Enable"].Value
+                        : Localizer["AdminClients.MfaAction.Disable"].Value))
+            {
+                keepLocked = _showMfaReVerification;
+                return;
+            }
+
+            await ToggleEnableCore(clientId, enable);
+        }
+        finally
+        {
+            if (!keepLocked)
+                _manageActionBusy = false;
+        }
+    }
+
+    private async Task ToggleEnableCore(Guid clientId, bool enable)
+    {
+        StatusMessage = null;
+        _manageActionBusy = true;
+
+        try
+        {
+            bool changed;
+            if (enable)
+                changed = await ApiClientService.EnableAsync(clientId);
+            else
+                changed = await ApiClientService.DisableAsync(clientId);
+
+            if (changed)
+            {
+                StatusMessage = Localizer[enable
+                    ? "AdminClients.EnableSuccess"
+                    : "AdminClients.DisableSuccess"].Value;
+                StatusMessageIsError = false;
+                await RefreshClients();
+                if (_selectedClient?.Id == clientId)
+                    _selectedClient = clients?.FirstOrDefault(client => client.Id == clientId);
+            }
+            else
+            {
+                StatusMessage = enable
+                    ? Localizer["AdminClients.AlreadyEnabled"].Value
+                    : Localizer["AdminClients.AlreadyDisabled"].Value;
+                StatusMessageIsError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = Localizer["AdminClients.OperationFailed", ex.Message].Value;
+            StatusMessageIsError = true;
+        }
+        finally
+        {
+            _manageActionBusy = false;
+        }
+    }
+
+    private void GrantSigningPermission()
+    {
+        if (_selectedClient is null || _manageActionBusy || showKeyDialog ||
+            !IsSelectedClientEligibleForPermission)
+            return;
+
+        Nav.NavigateTo($"/admin/signing-permissions?clientId={_selectedClient.Id}");
+    }
+
+    // ── Runtime settings ────────────────────────────────────────
+
+    private async Task SaveClientSettings()
+    {
+        if (_manageActionBusy || !showManageDialog || showKeyDialog || _selectedClient is null)
+            return;
+
+        _manageActionBusy = true;
+        var keepLocked = false;
+        try
+        {
+            if (!await EnsureFreshMfaAsync(SaveClientSettingsCore, Localizer["AdminClients.MfaAction.UpdateSettings"].Value))
+            {
+                keepLocked = _showMfaReVerification;
+                return;
+            }
+
+            await SaveClientSettingsCore();
+        }
+        finally
+        {
+            if (!keepLocked)
+                _manageActionBusy = false;
+        }
+    }
+
+    private async Task SaveClientSettingsCore()
+    {
+        StatusMessage = null;
+        _manageActionBusy = true;
+
+        try
+        {
+            if (_selectedClient is null)
+                return;
+
+            var clientName = _editClientName.Trim();
+            if (string.IsNullOrWhiteSpace(clientName))
+            {
+                StatusMessage = Localizer["AdminClients.ClientNameRequired"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            var scopes = _editScopes.Count == 0
+                ? null
+                : string.Join(";", _editScopes.Select(scope => scope.GetName()));
+            DateTimeOffset? expiry = _editExpiry.HasValue
+                ? DisplayTimeZone.ConvertLocalToUtc(_editExpiry.Value)
+                : null;
+            var ipAllowlist = string.IsNullOrWhiteSpace(_editIpAllowlist) ? null : _editIpAllowlist.Trim();
+            if (!IsValidIpAllowlist(ipAllowlist))
+            {
+                StatusMessage = Localizer["AdminClients.IpAllowlistInvalid"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            var ownerChanged = manageOwnerUserId is Guid ownerId &&
+                ownerId != Guid.Empty &&
+                _selectedClient.OwnerUserId != ownerId;
+            if (ownerChanged &&
+                !await ApiClientService.AssignOwnerAsync(_selectedClient.Id, manageOwnerUserId!.Value))
+            {
+                StatusMessage = Localizer["AdminClients.OwnerAssignFailed"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            var result = await ApiClientService.UpdateSettingsAsync(
+                _selectedClient.Id,
+                clientName,
+                scopes,
+                expiry,
+                ipAllowlist);
+            if (!result.Succeeded)
+            {
+                StatusMessage = result.Error ?? Localizer["AdminClients.SettingsUpdateFailed"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            StatusMessage = ownerChanged || result.Changed
+                ? Localizer["AdminClients.SettingsUpdated"].Value
+                : Localizer["Common.NoChanges"].Value;
+            StatusMessageIsError = false;
+            await RefreshClients();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = Localizer["AdminClients.SettingsUpdateException", ex.Message].Value;
+            StatusMessageIsError = true;
+        }
+        finally
+        {
+            _manageActionBusy = false;
+        }
+    }
+
+    // ── Delete ──────────────────────────────────────────────────
+
+    private void BeginDeleteClient()
+    {
+        if (_manageActionBusy || !showManageDialog || _selectedClient is null)
+            return;
+
+        StatusMessage = null;
+        _showDeleteConfirmation = true;
+    }
+
+    private void CancelDeleteClient()
+    {
+        if (_manageActionBusy)
+            return;
+
+        _showDeleteConfirmation = false;
+    }
+
+    private async Task DeleteClient()
+    {
+        if (_manageActionBusy || !showManageDialog || showKeyDialog || _selectedClient is null ||
+            !_showDeleteConfirmation)
+            return;
+
+        _showDeleteConfirmation = false;
+        _manageActionBusy = true;
+        var keepLocked = false;
+        try
+        {
+            if (!await EnsureFreshMfaAsync(DeleteClientCore, Localizer["AdminClients.MfaAction.Delete"].Value))
+            {
+                keepLocked = _showMfaReVerification;
+                return;
+            }
+
+            await DeleteClientCore();
+        }
+        finally
+        {
+            if (!keepLocked)
+                _manageActionBusy = false;
+        }
+    }
+
+    private async Task ToggleClientEnabled()
+    {
+        if (_manageActionBusy || _selectedClient is null)
+            return;
+
+        if (_selectedClient.Enabled)
+        {
+            StatusMessage = null;
+            _showDisableConfirmation = true;
+            return;
+        }
+
+        await ToggleEnable(_selectedClient.Id, true);
+    }
+
+    private void CancelDisableClient()
+    {
+        if (_manageActionBusy)
+            return;
+
+        _showDisableConfirmation = false;
+    }
+
+    private async Task ConfirmDisableClient()
+    {
+        if (_manageActionBusy || _selectedClient is null || !_showDisableConfirmation)
+            return;
+
+        var clientId = _selectedClient.Id;
+        _showDisableConfirmation = false;
+        await ToggleEnable(clientId, false);
+    }
+
+    private async Task DeleteClientCore()
+    {
+        StatusMessage = null;
+        _manageActionBusy = true;
+
+        try
+        {
+            if (_selectedClient is null)
+                return;
+
+            var clientName = _selectedClient.Name;
+            var deleted = await ApiClientService.DeleteAsync(_selectedClient.Id);
+            if (!deleted)
+            {
+                StatusMessage = Localizer["AdminClients.DeleteFailed"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            showManageDialog = false;
+            _selectedClient = null;
+            _showDeleteConfirmation = false;
+            selectedClientPermissions = new List<SigningAssignment>();
+            await RefreshClients();
+            StatusMessage = Localizer["AdminClients.Deleted", clientName].Value;
+            StatusMessageIsError = false;
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = Localizer["AdminClients.DeleteException", ex.Message].Value;
+            StatusMessageIsError = true;
+        }
+        finally
+        {
+            _manageActionBusy = false;
+        }
+    }
+
+    // ── Rotate Key ──────────────────────────────────────────────
+
+    private async Task RotateKey(Guid clientId, string clientName)
+    {
+        if (_manageActionBusy || !showManageDialog || showKeyDialog || _selectedClient?.Id != clientId)
+            return;
+
+        _manageActionBusy = true;
+        var keepLocked = false;
+        try
+        {
+            if (!await EnsureFreshMfaAsync(
+                    () => RotateKeyCore(clientId, clientName),
+                    Localizer["AdminClients.MfaAction.RotateKey"].Value))
+            {
+                keepLocked = _showMfaReVerification;
+                return;
+            }
+
+            await RotateKeyCore(clientId, clientName);
+        }
+        finally
+        {
+            if (!keepLocked)
+                _manageActionBusy = false;
+        }
+    }
+
+    private async Task RotateKeyCore(Guid clientId, string clientName)
+    {
+        StatusMessage = null;
+        _manageActionBusy = true;
+
+        try
+        {
+            var result = await ApiClientService.RotateKeyAsync(clientId);
+
+            if (result == null)
+            {
+                StatusMessage = Localizer["AdminClients.RotateFailedAuthorization"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            // Show the new plaintext key once
+            keyDialogTitle = Localizer["AdminClients.KeyRotated"].Value;
+            keyDialogClientName = clientName;
+            plaintextKey = result.Value.PlaintextKey;
+            showKeyDialog = true;
+
+            StatusMessage = Localizer["AdminClients.KeyRotatedSuccess", clientName].Value;
+            StatusMessageIsError = false;
+            await RefreshClients();
+            if (_selectedClient?.Id == clientId)
+                _selectedClient = clients?.FirstOrDefault(client => client.Id == clientId);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = Localizer["AdminClients.RotateException", ex.Message].Value;
+            StatusMessageIsError = true;
+        }
+        finally
+        {
+            _manageActionBusy = false;
+        }
+    }
+
+    // ── Key Dialog ──────────────────────────────────────────────
+
+    private void CloseKeyDialog()
+    {
+        if (!showKeyDialog)
+            return;
+
+        showKeyDialog = false;
+        plaintextKey = string.Empty;
+        keyDialogTitle = string.Empty;
+        keyDialogClientName = string.Empty;
+        StatusMessage = null;
+        StatusMessageIsError = false;
+    }
+
+    private async Task CopyKeyToClipboard()
+    {
+        var copied = false;
+        try
+        {
+            copied = await JS.InvokeAsync<bool>("SealForge.copyToClipboard", plaintextKey);
+        }
+        catch (JSException)
+        {
+            // The browser refused the clipboard call; the manual copy path below still applies.
+        }
+
+        StatusMessage = copied
+            ? Localizer["AdminClients.KeyCopied"].Value
+            : Localizer["AdminClients.KeyCopyFailed"].Value;
+        StatusMessageIsError = !copied;
+    }
+
+    private async Task<bool> EnsureFreshMfaAsync(
+        Func<Task> action,
+        string actionDescription)
+    {
+        var authorization = await AdminAuth.GetCurrentAsync();
+        if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated)
+        {
+            StatusMessage = Localizer["Common.AdminSessionInvalid"].Value;
+            StatusMessageIsError = true;
+            return false;
+        }
+
+        if (authorization.IsMfaFresh)
+        {
+            return true;
+        }
+
+        _pendingMfaAction = action;
+        _mfaActionDescription = actionDescription;
+        _showMfaReVerification = true;
+        return false;
+    }
+
+    private Task OnMfaVisibilityChanged(bool visible)
+    {
+        _showMfaReVerification = visible;
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleMfaVerified()
+    {
+        var pendingAction = _pendingMfaAction;
+        _pendingMfaAction = null;
+        if (pendingAction != null)
+        {
+            await pendingAction();
+        }
+    }
+
+    private Task HandleMfaCancelled()
+    {
+        if (_pendingMfaAction is null)
+            return Task.CompletedTask;
+
+        _pendingMfaAction = null;
+        _mfaActionDescription = null;
+        // The source action kept its lock while the modal was open; cancelling is a failure path.
+        isCreating = false;
+        _manageActionBusy = false;
+        return Task.CompletedTask;
+    }
+
+    private void ClearStatus()
+    {
+        StatusMessage = null;
+    }
+
+    private sealed record OwnerFilterOption(Guid Id, string Label);
+
+    private enum ClientEnabledFilter
+    {
+        All,
+        EnabledOnly,
+        DisabledOnly
+    }
+}

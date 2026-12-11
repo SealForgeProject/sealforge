@@ -1,0 +1,1001 @@
+@page "/admin/signing-permissions"
+@using Microsoft.Extensions.Localization
+<PageTitle>@Localizer["AdminPermissions.PageTitle"]</PageTitle>
+@using Microsoft.EntityFrameworkCore
+@using SealForge.Application.Interfaces
+@using SealForge.Application.Services
+@using SealForge.Domain.Entities
+@using SealForge.Domain.Enums
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
+@inject SealForgeDbContext Db
+@inject ISigningAssignmentManagementService AssignmentManagement
+@inject IAdminActionAuthorizationService AdminAuth
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Nav.SigningPermissions"]</MudText>
+<div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-4">
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["AdminPermissions.Description"]</MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        <MudButton Variant="Variant.Outlined" Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)"
+                   StartIcon="@Icons.Material.Filled.FilterAlt"
+                   aria-expanded="@_showFilters.ToString().ToLowerInvariant()"
+                   OnClick="@(() => _showFilters = !_showFilters)">
+            @GetFilterButtonText()
+        </MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@OpenCreateDialog">
+            @Localizer["Common.Create"]
+        </MudButton>
+    </div>
+</div>
+
+@if (_showFilters)
+{
+    <MudPaper Class="pa-3 mb-4">
+        <div class="d-flex flex-wrap align-center gap-3">
+            <MudAutocomplete T="PrincipalOption" @bind-Value="_principalFilter"
+                             Label="@Localizer["AdminPermissions.Principal"]" Variant="Variant.Outlined" Class="sf-filter-field"
+                             SearchFunc="SearchPrincipals"
+                             ToStringFunc="@(principal => principal?.Label ?? string.Empty)"
+                             Clearable="true" CoerceValue="false" ResetValueOnEmptyText="true" />
+            <MudSelect T="string" @bind-Value="stateFilter" Label="@Localizer["AdminPermissions.State"]" Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="string" Value="@StateFilterAll">@Localizer["AdminPermissions.AllStates"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@StateFilterEnabled">@Localizer["Common.EnabledOnly"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@StateFilterDisabled">@Localizer["Common.DisabledOnly"]</MudSelectItem>
+            </MudSelect>
+            <MudSelect T="string" @bind-Value="approvalFilter" Label="@Localizer["AdminPermissions.Approval"]" Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="string" Value="@ApprovalFilterAll">@Localizer["AdminPermissions.AllApprovals"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@ApprovalFilterRequired">@Localizer["ApiDocs.Required"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@ApprovalFilterNotRequired">@Localizer["AdminPermissions.NotRequired"]</MudSelectItem>
+            </MudSelect>
+            <MudSelect T="NupkgInnerLimitPolicy?" @bind-Value="_nupkgPolicyFilter" Label="@Localizer["AdminPermissions.NupkgLimit"]" Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="NupkgInnerLimitPolicy?" Value="@((NupkgInnerLimitPolicy?)null)">@Localizer["AdminPermissions.AllPolicies"]</MudSelectItem>
+                <MudSelectItem T="NupkgInnerLimitPolicy?" Value="@((NupkgInnerLimitPolicy?)NupkgInnerLimitPolicy.Reject)">@Localizer["AdminJobs.Reject"]</MudSelectItem>
+                <MudSelectItem T="NupkgInnerLimitPolicy?" Value="@((NupkgInnerLimitPolicy?)NupkgInnerLimitPolicy.RequireAdminApproval)">@Localizer["AdminPermissions.Approval"]</MudSelectItem>
+                <MudSelectItem T="NupkgInnerLimitPolicy?" Value="@((NupkgInnerLimitPolicy?)NupkgInnerLimitPolicy.Allow)">@Localizer["AdminPermissions.PolicyAllow"]</MudSelectItem>
+            </MudSelect>
+            <MudSelect T="Guid?" @bind-Value="certificateFilter" Label="@Localizer["Common.Certificate"]" Variant="Variant.Outlined" Class="sf-filter-field">
+                <MudSelectItem T="Guid?" Value="@((Guid?)null)">@Localizer["AdminPermissions.AllCertificates"]</MudSelectItem>
+                @foreach (var certificate in availableCertificates)
+                {
+                    <MudSelectItem T="Guid?" Value="@((Guid?)certificate.Id)">@certificate.Label</MudSelectItem>
+                }
+            </MudSelect>
+            <MudButton Variant="Variant.Text" Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.ClearAll"
+                       OnClick="@ClearFilters" Class="sf-filter-bar__clear">
+                @Localizer["Common.Clear"]
+            </MudButton>
+        </div>
+    </MudPaper>
+}
+
+@if (!string.IsNullOrEmpty(StatusMessage) && !_showPermissionDialog)
+{
+    <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+        @StatusMessage
+    </MudAlert>
+}
+
+
+@* ── Create / Edit modal (top-right Add and row-end Details both open it) ── *@
+@if (_showPermissionDialog)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@(editingAssignmentId.HasValue ? Localizer["AdminPermissions.EditTitle"] : Localizer["AdminPermissions.NewTitle"])">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@(editingAssignmentId.HasValue ? Localizer["AdminPermissions.EditTitle"] : Localizer["AdminPermissions.NewTitle"])</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               OnClick="CloseDialog"
+                               aria-label="@Localizer["AdminPermissions.CloseDialog"]"
+                               Disabled="@_saving" />
+            </div>
+
+            <div class="sf-modal__body">
+            @* Actions taken inside this modal report here, not on the page behind it. *@
+            @if (!string.IsNullOrEmpty(StatusMessage))
+            {
+                <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+                    @StatusMessage
+                </MudAlert>
+            }
+
+            <MudGrid Spacing="2">
+                @if (editingAssignmentId.HasValue)
+                {
+                    <MudItem xs="12">
+                        <MudTextField T="string" Value="@editingAssignmentId.Value.ToString()" Label="@Localizer["AdminPermissions.AssignmentId"]"
+                                      Variant="Variant.Outlined" FullWidth="true" ReadOnly="true"
+                                      Class="font-monospace" />
+                    </MudItem>
+                }
+                <MudItem xs="12">
+                    <MudAutocomplete T="PrincipalOption" @bind-Value="formPrincipal" Label="@Localizer["AdminPermissions.PrincipalLabel"]"
+                                     Variant="Variant.Outlined" FullWidth="true"
+                                     SearchFunc="SearchPrincipals"
+                                     ToStringFunc="@(principal => principal?.DisplayLabel ?? string.Empty)"
+                                     CoerceValue="false" ResetValueOnEmptyText="true">
+                        <ItemTemplate Context="principal">
+                            @if (principal.ShowGroupHeading)
+                            {
+                                <MudText Typo="Typo.caption" Class="sf-principal-option__group">
+                                    @(principal.IsApiClient ? Localizer["Jobs.Owner.Client"] : Localizer["Common.User"])
+                                </MudText>
+                            }
+                            <MudText Class="sf-principal-option__label">@principal.DisplayLabel</MudText>
+                        </ItemTemplate>
+                    </MudAutocomplete>
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect T="Guid?" @bind-Value="formTokenId" Label="@Localizer["AdminPermissions.Token"]" Variant="Variant.Outlined" FullWidth="true" Disabled="true">
+                        @foreach (var token in availableTokens)
+                        {
+                            <MudSelectItem T="Guid?" Value="@((Guid?)token.Id)">@TokenLabel(token)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect T="Guid?" @bind-Value="formCertificateId" ToStringFunc="CertificateLabelForId" Label="@Localizer["Common.Certificate"]" Required="true" Variant="Variant.Outlined" FullWidth="true">
+                        @foreach (var certificate in FormCertificates)
+                        {
+                            <MudSelectItem T="Guid?" Value="@((Guid?)certificate.Id)" Disabled="@(!IsEligible(certificate) && certificate.Id != formCertificateId)">
+                                <MudStack Spacing="0">
+                                    <MudText Typo="Typo.body2">@certificate.Label</MudText>
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary sf-permission-thumbprint">
+                                        @certificate.Thumbprint@(IsStaleCertificate(certificate) ? " " + Localizer["AdminPermissions.Stale"].Value : string.Empty)
+                                    </MudText>
+                                </MudStack>
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudSelect T="bool" @bind-Value="formRequiresAdminApproval" Disabled="@_saving"
+                               Label="@Localizer["AdminPermissions.AdministratorApproval"]" Variant="Variant.Outlined" FullWidth="true">
+                        <MudSelectItem T="bool" Value="false">@Localizer["AdminPermissions.NotRequired"]</MudSelectItem>
+                        <MudSelectItem T="bool" Value="true">@Localizer["AdminPermissions.RequiredBeforeSigning"]</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudSelect T="NupkgInnerLimitPolicy" @bind-Value="formNupkgInnerLimitPolicy" Disabled="@_saving"
+                               Label="@Localizer["AdminPermissions.NupkgExceeded"]" Variant="Variant.Outlined" FullWidth="true">
+                        <MudSelectItem T="NupkgInnerLimitPolicy" Value="@NupkgInnerLimitPolicy.Reject">@Localizer["AdminPermissions.RejectUpload"]</MudSelectItem>
+                        <MudSelectItem T="NupkgInnerLimitPolicy" Value="@NupkgInnerLimitPolicy.RequireAdminApproval">@Localizer["AdminPermissions.RequireApproval"]</MudSelectItem>
+                        <MudSelectItem T="NupkgInnerLimitPolicy" Value="@NupkgInnerLimitPolicy.Allow">@Localizer["AdminPermissions.AllowCeilings"]</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                @if (!HasUsableTokenAndCertificate)
+                {
+                    <MudItem xs="12">
+                        <MudAlert Severity="Severity.Warning" Dense="true">
+                            @(editingAssignmentId.HasValue
+                                ? Localizer["AdminPermissions.NoEligibleTokenEdit"]
+                                : Localizer["AdminPermissions.NoUsableToken"])
+                        </MudAlert>
+                    </MudItem>
+                }
+            </MudGrid>
+            </div>
+            <div class="sf-modal__footer">
+                @if (editingAssignmentId.HasValue)
+                {
+                    <div class="sf-modal__secondary-actions">
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small"
+                                   Color="@(formEnabled ? Color.Error : Color.Success)"
+                                   StartIcon="@(formEnabled ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                   OnClick="BeginToggleAssignmentEnabled"
+                                   Disabled="@_saving">
+                            @(formEnabled ? Localizer["Common.Disable"] : Localizer["Common.Enable"])
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Error"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="BeginDeleteAssignment"
+                                   Disabled="@_saving">
+                            @Localizer["Common.Delete"]
+                        </MudButton>
+                    </div>
+                }
+                <div class="sf-modal__primary-actions">
+                    <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="CloseDialog" Disabled="@_saving">@Localizer["Common.Cancel"]</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@SaveAssignment"
+                               Disabled="@(_saving || (!editingAssignmentId.HasValue && !HasUsableTokenAndCertificate))">
+                        @(_saving ? Localizer["AdminSettings.Saving"] : editingAssignmentId.HasValue ? Localizer["Common.Save"] : Localizer["Common.Create"])
+                    </MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+<ConfirmActionDialog Visible="@_showDeleteConfirmation"
+                     Title="@Localizer["AdminPermissions.DeleteTitle"]"
+                     ConfirmText="@Localizer["Common.Delete"]"
+                     BusyText="@Localizer["Common.Deleting"]"
+                     Busy="@_saving"
+                     OnConfirm="DeleteAssignment"
+                     OnCancel="CancelDeleteAssignment">
+    <MudText>@Localizer["Common.Delete"] <strong>@formName</strong>?</MudText>
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+        @Localizer["AdminPermissions.DeleteWarning"]
+    </MudAlert>
+</ConfirmActionDialog>
+
+<ConfirmActionDialog Visible="@_showDisableConfirmation"
+                     Title="@Localizer["AdminPermissions.DisableTitle"]"
+                     ConfirmText="@Localizer["Common.Disable"]"
+                     BusyText="@Localizer["Common.Disabling"]"
+                     Busy="@_saving"
+                     OnConfirm="ConfirmDisableAssignment"
+                     OnCancel="CancelDisableAssignment">
+    <MudText>@Localizer["Common.Disable"] <strong>@formName</strong>?</MudText>
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+        @Localizer["AdminPermissions.DisableWarning"]
+    </MudAlert>
+</ConfirmActionDialog>
+
+@* ── Assignment List ── *@
+@if (assignments is null)
+{
+    <MudProgressLinear Indeterminate="true" Class="my-4" />
+}
+else
+{
+    <MudPaper Class="mb-8">
+        @if (!FilteredAssignments.Any())
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4 sf-empty-state">
+                @(assignments.Count == 0 ? Localizer["AdminPermissions.Empty.None"] : Localizer["AdminPermissions.Empty.Filtered"])
+            </MudText>
+        }
+        else
+        {
+            <MudTable Items="@FilteredAssignments" Hover="true" Striped="true">
+                <HeaderContent>
+                    <MudTh>@Localizer["AdminPermissions.Principal"]</MudTh>
+                    <MudTh>@Localizer["AdminPermissions.CertificateThumbprint"]</MudTh>
+                    <MudTh>@Localizer["Common.Enabled"]</MudTh>
+                    <MudTh>@Localizer["AdminPermissions.Approval"]</MudTh>
+                    <MudTh>@Localizer["AdminPermissions.NupkgLimit"]</MudTh>
+                    <MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate Context="assignment">
+                    <MudTd DataLabel="@Localizer["AdminPermissions.Principal"]">
+                        <MudText Typo="Typo.body2">@PrincipalDisplayName(assignment)</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            @PrincipalIdentity(assignment)
+                        </MudText>
+                    </MudTd>
+                    <MudTd DataLabel="@Localizer["AdminPermissions.CertificateThumbprint"]">
+                        <MudText Typo="Typo.body2">@assignment.TokenCertificate.Label</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-monospace sf-permission-thumbprint">
+                            @assignment.TokenCertificate.Thumbprint
+                        </MudText>
+                    </MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Enabled"]">@(assignment.Enabled ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</MudTd>
+                    <MudTd DataLabel="@Localizer["AdminPermissions.Approval"]">@(assignment.RequiresAdminApproval ? Localizer["ApiDocs.Required"] : Localizer["AdminPermissions.NotRequired"])</MudTd>
+                    <MudTd DataLabel="@Localizer["AdminPermissions.NupkgLimit"]">@NupkgLimitPolicyLabel(assignment.NupkgInnerLimitPolicy)</MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Visibility"
+                                   OnClick="@(() => OpenEditDialog(assignment))">
+                            @Localizer["Jobs.Details"]
+                        </MudButton>
+                    </MudTd>
+                </RowTemplate>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }"
+                               RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" />
+            </PagerContent>
+            </MudTable>
+        }
+    </MudPaper>
+}
+
+@* High-risk admin mutations require fresh MFA re-verification. *@
+<MfaReVerificationModal Visible="@_showMfaReVerification"
+                         VisibleChanged="@OnMfaVisibilityChanged"
+                         ActionDescription="@_mfaActionDescription"
+                         OnVerified="@HandleMfaVerified"
+                         OnCancelled="@HandleMfaCancelled" />
+
+@code {
+    private List<SigningAssignment>? assignments;
+    private List<User> availableUsers = new();
+    private Dictionary<Guid, string> userUsernames = new();
+    private Dictionary<Guid, string> assignmentUserDisplayNames = new();
+    private List<ApiClient> availableApiClients = new();
+    private List<PrincipalOption> principalOptions = new();
+    private List<RegisteredToken> availableTokens = new();
+    private RegisteredToken? activeToken;
+    private string? StatusMessage;
+    private bool StatusMessageIsError;
+
+    // Form state
+    private string formName = "";
+    private PrincipalOption? formPrincipal;
+    private Guid? formTokenId;
+    private Guid? formCertificateId;
+    private List<TokenCertificate> availableCertificates = new();
+    private bool formEnabled = true;
+    private bool formRequiresAdminApproval;
+    private NupkgInnerLimitPolicy formNupkgInnerLimitPolicy = NupkgInnerLimitPolicy.Reject;
+    private Guid? editingAssignmentId;
+    private bool _showMfaReVerification;
+    private string? _mfaActionDescription;
+    private Func<Task>? _pendingMfaAction;
+    private bool _showPermissionDialog;
+    private bool _saving;
+    private bool _showDeleteConfirmation;
+    private bool _showDisableConfirmation;
+
+    // Filter state
+    private bool _showFilters;
+    private PrincipalOption? _principalFilter;
+    private string stateFilter = StateFilterAll;
+    private string approvalFilter = ApprovalFilterAll;
+    private NupkgInnerLimitPolicy? _nupkgPolicyFilter;
+    private Guid? certificateFilter;
+    private const string StateFilterAll = "all";
+    private const string StateFilterEnabled = "enabled";
+    private const string StateFilterDisabled = "disabled";
+    private const string ApprovalFilterAll = "all";
+    private const string ApprovalFilterRequired = "required";
+    private const string ApprovalFilterNotRequired = "not-required";
+
+    [SupplyParameterFromQuery(Name = "clientId")]
+    public string? ClientIdQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "userId")]
+    public string? UserIdQuery { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+        OpenPrefilledDialogFromQuery();
+    }
+
+    private void OpenPrefilledDialogFromQuery()
+    {
+        if (Guid.TryParse(ClientIdQuery, out var clientId) &&
+            principalOptions.FirstOrDefault(option => option.IsApiClient && option.Id == clientId) is { } client)
+        {
+            ClearForm();
+            editingAssignmentId = null;
+            formPrincipal = client;
+            _showPermissionDialog = true;
+            return;
+        }
+
+        if (Guid.TryParse(UserIdQuery, out var userId) &&
+            principalOptions.FirstOrDefault(option => !option.IsApiClient && option.Id == userId) is { } user)
+        {
+            ClearForm();
+            editingAssignmentId = null;
+            formPrincipal = user;
+            _showPermissionDialog = true;
+        }
+    }
+
+    private async Task LoadData()
+    {
+        assignments = await Db.SigningAssignments
+            .Include(a => a.ApiClient).ThenInclude(client => client!.OwnerUser)
+            .Include(a => a.TokenCertificate).ThenInclude(c => c.RegisteredToken)
+            .OrderBy(a => a.Name)
+            .ToListAsync();
+        var assignedUserIds = assignments
+            .Where(assignment => assignment.UserId.HasValue)
+            .Select(assignment => assignment.UserId!.Value)
+            .Distinct()
+            .ToList();
+        assignmentUserDisplayNames = assignedUserIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await Db.Users.AsNoTracking()
+                .Where(user => assignedUserIds.Contains(user.Id))
+                .ToDictionaryAsync(user => user.Id, user => user.DisplayName);
+
+        availableCertificates = await Db.TokenCertificates
+            .Include(c => c.RegisteredToken)
+            .Where(c => c.RetiredAt == null && c.RegisteredToken.Enabled)
+            .OrderBy(c => c.Label)
+            .ToListAsync();
+        availableTokens = await Db.RegisteredTokens
+            .Where(token => token.Enabled)
+            .OrderBy(token => token.Label)
+            .ToListAsync();
+        activeToken = availableTokens.FirstOrDefault();
+        availableUsers = await Db.Users
+            .Where(u => u.Enabled)
+            .OrderBy(u => u.DisplayName)
+            .ToListAsync();
+        var identityUsernames = await Db.UserIdentities
+            .Where(identity => identity.Enabled && identity.DeletedAt == null &&
+                identity.AuthRealm != null && identity.AuthRealm.Enabled && identity.AuthRealm.DeletedAt == null)
+            .OrderBy(identity => identity.AuthRealm!.ProviderType)
+            .ThenBy(identity => identity.AuthRealm!.Name)
+            .ThenBy(identity => identity.Username)
+            .Select(identity => new { identity.UserId, identity.Username })
+            .ToListAsync();
+        userUsernames = identityUsernames
+            .GroupBy(identity => identity.UserId)
+            .ToDictionary(group => group.Key, group => group.First().Username);
+
+        availableApiClients = await Db.ApiClients
+            .Include(c => c.OwnerUser)
+            .Where(c => c.Enabled && c.DeletedAt == null &&
+                (c.ExpiresAt == null || c.ExpiresAt > DateTimeOffset.UtcNow))
+            .OrderBy(c => c.Name)
+            .ToListAsync();
+
+        principalOptions = availableUsers
+            .Select(user => new PrincipalOption(user.Id, UserLabel(user), IsApiClient: false))
+            .Concat(availableApiClients.Select(client => new PrincipalOption(client.Id, ApiClientLabel(client), IsApiClient: true)))
+            .OrderBy(option => option.Label, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static bool IsEligible(TokenCertificate certificate) => certificate.RegisteredToken.Enabled &&
+        !string.IsNullOrWhiteSpace(certificate.Label) && !string.IsNullOrWhiteSpace(certificate.KeyId) &&
+        CodeSigningCertificatePolicy.Validate(certificate.Der, DateTimeOffset.UtcNow) is null;
+
+    private bool HasUsableTokenAndCertificate =>
+        activeToken is not null && availableCertificates.Any(certificate =>
+            certificate.RegisteredTokenId == activeToken.Id && IsEligible(certificate));
+
+    private IEnumerable<TokenCertificate> FormCertificates =>
+        availableCertificates
+            .Where(certificate =>
+                (formTokenId.HasValue && certificate.RegisteredTokenId == formTokenId.Value) ||
+                certificate.Id == formCertificateId)
+            .OrderBy(certificate => certificate.Label);
+
+    private static string TokenLabel(RegisteredToken token) => $"{token.Label} — {token.Serial}";
+
+    private string CertificateLabelForId(Guid? certificateId) =>
+        certificateId is Guid id
+            ? availableCertificates.FirstOrDefault(certificate => certificate.Id == id)?.Label ?? string.Empty
+            : string.Empty;
+
+    private bool IsStaleCertificate(TokenCertificate certificate) =>
+        editingAssignmentId.HasValue && certificate.RegisteredTokenId != formTokenId;
+
+    private static string BuildPermissionName(PrincipalOption principal, TokenCertificate certificate)
+    {
+        var name = $"{principal.Label} — {certificate.Label}";
+        return name.Length <= 255 ? name : name[..252] + "...";
+    }
+
+    private Task<IEnumerable<PrincipalOption>> SearchPrincipals(string value, CancellationToken cancellationToken)
+    {
+        var term = value?.Trim() ?? string.Empty;
+        IEnumerable<PrincipalOption> matches = principalOptions.Where(option =>
+            option.Label.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            option.GroupLabel.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            (option.IsApiClient && "API client".Contains(term, StringComparison.OrdinalIgnoreCase)));
+        var results = matches
+            .OrderBy(option => option.IsApiClient)
+            .ThenBy(option => option.Label, StringComparer.OrdinalIgnoreCase)
+            .Take(50)
+            .ToList();
+        for (var index = 0; index < results.Count; index++)
+        {
+            results[index] = results[index] with
+            {
+                ShowGroupHeading = index == 0 ||
+                    results[index - 1].IsApiClient != results[index].IsApiClient
+            };
+        }
+
+        return Task.FromResult<IEnumerable<PrincipalOption>>(results);
+    }
+
+    private PrincipalOption? PrincipalForAssignment(SigningAssignment assignment)
+    {
+        if (assignment.ApiClientId is { } clientId)
+        {
+            return principalOptions.FirstOrDefault(option => option.IsApiClient && option.Id == clientId)
+                ?? new PrincipalOption(clientId, assignment.ApiClient?.Name ?? clientId.ToString(), IsApiClient: true);
+        }
+
+        if (assignment.UserId is { } userId)
+        {
+            return principalOptions.FirstOrDefault(option => !option.IsApiClient && option.Id == userId)
+                ?? new PrincipalOption(userId, userId.ToString(), IsApiClient: false);
+        }
+
+        return null;
+    }
+
+    private int ActiveFilterCount =>
+        (_principalFilter is null ? 0 : 1) +
+        (string.Equals(stateFilter, StateFilterAll, StringComparison.Ordinal) ? 0 : 1) +
+        (string.Equals(approvalFilter, ApprovalFilterAll, StringComparison.Ordinal) ? 0 : 1) +
+        (_nupkgPolicyFilter.HasValue ? 1 : 0) +
+        (certificateFilter.HasValue ? 1 : 0);
+
+    private string GetFilterButtonText() => ActiveFilterCount > 0
+        ? Localizer["Notifications.Filter.WithCount", ActiveFilterCount].Value
+        : Localizer["Notifications.Filter.Button"].Value;
+
+    private IEnumerable<SigningAssignment> FilteredAssignments
+    {
+        get
+        {
+            if (assignments is null)
+                return Enumerable.Empty<SigningAssignment>();
+
+            IEnumerable<SigningAssignment> filtered = assignments;
+            if (_principalFilter is { } principal)
+            {
+                filtered = principal.IsApiClient
+                    ? filtered.Where(assignment => assignment.ApiClientId == principal.Id)
+                    : filtered.Where(assignment => assignment.UserId == principal.Id);
+            }
+
+            if (string.Equals(stateFilter, StateFilterEnabled, StringComparison.Ordinal))
+                filtered = filtered.Where(assignment => assignment.Enabled);
+            else if (string.Equals(stateFilter, StateFilterDisabled, StringComparison.Ordinal))
+                filtered = filtered.Where(assignment => !assignment.Enabled);
+
+            if (string.Equals(approvalFilter, ApprovalFilterRequired, StringComparison.Ordinal))
+                filtered = filtered.Where(assignment => assignment.RequiresAdminApproval);
+            else if (string.Equals(approvalFilter, ApprovalFilterNotRequired, StringComparison.Ordinal))
+                filtered = filtered.Where(assignment => !assignment.RequiresAdminApproval);
+
+            if (_nupkgPolicyFilter.HasValue)
+                filtered = filtered.Where(assignment => assignment.NupkgInnerLimitPolicy == _nupkgPolicyFilter.Value);
+
+            if (certificateFilter.HasValue)
+                filtered = filtered.Where(assignment => assignment.TokenCertificateId == certificateFilter.Value);
+
+            return filtered
+                .OrderBy(assignment => PrincipalDisplayName(assignment), StringComparer.OrdinalIgnoreCase)
+                .ThenBy(assignment => assignment.TokenCertificate.Label, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(assignment => assignment.Name, StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    private void ClearFilters()
+    {
+        _principalFilter = null;
+        stateFilter = StateFilterAll;
+        approvalFilter = ApprovalFilterAll;
+        _nupkgPolicyFilter = null;
+        certificateFilter = null;
+    }
+
+    private string UserLabel(User user) =>
+        $"{user.DisplayName} ({userUsernames.GetValueOrDefault(user.Id) ?? "—"})";
+
+    private string ApiClientLabel(ApiClient client) =>
+        client.OwnerUser is null
+            ? client.Name
+            : Localizer["AdminPermissions.ApiClientOwnerFormat", client.Name, UserLabel(client.OwnerUser)].Value;
+
+    private string NupkgLimitPolicyLabel(NupkgInnerLimitPolicy policy) => policy switch
+    {
+        NupkgInnerLimitPolicy.Allow => Localizer["AdminPermissions.PolicyAllow"].Value,
+        NupkgInnerLimitPolicy.RequireAdminApproval => Localizer["AdminPermissions.Approval"].Value,
+        _ => Localizer["AdminJobs.Reject"].Value
+    };
+
+    private string PrincipalDisplayName(SigningAssignment assignment)
+    {
+        if (assignment.ApiClient is not null)
+            return assignment.ApiClient.Name;
+
+        if (assignment.UserId.HasValue)
+            return assignmentUserDisplayNames.GetValueOrDefault(assignment.UserId.Value)
+                ?? assignment.UserId.Value.ToString();
+
+        return "—";
+    }
+
+    private string PrincipalIdentity(SigningAssignment assignment)
+    {
+        if (assignment.ApiClient is { } client)
+        {
+            if (client.OwnerUser is not { } owner)
+                return Localizer["AdminPermissions.ClientOwnerNotAssigned"].Value;
+
+            var username = userUsernames.GetValueOrDefault(owner.Id) ?? "—";
+            return Localizer["AdminPermissions.ClientOwnerFormat", owner.DisplayName, username].Value;
+        }
+
+        if (assignment.ApiClientId.HasValue)
+            return Localizer["Jobs.Owner.Client"].Value;
+
+        if (assignment.UserId is { } userId)
+            return Localizer["Common.UserIdentity", userUsernames.GetValueOrDefault(userId) ?? "—"].Value;
+
+        return "—";
+    }
+
+    private string PrincipalSearchText(SigningAssignment assignment)
+    {
+        var displayName = PrincipalDisplayName(assignment);
+        return assignment.UserId is { } userId &&
+               userUsernames.TryGetValue(userId, out var username)
+            ? $"{displayName} {username}"
+            : displayName;
+    }
+
+    private void OpenCreateDialog()
+    {
+        if (_saving)
+            return;
+
+        StatusMessage = null;
+        editingAssignmentId = null;
+        _showDeleteConfirmation = false;
+        _showDisableConfirmation = false;
+        ClearForm();
+        _showPermissionDialog = true;
+    }
+
+    private void OpenEditDialog(SigningAssignment assignment)
+    {
+        if (_saving)
+            return;
+
+        StatusMessage = null;
+        editingAssignmentId = assignment.Id;
+        formName = assignment.Name;
+        formPrincipal = PrincipalForAssignment(assignment);
+        formTokenId = activeToken?.Id;
+        formCertificateId = assignment.TokenCertificateId;
+        formEnabled = assignment.Enabled;
+        formRequiresAdminApproval = assignment.RequiresAdminApproval;
+        formNupkgInnerLimitPolicy = assignment.NupkgInnerLimitPolicy;
+        _showDeleteConfirmation = false;
+        _showDisableConfirmation = false;
+        _showPermissionDialog = true;
+    }
+
+    private void CloseDialog()
+    {
+        // Closing must not hide the source view while the save is still in flight.
+        if (_saving || !_showPermissionDialog)
+            return;
+
+        _showPermissionDialog = false;
+        StatusMessage = null;
+        editingAssignmentId = null;
+        _showDeleteConfirmation = false;
+        _showDisableConfirmation = false;
+        ClearForm();
+    }
+
+    private void ClearForm()
+    {
+        formName = "";
+        formPrincipal = null;
+        formTokenId = activeToken?.Id;
+        formCertificateId = null;
+        formEnabled = true;
+        formRequiresAdminApproval = false;
+        formNupkgInnerLimitPolicy = NupkgInnerLimitPolicy.Reject;
+        _showDeleteConfirmation = false;
+        _showDisableConfirmation = false;
+    }
+
+    private Task SaveAssignment() =>
+        RunPermissionMutationAsync(
+            SaveAssignmentCore,
+            editingAssignmentId.HasValue
+                ? Localizer["AdminPermissions.MfaAction.Update"].Value
+                : Localizer["AdminPermissions.MfaAction.Create"].Value);
+
+    private async Task SaveAssignmentCore()
+    {
+        StatusMessage = null;
+        _saving = true;
+
+        try
+        {
+            if (!editingAssignmentId.HasValue && !HasUsableTokenAndCertificate)
+            {
+                StatusMessage = Localizer["AdminPermissions.NoUsableToken"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            if (formPrincipal is null)
+            {
+                StatusMessage = Localizer["AdminPermissions.SelectPrincipal"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            var selectedCertificate = formCertificateId.HasValue
+                ? availableCertificates.FirstOrDefault(certificate => certificate.Id == formCertificateId.Value)
+                : null;
+            if (selectedCertificate is null)
+            {
+                StatusMessage = Localizer["AdminPermissions.SelectCertificate"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            var name = editingAssignmentId.HasValue ? formName : BuildPermissionName(formPrincipal, selectedCertificate);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                StatusMessage = Localizer["AdminPermissions.NameRequired"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            Guid? userId = formPrincipal.IsApiClient ? null : formPrincipal.Id;
+            Guid? apiClientId = formPrincipal.IsApiClient ? formPrincipal.Id : null;
+
+            var change = new SigningAssignmentChange(
+                name.Trim(),
+                userId,
+                apiClientId,
+                selectedCertificate.Id,
+                formEnabled,
+                formRequiresAdminApproval,
+                formNupkgInnerLimitPolicy);
+
+            if (editingAssignmentId.HasValue)
+            {
+                var result = await AssignmentManagement.UpdateAsync(editingAssignmentId.Value, change);
+                if (result.Succeeded)
+                {
+                    StatusMessage = result.Changed
+                    ? Localizer["AdminPermissions.Updated"].Value
+                    : Localizer["Common.NoChanges"].Value;
+                    StatusMessageIsError = false;
+                    editingAssignmentId = null;
+                    ClearForm();
+                    _showPermissionDialog = false;
+                    await LoadData();
+                }
+                else
+                {
+                    StatusMessage = result.Error ?? Localizer["AdminPermissions.UpdateFailed"].Value;
+                    StatusMessageIsError = true;
+                }
+            }
+            else
+            {
+                var result = await AssignmentManagement.CreateAsync(change);
+                if (result.Succeeded)
+                {
+                    StatusMessage = Localizer["AdminPermissions.Created"].Value;
+                    StatusMessageIsError = false;
+                    ClearForm();
+                    _showPermissionDialog = false;
+                    await LoadData();
+                }
+                else
+                {
+                    StatusMessage = result.Error ?? Localizer["AdminPermissions.CreateFailed"].Value;
+                    StatusMessageIsError = true;
+                }
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private Task SetAssignmentEnabledAsync(bool enabled)
+    {
+        if (editingAssignmentId is not Guid assignmentId)
+            return Task.CompletedTask;
+
+        var actionDescription = enabled
+            ? Localizer["AdminPermissions.MfaAction.Enable"].Value
+            : Localizer["AdminPermissions.MfaAction.Disable"].Value;
+        return RunPermissionMutationAsync(
+            () => SetAssignmentEnabledCore(assignmentId, enabled),
+            actionDescription);
+    }
+
+    private async Task SetAssignmentEnabledCore(Guid assignmentId, bool enabled)
+    {
+        StatusMessage = null;
+        _saving = true;
+        try
+        {
+            var result = await AssignmentManagement.SetEnabledAsync(assignmentId, enabled);
+            if (!result.Succeeded)
+            {
+                StatusMessage = result.Error ?? Localizer["AdminPermissions.StateUpdateFailed"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            formEnabled = enabled;
+            StatusMessage = result.Changed
+                ? enabled
+                    ? Localizer["AdminPermissions.EnableSuccess"].Value
+                    : Localizer["AdminPermissions.DisableSuccess"].Value
+                : Localizer["Common.NoChanges"].Value;
+            StatusMessageIsError = false;
+            await LoadData();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private Task BeginToggleAssignmentEnabled()
+    {
+        if (_saving || !_showPermissionDialog || !editingAssignmentId.HasValue)
+            return Task.CompletedTask;
+
+        if (!formEnabled)
+            return SetAssignmentEnabledAsync(true);
+
+        StatusMessage = null;
+        _showDisableConfirmation = true;
+        return Task.CompletedTask;
+    }
+
+    private void CancelDisableAssignment()
+    {
+        if (_saving)
+            return;
+
+        _showDisableConfirmation = false;
+    }
+
+    private Task ConfirmDisableAssignment()
+    {
+        if (_saving || !_showDisableConfirmation)
+            return Task.CompletedTask;
+
+        _showDisableConfirmation = false;
+        return SetAssignmentEnabledAsync(false);
+    }
+
+    private void BeginDeleteAssignment()
+    {
+        if (_saving || !_showPermissionDialog || !editingAssignmentId.HasValue)
+            return;
+
+        StatusMessage = null;
+        _showDeleteConfirmation = true;
+    }
+
+    private void CancelDeleteAssignment()
+    {
+        if (_saving)
+            return;
+
+        _showDeleteConfirmation = false;
+    }
+
+    private Task DeleteAssignment()
+    {
+        if (editingAssignmentId is not Guid assignmentId || !_showDeleteConfirmation)
+            return Task.CompletedTask;
+
+        _showDeleteConfirmation = false;
+        return RunPermissionMutationAsync(
+            () => DeleteAssignmentCore(assignmentId),
+            Localizer["AdminPermissions.MfaAction.Delete"].Value);
+    }
+
+    private async Task DeleteAssignmentCore(Guid assignmentId)
+    {
+        StatusMessage = null;
+        _saving = true;
+        try
+        {
+            var result = await AssignmentManagement.DeleteAsync(assignmentId);
+            if (!result.Succeeded)
+            {
+                StatusMessage = result.Error ?? Localizer["AdminPermissions.DeleteFailed"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
+            var assignmentName = assignments?.FirstOrDefault(assignment => assignment.Id == assignmentId)?.Name ?? formName;
+            StatusMessage = Localizer["AdminPermissions.Deleted", assignmentName].Value;
+            StatusMessageIsError = false;
+            editingAssignmentId = null;
+            _showDeleteConfirmation = false;
+            _showDisableConfirmation = false;
+            ClearForm();
+            _showPermissionDialog = false;
+            await LoadData();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task RunPermissionMutationAsync(Func<Task> action, string actionDescription)
+    {
+        if (_saving || !_showPermissionDialog)
+            return;
+
+        _saving = true;
+        var keepLocked = false;
+        try
+        {
+            if (!await EnsureFreshMfaAsync(action, actionDescription))
+            {
+                // The MFA modal now owns the lock; its cancel handler releases it.
+                keepLocked = _showMfaReVerification;
+                return;
+            }
+
+            await action();
+        }
+        finally
+        {
+            if (!keepLocked)
+                _saving = false;
+        }
+    }
+
+    private async Task<bool> EnsureFreshMfaAsync(
+        Func<Task> action,
+        string actionDescription)
+    {
+        var authorization = await AdminAuth.GetCurrentAsync();
+        if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated)
+        {
+            StatusMessage = Localizer["Common.AdminSessionInvalid"].Value;
+            StatusMessageIsError = true;
+            return false;
+        }
+
+        if (authorization.IsMfaFresh)
+        {
+            return true;
+        }
+
+        _pendingMfaAction = action;
+        _mfaActionDescription = actionDescription;
+        _showMfaReVerification = true;
+        return false;
+    }
+
+    private Task OnMfaVisibilityChanged(bool visible)
+    {
+        _showMfaReVerification = visible;
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleMfaVerified()
+    {
+        var pendingAction = _pendingMfaAction;
+        _pendingMfaAction = null;
+        if (pendingAction != null)
+        {
+            await pendingAction();
+        }
+    }
+
+    private Task HandleMfaCancelled()
+    {
+        if (_pendingMfaAction is null)
+            return Task.CompletedTask;
+
+        _pendingMfaAction = null;
+        _mfaActionDescription = null;
+        // The source action kept its lock while the modal was open; cancelling is a failure path.
+        _saving = false;
+        return Task.CompletedTask;
+    }
+
+    public sealed record PrincipalOption(Guid Id, string Label, bool IsApiClient)
+    {
+        public string DisplayLabel => Label;
+        public string GroupLabel => IsApiClient ? "Client" : "User";
+        public bool ShowGroupHeading { get; init; }
+    }
+}

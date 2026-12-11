@@ -1,0 +1,619 @@
+@page "/login"
+<PageTitle>@Localizer["Login.Page.Title"]</PageTitle>
+@layout PublicLayout
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Localization
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Services
+@using SealForge.Web.Auth
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.JSInterop
+@using Npgsql
+@attribute [AllowAnonymous]
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> Localizer
+@inject SealForge.Web.Services.LanguageSwitchGuard LanguageGuard
+@inject InteractiveLoginService LoginService
+@inject NavigationManager Navigation
+@inject SealForge.Web.Services.CircuitRequestContext RequestContext
+@inject LoginResultCache LoginResultCache
+@inject SealForgeDbContext DbContext
+@inject IJSRuntime Js
+
+<MudPaper Class="pa-8 sf-login-card sf-page-card sf-page-card--sm" Elevation="3">
+    @if (!string.IsNullOrEmpty(ErrorMessage) && !DatabaseUnavailable)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4" Dense="true">@ErrorMessage</MudAlert>
+    }
+    @if (!string.IsNullOrEmpty(Message) && !DatabaseUnavailable)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4" Dense="true">@Message</MudAlert>
+    }
+
+    <MudForm>
+        @if (SetupRequired)
+        {
+            <div class="d-flex flex-column align-center ga-4 py-6">
+                <MudIcon Icon="@Icons.Material.Filled.Construction" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.h6" Align="Align.Center">@Localizer["Login.Setup.Required"]</MudText>
+                <MudText Typo="Typo.body2" Align="Align.Center" Class="mud-text-secondary">
+                    @Localizer["Login.Setup.Instructions"] <strong>@Localizer["Login.Setup.InstructionsAction"]</strong> @Localizer["Login.Setup.InstructionsSuffix"]
+                </MudText>
+                <MudText Typo="Typo.caption" Align="Align.Center" Class="mud-text-secondary">
+                    @Localizer["Login.Setup.AfterSetup"]
+                </MudText>
+            </div>
+        }
+        else if (DatabaseUnavailable)
+        {
+            <div class="d-flex flex-column align-center ga-4 py-6">
+                <MudIcon Icon="@Icons.Material.Filled.CloudOff" Size="Size.Large" Color="Color.Error" />
+                <MudText Typo="Typo.h6" Align="Align.Center">@Localizer["DatabaseUnavailable.Title"]</MudText>
+                <MudText Typo="Typo.body2" Align="Align.Center" Class="mud-text-secondary">
+                    @Localizer["DatabaseUnavailable.Detail"]
+                </MudText>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="RetryLoadRealms">
+                    @Localizer["Common.Retry"]
+                </MudButton>
+            </div>
+        }
+        else if (IsLoadingRealms)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+        }
+        else if (LoginRealms.Count == 0)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mb-4">
+                @Localizer["Login.Realms.Unavailable"]
+            </MudAlert>
+        }
+        else if (CurrentStep == LoginStep.Credentials)
+        {
+            <MudSelect T="Guid" @bind-Value="SelectedRealmId" Label="@Localizer["Common.AuthenticationRealm"]"
+                       @bind-Value:after="PersistRealmSelectionAsync"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Required="true"
+                       Class="mb-4" Disabled="@IsLoggingIn"
+                       AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter">
+                @foreach (var realm in LoginRealms)
+                {
+                    <MudSelectItem T="Guid" Value="@realm.Id">@realm.Name</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudTextField @bind-Value="Username" Label="@Localizer["Common.Username"]" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Required="true" Immediate="true" Disabled="@IsLoggingIn"
+                          OnKeyDown="OnLoginKeyDown" Class="mb-4"
+                          UserAttributes='new Dictionary<string, object> { ["id"] = "sf-login-username" }' />
+            <MudTextField @bind-Value="Password" Label="@Localizer["Login.Credentials.Password"]" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Required="true" InputType="InputType.Password"
+                          Immediate="true" OnKeyDown="OnLoginKeyDown" Class="mb-4" Disabled="@IsLoggingIn"
+                          UserAttributes='new Dictionary<string, object> { ["autocomplete"] = "current-password" }' />
+
+            <MudLink Href="/password-reset" Disabled="@IsLoggingIn" Typo="Typo.body2" Underline="Underline.None" Class="mud-text-secondary d-block mb-2">@Localizer["Login.Credentials.ResetCodeLink"]</MudLink>
+
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                       OnClick="ValidateCredentials"
+                       Disabled="@(IsLoadingRealms || LoginRealms.Count == 0 || IsLoggingIn)"
+                       Class="mb-4 sf-login-btn">
+                @(IsLoggingIn ? Localizer["Login.Credentials.Checking"] : Localizer["Login.Credentials.SignIn"])
+            </MudButton>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Info" Class="mb-4" Dense="true">
+                <MudText><strong>@Localizer["Login.Mfa.Required"]</strong></MudText>
+                <MudText Class="mt-1">
+                    @Localizer["Login.Mfa.CredentialsAcceptedPrefix"] <strong>@Username</strong>@Localizer["Login.Mfa.CredentialsAcceptedSuffix"]
+                </MudText>
+            </MudAlert>
+
+            @if (!_showRecovery)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary mb-4">
+                    @Localizer["Login.Mfa.EnterCode"]
+                </MudText>
+                <MfaTotpCodeInput Value="@TotpCode" ValueChanged="@OnTotpCodeChanged" Disabled="@IsLoggingIn" OnEnterKeyDown="OnLoginKeyDown" Class="mb-4" Id="sf-login-totp" />
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                           OnClick="VerifyTotpAndSignIn"
+                           Disabled="@IsLoggingIn"
+                           Class="mb-4 sf-login-btn">
+                    @(IsLoggingIn ? Localizer["Common.Verifying"] : Localizer["Login.Mfa.VerifyAndSignIn"])
+                </MudButton>
+
+                <MudButton Variant="Variant.Text" Color="Color.Secondary" FullWidth="true"
+                           OnClick="ToggleRecoveryMode" Disabled="@IsLoggingIn" Class="mb-4">
+                    @Localizer["Login.Mfa.UseRecoveryInstead"]
+                </MudButton>
+            }
+            else
+            {
+                <MudTextField @bind-Value="RecoveryCode" Label="@Localizer["Common.RecoveryCode"]" Variant="Variant.Outlined"
+                              Margin="Margin.Dense" Immediate="true" Disabled="@IsLoggingIn"
+                              OnKeyDown="OnRecoveryCodeKeyDown" Class="mb-4"
+                              UserAttributes='new Dictionary<string, object> { ["autocomplete"] = "off" }' />
+                <MudButton Variant="Variant.Outlined" Color="Color.Warning" FullWidth="true"
+                           OnClick="LoginWithRecoveryCode"
+                           Disabled="@IsLoggingIn">
+                    @Localizer["Login.Mfa.UseRecoveryCode"]
+                </MudButton>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2 mb-4">
+                    @Localizer["Login.Mfa.RecoveryRequiresReenrollment"]
+                </MudText>
+
+                <MudButton Variant="Variant.Text" Color="Color.Secondary" FullWidth="true"
+                           OnClick="ToggleRecoveryMode" Disabled="@IsLoggingIn" Class="mb-4">
+                    @Localizer["Login.Mfa.BackToTotp"]
+                </MudButton>
+            }
+
+            <MudButton Variant="Variant.Text" Color="Color.Secondary" FullWidth="true"
+                       OnClick="BackToCredentials" Disabled="@IsLoggingIn" Class="mt-3">
+                @Localizer["Login.Mfa.BackToCredentials"]
+            </MudButton>
+        }
+    </MudForm>
+</MudPaper>
+
+@code {
+    private enum LoginStep
+    {
+        Credentials = 1,
+        Mfa = 2
+    }
+
+    private IReadOnlyList<LoginRealmOption> LoginRealms { get; set; } = Array.Empty<LoginRealmOption>();
+    private Guid SelectedRealmId { get; set; }
+    private bool IsLoadingRealms { get; set; } = true;
+    private LoginStep CurrentStep { get; set; } = LoginStep.Credentials;
+    private string? Username { get; set; }
+    private string? Password { get; set; }
+    private bool _showRecovery { get; set; }
+    private string? TotpCode { get; set; }
+    private string? RecoveryCode { get; set; }
+    private string? ErrorMessage { get; set; }
+    private string? Message { get; set; }
+    private bool DatabaseUnavailable { get; set; }
+    private bool SetupRequired { get; set; }
+    private bool IsLoggingIn { get; set; }
+    private bool _navigationPending;
+    private LoginStep _lastStep;
+    private bool _lastRecovery;
+    private bool _usernameFocused;
+    private bool _realmRestored;
+    private IDisposable? _languageBlock;
+
+    private string SelectedRealmDisplayName =>
+        LoginRealms.FirstOrDefault(realm => realm.Id == SelectedRealmId)?.Name
+        ?? Localizer["Common.AuthenticationRealm"];
+
+    private void OnTotpCodeChanged(string value)
+    {
+        TotpCode = value;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Do not autofocus when the database-unavailable or host-setup state is active.
+        if (DatabaseUnavailable || SetupRequired)
+            return;
+
+        // The browser remembers the last realm used on this device. Reading it
+        // needs an interactive circuit, so it is restored on the first render
+        // rather than during prerendering.
+        await RestoreStoredRealmAsync();
+
+        // Focus the username field when the credentials step first becomes visible
+        // (also after returning from the MFA step), and the TOTP field whenever the
+        // MFA step appears or recovery mode is closed again.
+        if (CurrentStep == LoginStep.Credentials && !IsLoadingRealms && LoginRealms.Count > 0
+            && (!_usernameFocused || _lastStep != LoginStep.Credentials))
+        {
+            _usernameFocused = true;
+            await Js.InvokeVoidAsync("sealForge.focusById", "sf-login-username");
+        }
+        else if (CurrentStep == LoginStep.Mfa && !_showRecovery
+                 && (_lastStep != LoginStep.Mfa || _lastRecovery != _showRecovery))
+        {
+            await Js.InvokeVoidAsync("sealForge.focusById", "sf-login-totp");
+        }
+
+        _lastStep = CurrentStep;
+        _lastRecovery = _showRecovery;
+    }
+
+    private async Task RestoreStoredRealmAsync()
+    {
+        if (_realmRestored || LoginRealms.Count == 0)
+            return;
+
+        _realmRestored = true;
+        try
+        {
+            var stored = await Js.InvokeAsync<string?>("sealForge.getStoredRealm");
+            if (Guid.TryParse(stored, out var realmId) &&
+                LoginRealms.Any(realm => realm.Id == realmId) &&
+                realmId != SelectedRealmId)
+            {
+                SelectedRealmId = realmId;
+                StateHasChanged();
+            }
+        }
+        catch (JSException)
+        {
+            // Storage is a convenience; a blocked store keeps the first realm.
+        }
+        catch (InvalidOperationException)
+        {
+            // Interop unavailable during prerendering.
+        }
+    }
+
+    private async Task PersistRealmSelectionAsync()
+    {
+        if (SelectedRealmId == Guid.Empty)
+            return;
+
+        try
+        {
+            await Js.InvokeVoidAsync("sealForge.setStoredRealm", SelectedRealmId.ToString());
+        }
+        catch (JSException)
+        {
+            // Storage is a convenience; the login itself must not fail here.
+        }
+        catch (InvalidOperationException)
+        {
+            // Interop unavailable during prerendering.
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        SetInitialMessageFromQuery();
+
+        // Fail-open: if the setup status cannot be read (database down), assume
+        // setup is complete and continue — LoadRealmsAsync below surfaces the
+        // friendly database-unavailable state instead of a 500.
+        try
+        {
+            if (await FirstAdminService.IsSetupRequiredAsync(DbContext))
+            {
+                SetupRequired = true;
+                IsLoadingRealms = false;
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is NpgsqlException or System.Data.Common.DbException
+            or InvalidOperationException)
+        {
+            // database unreachable — fall through to LoadRealmsAsync
+        }
+
+        await LoadRealmsAsync();
+    }
+
+    private async Task RetryLoadRealms()
+    {
+        if (IsLoadingRealms || !DatabaseUnavailable)
+            return;
+
+        await LoadRealmsAsync();
+    }
+
+    private async Task LoadRealmsAsync()
+    {
+        IsLoadingRealms = true;
+        DatabaseUnavailable = false;
+        ErrorMessage = null;
+
+        try
+        {
+            LoginRealms = await LoginService.GetLoginRealmsAsync();
+            SelectedRealmId = LoginRealms.FirstOrDefault()?.Id ?? Guid.Empty;
+        }
+        catch (Exception ex) when (ex is NpgsqlException or System.Data.Common.DbException
+            || ex.InnerException is NpgsqlException or System.Data.Common.DbException)
+        {
+            // EF Core's Npgsql execution strategy wraps connection failures in
+            // InvalidOperationException with the NpgsqlException as inner —
+            // check both levels so a real DB outage lands on the friendly state.
+            DatabaseUnavailable = true;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = Localizer["Login.Errors.LoadRealms", ex.Message];
+        }
+        finally
+        {
+            IsLoadingRealms = false;
+        }
+    }
+
+    private void SetInitialMessageFromQuery()
+    {
+        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+
+        // Session-ended reason (from revalidating provider / session coordinator)
+        if (query.TryGetValue("reason", out var reason))
+        {
+            Message = reason.ToString() switch
+            {
+                "session-ended" => Localizer["Login.Session.Reason.SessionEnded"].Value,
+                "session-expired" => Localizer["Login.Session.Reason.SessionExpired"].Value,
+                "user-disabled" => Localizer["Login.Session.Reason.UserDisabled"].Value,
+                "session-invalid" => Localizer["Login.Session.Reason.SessionInvalid"].Value,
+                "session-error" => Localizer["Login.Session.Reason.SessionError"].Value,
+                _ => null
+            };
+        }
+
+        if (query.TryGetValue("error", out var error))
+        {
+            ErrorMessage = error.ToString() switch
+            {
+                "session-terminated" => Localizer["Login.Session.Error.SessionTerminated"].Value,
+                "expired" => Localizer["Login.Session.Error.Expired"].Value,
+                _ => null
+            };
+        }
+    }
+
+    private async Task ValidateCredentials()
+    {
+        if (IsLoggingIn || IsLoadingRealms || CurrentStep != LoginStep.Credentials)
+            return;
+
+        if (SelectedRealmId == Guid.Empty)
+        {
+            ErrorMessage = Localizer["Login.Validation.RealmRequired"].Value;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(Password))
+        {
+            ErrorMessage = Localizer["Login.Validation.CredentialsRequired"].Value;
+            return;
+        }
+
+        IsLoggingIn = true;
+        ErrorMessage = null;
+        Message = null;
+
+        try
+        {
+            var clientIp = RequestContext.ClientIp;
+            var result = await LoginService.ValidateCredentialsAsync(
+                SelectedRealmId,
+                Username!,
+                Password!,
+                clientIp: clientIp);
+
+            if (!result.Success)
+            {
+                ErrorMessage = result.FailureReason ?? Localizer["Login.Errors.LoginFailed"].Value;
+                return;
+            }
+
+            if (result.RequiresMfaEnrollment)
+            {
+                var enrollmentResult = await LoginService.LoginWithPasswordAsync(
+                    SelectedRealmId,
+                    Username!,
+                    Password!,
+                    totpCode: null,
+                    clientIp: clientIp);
+                TryRedirectAfterLogin(
+                    enrollmentResult,
+                    "/mfa-reenroll",
+                    Localizer["Login.Errors.MfaEnrollmentRequired"].Value);
+                return;
+            }
+
+            CurrentStep = LoginStep.Mfa;
+            _languageBlock ??= LanguageGuard.Block();
+            _showRecovery = false;
+            TotpCode = null;
+            RecoveryCode = null;
+            ErrorMessage = null;
+            Message = null;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = Localizer["Login.Errors.LoginError", ex.Message];
+        }
+        finally
+        {
+            IsLoggingIn = _navigationPending;
+        }
+    }
+
+    private async Task VerifyTotpAndSignIn()
+    {
+        if (IsLoggingIn || CurrentStep != LoginStep.Mfa || _showRecovery)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(TotpCode))
+        {
+            ErrorMessage = Localizer["Login.Validation.TotpRequired"].Value;
+            return;
+        }
+
+        IsLoggingIn = true;
+        ErrorMessage = null;
+        Message = null;
+
+        try
+        {
+            var clientIp = RequestContext.ClientIp;
+            var result = await LoginService.LoginWithPasswordAsync(
+                SelectedRealmId,
+                Username!,
+                Password!,
+                TotpCode!,
+                clientIp: clientIp);
+
+            TryRedirectAfterLogin(result, "/dashboard", Localizer["Login.Errors.LoginFailed"].Value);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = Localizer["Login.Errors.MfaVerificationError", ex.Message];
+        }
+        finally
+        {
+            IsLoggingIn = _navigationPending;
+        }
+    }
+
+    private async Task LoginWithRecoveryCode()
+    {
+        if (IsLoggingIn || CurrentStep != LoginStep.Mfa || !_showRecovery)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Username) ||
+            string.IsNullOrWhiteSpace(Password) ||
+            string.IsNullOrWhiteSpace(RecoveryCode))
+        {
+            ErrorMessage = Localizer["Login.Validation.RecoveryCodeRequired"].Value;
+            return;
+        }
+
+        IsLoggingIn = true;
+        ErrorMessage = null;
+        Message = null;
+
+        try
+        {
+            var clientIp = RequestContext.ClientIp;
+            var result = await LoginService.LoginWithRecoveryCodeAsync(
+                SelectedRealmId,
+                Username!,
+                Password!,
+                RecoveryCode!,
+                clientIp: clientIp);
+
+            TryRedirectAfterLogin(result, "/mfa-reenroll", Localizer["Login.Errors.RecoveryCodeLoginFailed"].Value);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = Localizer["Login.Errors.RecoveryCodeLoginError", ex.Message];
+        }
+        finally
+        {
+            IsLoggingIn = _navigationPending;
+        }
+    }
+
+    private void BackToCredentials()
+    {
+        if (IsLoggingIn || CurrentStep != LoginStep.Mfa)
+            return;
+
+        CurrentStep = LoginStep.Credentials;
+        _languageBlock?.Dispose();
+        _languageBlock = null;
+        Password = null;
+        TotpCode = null;
+        RecoveryCode = null;
+        ErrorMessage = null;
+        Message = null;
+    }
+
+    private void ToggleRecoveryMode()
+    {
+        if (IsLoggingIn || CurrentStep != LoginStep.Mfa)
+            return;
+
+        _showRecovery = !_showRecovery;
+        TotpCode = null;
+        RecoveryCode = null;
+        ErrorMessage = null;
+        Message = null;
+    }
+
+    private async Task OnLoginKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || e.ShiftKey || e.Repeat || IsLoggingIn)
+        {
+            return;
+        }
+
+        if (CurrentStep == LoginStep.Credentials)
+        {
+            await ValidateCredentials();
+        }
+        else if (!_showRecovery)
+        {
+            await VerifyTotpAndSignIn();
+        }
+        else
+        {
+            await LoginWithRecoveryCode();
+        }
+    }
+
+    private async Task OnRecoveryCodeKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || e.ShiftKey || e.Repeat || IsLoggingIn)
+        {
+            return;
+        }
+
+        await LoginWithRecoveryCode();
+    }
+
+    private bool TryRedirectAfterLogin(
+        InteractiveLoginResult result,
+        string destination,
+        string failureMessage)
+    {
+        if (!result.Success)
+        {
+            ErrorMessage = result.FailureReason ?? failureMessage;
+            return false;
+        }
+
+        if (result.Principal is null)
+        {
+            ErrorMessage = Localizer["Login.Errors.NoPrincipalReturned", failureMessage.TrimEnd('.')];
+            return false;
+        }
+
+        if (!result.Principal.HasClaim(AuthConstants.MfaAuthenticatedClaim, AuthConstants.MfaAuthenticatedValue))
+            destination = "/mfa-reenroll";
+
+        var clientBinding = RequestContext.ClientBinding;
+        if (clientBinding is null)
+        {
+            ErrorMessage = Localizer["Login.Errors.ClientBindingFailed"].Value;
+            return false;
+        }
+
+        string nonce;
+        try
+        {
+            nonce = LoginResultCache.Store(result.Principal, clientBinding);
+        }
+        catch (InvalidOperationException)
+        {
+            ErrorMessage = Localizer["Login.Errors.SessionCreationFailed"].Value;
+            return false;
+        }
+
+        Navigation.NavigateTo($"/auth/signin?nonce={nonce}&destination={Uri.EscapeDataString(destination)}", forceLoad: true);
+        _navigationPending = true;
+        return true;
+    }
+
+    public void Dispose()
+    {
+        _languageBlock?.Dispose();
+        _languageBlock = null;
+    }
+
+}

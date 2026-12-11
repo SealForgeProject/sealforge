@@ -1,0 +1,553 @@
+@page "/admin/jobs"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Localization
+@using SealForge.Application.Dtos
+@using SealForge.Domain.Entities
+@using SealForge.Domain.Enums
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Auth
+@using SealForge.Web.Ui
+@using SealForge.Web.Services
+@using SealForge.Web.Components.Pages.Admin
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
+@implements IAsyncDisposable
+@inject SealForgeDbContext Db
+@inject IDialogService DialogService
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject IServiceScopeFactory ScopeFactory
+@inject AuthenticationStateProvider AuthState
+@inject IAdminActionAuthorizationService AdminAuth
+@inject SigningJobActions JobActions
+@inject ILogger<Index> Logger
+@inject IStringLocalizer<SharedResource> Localizer
+@inject SigningJobStatusText JobStatusText
+
+<PageTitle>@Localizer["AdminJobs.PageTitle"]</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["AdminJobs.Title"]</MudText>
+<div class="d-flex align-center justify-space-between gap-3 mb-4">
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+        @Localizer["AdminJobs.Description"]
+    </MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        <MudButton Variant="Variant.Outlined" Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)"
+                   StartIcon="@Icons.Material.Filled.FilterAlt"
+                   aria-expanded="@_showFilters.ToString().ToLowerInvariant()"
+                   OnClick="@(() => _showFilters = !_showFilters)">
+            @GetFilterButtonText()
+        </MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadJobsAsync">@Localizer["Common.Refresh"]</MudButton>
+    </div>
+</div>
+
+@if (_actionMessage is not null)
+{
+    <MudAlert Severity="@(_actionFailed ? Severity.Error : Severity.Success)" Class="mb-4">@_actionMessage</MudAlert>
+}
+
+@if (_showFilters)
+{
+    <MudPaper Class="pa-3 mb-4">
+        <div class="d-flex flex-wrap align-center gap-3">
+            <MudTextField @bind-Value="searchText" Immediate="true" Label="@Localizer["Common.Search"]"
+                          Placeholder="@Localizer["AdminJobs.SearchPlaceholder"]" Variant="Variant.Outlined"
+                          Clearable="true" Class="sf-filter-field"
+                          UserAttributes='new Dictionary<string, object> { ["autocomplete"] = "off", ["name"] = "job-search" }' />
+            <MudSelect T="SigningJobStatus?" @bind-Value="statusFilter" @bind-Value:after="LoadJobsAsync" Label="@Localizer["Common.Status"]"
+                       Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="SigningJobStatus?" Value="@((SigningJobStatus?)null)">@Localizer["Notifications.Filter.AllStatuses"]</MudSelectItem>
+                @foreach (var status in Enum.GetValues<SigningJobStatus>())
+                {
+                    <MudSelectItem T="SigningJobStatus?" Value="@((SigningJobStatus?)status)">@JobStatusText.Of(status)</MudSelectItem>
+                }
+            </MudSelect>
+            <div class="d-flex flex-wrap align-center gap-2 sf-admin-jobs-owner-filter">
+                @* Users and clients are both job owners; one searchable list keeps
+                   either set from growing into an unusable dropdown. *@
+                <MudAutocomplete T="JobOwnerOption" @bind-Value="_ownerFilter" @bind-Value:after="LoadJobsAsync"
+                                 Label="@Localizer["Jobs.Column.Owner"]" Variant="Variant.Outlined" Class="sf-filter-field"
+                                 SearchFunc="SearchOwners" ToStringFunc="@(owner => owner?.DisplayLabel ?? string.Empty)"
+                                 Clearable="true" CoerceValue="false" ResetValueOnEmptyText="true" />
+                <MudCheckBox T="bool" Value="@_showDeletedOwners" ValueChanged="SetShowDeletedOwnersAsync"
+                             Label="@Localizer["AdminJobs.ShowDeleted"]" Dense="true" />
+            </div>
+            <MudButton Variant="Variant.Text" Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.ClearAll"
+                       OnClick="@ClearFilters" Class="sf-filter-bar__clear">
+                @Localizer["Common.Clear"]
+            </MudButton>
+        </div>
+    </MudPaper>
+}
+
+@if (_loadFailed)
+{
+    <MudAlert Severity="Severity.Error">@Localizer["AdminJobs.LoadFailed"]</MudAlert>
+}
+else if (jobs is null)
+{
+    <MudProgressLinear Indeterminate="true" Class="my-4" />
+}
+else
+{
+    <MudPaper Class="mb-8">
+        @if (!FilteredJobs.Any())
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4 sf-empty-state">
+                @(jobs.Count == 0 && !anyJobsExist ? Localizer["AdminJobs.Empty.None"] : Localizer["AdminJobs.Empty.Filtered"])
+            </MudText>
+        }
+        else
+        {
+            <MudTable T="SigningJob" Items="@FilteredJobs" Hover="true" Striped="true" Class="sf-admin-jobs-table">
+                <HeaderContent>
+                    <MudTh>@Localizer["Jobs.Column.FileJobId"]</MudTh>
+                    <MudTh>@Localizer["Jobs.Column.Owner"]</MudTh>
+                    <MudTh>@Localizer["Common.Status"]</MudTh>
+                    <MudTh>@Localizer["Jobs.Column.Created"]</MudTh>
+                    <MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate Context="job">
+                    <MudTd DataLabel="@Localizer["Jobs.Column.FileJobId"]">
+                        <MudText Typo="Typo.body2">@job.FileName</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-monospace">@job.Id</MudText>
+                    </MudTd>
+                    <MudTd DataLabel="@Localizer["Jobs.Column.Owner"]">
+                        <MudText Typo="Typo.body2">@JobOwner(job)</MudText>
+                        @if (JobOwnerIdentity(job) is { } ownerIdentity)
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@ownerIdentity</MudText>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Status"]">
+                        <MudChip T="string" Color="@SigningJobStatusColor.Of(job.Status)" Size="Size.Small">@JobStatusText.Of(job.Status)</MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="@Localizer["Jobs.Column.Created"]">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@DisplayTimeZone.Format(job.CreatedAt)</MudText>
+                    </MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Visibility"
+                                   OnClick="@(() => ShowJobDetailsAsync(job))">
+                            @Localizer["Jobs.Details"]
+                        </MudButton>
+                    </MudTd>
+                </RowTemplate>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }"
+                               RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" />
+            </PagerContent>
+            </MudTable>
+        }
+    </MudPaper>
+}
+
+<MfaReVerificationModal @bind-Visible="_showMfa"
+                         ActionDescription="@Localizer["AdminJobs.MfaAction"]"
+                         OnVerified="ApplyVerifiedActionAsync"
+                         OnCancelled="CancelPendingAction" />
+
+@code {
+    private List<SigningJob>? jobs;
+    private List<JobOwnerOption> _ownerOptions = new();
+    private Dictionary<Guid, string> _ownerUsernames = new();
+    private bool _showFilters;
+    private bool _showDeletedOwners;
+    private string searchText = string.Empty;
+    private SigningJobStatus? statusFilter;
+    private JobOwnerOption? _ownerFilter;
+    private bool anyJobsExist;
+    private bool _loadFailed;
+    private int _loadVersion;
+    private string? _actionMessage;
+    private bool _actionFailed;
+    private bool _openingDetails;
+    private bool _actionBusy;
+    private bool _showMfa;
+    private (Guid JobId, SigningJobAction Action)? _pendingAction;
+    private readonly CancellationTokenSource _lifetimeCts = new();
+    private Task? _refreshTask;
+    private int _autoRefreshBusy;
+
+    [SupplyParameterFromQuery(Name = "jobId")]
+    public Guid? LinkedJobId { get; set; }
+
+    private int ActiveFilterCount =>
+        (string.IsNullOrWhiteSpace(searchText) ? 0 : 1) +
+        (statusFilter.HasValue ? 1 : 0) +
+        (_ownerFilter is null ? 0 : 1);
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            _refreshTask = RefreshLoopAsync(_lifetimeCts.Token);
+        return Task.CompletedTask;
+    }
+
+    private async Task RefreshLoopAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                if (_openingDetails || _actionBusy)
+                    continue;
+                if (Interlocked.Exchange(ref _autoRefreshBusy, 1) != 0)
+                    continue;
+                try
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        await LoadJobsCoreAsync(showLoading: false);
+                        StateHasChanged();
+                    });
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogDebug(ex, "Could not refresh administrator signing jobs.");
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _autoRefreshBusy, 0);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _lifetimeCts.CancelAsync();
+        if (_refreshTask is not null)
+            await _refreshTask;
+        _lifetimeCts.Dispose();
+    }
+
+    private string GetFilterButtonText() => ActiveFilterCount > 0
+        ? Localizer["Notifications.Filter.WithCount", ActiveFilterCount].Value
+        : Localizer["Notifications.Filter.Button"].Value;
+
+    private IEnumerable<SigningJob> FilteredJobs
+    {
+        get
+        {
+            if (jobs is null)
+                return Enumerable.Empty<SigningJob>();
+
+            IEnumerable<SigningJob> filtered = jobs;
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var search = searchText.Trim();
+                filtered = filtered.Where(job =>
+                    job.Id.ToString().Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    job.FileName.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return filtered;
+        }
+    }
+
+    private async Task ClearFilters()
+    {
+        searchText = string.Empty;
+        statusFilter = null;
+        _ownerFilter = null;
+        _showDeletedOwners = false;
+        await LoadJobsAsync();
+    }
+
+    private async Task SetShowDeletedOwnersAsync(bool showDeleted)
+    {
+        _showDeletedOwners = showDeleted;
+        if (!showDeleted && _ownerFilter?.IsDeleted == true)
+        {
+            _ownerFilter = null;
+            await LoadJobsAsync();
+        }
+    }
+
+    private Task<IEnumerable<JobOwnerOption>> SearchOwners(string value, CancellationToken cancellationToken)
+    {
+        var term = value?.Trim() ?? string.Empty;
+        var matches = _ownerOptions
+            .Where(option => _showDeletedOwners || !option.IsDeleted)
+            .Where(option => option.Label.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                (!option.IsApiClient &&
+                 _ownerUsernames.TryGetValue(option.Id, out var username) &&
+                 username.Contains(term, StringComparison.OrdinalIgnoreCase)));
+        return Task.FromResult(matches.Take(50));
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var users = await Db.Users
+            .AsNoTracking()
+            .OrderBy(user => user.DisplayName)
+            .Select(user => new { user.Id, user.DisplayName, user.DeletedAt })
+            .ToListAsync();
+        var apiClients = await Db.ApiClients
+            .AsNoTracking()
+            .OrderBy(client => client.Name)
+            .Select(client => new { client.Id, client.Name, client.DeletedAt })
+            .ToListAsync();
+        var ownerIdentityRows = await Db.UserIdentities
+            .AsNoTracking()
+            .Where(identity => identity.Enabled && identity.DeletedAt == null &&
+                identity.AuthRealm != null && identity.AuthRealm.Enabled && identity.AuthRealm.DeletedAt == null)
+            .OrderBy(identity => identity.AuthRealm!.ProviderType)
+            .ThenBy(identity => identity.AuthRealm!.Name)
+            .ThenBy(identity => identity.Username)
+            .Select(identity => new { identity.UserId, identity.Username })
+            .ToListAsync();
+        _ownerUsernames = ownerIdentityRows
+            .GroupBy(identity => identity.UserId)
+            .ToDictionary(group => group.Key, group => group.First().Username);
+
+        _ownerOptions = users
+            .Select(user => new JobOwnerOption(user.Id, user.DisplayName, IsApiClient: false, IsDeleted: user.DeletedAt != null))
+            .Concat(apiClients.Select(client => new JobOwnerOption(
+                client.Id, client.Name, IsApiClient: true, IsDeleted: client.DeletedAt != null)))
+            .OrderBy(option => option.Label, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        await LoadJobsAsync();
+        if (LinkedJobId is { } linkedJobId)
+            await ShowDetailsCoreAsync(linkedJobId);
+    }
+
+    private Task LoadJobsAsync() => LoadJobsCoreAsync(showLoading: true);
+
+    private async Task LoadJobsCoreAsync(bool showLoading = true)
+    {
+        var version = ++_loadVersion;
+        if (showLoading)
+            jobs = null;
+        _loadFailed = false;
+
+        using var scope = ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        var query = db.SigningJobs.AsNoTracking();
+        if (_ownerFilter is { } owner)
+            query = owner.IsApiClient
+                ? query.Where(job => job.ApiClientId == owner.Id)
+                : query.Where(job => job.UserId == owner.Id);
+        if (statusFilter is { } status)
+            query = query.Where(job => job.Status == status);
+
+        try
+        {
+            var ordered = statusFilter == SigningJobStatus.PendingApproval
+                ? query.OrderBy(job => job.CreatedAt)
+                : query.OrderByDescending(job => job.CreatedAt);
+            var loaded = await ordered.ThenBy(job => job.Id).Take(100).ToListAsync();
+            var any = loaded.Count > 0 || await db.SigningJobs.AnyAsync();
+            if (version == _loadVersion)
+            {
+                jobs = loaded;
+                anyJobsExist = any;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not load administrator signing jobs.");
+            if (version == _loadVersion)
+                _loadFailed = true;
+        }
+    }
+
+    private string JobOwner(SigningJob job)
+    {
+        if (job.ApiClientId is { } apiClientId)
+        {
+            return _ownerOptions.FirstOrDefault(option => option.IsApiClient && option.Id == apiClientId)?.Label
+                ?? Localizer["Common.ClientFormat", apiClientId].Value;
+        }
+
+        if (job.UserId is { } userId)
+        {
+            return _ownerOptions.FirstOrDefault(option => !option.IsApiClient && option.Id == userId)?.Label
+                ?? Localizer["Common.UserFormat", userId].Value;
+        }
+
+        return "—";
+    }
+
+    private string? JobOwnerIdentity(SigningJob job)
+    {
+        if (job.ApiClientId.HasValue)
+            return Localizer["Jobs.Owner.Client"].Value;
+
+        if (job.UserId is { } userId)
+            return Localizer["Common.UserIdentity", _ownerUsernames.GetValueOrDefault(userId) ?? "—"].Value;
+
+        return null;
+    }
+
+    private async Task ShowJobDetailsAsync(SigningJob clickedJob)
+    {
+        if (_openingDetails || _actionBusy)
+            return;
+        _openingDetails = true;
+        try
+        {
+            await ShowDetailsCoreAsync(clickedJob.Id);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not load signing job details.");
+            SetActionMessage(Localizer["AdminJobs.DetailsLoadFailed"].Value, failed: true);
+        }
+        finally
+        {
+            _openingDetails = false;
+        }
+    }
+
+    private async Task ShowDetailsCoreAsync(Guid jobId)
+    {
+        using var scope = ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        var job = await db.SigningJobs
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == jobId);
+
+        if (job is null)
+            return;
+
+        var jobEvents = await db.JobEvents
+            .AsNoTracking()
+            .Where(item => item.SigningJobId == job.Id)
+            .OrderBy(item => item.OccurredAt)
+            .ThenBy(item => item.Id)
+            .ToListAsync();
+
+        var auditEvents = await db.AuditEvents
+            .AsNoTracking()
+            .Where(item => item.JobId == job.Id)
+            .OrderByDescending(item => item.OccurredAt)
+            .ThenByDescending(item => item.Id)
+            .ToListAsync();
+
+        var parameters = new DialogParameters<SigningJobDetailsDialog>
+        {
+            { dialog => dialog.Job, job },
+            { dialog => dialog.JobEvents, jobEvents },
+            { dialog => dialog.Progress, JobProgressBuilder.Build(job, jobEvents) },
+            { dialog => dialog.AuditEvents, auditEvents },
+            { dialog => dialog.ErrorCode, job.ErrorCode },
+            { dialog => dialog.Owner, JobOwner(job) },
+            { dialog => dialog.OnAction, EventCallback.Factory.Create<SigningJobAction>(this,
+                action => RequestJobActionAsync(job.Id, action)) }
+        };
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Large,
+            FullWidth = true,
+            CloseButton = true,
+            BackdropClick = false,
+            CloseOnEscapeKey = true
+        };
+
+        await DialogService.ShowAsync<SigningJobDetailsDialog>(
+            Localizer["AdminJobs.DialogTitle", job.Id].Value,
+            parameters,
+            options);
+    }
+
+    private async Task RequestJobActionAsync(Guid jobId, SigningJobAction action)
+    {
+        if (_actionBusy)
+            return;
+        _actionBusy = true;
+        _actionMessage = null;
+        try
+        {
+            var authorization = await AdminAuth.GetCurrentAsync();
+            if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated)
+            {
+                SetActionMessage(Localizer["AdminJobs.AdminSessionRequired"].Value, failed: true);
+                return;
+            }
+            if (!authorization.IsMfaFresh)
+            {
+                _pendingAction = (jobId, action);
+                _showMfa = true;
+                return;
+            }
+
+            await ApplyJobActionAsync(jobId, action);
+        }
+        catch (Exception ex)
+        {
+            ReportActionError(ex);
+        }
+        finally
+        {
+            if (_pendingAction is null)
+                _actionBusy = false;
+        }
+    }
+
+    private async Task ApplyVerifiedActionAsync()
+    {
+        if (_pendingAction is not { } pending)
+            return;
+        _pendingAction = null;
+        try
+        {
+            await ApplyJobActionAsync(pending.JobId, pending.Action);
+        }
+        catch (Exception ex)
+        {
+            ReportActionError(ex);
+        }
+        finally
+        {
+            _actionBusy = false;
+        }
+    }
+
+    private void CancelPendingAction()
+    {
+        if (_pendingAction is null)
+            return;
+        _pendingAction = null;
+        _actionBusy = false;
+    }
+
+    private async Task ApplyJobActionAsync(Guid jobId, SigningJobAction action)
+    {
+        var principal = (await AuthState.GetAuthenticationStateAsync()).User;
+        var result = await JobActions.ApplyInteractiveAsync(jobId, principal, action, asAdmin: true);
+        var message = action switch
+        {
+            SigningJobAction.Approve => Localizer["AdminJobs.Action.Approved"].Value,
+            SigningJobAction.Reject => Localizer["AdminJobs.Action.Rejected"].Value,
+            _ => Localizer["AdminJobs.Action.Cancelled"].Value
+        };
+        SetActionMessage(result.Error ?? message, failed: result.Outcome != SigningJobActionOutcome.Success);
+        await LoadJobsAsync();
+    }
+
+    private void ReportActionError(Exception ex)
+    {
+        Logger.LogWarning(ex, "Could not update the signing job.");
+        SetActionMessage(Localizer["AdminJobs.ActionStatusUnknown"].Value, failed: true);
+    }
+
+    private void SetActionMessage(string message, bool failed)
+    {
+        _actionMessage = message;
+        _actionFailed = failed;
+    }
+}

@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+**/.git/
+**/.gitignore
+NuGet.Config
+NuGet.Config.c2tech.bak
+**/.env
+**/.sealforge-tui-state
+**/node_modules/
+**/artifacts/
+**/secrets/
+**/pkcs11/
+**/trust/
+**/certs/
+**/tls/
+**/.hermes/

@@ -1,0 +1,6 @@
+# Ensure consistent line endings across platforms (especially Windows)
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.env text eol=lf
+*.md text eol=lf

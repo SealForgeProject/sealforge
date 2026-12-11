@@ -1,0 +1,40 @@
+﻿@page "/Error"
+@layout PublicLayout
+@using System.Diagnostics
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+
+<PageTitle>@Localizer["Error.PageTitle"]</PageTitle>
+
+<MudPaper Class="pa-8 text-center sf-page-card sf-page-card--xl" Elevation="3">
+    <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Size="Size.Large" Color="Color.Error" />
+    <MudText Typo="Typo.h4" Class="mt-4" GutterBottom="true">@Localizer["Error.Title"]</MudText>
+    <MudText Typo="Typo.h6" Color="Color.Error" Class="mb-4">
+        @Localizer["Error.Detail"]
+    </MudText>
+
+    @if (ShowRequestId)
+    {
+        <MudPaper Class="pa-3 mb-4 text-left sf-info-box" Elevation="0">
+            <MudText><strong>@Localizer["Error.RequestId"]</strong> <code>@RequestId</code></MudText>
+        </MudPaper>
+    }
+
+    <MudAlert Severity="Severity.Info" Class="text-left">
+        <strong>@Localizer["Error.Development.Title"]</strong><br />
+        @Localizer["Error.Development.SwapPrefix"]<strong>@Localizer["Error.Development.Environment"]</strong>@Localizer["Error.Development.SwapSuffix"]
+        <br /><br />
+        <strong>@Localizer["Error.Development.NotForDeployment"]</strong>@Localizer["Error.Development.SensitiveInfo"]@Localizer["Error.Development.LocalDebugPrefix"]<strong>@Localizer["Error.Development.Environment"]</strong>@Localizer["Error.Development.LocalDebugMiddle"]<strong>@Localizer["Error.Development.AspNetCoreEnvironment"]</strong>@Localizer["Error.Development.LocalDebugSuffix"]<strong>@Localizer["Error.Development.Environment"]</strong>@Localizer["Error.Development.RestartSuffix"]
+    </MudAlert>
+</MudPaper>
+
+@code{
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

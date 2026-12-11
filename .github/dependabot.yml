@@ -1,0 +1,73 @@
+# Dependabot configuration — dependency update automation
+# Docs: https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+updates:
+  # NuGet packages (src/ + tests/)
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Istanbul"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "nuget"
+    groups:
+      # Group patch-level updates to reduce PR noise; major/minor still land
+      # as individual PRs so breaking changes stay reviewable.
+      aspnetcore-packages:
+        patterns:
+          - "Microsoft.AspNetCore.*"
+          - "Microsoft.Extensions.*"
+          - "Microsoft.EntityFrameworkCore*"
+        update-types:
+          - "patch"
+          - "minor"
+      npgsql-packages:
+        patterns:
+          - "Npgsql*"
+        update-types:
+          - "patch"
+          - "minor"
+    ignore:
+      # Jsign is bundled in the worker image via the Dockerfile (JSIGN_VERSION
+      # ARG + SHA-256 pin); version bumps go through Docker updates instead.
+      - dependency-name: "Jsign*"
+    versioning-strategy: "auto"
+
+  # GitHub Actions (workflow steps)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:30"
+      timezone: "Europe/Istanbul"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "github-actions"
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - "patch"
+          - "minor"
+
+  # Docker base images (dotnet sdk/aspnet, nginx, postgres) and the Jsign
+  # download in deploy/docker/worker/Dockerfile (version + SHA-256 pin).
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Europe/Istanbul"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "docker"

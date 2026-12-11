@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SealForge.Tests" />
+    <InternalsVisibleTo Include="SealForge.Pkcs11Probe" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Pkcs11Interop" Version="5.3.0" />
+    <!-- RFC 3161 timestamp unsigned-attribute inspection for NUPKG signatures. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Force consistent EF Core version to resolve MSB3277 conflicts -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SealForge.Domain\SealForge.Domain.csproj" />
+    <ProjectReference Include="..\SealForge.Application\SealForge.Application.csproj" />
+    <ProjectReference Include="..\SealForge.Infrastructure\SealForge.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

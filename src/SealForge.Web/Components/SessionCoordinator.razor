@@ -1,0 +1,70 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using SealForge.Web.Auth
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@implements IDisposable
+
+@* 
+  Hidden component that watches for session-end signals from the
+  revalidating authentication state provider and triggers a full-load
+  navigation to clear the cookie server-side.
+
+  Rendered at the top of MainLayout — never produces UI.
+*@
+
+@code {
+    private bool _disposed;
+    private bool _navigating;
+
+    protected override void OnInitialized()
+    {
+        AuthStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+    }
+
+    private async void OnAuthenticationStateChanged(Task<AuthenticationState> task)
+    {
+        if (_disposed || _navigating)
+            return;
+
+        try
+        {
+            var state = await task;
+            var user = state.User;
+
+            // Only react when flipping from authenticated to anonymous
+            if (user.Identity is { IsAuthenticated: true })
+                return;
+
+            // Check if the revalidating provider has a session-end signal
+            if (AuthStateProvider is SealForgeRevalidatingAuthenticationStateProvider sealForgeProvider
+                && sealForgeProvider.LastSessionEndReason is { } reason)
+            {
+                sealForgeProvider.ClearSessionEndReason();
+                _navigating = true;
+
+                // Force-load navigation — bypasses Blazor circuit routing
+                // and triggers a full HTTP request that runs SignOutAsync
+                // server-side to clear the cookie properly.
+                Navigation.NavigateTo(
+                    $"/auth/session-ended?reason={Uri.EscapeDataString(reason)}",
+                    forceLoad: true);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Circuit disposed during the callback — expected.
+        }
+        catch (Exception ex)
+        {
+            // Never let the coordinator crash the circuit
+            System.Diagnostics.Debug.WriteLine(
+                $"SessionCoordinator error: {ex.Message}");
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        AuthStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+    }
+}

@@ -1,0 +1,26 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Localization
+@using SealForge.Web.Auth
+@inject IStringLocalizer<SharedResource> Localizer
+
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized>
+                <MudContainer MaxWidth="MaxWidth.Small" Class="mt-16">
+                    <MudPaper Class="pa-8 text-center" Elevation="3">
+                        <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" Color="Color.Warning" />
+                        <MudText Typo="Typo.h4" Class="mt-4">@Localizer["Routes.UnauthorizedTitle"]</MudText>
+                        <MudText Typo="Typo.body1" Class="mt-2 mb-6">
+                            @Localizer["Routes.UnauthorizedDetail"]
+                        </MudText>
+                        <MudButton Href="/auth/signout" Variant="Variant.Filled" Color="Color.Primary">
+                            @Localizer["Common.SignInAgain"]
+                        </MudButton>
+                    </MudPaper>
+                </MudContainer>
+            </NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

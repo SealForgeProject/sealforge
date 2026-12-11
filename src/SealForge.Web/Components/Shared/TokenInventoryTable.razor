@@ -1,0 +1,80 @@
+@using System.IO
+@using Microsoft.Extensions.Localization
+@using SealForge.Application.Dtos
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudTable Items="@Tokens" Hover="true" Striped="true" Class="@TableClass">
+    <HeaderContent>
+        <MudTh>@Localizer["AdminTokens.TokenLabelField"]</MudTh>
+        <MudTh>@Localizer["AdminTokens.Column.Serial"]</MudTh>
+        <MudTh>@Localizer["AdminTokens.Column.Module"]</MudTh>
+        <MudTh>@Localizer["Common.Status"]</MudTh>
+        <MudTh>@Localizer["AdminTokens.Column.Action"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="@Localizer["AdminTokens.TokenLabelField"].Value">
+            <div class="@RowClass">
+                <MudText Typo="Typo.body2">@Display(context.Label)</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Display(context.Manufacturer)</MudText>
+            </div>
+        </MudTd>
+        <MudTd DataLabel="@Localizer["AdminTokens.Column.Serial"].Value"><code>@Display(context.Serial)</code></MudTd>
+        <MudTd DataLabel="@Localizer["AdminTokens.Column.Module"].Value">
+            <code title="@context.SourceLib">@ModuleName(context.SourceLib)</code>
+        </MudTd>
+        <MudTd DataLabel="@Localizer["Common.Status"].Value">
+            <MudChip T="string" Color="@StatusColor(context.Status)" Size="Size.Small">
+                @StatusLabel(context)
+            </MudChip>
+        </MudTd>
+        <MudTd DataLabel="@Localizer["AdminTokens.Column.Action"].Value">
+            <MudButton Size="Size.Small"
+                       Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       OnClick="@(() => OnSelect.InvokeAsync(context))"
+                       Disabled="@(CanSelect is not null && !CanSelect(context))"
+                       Class="@SelectClass">
+                @(IsSelected?.Invoke(context) == true
+                    ? Localizer["Common.Selected"].Value
+                    : Localizer["Common.Select"].Value)
+            </MudButton>
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TokenSlotInfo> Tokens { get; set; } = [];
+
+    [Parameter] public EventCallback<TokenSlotInfo> OnSelect { get; set; }
+    [Parameter] public Func<TokenSlotInfo, bool>? CanSelect { get; set; }
+    [Parameter] public Func<TokenSlotInfo, bool>? IsSelected { get; set; }
+    [Parameter] public string TableClass { get; set; } = string.Empty;
+    [Parameter] public string SelectClass { get; set; } = string.Empty;
+    [Parameter] public string RowClass { get; set; } = string.Empty;
+
+    private static string Display(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "—" : value;
+
+    private static string ModuleName(string sourceLib) =>
+        string.IsNullOrWhiteSpace(sourceLib) ? "—" : Path.GetFileName(sourceLib);
+
+    private string StatusLabel(TokenSlotInfo token) =>
+        token.Status switch
+        {
+            TokenSlotStatus.Operable => Localizer["AdminTokens.Status.Operable"].Value,
+            TokenSlotStatus.PinRequired => Localizer["AdminTokens.Status.PinRequired"].Value,
+            TokenSlotStatus.Error => string.IsNullOrWhiteSpace(token.ErrorCode)
+                ? Localizer["Error.Title"].Value
+                : Localizer["AdminTokens.ErrorWithCode", token.ErrorCode].Value,
+            _ => Localizer["Common.Unknown"].Value
+        };
+
+    private static Color StatusColor(TokenSlotStatus status) =>
+        status switch
+        {
+            TokenSlotStatus.Operable => Color.Success,
+            TokenSlotStatus.PinRequired => Color.Warning,
+            TokenSlotStatus.Error => Color.Error,
+            _ => Color.Default
+        };
+}

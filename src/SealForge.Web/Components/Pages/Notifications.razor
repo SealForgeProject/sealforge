@@ -1,0 +1,504 @@
+@page "/notifications"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using SealForge.Application
+@using SealForge.Domain.Enums
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@attribute [Authorize(Policy = AuthConstants.InteractiveUserPolicy)]
+@inject INotificationService NotificationService
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject NavigationManager Navigation
+@inject ILogger<Notifications> Logger
+@inject IStringLocalizer<SharedResource> Localizer
+@inject NotificationMessageFormatter MessageFormatter
+
+<PageTitle>@Localizer["Notifications.PageTitle"]</PageTitle>
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Notifications.Title"]</MudText>
+<div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-4">
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+        @Localizer["Notifications.Description"]
+    </MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        @if (_deleteArmed)
+        {
+            @* Delete mode owns the toolbar: only the destructive action and its
+               cancel stay reachable while a confirmation is pending. *@
+            <MudButton Variant="Variant.Filled" Color="Color.Error"
+                       StartIcon="@Icons.Material.Filled.Delete"
+                       Disabled="@(_busy || !CanDelete)"
+                       OnClick="DeleteAsync">@DeleteButtonText</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Default"
+                       Disabled="@_busy"
+                       OnClick="CancelDelete">@Localizer["Common.Cancel"]</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Outlined" Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)"
+                       StartIcon="@Icons.Material.Filled.FilterAlt"
+                       aria-expanded="@_showFilters.ToString().ToLowerInvariant()"
+                       OnClick="@(() => _showFilters = !_showFilters)">
+                @GetFilterButtonText()
+            </MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       Disabled="@_busy"
+                       OnClick="RefreshAsync">@Localizer["Common.Refresh"]</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Error"
+                       StartIcon="@Icons.Material.Filled.Delete"
+                       Disabled="@_busy"
+                       OnClick="ArmDelete">@Localizer["Common.Delete"]</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.DoneAll"
+                       Disabled="@_busy"
+                       OnClick="MarkAllReadAsync">@Localizer["Notifications.MarkAllRead"]</MudButton>
+        }
+    </div>
+</div>
+
+@if (_showFilters && !_deleteArmed)
+{
+    <MudPaper Class="pa-3 mb-4">
+        <div class="d-flex flex-wrap align-center gap-3">
+            <MudTextField T="string" @bind-Value="_searchText" @bind-Value:after="ReloadFirstPageAsync"
+                          Immediate="true" Label="@Localizer["Common.Search"]" Placeholder="@Localizer["Notifications.Search.Placeholder"]"
+                          Variant="Variant.Outlined" Clearable="true" Class="sf-filter-field"
+                          UserAttributes='new Dictionary<string, object> { ["autocomplete"] = "off", ["name"] = "notification-search" }' />
+            <MudSelect T="string" @bind-Value="_readStateFilter" @bind-Value:after="ReloadFirstPageAsync"
+                       Label="@Localizer["Notifications.Filter.ReadStatus"]" Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem Value="@ReadFilterAll">@Localizer["Notifications.Filter.AllStatuses"]</MudSelectItem>
+                <MudSelectItem Value="@ReadFilterUnread">@Localizer["Common.Unread"]</MudSelectItem>
+                <MudSelectItem Value="@ReadFilterRead">@Localizer["Common.Read"]</MudSelectItem>
+            </MudSelect>
+            <MudDatePicker @bind-Date="_fromDate" @bind-Date:after="ReloadFirstPageAsync"
+                           Variant="Variant.Outlined" Label="@Localizer["Common.From"]" Class="sf-filter-field--sm" />
+            <MudDatePicker @bind-Date="_toDate" @bind-Date:after="ReloadFirstPageAsync"
+                           Variant="Variant.Outlined" Label="@Localizer["Common.To"]" Class="sf-filter-field--sm" />
+            <MudButton Variant="Variant.Text" Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.ClearAll"
+                       OnClick="ClearFiltersAsync" Class="sf-filter-bar__clear">
+                @Localizer["Common.Clear"]
+            </MudButton>
+        </div>
+    </MudPaper>
+}
+
+@if (_actionError is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_actionError</MudAlert>
+}
+
+@if (_validationMessage is not null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-3">@_validationMessage</MudAlert>
+}
+
+@if (_deleteArmed)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">@DeleteWarningText</MudAlert>
+}
+
+<MudTable T="NotificationItem" @ref="_table" ServerData="LoadHistoryAsync" Hover="true" Striped="true"
+          Breakpoint="Breakpoint.Sm">
+    <HeaderContent>
+        @if (_deleteArmed)
+        {
+            <MudTh Class="sf-table-select-cell">@Localizer["Common.Select"]</MudTh>
+        }
+        <MudTh>@Localizer["Notifications.Column.Notification"]</MudTh>
+        <MudTh>@Localizer["Notifications.Column.Audience"]</MudTh>
+        <MudTh>@Localizer["Notifications.Column.Time"]</MudTh>
+        <MudTh>@Localizer["Common.Status"]</MudTh>
+        <MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
+    </HeaderContent>
+    <RowTemplate Context="notification">
+        @if (_deleteArmed)
+        {
+            <MudTd DataLabel="@Localizer["Common.Select"]" Class="sf-table-select-cell">
+                <MudCheckBox T="bool"
+                             Value="@IsSelected(notification)"
+                             ValueChanged="@(selected => SetSelected(notification, selected))"
+                             Dense="true"
+                             aria-label="@Localizer["Notifications.SelectAria", MessageFormatter.Format(notification.Message, notification.JobStatus)]" />
+            </MudTd>
+        }
+        <MudTd DataLabel="@Localizer["Notifications.Column.Notification"]">
+            <div class="sf-notification-history__message">
+                @if (!notification.IsRead)
+                {
+                    <span class="sf-notification-unread-dot sf-notification-history__unread-dot" aria-label="@Localizer["Common.Unread"]"></span>
+                }
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Disabled="@_busy"
+                           Class="@(notification.IsRead ? "sf-notification-history__link" : "sf-notification-history__link sf-notification-history__link--unread")"
+                           OnClick="@(() => OpenAsync(notification))">@MessageFormatter.Format(notification.Message, notification.JobStatus)</MudButton>
+            </div>
+        </MudTd>
+        <MudTd DataLabel="@Localizer["Notifications.Column.Audience"]">
+            <MudChip T="string"
+                     Color="@(notification.Source is NotificationSource.Health or NotificationSource.AdminJob ? Color.Warning : Color.Default)"
+                     Size="Size.Small">
+                @(notification.Source is NotificationSource.Health or NotificationSource.AdminJob ? Localizer["Common.Admin"] : Localizer["Common.User"])
+            </MudChip>
+        </MudTd>
+        <MudTd DataLabel="@Localizer["Notifications.Column.Time"]">@DisplayTimeZone.Format(notification.Timestamp)</MudTd>
+        <MudTd DataLabel="@Localizer["Common.Status"]">
+            <MudText Typo="Typo.body2">@(notification.IsRead ? Localizer["Common.Read"] : Localizer["Common.Unread"])</MudText>
+            @if (notification.IsResolved)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["Common.Resolved"]</MudText>
+            }
+        </MudTd>
+        <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
+            @if (!_deleteArmed)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@_busy"
+                           OnClick="@(() => SetReadAsync(notification, !notification.IsRead))">
+                    @(notification.IsRead ? Localizer["Notifications.MarkUnread"] : Localizer["Notifications.MarkRead"])
+                </MudButton>
+            }
+        </MudTd>
+    </RowTemplate>
+    <LoadingContent><MudText Class="pa-4 mud-text-secondary">@Localizer["Notifications.Loading"]</MudText></LoadingContent>
+    <NoRecordsContent>
+        @if (_loadError)
+        {
+            <MudAlert Severity="Severity.Error">@Localizer["Notifications.LoadFailed"]</MudAlert>
+        }
+        else
+        {
+            <MudText Class="pa-4 mud-text-secondary">
+                @(ActiveFilterCount > 0 ? Localizer["Notifications.Empty.Filtered"] : Localizer["Notifications.Empty.None"])
+            </MudText>
+        }
+    </NoRecordsContent>
+    <PagerContent><MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" /></PagerContent>
+</MudTable>
+
+@code {
+    private const string ReadFilterAll = "all";
+    private const string ReadFilterUnread = "unread";
+    private const string ReadFilterRead = "read";
+
+    private MudTable<NotificationItem>? _table;
+    private bool _busy;
+    private bool _initializedHistory;
+    private bool _showFilters;
+    private bool _loadError;
+    private bool _deleteArmed;
+    private bool _selectionTouched;
+    private readonly HashSet<Guid> _selectedIds = [];
+    private int _totalItems;
+    private string _searchText = string.Empty;
+    private string _readStateFilter = ReadFilterAll;
+    private DateTime? _fromDate;
+    private DateTime? _toDate;
+    private string? _validationMessage;
+    private string? _actionError;
+
+    private int ActiveFilterCount =>
+        (string.IsNullOrWhiteSpace(_searchText) ? 0 : 1) +
+        (_readStateFilter == ReadFilterAll ? 0 : 1) +
+        (_fromDate.HasValue ? 1 : 0) +
+        (_toDate.HasValue ? 1 : 0);
+
+    private bool? IsReadFilter => _readStateFilter switch
+    {
+        ReadFilterUnread => false,
+        ReadFilterRead => true,
+        _ => null
+    };
+
+    private string GetFilterButtonText() => ActiveFilterCount > 0
+        ? Localizer["Notifications.Filter.WithCount", ActiveFilterCount].Value
+        : Localizer["Notifications.Filter.Button"].Value;
+
+    private bool FilterApplied => ActiveFilterCount > 0;
+
+    private NotificationFilter? CurrentFilter()
+    {
+        if (!TryGetDateRange(out var fromUtc, out var toUtc))
+            return null;
+        return new NotificationFilter(_searchText, IsReadFilter, fromUtc, toUtc);
+    }
+
+    private string DeleteButtonText =>
+        _selectionTouched
+            ? Localizer["Notifications.Delete.Selected"].Value
+            : FilterApplied
+                ? Localizer["Notifications.Delete.Filtered"].Value
+                : Localizer["Notifications.Delete.All"].Value;
+
+    private string DeleteWarningText => _selectionTouched
+        ? Localizer["Notifications.Delete.Warning.Selected", _selectedIds.Count].Value
+        : FilterApplied
+            ? Localizer["Notifications.Delete.Warning.Filtered", _totalItems].Value
+            : Localizer["Notifications.Delete.Warning.All", _totalItems].Value;
+
+    private bool CanDelete => _selectionTouched ? _selectedIds.Count > 0 : !_loadError;
+
+    private bool IsSelected(NotificationItem notification) =>
+        _selectionTouched ? _selectedIds.Contains(notification.Id) : true;
+
+    private void ArmDelete()
+    {
+        if (_busy)
+            return;
+        _deleteArmed = true;
+        _selectionTouched = false;
+        _selectedIds.Clear();
+    }
+
+    private void CancelDelete()
+    {
+        if (_busy)
+            return;
+        _deleteArmed = false;
+        _selectionTouched = false;
+        _selectedIds.Clear();
+    }
+
+    /// <summary>
+    /// Any manual change switches the delete target from the filter to the
+    /// explicit visible selection, so the filter can never widen it.
+    /// </summary>
+    private void SetSelected(NotificationItem notification, bool selected)
+    {
+        if (!_selectionTouched)
+        {
+            _selectionTouched = true;
+            _selectedIds.Clear();
+        }
+
+        if (selected)
+            _selectedIds.Add(notification.Id);
+        else
+            _selectedIds.Remove(notification.Id);
+    }
+
+    private async Task<TableData<NotificationItem>> LoadHistoryAsync(TableState state, CancellationToken ct)
+    {
+        // A manual selection only ever covers the rows currently on screen.
+        if (_selectionTouched)
+            _selectedIds.Clear();
+
+        if (!TryGetDateRange(out var fromUtc, out var toUtc))
+        {
+            _loadError = false;
+            return new TableData<NotificationItem> { Items = [] };
+        }
+
+        try
+        {
+            if (!_initializedHistory)
+            {
+                await NotificationService.RefreshAsync(ct);
+                _initializedHistory = true;
+            }
+            var (items, total) = await NotificationService.GetHistoryAsync(
+                state.Page * state.PageSize,
+                state.PageSize,
+                ct,
+                searchText: _searchText,
+                isRead: IsReadFilter,
+                fromUtc: fromUtc,
+                toUtc: toUtc);
+            ct.ThrowIfCancellationRequested();
+            _loadError = false;
+            _totalItems = total;
+            return new TableData<NotificationItem> { Items = items, TotalItems = total };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not load notification history.");
+            _loadError = true;
+            return new TableData<NotificationItem> { Items = [] };
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_busy)
+            return;
+        _busy = true;
+        _actionError = null;
+        try
+        {
+            await NotificationService.RefreshAsync();
+            _initializedHistory = true;
+            if (_table is not null)
+                await _table.ReloadServerData();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not refresh notification history.");
+            _actionError = Localizer["Notifications.Errors.Refresh"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        if (_busy)
+            return;
+        var filter = CurrentFilter();
+        if (filter is null)
+            return;
+
+        _busy = true;
+        _actionError = null;
+        try
+        {
+            await NotificationService.MarkAllAsReadAsync(filter);
+            if (_table is not null)
+                await _table.ReloadServerData();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not mark all notifications as read.");
+            _actionError = Localizer["Notifications.Errors.MarkAllRead"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_busy || !CanDelete)
+            return;
+        var filter = _selectionTouched ? null : CurrentFilter();
+        if (!_selectionTouched && filter is null)
+            return;
+
+        var ids = _selectionTouched ? _selectedIds.ToArray() : null;
+        _busy = true;
+        _actionError = null;
+        try
+        {
+            await NotificationService.DismissAsync(ids, filter);
+            _deleteArmed = false;
+            _selectionTouched = false;
+            _selectedIds.Clear();
+            if (_table is not null)
+                await _table.ReloadServerData();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not delete notifications.");
+            _actionError = Localizer["Notifications.Errors.Delete"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ReloadFirstPageAsync()
+    {
+        CancelDelete();
+        if (_table is null)
+            return;
+        if (_table.CurrentPage == 0)
+            await _table.ReloadServerData();
+        else
+            _table.NavigateTo(0);
+    }
+
+    private async Task ClearFiltersAsync()
+    {
+        _searchText = string.Empty;
+        _readStateFilter = ReadFilterAll;
+        _fromDate = null;
+        _toDate = null;
+        _validationMessage = null;
+        await ReloadFirstPageAsync();
+    }
+
+    private Task OpenAsync(NotificationItem notification) => SetReadAsync(notification, isRead: true, open: true);
+
+    private async Task SetReadAsync(NotificationItem notification, bool isRead, bool open = false)
+    {
+        if (_busy)
+            return;
+        _busy = true;
+        _actionError = null;
+        try
+        {
+            await NotificationService.SetReadAsync(notification.Id, isRead);
+            if (!open && _table is not null)
+                await _table.ReloadServerData();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not update notification read state.");
+            _actionError = Localizer["Notifications.Errors.Update"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        if (open)
+        {
+            // Navigate to the linked action even if the notice was already read
+            // or resolved; the read-state mutation is best effort.
+            Navigation.NavigateTo(notification.TargetUrl);
+        }
+    }
+
+    private bool TryGetDateRange(out DateTimeOffset? fromUtc, out DateTimeOffset? toUtc)
+    {
+        _validationMessage = null;
+        fromUtc = null;
+        toUtc = null;
+
+        if (_fromDate.HasValue)
+        {
+            try
+            {
+                fromUtc = TimeZoneConversion.GetStartOfLocalDateUtc(
+                    DateOnly.FromDateTime(_fromDate.Value),
+                    DisplayTimeZone.CurrentTimeZone);
+            }
+            catch (ArgumentException)
+            {
+                _validationMessage = Localizer["Notifications.Validation.FromNonexistent", DisplayTimeZone.CurrentTimeZone.Id].Value;
+                return false;
+            }
+        }
+
+        if (_toDate.HasValue)
+        {
+            var to = DateOnly.FromDateTime(_toDate.Value);
+            if (to == DateOnly.MaxValue)
+            {
+                _validationMessage = Localizer["Notifications.Validation.ToOutOfRange"].Value;
+                return false;
+            }
+
+            try
+            {
+                toUtc = TimeZoneConversion.GetStartOfLocalDateUtc(
+                    to.AddDays(1),
+                    DisplayTimeZone.CurrentTimeZone);
+            }
+            catch (ArgumentException)
+            {
+                _validationMessage = Localizer["Notifications.Validation.ToNonexistent", DisplayTimeZone.CurrentTimeZone.Id].Value;
+                return false;
+            }
+        }
+
+        if (fromUtc.HasValue && toUtc.HasValue && fromUtc.Value >= toUtc.Value)
+        {
+            _validationMessage = Localizer["Notifications.Validation.RangeOrder"].Value;
+            return false;
+        }
+
+        return true;
+    }
+}

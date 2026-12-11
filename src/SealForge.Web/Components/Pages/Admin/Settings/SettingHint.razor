@@ -1,0 +1,19 @@
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+
+@inject IStringLocalizer<SharedResource> Localizer
+
+<div class="mud-text-secondary sf-setting-hint">
+    @Localizer["AdminSettings.Hint", Recommended, Min, Max, ResolvedUnit]
+</div>
+
+@code {
+    [Parameter] public string Recommended { get; set; } = string.Empty;
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; }
+    [Parameter] public string Unit { get; set; } = string.Empty;
+
+    private string ResolvedUnit => string.IsNullOrEmpty(Unit)
+        ? Localizer["AdminSettings.Unit.Minutes"].Value
+        : Unit;
+}

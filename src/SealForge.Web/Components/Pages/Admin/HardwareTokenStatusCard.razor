@@ -1,0 +1,517 @@
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using Microsoft.JSInterop
+@using SealForge.Application.Dtos
+@using SealForge.Application.Interfaces
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
+@implements IAsyncDisposable
+@inject WorkerTokenStatusService WorkerTokenStatusService
+@inject WorkerPinSecretService WorkerPinSecretService
+@inject IAdminActionAuthorizationService AdminAuth
+@inject IAuditService AuditService
+@inject IJSRuntime JS
+@inject IPagePollingTimerFactory PagePollingTimerFactory
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudPaper id="hardware-token-status" Class="pa-6 mt-6" Elevation="1">
+    <div class="d-flex justify-space-between align-start gap-3">
+        <div>
+            <MudText Typo="Typo.h6">@Localizer["AdminHardwareToken.Title"]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["AdminHardwareToken.Description"]</MudText>
+        </div>
+        <MudChip T="string" Color="@TokenStatusColor" Size="Size.Small">@TokenStatusLabel</MudChip>
+    </div>
+
+    @if (tokenStatus is null)
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mt-4">@Localizer["AdminHardwareToken.LoadingStatus"]</MudText>
+    }
+    else
+    {
+        <MudGrid Class="mt-3">
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokens.TokenLabelField"]</MudText>
+                <MudText Typo="Typo.body2">@DisplayValue(tokenStatus.TokenLabel)</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokens.SerialNumber"]</MudText>
+                <MudText Typo="Typo.body2">@DisplayValue(tokenStatus.TokenSerialNumber)</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminHardwareToken.CertificateThumbprint"]</MudText>
+                @if (tokenStatus.TokenCertificateThumbprints.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">—</MudText>
+                }
+                else
+                {
+                    @foreach (var thumbprint in tokenStatus.TokenCertificateThumbprints)
+                    {
+                        <MudText Typo="Typo.body2"><code>@thumbprint</code></MudText>
+                    }
+                }
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminHardwareToken.PinConfiguration"]</MudText>
+                <MudText Typo="Typo.body2" Color="@PinStatusColor">@PinStatusLabel</MudText>
+            </MudItem>
+        </MudGrid>
+
+        @if (!string.IsNullOrWhiteSpace(tokenStatus.TimestampError))
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+                @Localizer["AdminHardwareToken.TimestampAuthorityError", tokenStatus.TimestampError]
+            </MudAlert>
+        }
+
+        <MudPaper Class="pa-4 mt-4" Outlined="true">
+            <MudText Typo="Typo.subtitle2">@Localizer["AdminTokens.TokenPin"]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                @Localizer["AdminHardwareToken.PinEncryptionDescription"]
+            </MudText>
+            @if (!string.IsNullOrWhiteSpace(tokenStatus.PinLifecycleReason))
+            {
+                <MudAlert Severity="@(tokenStatus.PinZeroized || !tokenStatus.PinConfigured ? Severity.Warning : Severity.Info)" Dense="true" Class="mt-3">
+                    @tokenStatus.PinLifecycleReason
+                </MudAlert>
+            }
+            <div class="d-flex align-center gap-3 mt-3">
+                <input id="sealforge-token-pin"
+                       type="password"
+                       autocomplete="off"
+                       aria-label="@Localizer["AdminTokens.TokenPin"].Value"
+                       class="mud-input-control mud-input-outlined"
+                       disabled="@isPinSaving" />
+                <button type="button"
+                        class="mud-button-root mud-button mud-button-outlined mud-button-outlined-primary"
+                        @onclick="StoreEncryptedPin"
+                        disabled="@isPinSaving">
+                    @(isPinSaving
+                        ? Localizer["AdminSettings.Saving"].Value
+                        : Localizer["AdminHardwareToken.SaveEncryptedPin"].Value)
+                </button>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(pinMessage))
+            {
+                <MudText Typo="Typo.caption" Color="@PinMessageColor" Class="mt-2">@pinMessage</MudText>
+            }
+        </MudPaper>
+        @if (!tokenStatus.TokenDetected || !tokenStatus.ConfigurationComplete)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+                @Localizer["AdminHardwareToken.NoTokenFound"]
+            </MudAlert>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(tokenStatus.Message))
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-3">@tokenStatus.Message</MudText>
+        }
+    }
+
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+               OnClick="RefreshTokenStatus" Disabled="@(isTokenStatusLoading || isPinSaving)"
+               StartIcon="@Icons.Material.Filled.Refresh" Class="mt-4">
+        @(isTokenStatusLoading
+            ? Localizer["Common.Refreshing"].Value
+            : Localizer["Common.Refresh"].Value)
+    </MudButton>
+</MudPaper>
+
+<MfaReVerificationModal Visible="@_showMfaReVerification"
+                         VisibleChanged="@OnMfaVisibilityChanged"
+                         ActionDescription="@_mfaActionDescription"
+                         OnVerified="@HandleMfaVerified"
+                         OnCancelled="@HandleMfaCancelled" />
+
+@code {
+    private HardwareTokenStatusResponse? tokenStatus;
+    private bool isTokenStatusLoading;
+    private bool isPinSaving;
+    private string? pinMessage;
+    private bool _pinMessageIsSuccess;
+    private bool _showMfaReVerification;
+    private string _mfaActionDescription = string.Empty;
+    private Func<Task>? _pendingMfaAction;
+    private CancellationTokenSource? _refreshPollingCts;
+    private Task? _refreshPollingTask;
+    private bool _disposed;
+
+    private string TokenStatusLabel => tokenStatus?.Status switch
+    {
+        HardwareTokenStatus.Detected => Localizer["AdminHardwareToken.Status.Detected"].Value,
+        HardwareTokenStatus.NotConfigured => Localizer["AdminLdap.NotConfigured"].Value,
+        HardwareTokenStatus.NotDetected => Localizer["AdminHardwareToken.Status.NotDetected"].Value,
+        _ => Localizer["AdminHardwareToken.Status.Unavailable"].Value
+    };
+
+    private Color TokenStatusColor => tokenStatus?.Status switch
+    {
+        HardwareTokenStatus.Detected => Color.Success,
+        HardwareTokenStatus.NotConfigured => Color.Warning,
+        HardwareTokenStatus.NotDetected => Color.Error,
+        _ => Color.Default
+    };
+
+    private string PinStatusLabel => tokenStatus is null
+        ? Localizer["Common.Loading"].Value
+        : tokenStatus.Status == HardwareTokenStatus.NotConfigured
+            ? Localizer["AdminLdap.NotConfigured"].Value
+            : tokenStatus.PinZeroized
+            ? Localizer["AdminHardwareToken.PinZeroizedReenter"].Value
+            : string.Equals(tokenStatus.PinStorageMode, "encrypted-blob", StringComparison.OrdinalIgnoreCase)
+                ? tokenStatus.EncryptedPinBlobPresent && tokenStatus.PinConfigured
+                    ? tokenStatus.PinPersistenceEnabled
+                        ? Localizer["AdminHardwareToken.PinStoredPersist"].Value
+                        : Localizer["AdminHardwareToken.PinStoredSession"].Value
+                    : !tokenStatus.PinConfigured
+                        ? tokenStatus.PinLifecycleReason?.Contains("re-entry", StringComparison.OrdinalIgnoreCase) == true
+                            ? Localizer["AdminHardwareToken.PinRequiredReenter"].Value
+                            : Localizer["AdminTokens.Status.PinRequired"].Value
+                        : Localizer["AdminTokens.Status.PinRequired"].Value
+                : tokenStatus.Status == HardwareTokenStatus.Unavailable
+                    ? Localizer["AdminHardwareToken.Status.Unavailable"].Value
+                    : !tokenStatus.PinSecretFileConfigured
+                    ? Localizer["AdminLdap.NotConfigured"].Value
+                    : !tokenStatus.PinSecretFileExists
+                        ? Localizer["AdminHardwareToken.PinFileMissing"].Value
+                        : !tokenStatus.PinSecretFileReadable
+                            ? Localizer["AdminHardwareToken.PinNotReadable"].Value
+                            : !tokenStatus.PinSecretFileOwnerOnly
+                                ? Localizer["AdminHardwareToken.PinPermissionsTooBroad"].Value
+                                : !tokenStatus.PinSecretFileHasContent
+                                    ? Localizer["AdminHardwareToken.PinFileEmpty"].Value
+                                    : Localizer["AdminHardwareToken.PinConfiguredReadable"].Value;
+
+    private Color PinStatusColor => tokenStatus is null ||
+        tokenStatus.Status is HardwareTokenStatus.NotConfigured or HardwareTokenStatus.Unavailable
+            ? Color.Default
+            : tokenStatus.PinZeroized ||
+              (string.Equals(tokenStatus.PinStorageMode, "encrypted-blob", StringComparison.OrdinalIgnoreCase) &&
+               (!tokenStatus.EncryptedPinBlobPresent || !tokenStatus.PinConfigured)) ||
+              !tokenStatus.PinSecretFileConfigured ||
+              !tokenStatus.PinSecretFileExists ||
+              !tokenStatus.PinSecretFileReadable ||
+              !tokenStatus.PinSecretFileOwnerOnly ||
+              !tokenStatus.PinSecretFileHasContent
+                ? Color.Error
+                : Color.Success;
+
+    private Color PinMessageColor => _pinMessageIsSuccess
+        ? Color.Success
+        : Color.Error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _mfaActionDescription = Localizer["AdminHardwareToken.MfaAction.ProvisionPin"].Value;
+        await RefreshTokenStatusCore();
+        StartAutoRefresh();
+    }
+
+    private async Task RefreshTokenStatus()
+    {
+        await RefreshTokenStatusCore();
+    }
+
+    private async Task<bool> RefreshTokenStatusCore(CancellationToken cancellationToken = default)
+    {
+        if (isTokenStatusLoading)
+            return false;
+
+        isTokenStatusLoading = true;
+        try
+        {
+            var nextStatus = await WorkerTokenStatusService.GetStatusAsync(cancellationToken);
+            if (PagePollingSemanticComparer.HardwareTokenStatusEqual(tokenStatus, nextStatus))
+                return false;
+
+            tokenStatus = nextStatus;
+            return true;
+        }
+        finally
+        {
+            isTokenStatusLoading = false;
+        }
+    }
+
+    private void StartAutoRefresh()
+    {
+        _refreshPollingCts = new CancellationTokenSource();
+        _refreshPollingTask = RunAutoRefreshAsync(_refreshPollingCts.Token);
+    }
+
+    private async Task RunAutoRefreshAsync(CancellationToken cancellationToken)
+    {
+        await using var timer = PagePollingTimerFactory.Create(
+            TimeSpan.FromSeconds(TokenPollingIntervals.TokensHealthRefreshInterval));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                var changed = await RefreshTokenStatusCore(cancellationToken);
+                if (changed && !_disposed)
+                    await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Normal component disposal.
+        }
+        catch
+        {
+            // The next tick retries the worker status request.
+        }
+    }
+
+    private async Task StoreEncryptedPin()
+    {
+        if (isPinSaving)
+            return;
+
+        // Lock before the first await so a second click cannot start another
+        // browser encryption or worker request.
+        isPinSaving = true;
+        _pinMessageIsSuccess = false;
+        try
+        {
+            var authorization = await AdminAuth.GetCurrentAsync();
+            if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated)
+            {
+                pinMessage = Localizer["AdminHardwareToken.AuthenticationRequired"].Value;
+                return;
+            }
+
+            if (!authorization.IsMfaFresh)
+            {
+                _pendingMfaAction = StoreEncryptedPinCore;
+                _mfaActionDescription = Localizer["AdminHardwareToken.MfaAction.ProvisionPin"].Value;
+                _showMfaReVerification = true;
+                return;
+            }
+
+            await StoreEncryptedPinCore();
+        }
+        catch
+        {
+            pinMessage = Localizer["AdminHardwareToken.ProvisioningStartFailed"].Value;
+        }
+        finally
+        {
+            // A pending MFA callback owns the lock until it runs or is cancelled.
+            if (!_showMfaReVerification)
+                isPinSaving = false;
+        }
+    }
+
+    private async Task StoreEncryptedPinCore()
+    {
+        isPinSaving = true;
+        pinMessage = null;
+        _pinMessageIsSuccess = false;
+        PinPublicKeyResponse? publicKey = null;
+        AdminActionAuthorization? authorization = null;
+        try
+        {
+            // Re-check the step-up immediately before the external side effect.
+            authorization = await AdminAuth.GetCurrentAsync();
+            if (!authorization.IsAdmin ||
+                !authorization.IsMfaAuthenticated ||
+                !authorization.IsMfaFresh ||
+                string.IsNullOrWhiteSpace(authorization.AdminUserId))
+            {
+                pinMessage = Localizer["AdminTokens.FreshMfaPinRequired"].Value;
+                return;
+            }
+
+            publicKey = await WorkerPinSecretService.GetPublicKeyAsync();
+            if (publicKey is null)
+            {
+                pinMessage = Localizer["AdminHardwareToken.WorkerPublicKeyUnavailable"].Value;
+                await RecordPinAuditAsync(
+                    authorization,
+                    AuditEventTypes.PinProvisioningFailed,
+                    AuditOutcomes.Failure,
+                    keyId: null,
+                    keyVersion: null);
+                return;
+            }
+
+            // The JS helper reads and clears the DOM input. Only the encrypted
+            // envelope crosses the Blazor interop boundary.
+            var encryptedBlob = await JS.InvokeAsync<EncryptedPinBlob>(
+                "SealForge.encryptPinFromInput",
+                publicKey.PublicKeySpkiBase64,
+                publicKey.KeyId,
+                "sealforge-token-pin");
+            var registrationId = tokenStatus?.RegisteredTokenId;
+            if (registrationId is null)
+            {
+                pinMessage = Localizer["AdminHardwareToken.StaleRegistration"].Value;
+                return;
+            }
+
+            var boundBlob = encryptedBlob with { RegisteredTokenId = registrationId };
+            var result = await WorkerPinSecretService.StoreEncryptedBlobAsync(boundBlob);
+            pinMessage = result.Success
+                ? Localizer["AdminHardwareToken.PinStoredSuccess"].Value
+                : result.Message ?? Localizer["AdminHardwareToken.PinStoreFailed"].Value;
+            _pinMessageIsSuccess = false;
+            await RecordPinAuditAsync(
+                authorization,
+                result.Success ? AuditEventTypes.PinProvisioned : AuditEventTypes.PinProvisioningFailed,
+                result.Success ? AuditOutcomes.Success : AuditOutcomes.Failure,
+                publicKey.KeyId,
+                $"{publicKey.Algorithm}/{publicKey.KeySizeBits}");
+            _pinMessageIsSuccess = result.Success;
+
+            if (result.Success)
+                await RefreshTokenStatus();
+        }
+        catch (JSException exception)
+        {
+            await TryRecordPinAuditAsync(
+                authorization,
+                AuditEventTypes.PinProvisioningFailed,
+                publicKey);
+            // The JS helper emits only sanitized validation/availability errors;
+            // do not copy any input value into the UI message.
+            pinMessage = exception.Message.Contains("required", StringComparison.OrdinalIgnoreCase)
+                ? Localizer["AdminHardwareToken.PinRequired"].Value
+                : Localizer["AdminHardwareToken.PinEncryptFailed"].Value;
+        }
+        catch (HttpRequestException)
+        {
+            await TryRecordPinAuditAsync(
+                authorization,
+                AuditEventTypes.PinProvisioningFailed,
+                publicKey);
+            pinMessage = Localizer["AdminHardwareToken.PinStoreUnavailable"].Value;
+        }
+        catch
+        {
+            await TryRecordPinAuditAsync(
+                authorization,
+                AuditEventTypes.PinProvisioningFailed,
+                publicKey);
+            pinMessage = Localizer["AdminHardwareToken.ProvisioningFailed"].Value;
+        }
+        finally
+        {
+            if (!_showMfaReVerification)
+                isPinSaving = false;
+            await ClearPinInput();
+        }
+    }
+
+    private async Task TryRecordPinAuditAsync(
+        AdminActionAuthorization? authorization,
+        string eventType,
+        PinPublicKeyResponse? publicKey)
+    {
+        if (authorization is null)
+            return;
+
+        try
+        {
+            await RecordPinAuditAsync(
+                authorization,
+                eventType,
+                AuditOutcomes.Failure,
+                publicKey?.KeyId,
+                publicKey is null ? null : $"{publicKey.Algorithm}/{publicKey.KeySizeBits}");
+        }
+        catch
+        {
+            // The provisioning error is already surfaced; never leak audit internals.
+        }
+    }
+
+    private async Task RecordPinAuditAsync(
+        AdminActionAuthorization authorization,
+        string eventType,
+        string outcome,
+        string? keyId,
+        string? keyVersion)
+    {
+        Guid? actorUserId = Guid.TryParse(authorization.AdminUserId, out var parsedUserId)
+            ? parsedUserId
+            : null;
+        await AuditService.RecordAuditAsync(new AuditRecord(
+            Category: "TokenPin",
+            EventType: eventType,
+            Outcome: outcome,
+            ActorType: AuditActorTypes.AdminUser,
+            ActorUserId: actorUserId,
+            Metadata: new Dictionary<string, object?>
+            {
+                ["keyId"] = keyId ?? "unavailable",
+                ["keyVersion"] = keyVersion ?? "unavailable",
+                ["envelopeVersion"] = 1
+            }));
+    }
+
+    private Task OnMfaVisibilityChanged(bool visible)
+    {
+        _showMfaReVerification = visible;
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleMfaVerified()
+    {
+        var pendingAction = _pendingMfaAction;
+        _pendingMfaAction = null;
+        _showMfaReVerification = false;
+        if (pendingAction is not null)
+            await pendingAction();
+    }
+
+    private Task HandleMfaCancelled()
+    {
+        _pendingMfaAction = null;
+        _mfaActionDescription = Localizer["AdminHardwareToken.MfaAction.ProvisionPin"].Value;
+        isPinSaving = false;
+        return Task.CompletedTask;
+    }
+
+    private async Task ClearPinInput()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("SealForge.clearPinInput", "sealforge-token-pin");
+        }
+        catch (JSException)
+        {
+            // Best-effort only; the user can manually clear the field.
+        }
+    }
+
+    private static string DisplayValue(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "—" : value;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        var cancellation = _refreshPollingCts;
+        cancellation?.Cancel();
+        if (_refreshPollingTask is not null)
+        {
+            try
+            {
+                await _refreshPollingTask;
+            }
+            catch (OperationCanceledException)
+            {
+                // Normal component disposal.
+            }
+        }
+
+        cancellation?.Dispose();
+        _refreshPollingCts = null;
+        _refreshPollingTask = null;
+    }
+}

@@ -1,0 +1,221 @@
+@using Microsoft.Extensions.Diagnostics.HealthChecks
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudDialog Class="sf-modal sf-health-details-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h5">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (!string.IsNullOrWhiteSpace(StatusLabel) || DetailItems.Count > 0)
+        {
+            <div class="sf-health-detail-grid">
+                @if (!string.IsNullOrWhiteSpace(StatusLabel))
+                {
+                    <DetailField Label="@Localizer["Common.Status"]"
+                                 Value="@StatusLabel"
+                                 ValueClass="@GetDetailValueClass(StatusColor)" />
+                }
+
+                @foreach (var item in DetailItems)
+                {
+                    <DetailField Label="@item.Label"
+                                 Value="@ValueOrNone(item.Value)"
+                                 Code="@item.ValueIsCode"
+                                 ValueClass="@GetDetailValueClass(item.ValueColor)" />
+                }
+            </div>
+        }
+
+        @if (CardType == "token" && LockedInstances.Count > 0)
+        {
+            <div class="sf-health-locked-list">
+                <div class="sf-health-locked-list__header">@Localizer["AdminHealth.LockedKeyAccessDetails"]</div>
+                @foreach (var instance in LockedInstances)
+                {
+                    <div class="sf-health-locked-list__item">
+                        <span class="sf-health-locked-list__name">
+                            @instance.DisplayName
+                            @if (!string.IsNullOrWhiteSpace(instance.KeyInstanceId))
+                            {
+                                <code class="sf-health-locked-list__id">@instance.KeyInstanceId</code>
+                            }
+                        </span>
+                        <strong>@instance.LockedAt</strong>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Volumes.Count > 0)
+        {
+            <div class="sf-health-volume-list">
+                @foreach (var volume in Volumes)
+                {
+                    <div class="sf-health-volume @GetVolumeClass(volume)">
+                        <div class="sf-health-volume__header">
+                            <span>@volume.Label</span>
+                            <strong>@FormatPercentage(volume.UsedPercentage)</strong>
+                        </div>
+                        <div class="sf-health-progress" role="progressbar"
+                             aria-valuemin="0" aria-valuemax="100"
+                             aria-valuenow="@GetPercentageValue(volume.UsedPercentage)">
+                            <span style="width:@FormatPercentageCss(volume.UsedPercentage)"></span>
+                        </div>
+                        <div class="sf-health-volume__meta">
+                            <span>@Localizer["AdminHealth.TotalBytes", FormatBytes(volume.TotalBytes)]</span>
+                            <span>@Localizer["AdminHealth.AvailableBytes", FormatBytes(volume.AvailableBytes)]</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (CardType == "modules" && ModuleRows.Count > 0)
+        {
+            <div class="sf-health-modules-table-wrap">
+                <table class="sf-health-modules-table">
+                    <thead>
+                        <tr>
+                            <th class="sf-health-modules-table__path">@Localizer["AdminTokens.Column.Module"]</th>
+                            <th class="sf-health-modules-table__status">@Localizer["Common.Status"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in ModuleRows)
+                        {
+                            <tr>
+                                <td class="sf-health-modules-table__path">
+                                    <code title="@row.Path">@row.Path</code>
+                                </td>
+                                <td class="sf-health-modules-table__status">
+                                    <span class="@GetDetailValueClass(row.StatusColor)">@row.StatusLabel</span>
+                                    @if (row.FailureCode is not null)
+                                    {
+                                        <MudTooltip Text="@GetModuleFailureTooltip(row)" Arrow="true" Placement="Placement.Top">
+                                            <span class="sf-health-modules-table__failure-icon">
+                                                <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Size="Size.Small" aria-label="@Localizer["AdminHealth.LoadFailureDetailsAria"]" />
+                                            </span>
+                                        </MudTooltip>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(InlineAlert))
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="sf-health-inline-alert">
+                @InlineAlert
+            </MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (!string.IsNullOrWhiteSpace(ShortcutHref))
+        {
+            <div class="sf-modal__secondary-actions">
+                <MudButton Variant="Variant.Outlined"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Settings"
+                           OnClick="OpenShortcut"
+                           Class="sf-health-details-shortcut">
+                    @ShortcutText
+                </MudButton>
+            </div>
+        }
+        <div class="sf-modal__primary-actions">
+            <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="@(() => MudDialog.Close())">@Localizer["Common.Close"]</MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public string CardType { get; set; } = "";
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string StatusLabel { get; set; } = "";
+    [Parameter] public Color StatusColor { get; set; } = Color.Default;
+    [Parameter] public List<DetailItem> DetailItems { get; set; } = [];
+    [Parameter] public List<LockedInstanceDetail> LockedInstances { get; set; } = [];
+    [Parameter] public List<HealthVolumeMetric> Volumes { get; set; } = [];
+    [Parameter] public string? InlineAlert { get; set; }
+    [Parameter] public List<ModuleDetailRow> ModuleRows { get; set; } = [];
+    [Parameter] public string? ShortcutText { get; set; }
+    [Parameter] public string? ShortcutHref { get; set; }
+
+    private void OpenShortcut()
+    {
+        if (string.IsNullOrWhiteSpace(ShortcutHref))
+            return;
+
+        MudDialog.Close();
+        Navigation.NavigateTo(ShortcutHref);
+    }
+
+    private static string FormatPercentage(double? value) =>
+        value.HasValue ? $"{value.Value:0.##}%" : "—";
+
+    private string ValueOrNone(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? Localizer["Common.None"].Value : value;
+
+    private static string FormatPercentageCss(double? value) =>
+        value.HasValue
+            ? $"{Math.Clamp(value.Value, 0d, 100d).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%"
+            : "0%";
+
+    private static string GetPercentageValue(double? value) =>
+        value.HasValue
+            ? Math.Clamp(value.Value, 0d, 100d).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+            : "0";
+
+    private static string FormatBytes(long? bytes)
+    {
+        if (bytes is not { } value)
+            return "—";
+
+        if (value < 1024)
+            return $"{value} B";
+
+        var size = (double)value;
+        var unit = "B";
+        foreach (var candidate in new[] { "KB", "MB", "GB", "TB", "PB" })
+        {
+            size /= 1024d;
+            unit = candidate;
+            if (size < 1024d)
+                break;
+        }
+
+        return $"{size:0.##} {unit}";
+    }
+
+    private static string GetVolumeClass(HealthVolumeMetric volume)
+    {
+        if (!volume.UsedPercentage.HasValue)
+            return "sf-health-volume--unavailable";
+        return volume.UsedPercentage.Value >= 90d
+            ? "sf-health-volume--warning"
+            : "sf-health-volume--healthy";
+    }
+
+    private static string GetModuleFailureTooltip(ModuleDetailRow row) =>
+        string.IsNullOrWhiteSpace(row.Reason)
+            ? row.FailureCode ?? string.Empty
+            : $"{row.FailureCode}: {row.Reason}";
+
+    private static string GetDetailValueClass(Color? color) => color switch
+    {
+        Color.Success => "sf-health-detail-value--success",
+        Color.Warning => "sf-health-detail-value--warning",
+        Color.Error => "sf-health-detail-value--error",
+        _ => string.Empty
+    };
+}

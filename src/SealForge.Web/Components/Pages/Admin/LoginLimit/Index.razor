@@ -1,0 +1,341 @@
+@page "/admin/login-limits"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using SealForge.Application.Interfaces
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@using SealForge.Web.Ui
+@attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
+@inject IAdminActionAuthorizationService AdminAuthorization
+@inject RateLimitAdminService RateLimitAdmin
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject IStringLocalizer<SharedResource> Localizer
+
+<PageTitle>@Localizer["AdminLoginLimit.PageTitle"]</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Nav.RateLimits"]</MudText>
+<div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-4">
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["AdminLoginLimit.Description"]</MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        <MudButton Variant="Variant.Outlined" Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)"
+                   StartIcon="@Icons.Material.Filled.FilterAlt"
+                   aria-expanded="@_showFilters.ToString().ToLowerInvariant()"
+                   OnClick="@(() => _showFilters = !_showFilters)">
+            @GetFilterButtonText()
+        </MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.Refresh" OnClick="@RefreshAsync">@Localizer["Common.Refresh"]</MudButton>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(StatusMessage))
+{
+    <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+        @StatusMessage
+    </MudAlert>
+}
+
+@if (_showFilters)
+{
+    <MudPaper Class="pa-3 mb-4">
+        <div class="d-flex flex-wrap align-center gap-3">
+            <MudTextField @bind-Value="entryFilter" Immediate="true" Label="@Localizer["Common.Search"]"
+                          Placeholder="@Localizer["AdminLoginLimit.Column.Key"]" Variant="Variant.Outlined"
+                          Clearable="true" Class="sf-filter-field"
+                          UserAttributes='new Dictionary<string, object> { ["autocomplete"] = "off", ["name"] = "login-limit-search" }' />
+            <MudSelect T="string" @bind-Value="typeFilter" Label="@Localizer["AdminLoginLimit.RateLimitType"]"
+                       Variant="Variant.Outlined" Class="sf-filter-field">
+                <MudSelectItem T="string" Value="@string.Empty">@Localizer["AdminLoginLimit.AllTypes"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@LoginType">@Localizer["AdminLoginLimit.Kind.Login"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@PasswordResetType">@Localizer["PasswordReset.Title"]</MudSelectItem>
+            </MudSelect>
+            <MudAutocomplete T="LimitKindOption" @bind-Value="kindFilter" Label="@Localizer["AdminLoginLimit.LimitKind"]"
+                             Variant="Variant.Outlined" Class="sf-filter-field"
+                             SearchFunc="SearchLimitKinds"
+                             ToStringFunc="@(option => option is null ? string.Empty : KindLabel(option.Kind))"
+                             Clearable="true" CoerceValue="false" ResetValueOnEmptyText="true"
+                             OpenOnFocus="true" />
+            <MudButton Variant="Variant.Text" Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.ClearAll"
+                       OnClick="@ClearFilters" Class="sf-filter-bar__clear">
+                @Localizer["Common.Clear"]
+            </MudButton>
+        </div>
+    </MudPaper>
+}
+
+@if (entries is null)
+{
+    <MudProgressLinear Indeterminate="true" Class="my-4" />
+}
+else
+{
+    <MudPaper Class="mb-8">
+        @if (!filteredEntries.Any())
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4 sf-empty-state">
+                @(entries.Count == 0 ? Localizer["AdminLoginLimit.Empty.None"] : Localizer["AdminLoginLimit.Empty.Filtered"])
+            </MudText>
+        }
+        else
+        {
+            <MudTable Items="@filteredEntries" Hover="true" Striped="true">
+                <HeaderContent>
+                    <MudTh>@Localizer["AdminLoginLimit.RateLimitType"]</MudTh>
+                    <MudTh>@Localizer["AdminLoginLimit.LimitKind"]</MudTh>
+                    <MudTh>@Localizer["AdminLoginLimit.Column.Key"]</MudTh>
+                    <MudTh>@Localizer["AdminLoginLimit.Column.Count"]</MudTh>
+                    <MudTh>@Localizer["AdminLoginLimit.Column.BlockedUntil"]</MudTh>
+                    <MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate Context="entry">
+                    <MudTd DataLabel="@Localizer["AdminLoginLimit.RateLimitType"]">@GetKindLabel(entry.Kind)</MudTd>
+                    <MudTd DataLabel="@Localizer["AdminLoginLimit.LimitKind"]">@KindLabel(entry.Kind)</MudTd>
+                    <MudTd DataLabel="@Localizer["AdminLoginLimit.Column.Key"]"><MudText Typo="Typo.body2"><code>@entry.Key</code></MudText></MudTd>
+                    <MudTd DataLabel="@Localizer["AdminLoginLimit.Column.Count"]">@entry.FailureCount</MudTd>
+                    <MudTd DataLabel="@Localizer["AdminLoginLimit.Column.BlockedUntil"]">@DisplayTimeZone.Format(entry.BlockedUntil)</MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning"
+                                   StartIcon="@Icons.Material.Filled.LockOpen"
+                                   OnClick="@(() => UnlockEntryAsync(entry))">
+                            @Localizer["AdminLoginLimit.Unlock"]
+                        </MudButton>
+                    </MudTd>
+                </RowTemplate>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }"
+                                   RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" />
+                </PagerContent>
+            </MudTable>
+        }
+    </MudPaper>
+}
+
+<MfaReVerificationModal Visible="@_showMfaReVerification"
+                         VisibleChanged="@OnMfaVisibilityChanged"
+                         ActionDescription="@_mfaActionDescription"
+                         OnVerified="@HandleMfaVerified"
+                         OnCancelled="@HandleMfaCancelled" />
+
+@code {
+    private const string LoginType = "Login";
+    private const string PasswordResetType = "Password Reset";
+
+    private List<IRateLimitEntry>? entries;
+    private string entryFilter = string.Empty;
+    private string _typeFilter = string.Empty;
+    private LimitKindOption? kindFilter;
+
+    private string typeFilter
+    {
+        get => _typeFilter;
+        set
+        {
+            _typeFilter = value;
+            if (kindFilter?.Kind is { } kind && !TypeMatches(kind))
+                kindFilter = null;
+        }
+    }
+
+    private bool _showFilters;
+    private string? StatusMessage;
+    private bool StatusMessageIsError;
+
+    private bool _showMfaReVerification;
+    private string _mfaActionDescription = string.Empty;
+    private IRateLimitEntry? _pendingUnlock;
+
+    private int ActiveFilterCount =>
+        (string.IsNullOrWhiteSpace(entryFilter) ? 0 : 1) +
+        (string.IsNullOrEmpty(typeFilter) ? 0 : 1) +
+        (kindFilter?.Kind.HasValue == true ? 1 : 0);
+
+    private string GetFilterButtonText() => ActiveFilterCount > 0 ? $"Filter ({ActiveFilterCount})" : "Filter";
+
+    private void ClearFilters()
+    {
+        entryFilter = string.Empty;
+        typeFilter = string.Empty;
+        kindFilter = null;
+    }
+
+    private IEnumerable<IRateLimitEntry> filteredEntries
+    {
+        get
+        {
+            if (entries is null)
+                return Enumerable.Empty<IRateLimitEntry>();
+
+            IEnumerable<IRateLimitEntry> filtered = entries;
+            if (!string.IsNullOrWhiteSpace(entryFilter))
+            {
+                var search = entryFilter.Trim();
+                filtered = filtered.Where(entry => entry.Key.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrEmpty(typeFilter))
+                filtered = filtered.Where(entry => TypeMatches(entry.Kind));
+
+            if (kindFilter?.Kind is { } kind)
+                filtered = filtered.Where(entry => entry.Kind == kind);
+
+            return filtered;
+        }
+    }
+
+    private bool TypeMatches(RateLimitKind kind) =>
+        typeFilter switch
+        {
+            LoginType => kind is RateLimitKind.LoginIp or RateLimitKind.LoginUsername,
+            PasswordResetType => kind is RateLimitKind.PasswordResetConsume or RateLimitKind.PasswordResetGenerate,
+            _ => true,
+        };
+
+    private string KindLabel(RateLimitKind? kind) =>
+        Localizer[LimitKindOption.LabelKeyFor(kind)].Value;
+
+    private Task<IEnumerable<LimitKindOption>> SearchLimitKinds(
+        string value, CancellationToken cancellationToken)
+    {
+        var term = value?.Trim() ?? string.Empty;
+        IEnumerable<LimitKindOption> matches = LimitKindOption.Options
+            .Where(option => option.Kind is null || TypeMatches(option.Kind.Value))
+            .Where(option => KindLabel(option.Kind).Contains(term, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult(matches);
+    }
+
+    protected override void OnInitialized()
+    {
+        _mfaActionDescription = Localizer["AdminLoginLimit.MfaActionGeneric"].Value;
+        if (_serviceProvider is not { } sp) return;
+        using var scope = sp.CreateScope();
+        _blazorServer = new BlazorServices
+        {
+            LoginRateLimiter = scope.ServiceProvider.GetRequiredService<IInteractiveLoginRateLimiter>(),
+            PasswordResetRateLimiter = scope.ServiceProvider.GetRequiredService<IPasswordResetRateLimiter>(),
+        };
+        LoadEntries();
+    }
+
+    private void LoadEntries()
+    {
+        var blazor = _blazorServer;
+        if (blazor == null) { entries = []; return; }
+
+        var loginEntries = blazor.LoginRateLimiter.GetAllBlockedEntries()
+            .Select(e => new UnifiedRateLimitEntry(e.Key, e.Type == BlockedEntryType.Ip ? RateLimitKind.LoginIp : RateLimitKind.LoginUsername, e.BlockedUntil, e.FailureCount));
+
+        var passwordResetEntries = blazor.PasswordResetRateLimiter.GetAllEntries()
+            .Select(e => new PasswordResetUnifiedEntry(e.Ip, e.Type, e.BlockedUntil, e.FailureCount));
+
+        entries = loginEntries.Cast<IRateLimitEntry>().Concat(passwordResetEntries.Cast<IRateLimitEntry>())
+            .OrderByDescending(e => e.BlockedUntil)
+            .ToList();
+    }
+
+    private async Task UnlockEntryAsync(IRateLimitEntry entry)
+    {
+        StatusMessage = null;
+
+        var authorization = await AdminAuthorization.GetCurrentAsync();
+        if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated)
+        {
+            StatusMessage = Localizer["AdminLoginLimit.SessionRequired"].Value;
+            StatusMessageIsError = true;
+            return;
+        }
+
+        if (!authorization.IsMfaFresh)
+        {
+            _pendingUnlock = entry;
+            _mfaActionDescription = Localizer["AdminLoginLimit.MfaActionDescription", GetKindLabel(entry.Kind), entry.Key].Value;
+            _showMfaReVerification = true;
+            return;
+        }
+
+        await UnlockCoreAsync(entry);
+    }
+
+    private async Task UnlockCoreAsync(IRateLimitEntry entry)
+    {
+        var result = await RateLimitAdmin.UnlockAsync(entry.Kind, entry.Key);
+        if (!result.Succeeded)
+        {
+            StatusMessage = result.Error ?? Localizer["AdminLoginLimit.UnlockFailed"].Value;
+            StatusMessageIsError = true;
+            return;
+        }
+
+        LoadEntries();
+        StatusMessage = Localizer["AdminLoginLimit.Unlocked", GetKindLabel(entry.Kind), entry.Key].Value;
+        StatusMessageIsError = false;
+    }
+
+    private async Task HandleMfaVerified()
+    {
+        var pending = _pendingUnlock;
+        _pendingUnlock = null;
+        if (pending is not null)
+            await UnlockCoreAsync(pending);
+    }
+
+    private Task HandleMfaCancelled()
+    {
+        _pendingUnlock = null;
+        return Task.CompletedTask;
+    }
+
+    private Task OnMfaVisibilityChanged(bool visible)
+    {
+        _showMfaReVerification = visible;
+        return Task.CompletedTask;
+    }
+
+    private string GetKindLabel(RateLimitKind kind) => kind switch
+    {
+        RateLimitKind.LoginIp => Localizer["AdminLoginLimit.Kind.Login"].Value,
+        RateLimitKind.LoginUsername => Localizer["AdminLoginLimit.Kind.Login"].Value,
+        RateLimitKind.PasswordResetConsume => Localizer["PasswordReset.Title"].Value,
+        RateLimitKind.PasswordResetGenerate => Localizer["PasswordReset.Title"].Value,
+        _ => kind.ToString(),
+    };
+
+    private async Task RefreshAsync()
+    {
+        LoadEntries();
+        await Task.CompletedTask;
+    }
+
+    // ── Unified entry models ────────────────────────────────────
+
+    private sealed record UnifiedRateLimitEntry(
+        string Key,
+        RateLimitKind Kind,
+        DateTimeOffset BlockedUntil,
+        int FailureCount) : IRateLimitEntry;
+
+    private sealed record PasswordResetUnifiedEntry(
+        string Ip,
+        PasswordResetLimitType Type,
+        DateTimeOffset BlockedUntil,
+        int FailureCount) : IRateLimitEntry
+    {
+        string IRateLimitEntry.Key => Ip;
+        RateLimitKind IRateLimitEntry.Kind => Type == PasswordResetLimitType.Consume
+            ? RateLimitKind.PasswordResetConsume
+            : RateLimitKind.PasswordResetGenerate;
+    }
+
+    // ── Blazor DI workaround ────────────────────────────────────
+    // Program.cs registers both limiters as singletons; we resolve
+    // them via a scoped helper to avoid direct service location.
+
+    [Inject] private IServiceProvider? _serviceProvider { get; set; }
+
+    private sealed class BlazorServices
+    {
+        public required IInteractiveLoginRateLimiter LoginRateLimiter { get; init; }
+        public required IPasswordResetRateLimiter PasswordResetRateLimiter { get; init; }
+    }
+
+    private BlazorServices? _blazorServer;
+}

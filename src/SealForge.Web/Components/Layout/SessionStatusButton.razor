@@ -1,0 +1,596 @@
+@using System.Globalization
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using MudBlazor
+@using SealForge.Web.Auth
+@using SealForge.Web.Components.Pages.Admin
+@using SealForge.Web.Services
+@using SealForge.Application.Interfaces
+@using SealForge.Web.Components.Layout.SessionDialogs
+@implements IDisposable
+@inject SessionManagementService SessionManagement
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+@inject MfaReVerificationTicketStore MfaTicketStore
+@inject IRuntimeConfigurationService RuntimeConfiguration
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+@inject LanguageSwitchGuard LanguageGuard
+
+@* Session countdown in the appbar + warning dialogs (Part 2/3) + MFA re-verification (Part 3/3). *@
+
+@if (_hasSession && !_isRevoked)
+{
+    <MudMenu Class="sf-session-menu" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+        <ActivatorContent Context="menuCtx">
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Inherit"
+                       Class="@ActivatorCssClass"
+                       OnClick="@menuCtx.ToggleAsync"
+                       aria-label="@Localizer["Session.Status"]">
+                <span class="sf-session-time">@_displayTime</span>
+                <MudIcon Icon="@ActivatorIcon"
+                         Size="Size.Medium"
+                         Class="sf-session-activator-icon" />
+            </MudButton>
+        </ActivatorContent>
+        <ChildContent>
+            <div class="sf-session-panel">
+                <div class="sf-session-header">
+                    <MudText Typo="Typo.subtitle1">@Localizer["Session.Status"]</MudText>
+                </div>
+                <MudDivider />
+                <div class="sf-session-rows">
+                    @* Row 1: Absolute session *@
+                    <div class="sf-session-row @GetRowClass(AbsoluteSeverity)">
+                        <MudIcon Icon="@Icons.Material.Filled.Bolt"
+                                 Size="Size.Small"
+                                 Class="sf-session-row-icon" />
+                        <span class="sf-session-row-label">@Localizer["Session.Absolute"]</span>
+                        <span class="sf-session-row-value @GetRowValueClass(AbsoluteSeverity)">@FormatCountdown(_absoluteRemaining)</span>
+                    </div>
+
+                    @* Row 2: Idle timeout — effective budget = min(idle, absolute);
+                       idle can never extend past the absolute session limit. *@
+                    <div class="sf-session-row @GetRowClass(IdleSeverity)">
+                        <MudIcon Icon="@Icons.Material.Filled.Bedtime"
+                                 Size="Size.Small"
+                                 Class="sf-session-row-icon" />
+                        <span class="sf-session-row-label">@Localizer["Session.IdleTimeout"]</span>
+                        <span class="sf-session-row-value @GetRowValueClass(IdleSeverity)">@FormatCountdown(EffectiveIdleRemaining)</span>
+                    </div>
+
+                    @* Row 3: MFA freshness — clickable for TOTP re-verification (Part 3/3) *@
+                    <div class="sf-session-row @GetRowClass(MfaSeverity) sf-session-row--clickable"
+                         @onclick="OpenMfaReVerificationAsync"
+                         @onkeydown="OnMfaRowKeyDown"
+                         tabindex="0"
+                         role="button"
+                         aria-label="@Localizer["Session.RefreshMfa"]">
+                        <MudIcon Icon="@Icons.Material.Filled.Lock"
+                                 Size="Size.Small"
+                                 Class="sf-session-row-icon" />
+                        <span class="sf-session-row-label">@Localizer["Session.MfaFreshness"]</span>
+                        @if (_mfaExpired)
+                        {
+                            <span class="sf-session-row-value sf-session-row-value--error">@Localizer["Common.Expired"]</span>
+                        }
+                        else
+                        {
+                            <span class="sf-session-row-value @GetRowValueClass(MfaSeverity)">@FormatCountdown(_mfaRemaining)</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </ChildContent>
+    </MudMenu>
+
+    @* MFA re-verification modal — ticket-only refresh, no application action (Part 3/3) *@
+    <MfaReVerificationModal @bind-Visible="_mfaModalVisible"
+                             ActionDescription="@Localizer["Session.RefreshMfaAction"]"
+                             OnVerified="OnMfaVerifiedAsync"
+                             OnCancelled="OnMfaCancelledAsync" />
+}
+
+@code {
+    private enum Severity { Default, Warning, Error }
+
+    // ── Dialog thresholds (user-approved: 1 min idle / 5 min absolute) ──
+    private const double IdleWarningThresholdSeconds = 60;   // 1 minute
+    private const double AbsoluteWarningThresholdSeconds = 300; // 5 minutes
+    private const double NoIdleWindowBelowAbsoluteSeconds = 60; // no idle dialog if absolute ≤ 60s
+
+    private Timer? _timer;
+    private bool _hasSession;
+    private bool _isRevoked;
+    private bool _disposed;
+
+    // Deadlines (UTC)
+    private DateTimeOffset _absoluteDeadline;
+    private DateTimeOffset _idleDeadline;
+    private DateTimeOffset? _mfaDeadline;
+    private DateTimeOffset _effectiveDeadline;
+
+    // Remaining seconds
+    private double _absoluteRemaining;
+    private double _idleRemaining;
+    private double _mfaRemaining;
+    private double _effectiveRemaining;
+
+    // Display
+    private string _displayTime = "--:--";
+    private bool _showWarning;
+    private bool _isError;
+    private bool _mfaExpired;
+
+    // ── Dialog state ──
+    private IDialogReference? _activeDialog;
+    private bool _idleDialogOpen;
+    private bool _absoluteDialogOpen;
+    private bool _absoluteDialogDismissed;
+    private DateTimeOffset _lastIdleDeadline;
+
+    // ── MFA re-verification modal state (Part 3/3) ──
+    private bool _mfaModalVisible;
+    private IDisposable? _languageBlock;
+
+    // Severity per row
+    private Severity AbsoluteSeverity => ComputeSeverity(_absoluteRemaining, isAbsolute: true);
+    private Severity IdleSeverity => ComputeSeverity(EffectiveIdleRemaining, isAbsolute: false);
+    private Severity MfaSeverity => _mfaExpired ? Severity.Error : ComputeSeverity(_mfaRemaining, isAbsolute: false);
+
+    /// <summary>
+    /// Effective idle budget: the idle clock is capped by the absolute session
+    /// limit — once absolute remaining is smaller, idle can no longer be
+    /// extended and the row must show the absolute value (same min rule as the
+    /// header's effective deadline).
+    /// </summary>
+    private double EffectiveIdleRemaining => Math.Min(
+        Math.Max(0, _idleRemaining),
+        Math.Max(0, _absoluteRemaining));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshDeadlinesAsync();
+        _timer = new Timer(async _ => await TickAsync(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private async Task RefreshDeadlinesAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            _hasSession = false;
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        _hasSession = true;
+        var now = DateTimeOffset.UtcNow;
+        var deadlines = SessionManagement.GetDeadlines(user, now);
+
+        if (deadlines is null || deadlines.IsRevoked)
+        {
+            _isRevoked = true;
+            _hasSession = false;
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        _isRevoked = false;
+        _absoluteDeadline = deadlines.AbsoluteDeadline;
+        _idleDeadline = deadlines.IdleDeadline;
+        _mfaDeadline = ResolveMfaDeadline(user, now);
+        _effectiveDeadline = SessionManagement.GetEffectiveDeadline(user, now);
+
+        // Track idle deadline for multi-tab dismiss detection
+        if (_lastIdleDeadline == default)
+            _lastIdleDeadline = _idleDeadline;
+
+        UpdateRemaining(now);
+        ComputeDisplayState();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task TickAsync()
+    {
+        if (_disposed || !_hasSession || _isRevoked) return;
+
+        var now = DateTimeOffset.UtcNow;
+
+        // ── Multi-tab dismiss: detect activity from other tabs ──
+        if (_idleDialogOpen && _lastIdleDeadline != default)
+        {
+            var deadlines = SessionManagement.GetDeadlines(
+                (await AuthStateProvider.GetAuthenticationStateAsync()).User, now);
+            if (deadlines is not null && deadlines.IdleDeadline > _lastIdleDeadline)
+            {
+                // Activity refreshed in another tab → dismiss idle dialog
+                await DismissActiveDialogAsync();
+            }
+        }
+
+        UpdateRemaining(now);
+
+        // Refresh deadlines from the store — RecordActivity (user activity) may
+        // have pushed the idle deadline forward. _idleDeadline drives the
+        // countdown and dialog triggers, so it MUST be refreshed too; the old
+        // code only refreshed _lastIdleDeadline (multi-tab marker), so the
+        // header kept counting down despite real activity.
+        var refreshState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var refreshDeadlines = SessionManagement.GetDeadlines(refreshState.User, now);
+        if (refreshDeadlines is not null)
+        {
+            _idleDeadline = refreshDeadlines.IdleDeadline;
+            _lastIdleDeadline = refreshDeadlines.IdleDeadline;
+            // Refresh the effective deadline too — the base refresh only pulled
+            // _idleDeadline, but the outer _displayTime reads _effectiveRemaining
+            // which depends on _effectiveDeadline (set once at init). Without
+            // this refresh, the outer countdown stayed stale while the inner
+            // dropdown idle row refreshed correctly.
+            _effectiveDeadline = SessionManagement.GetEffectiveDeadline(refreshState.User, now);
+            // Refresh the MFA freshness deadline on every tick as well — the
+            // ticket store is shared across tabs (same session id), so a TOTP
+            // re-verification performed in another tab must flip this tab's
+            // MFA row from Expired back to a live countdown within a second.
+            _mfaDeadline = ResolveMfaDeadline(refreshState.User, now);
+            UpdateRemaining(now); // recompute immediately with the refreshed deadline
+        }
+
+        ComputeDisplayState();
+
+        // ── Dialog trigger logic ──
+        await EvaluateDialogTriggersAsync(now);
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task EvaluateDialogTriggersAsync(DateTimeOffset now)
+    {
+        // Conflict rule: exactly one dialog at a time. Absolute wins.
+        var absoluteRemaining = (_absoluteDeadline - now).TotalSeconds;
+        var idleRemaining = (_idleDeadline - now).TotalSeconds;
+
+        // ── Active dialog lifecycle ──
+        // If the idle dialog is open but idle deadline passed, close it
+        if (_idleDialogOpen && idleRemaining <= 0)
+        {
+            await DismissActiveDialogAsync();
+        }
+
+        // If the absolute dialog is open but absolute deadline passed, close it
+        if (_absoluteDialogOpen && absoluteRemaining <= 0)
+        {
+            await DismissActiveDialogAsync();
+        }
+
+        // Already have a dialog open — don't open another
+        if (_activeDialog is not null) return;
+
+        // ── Absolute warning: ≤ 5 min, no exception — but the user may
+        // dismiss it once per session and keep working; the deadline is
+        // NOT extended and the automatic sign-out at 00:00 still runs. ──
+        if (absoluteRemaining > 0 && absoluteRemaining <= AbsoluteWarningThresholdSeconds)
+        {
+            if (!_absoluteDialogDismissed)
+            {
+                await ShowAbsoluteDialogAsync(absoluteRemaining);
+                return;
+            }
+
+            // Dismissed: fall through — the idle warning (if it ever applies)
+            // still works on its own schedule.
+        }
+
+        // ── Idle warning: ≤ 1 min, BUT only when absolute > 60s (no idle window below 60s) ──
+        // The countdown must use the effective (min of idle/absolute) remaining:
+        // Continue only extends the idle window, never the absolute deadline, so a
+        // dialog driven by raw idle time can offer a Continue that cannot save the
+        // session (absolute expires seconds later and the user is signed out anyway).
+        var effectiveIdleRemaining = Math.Min(idleRemaining, absoluteRemaining);
+        if (effectiveIdleRemaining > 0 && effectiveIdleRemaining <= IdleWarningThresholdSeconds)
+        {
+            // Conflict guard: if absolute ≤ 60s, idle dialog NEVER opens
+            if (absoluteRemaining <= NoIdleWindowBelowAbsoluteSeconds)
+                return;
+
+            await ShowIdleDialogAsync(effectiveIdleRemaining);
+        }
+    }
+
+    // ── Dialog management ────────────────────────────────────────────────
+
+    private async Task ShowIdleDialogAsync(double idleSeconds)
+    {
+        if (_disposed) return;
+
+        var parameters = new DialogParameters
+        {
+            [nameof(IdleWarningDialog.InitialSeconds)] = idleSeconds,
+            [nameof(IdleWarningDialog.OnContinue)] = () => TryContinueSessionAsync(),
+            [nameof(IdleWarningDialog.OnRejected)] = () => SignOutAsync(),
+        };
+
+        var options = new DialogOptions
+        {
+            CloseOnEscapeKey = false,
+            BackdropClick = false,
+            MaxWidth = MaxWidth.ExtraSmall,
+            FullWidth = true,
+        };
+
+        _activeDialog = await DialogService.ShowAsync<IdleWarningDialog>(
+            title: string.Empty, parameters, options);
+        _idleDialogOpen = true;
+
+        var result = await _activeDialog.Result;
+
+        _activeDialog = null;
+        _idleDialogOpen = false;
+    }
+
+    private async Task ShowAbsoluteDialogAsync(double absoluteSeconds)
+    {
+        if (_disposed) return;
+
+        var parameters = new DialogParameters
+        {
+            [nameof(AbsoluteWarningDialog.InitialSeconds)] = absoluteSeconds,
+            [nameof(AbsoluteWarningDialog.OnSignOut)] = () => SignOutAsync(),
+            [nameof(AbsoluteWarningDialog.OnDismiss)] = () =>
+            {
+                // User consciously dismissed the warning — never re-open it
+                // for this session (the absolute deadline cannot move).
+                _absoluteDialogDismissed = true;
+                return Task.CompletedTask;
+            },
+        };
+
+        var options = new DialogOptions
+        {
+            CloseOnEscapeKey = false,
+            BackdropClick = false,
+            MaxWidth = MaxWidth.ExtraSmall,
+            FullWidth = true,
+        };
+
+        _activeDialog = await DialogService.ShowAsync<AbsoluteWarningDialog>(
+            title: string.Empty, parameters, options);
+        _absoluteDialogOpen = true;
+
+        var result = await _activeDialog.Result;
+
+        _activeDialog = null;
+        _absoluteDialogOpen = false;
+    }
+
+    private async Task DismissActiveDialogAsync()
+    {
+        if (_activeDialog is not null)
+        {
+            _activeDialog.Close(DialogResult.Ok(false));
+            _activeDialog = null;
+        }
+        _idleDialogOpen = false;
+        _absoluteDialogOpen = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // ── MFA re-verification (Part 3/3) ───────────────────────────────────
+
+    private async Task OpenMfaReVerificationAsync()
+    {
+        _mfaModalVisible = true;
+        _languageBlock = LanguageGuard.Block();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnMfaRowKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" || args.Key == " ")
+        {
+            await OpenMfaReVerificationAsync();
+        }
+    }
+
+    private async Task OnMfaVerifiedAsync()
+    {
+        _mfaModalVisible = false;
+        _languageBlock?.Dispose();
+        _languageBlock = null;
+        // The /auth/mfa-reverify endpoint has already minted a fresh ticket
+        // and refreshed the cookie. Re-read deadlines so the MFA row picks
+        // up the new ticket-verified timestamp.
+        await RefreshDeadlinesAsync();
+    }
+
+    private async Task OnMfaCancelledAsync()
+    {
+        _mfaModalVisible = false;
+        _languageBlock?.Dispose();
+        _languageBlock = null;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // ── Server-side continue ─────────────────────────────────────────────
+
+    private async Task<bool> TryContinueSessionAsync()
+    {
+        try
+        {
+            var state = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = state.User;
+
+            if (user.Identity?.IsAuthenticated != true)
+                return false;
+
+            if (!SessionManagement.TryContinue(user, DateTimeOffset.UtcNow, securityStampValid: true))
+                return false;
+
+            // Refresh deadlines after successful continue
+            await RefreshDeadlinesAsync();
+            return true;
+        }
+        catch
+        {
+            // No network hop: an exception here is a programming/store error.
+            // Report rejection so the dialog surface stays predictable.
+            return false;
+        }
+    }
+
+    // ── Sign-out flow (clean exit via parent's sign-out endpoint) ─────────
+
+    private async Task SignOutAsync()
+    {
+        // Full-load navigation so the server clears the cookie
+        await InvokeAsync(() => Navigation.NavigateTo("/auth/signout", forceLoad: true));
+    }
+
+    // ── Deadline resolution ──────────────────────────────────────────────
+
+    /// <summary>
+    /// Resolves the MFA freshness deadline as: fresh ticket (by sid) else claim.
+    /// Same priority as <see cref="DefaultAdminActionAuthorizationService"/>.
+    /// </summary>
+    private DateTimeOffset? ResolveMfaDeadline(ClaimsPrincipal principal, DateTimeOffset now)
+    {
+        // ── Path 1: fresh ticket in MfaReVerificationTicketStore ──
+        if (TryGetUserId(principal, out var userId))
+        {
+            var sessionId = principal.FindFirst(AuthConstants.SessionIdClaim)?.Value;
+            if (MfaTicketStore.TryGetVerifiedAt(userId, sessionId, out var ticketVerifiedAt))
+            {
+                return ticketVerifiedAt.Add(RuntimeConfiguration.Current.MfaFreshnessWindow);
+            }
+        }
+
+        // ── Path 2: claim-based fallback ──
+        var mfaAuthValue = principal.FindFirst(AuthConstants.MfaAuthenticatedClaim)?.Value;
+        if (!string.Equals(mfaAuthValue, AuthConstants.MfaAuthenticatedValue, StringComparison.Ordinal))
+            return null;
+
+        var rawValue = principal.FindFirst(AuthConstants.MfaVerifiedAtClaim)?.Value;
+        if (string.IsNullOrWhiteSpace(rawValue))
+            return null;
+
+        if (!DateTimeOffset.TryParse(
+                rawValue,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out var verifiedAt))
+            return null;
+
+        return verifiedAt.Add(RuntimeConfiguration.Current.MfaFreshnessWindow);
+    }
+
+    // ── Compute helpers ──────────────────────────────────────────────────
+
+    private void UpdateRemaining(DateTimeOffset now)
+    {
+        _absoluteRemaining = (_absoluteDeadline - now).TotalSeconds;
+        _idleRemaining = (_idleDeadline - now).TotalSeconds;
+        _effectiveRemaining = (_effectiveDeadline - now).TotalSeconds;
+
+        if (_mfaDeadline.HasValue)
+        {
+            _mfaRemaining = (_mfaDeadline.Value - now).TotalSeconds;
+            _mfaExpired = _mfaRemaining <= 0;
+        }
+        else
+        {
+            _mfaRemaining = 0;
+            _mfaExpired = true;
+        }
+    }
+
+    private void ComputeDisplayState()
+    {
+        var effective = Math.Max(0, _effectiveRemaining);
+        var absolute = Math.Max(0, _absoluteRemaining);
+        var idle = Math.Max(0, _idleRemaining);
+
+        _displayTime = FormatCountdown(effective);
+
+        _showWarning = idle <= 120 || absolute <= 300 || _mfaExpired;
+        _isError = absolute <= 60;
+    }
+
+    private static Severity ComputeSeverity(double remainingSeconds, bool isAbsolute)
+    {
+        if (remainingSeconds <= 0) return Severity.Error;
+
+        if (isAbsolute)
+        {
+            if (remainingSeconds <= 60) return Severity.Error;
+            if (remainingSeconds <= 300) return Severity.Warning;
+        }
+        else
+        {
+            if (remainingSeconds <= 120) return Severity.Warning;
+        }
+
+        return Severity.Default;
+    }
+
+    private static string FormatCountdown(double totalSeconds)
+    {
+        if (totalSeconds <= 0) return "00:00";
+
+        var clamped = Math.Min(totalSeconds, 5999);
+        var minutes = (int)(clamped / 60);
+        var seconds = (int)(clamped % 60);
+        return $"{minutes:D2}:{seconds:D2}";
+    }
+
+    private static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId)
+    {
+        userId = Guid.Empty;
+        var rawUserId = principal.FindFirst(AuthConstants.AdminUserIdClaim)?.Value
+            ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(rawUserId, out userId) && userId != Guid.Empty;
+    }
+
+    private string ActivatorCssClass
+    {
+        get
+        {
+            var cls = "sf-session-activator";
+            if (_isError) cls += " sf-session-activator--error";
+            else if (_showWarning) cls += " sf-session-activator--warning";
+            return cls;
+        }
+    }
+
+    // Activator icon: clock by default, warning triangle when a warning is shown
+    // (icon swap + orange/red tinting stay as before).
+    private string ActivatorIcon =>
+        _showWarning || _isError
+            ? Icons.Material.Filled.Warning
+            : Icons.Material.Outlined.AccessTime;
+
+    private static string GetRowClass(Severity severity) => severity switch
+    {
+        Severity.Warning => "sf-session-row--warning",
+        Severity.Error => "sf-session-row--error",
+        _ => string.Empty
+    };
+
+    private static string GetRowValueClass(Severity severity) => severity switch
+    {
+        Severity.Warning => "sf-session-row-value--warning",
+        Severity.Error => "sf-session-row-value--error",
+        _ => string.Empty
+    };
+
+    public void Dispose()
+    {
+        _languageBlock?.Dispose();
+        _languageBlock = null;
+        _disposed = true;
+        _timer?.Dispose();
+    }
+}

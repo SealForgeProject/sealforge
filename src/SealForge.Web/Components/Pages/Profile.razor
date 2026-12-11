@@ -1,0 +1,230 @@
+@page "/profile"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Localization
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@using SealForge.Web.Ui
+@attribute [Authorize(Policy = AuthConstants.InteractiveUserPolicy)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject AccountService AccountService
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SharedResource> Localizer
+@inject NavigationManager Navigation
+
+<PageTitle>@Localizer["Profile.PageTitle"]</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Common.Profile"]</MudText>
+<MudText Typo="Typo.body1" Class="mud-text-secondary mb-6">
+    @Localizer["Profile.Description"]
+</MudText>
+
+@if (_isLoading)
+{
+    <MudPaper Class="pa-6" Elevation="1">
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    </MudPaper>
+}
+else if (_profile is null)
+{
+    <MudAlert Severity="Severity.Error" Dense="true">
+        @Localizer["Profile.LoadFailed"]
+    </MudAlert>
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" md="5">
+            <MudPaper Class="pa-6 h-100" Elevation="1">
+                <MudText Typo="Typo.subtitle2" Class="font-weight-bold">@Localizer["Profile.DisplayName"]</MudText>
+                <MudText Typo="Typo.body2" Class="mb-4">@_profile.DisplayName</MudText>
+
+                <MudText Typo="Typo.subtitle2" Class="font-weight-bold">@Localizer["Common.Username"]</MudText>
+                <MudText Typo="Typo.body2" Class="mb-4">@_profile.Username</MudText>
+
+                <MudText Typo="Typo.subtitle2" Class="font-weight-bold">@Localizer["Common.AuthenticationRealm"]</MudText>
+                <MudText Typo="Typo.body2" Class="mb-4">@_profile.AuthRealm</MudText>
+
+                <MudDivider Class="mb-4" />
+                <MudButton Href="/auth/signout" Variant="Variant.Text" Color="Color.Error"
+                           StartIcon="@Icons.Material.Filled.Logout" FullWidth="true">
+                    @Localizer["Layout.Account.Logout"]
+                </MudButton>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="7">
+            <MudPaper id="change-password" Class="pa-6 h-100" Elevation="1">
+                <MudText Typo="Typo.h6" GutterBottom="true">@Localizer["Profile.ChangePassword"]</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                    @Localizer["Profile.PasswordHint", PasswordPolicy.MinimumLength]
+                </MudText>
+
+                @if (!string.IsNullOrWhiteSpace(_statusMessage))
+                {
+                    <MudAlert Severity="@(_statusIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+                        @_statusMessage
+                    </MudAlert>
+                }
+
+                @if (!_profile.CanChangePassword)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">
+                        @Localizer["Profile.ExternalPassword"]
+                    </MudAlert>
+                }
+                else
+                {
+                    <MudTextField @bind-Value="_currentPassword" Label="@Localizer["Profile.CurrentPasswordLabel"]"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password"
+                                  Immediate="true" OnKeyDown="OnPasswordKeyDown" Class="mb-4"
+                                  UserAttributes='PasswordManagerAttributes.Create()' />
+                    <MudTextField @bind-Value="_newPassword" Label="@Localizer["Common.NewPassword"]"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password"
+                                  Immediate="true"
+                                  OnKeyDown="OnPasswordKeyDown" Class="mb-4"
+                                  UserAttributes='PasswordManagerAttributes.Create()' />
+                    <MudTextField @bind-Value="_confirmPassword" Label="@Localizer["Common.ConfirmNewPassword"]"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password"
+                                  Immediate="true" OnKeyDown="OnPasswordKeyDown" Class="mb-4"
+                                  UserAttributes='PasswordManagerAttributes.Create()' />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                               OnClick="SubmitPasswordChange" Disabled="@_isChangingPassword"
+                               StartIcon="@Icons.Material.Filled.LockReset">
+                        @(_isChangingPassword ? Localizer["Profile.Changing"] : Localizer["Profile.ChangePassword"])
+                    </MudButton>
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12">
+            <MudPaper Class="pa-6 mt-4" Elevation="1">
+                <MudText Typo="Typo.h6" GutterBottom="true">@Localizer["Profile.Language.Title"]</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                    @Localizer["Profile.Language.Description"]
+                </MudText>
+                <div class="d-flex flex-wrap align-center gap-2">
+                    <MudButton Href="@LanguageHref("en")"
+                               Variant="@(IsCurrentLanguage("en") ? Variant.Filled : Variant.Outlined)"
+                               Color="Color.Primary">
+                        @Localizer["Language.English"]
+                    </MudButton>
+                    <MudButton Href="@LanguageHref("tr")"
+                               Variant="@(IsCurrentLanguage("tr") ? Variant.Filled : Variant.Outlined)"
+                               Color="Color.Primary">
+                        @Localizer["Language.Turkish"]
+                    </MudButton>
+                </div>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private AccountProfile? _profile;
+    private bool _isLoading = true;
+    private bool _isChangingPassword;
+    private string? _currentPassword;
+    private string? _newPassword;
+    private string? _confirmPassword;
+    private string? _statusMessage;
+    private bool _statusIsError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        _profile = await AccountService.GetCurrentProfileAsync(authState.User);
+        _isLoading = false;
+    }
+
+    private string LanguageHref(string culture) =>
+        new Uri(
+            new Uri(Navigation.BaseUri),
+            $"set-language?culture={culture}&returnUrl=%2Fprofile")
+            .AbsoluteUri;
+
+    private static bool IsCurrentLanguage(string culture) =>
+        string.Equals(
+            System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
+            culture,
+            StringComparison.OrdinalIgnoreCase);
+
+    private async Task SubmitPasswordChange()
+    {
+        SetStatus(null, isError: false);
+
+        if (_profile?.CanChangePassword != true)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_currentPassword))
+        {
+            SetStatus(Localizer["Profile.Validation.CurrentRequired"], isError: true);
+            return;
+        }
+
+        var passwordError = PasswordPolicy.ValidateNewPassword(_newPassword);
+        if (passwordError is not null)
+        {
+            SetStatus(passwordError, isError: true);
+            return;
+        }
+
+        if (!string.Equals(_newPassword, _confirmPassword, StringComparison.Ordinal))
+        {
+            SetStatus(Localizer["Common.PasswordMismatch"], isError: true);
+            return;
+        }
+
+        _isChangingPassword = true;
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var result = await AccountService.ChangePasswordAsync(
+                authState.User,
+                _currentPassword,
+                _newPassword,
+                CancellationToken.None);
+
+            if (!result.Success)
+            {
+                SetStatus(result.FailureReason ?? Localizer["Profile.Errors.ChangeFailed"], isError: true);
+                return;
+            }
+
+            _currentPassword = null;
+            _newPassword = null;
+            _confirmPassword = null;
+            SetStatus(
+                Localizer["Profile.Success.Detail", Localizer["Layout.Account.Logout"].Value],
+                isError: false);
+            Snackbar.Add(Localizer["Profile.Success.Snackbar"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            SetStatus(Localizer["Profile.Errors.ChangeFailedDetail", ex.Message], isError: true);
+        }
+        finally
+        {
+            _isChangingPassword = false;
+        }
+    }
+
+    private async Task OnPasswordKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || e.ShiftKey || e.Repeat || _isChangingPassword)
+        {
+            return;
+        }
+
+        await SubmitPasswordChange();
+    }
+
+    private void SetStatus(string? message, bool isError)
+    {
+        _statusMessage = message;
+        _statusIsError = isError;
+    }
+}

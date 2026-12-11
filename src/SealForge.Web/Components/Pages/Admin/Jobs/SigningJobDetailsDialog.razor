@@ -1,0 +1,319 @@
+@using Microsoft.Extensions.Localization
+@using Microsoft.EntityFrameworkCore
+@using SealForge.Application.Dtos
+@using SealForge.Domain.Entities
+@using SealForge.Domain.Enums
+@using SealForge.Domain.ValueObjects
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Services
+@using SealForge.Web.Ui
+@implements IDisposable
+@inject IServiceScopeFactory ScopeFactory
+@inject ILogger<SigningJobDetailsDialog> Logger
+@inject IDialogService DialogService
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject IStringLocalizer<SharedResource> Localizer
+@inject SigningJobStatusText JobStatusText
+
+<MudDialog Class="sf-modal sf-job-details-dialog">
+    <TitleContent>
+        <div class="d-flex flex-column">
+            <MudText Typo="Typo.h6">@Localizer["AdminJobs.DetailsTitle"]</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary font-monospace">@Job.Id</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudTabs>
+            <MudTabPanel Text="@Localizer["AdminJobs.Tab.Summary"]">
+                @if (_confirmation is SigningJobAction.Approve)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">@Localizer["AdminJobs.ConfirmApprove"]</MudAlert>
+                }
+                else if (_confirmation is SigningJobAction.Reject or SigningJobAction.Cancel)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@Localizer["AdminJobs.ConfirmReject"]</MudAlert>
+                }
+                <JobProgressPanel Progress="Progress" FileName="@Job.FileName" />
+                <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2">@Localizer["AdminJobs.Tab.Summary"]</MudText>
+                <div class="sf-detail-grid">
+                    <DetailField Label="@Localizer["Common.File"]" Value="@Job.FileName" Full="true" />
+                    <DetailField Label="@Localizer["Jobs.Column.Owner"]" Value="@Owner" />
+                    <DetailField Label="@Localizer["Jobs.Detail.ArtifactType"]" Value="@Job.ArtifactType.ToString()" />
+                    <DetailField Label="@Localizer["Jobs.Detail.InnerFiles"]" Value="@FormatInnerSelection(Job.NupkgInnerArtifactTypes, Job.NupkgInnerEntries)" />
+                    <DetailField Label="@Localizer["AdminJobs.Field.SigningPermissionId"]" Value="@(Job.SigningAssignmentId?.ToString() ?? "—")" Code="true" />
+                    <DetailField Label="@Localizer["AdminJobs.Field.CertificateThumbprint"]" Value="@(Job.CertificateThumbprint ?? "—")" Code="true" />
+                    <DetailField Label="@Localizer["Common.Status"]" Value="@JobStatusText.Of(Job.Status)" ValueClass="@GetStatusValueClass()" />
+                    <DetailField Label="@Localizer["AdminJobs.Field.ErrorCode"]" Value="@DisplayValue(ErrorCode)" Code="true" />
+                    <DetailField Label="@Localizer["Jobs.Detail.FailureReason"]" Value="@DisplayValue(Job.FailureReason)" Full="true" ValueClass="@GetFailureReasonValueClass()" />
+                </div>
+            </MudTabPanel>
+
+            <MudTabPanel Text="@Localizer["AdminJobs.Tab.Diagnostics"]">
+                @if (Progress is { InnerFiles.Count: > 0 })
+                {
+                    <MudExpansionPanels Class="mt-4">
+                        <MudExpansionPanel Text="@Localizer["Jobs.Progress.FilesTitle", Progress.InnerFiles.Count]">
+                            <div class="sf-job-progress__files">
+                                @foreach (var file in Progress.InnerFiles)
+                                {
+                                    <div class="sf-job-progress__file">
+                                        <code>@file.Path</code>
+                                        <span class="sf-job-progress__state">@Localizer[$"Jobs.Progress.File.{file.State}"]</span>
+                                    </div>
+                                }
+                            </div>
+                        </MudExpansionPanel>
+                    </MudExpansionPanels>
+                }
+                @if (string.IsNullOrWhiteSpace(Job.FailureDetail))
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary mt-4">@Localizer["AdminJobs.NoDiagnostics"]</MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Class="sf-job-details__preformatted mt-4">@Job.FailureDetail</MudText>
+                }
+            </MudTabPanel>
+
+            <MudTabPanel Text="@Localizer["AdminJobs.Tab.Events"]">
+                @if (JobEvents.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary mt-4">@Localizer["AdminJobs.NoEvents"]</MudText>
+                }
+                else
+                {
+                    <ol class="sf-job-event-timeline mt-4">
+                        @foreach (var jobEvent in JobEvents)
+                        {
+                            <li class="sf-job-event-timeline__item">
+                                <div class="d-flex align-center justify-space-between flex-wrap gap-2">
+                                    <MudText Typo="Typo.body2" Class="font-weight-bold">@jobEvent.EventType</MudText>
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                        @DisplayTimeZone.Format(jobEvent.OccurredAt)
+                                    </MudText>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(jobEvent.Details))
+                                {
+                                    <MudText Typo="Typo.body2" Class="sf-job-details__preformatted mt-1">@jobEvent.Details</MudText>
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
+            </MudTabPanel>
+
+            <MudTabPanel Text="@Localizer["Nav.Audit"]">
+                @if (AuditEvents.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary mt-4">@Localizer["AdminJobs.NoAudit"]</MudText>
+                }
+                else
+                {
+                    <MudTable Items="@AuditEvents" Hover="true" Striped="true" Dense="true" Breakpoint="Breakpoint.Sm" Class="mt-4">
+                        <HeaderContent>
+                            <MudTh>@Localizer["Notifications.Column.Time"]</MudTh>
+                            <MudTh>@Localizer["Common.EventType"]</MudTh>
+                            <MudTh>@Localizer["Common.Outcome"]</MudTh>
+                            <MudTh>@Localizer["Common.Actor"]</MudTh>
+                            <MudTh>@Localizer["AdminJobs.SanitizedData"]</MudTh>
+                        </HeaderContent>
+                        <RowTemplate Context="audit">
+                            <MudTd DataLabel="@Localizer["Notifications.Column.Time"]">
+                                @DisplayTimeZone.Format(audit.OccurredAt)
+                            </MudTd>
+                            <MudTd DataLabel="@Localizer["Common.EventType"]">@(audit.EventType ?? audit.Category)</MudTd>
+                            <MudTd DataLabel="@Localizer["Common.Outcome"]">@DisplayValue(audit.Outcome)</MudTd>
+                            <MudTd DataLabel="@Localizer["Common.Actor"]">@DisplayValue(audit.ActorType)</MudTd>
+                            <MudTd DataLabel="@Localizer["AdminJobs.SanitizedData"]">
+                                <button type="button" class="sf-job-details__audit-trigger"
+                                        aria-label="@Localizer["AdminJobs.OpenAuditData"]"
+                                        @onclick="() => ShowAuditDataAsync(audit.SanitizedData)">
+                                    <code>@audit.SanitizedData</code>
+                                </button>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+            </MudTabPanel>
+        </MudTabs>
+    </DialogContent>
+    <DialogActions>
+        <div class="sf-modal__primary-actions">
+            <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="@(() => MudDialog.Close())">@Localizer["Common.Close"]</MudButton>
+            @if (OnAction.HasDelegate && Job.Status == SigningJobStatus.PendingApproval)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@_submitted"
+                           OnClick="@(() => SubmitActionAsync(SigningJobAction.Approve))">
+                    @(_confirmation == SigningJobAction.Approve ? Localizer["AdminJobs.ConfirmApproval"] : Localizer["AdminJobs.Approve"])
+                </MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="@_submitted"
+                           OnClick="@(() => SubmitActionAsync(SigningJobAction.Reject))">
+                    @(_confirmation == SigningJobAction.Reject ? Localizer["AdminJobs.ConfirmRejection"] : Localizer["AdminJobs.Reject"])
+                </MudButton>
+            }
+            @* Reject is the terminal alternative while approval is pending, so a
+               separate cancel action would duplicate the same outcome. *@
+            else if (OnAction.HasDelegate && Job.CanCancel)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="@_submitted"
+                           OnClick="@(() => SubmitActionAsync(SigningJobAction.Cancel))">
+                    @(_confirmation == SigningJobAction.Cancel ? Localizer["Jobs.Details.ConfirmCancellation"] : Localizer["Jobs.Details.CancelJob"])
+                </MudButton>
+            }
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public SigningJob Job { get; set; } = null!;
+
+    [Parameter]
+    public IReadOnlyList<JobEvent> JobEvents { get; set; } = Array.Empty<JobEvent>();
+
+    [Parameter]
+    public IReadOnlyList<AuditEvent> AuditEvents { get; set; } = Array.Empty<AuditEvent>();
+
+    [Parameter]
+    public string? ErrorCode { get; set; }
+
+    [Parameter]
+    public string Owner { get; set; } = "—";
+
+    [Parameter]
+    public EventCallback<SigningJobAction> OnAction { get; set; }
+
+    [Parameter]
+    public JobProgress? Progress { get; set; }
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private Task? _refreshTask;
+    private SigningJobAction? _confirmation;
+    private bool _submitted;
+
+    protected override Task OnInitializedAsync()
+    {
+        _refreshTask = RefreshLoopAsync(_lifetime.Token);
+        return Task.CompletedTask;
+    }
+
+    private async Task RefreshLoopAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                try
+                {
+                    using var scope = ScopeFactory.CreateScope();
+                    var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+                    var refreshed = await db.SigningJobs.AsNoTracking()
+                        .SingleOrDefaultAsync(item => item.Id == Job.Id, cancellationToken);
+                    if (refreshed is null)
+                        return;
+                    var events = await db.JobEvents.AsNoTracking()
+                        .Where(item => item.SigningJobId == refreshed.Id)
+                        .OrderBy(item => item.OccurredAt)
+                        .ThenBy(item => item.Id)
+                        .ToListAsync(cancellationToken);
+                    var audits = await db.AuditEvents.AsNoTracking()
+                        .Where(item => item.JobId == refreshed.Id)
+                        .OrderByDescending(item => item.OccurredAt)
+                        .ThenByDescending(item => item.Id)
+                        .ToListAsync(cancellationToken);
+                    if (cancellationToken.IsCancellationRequested)
+                        return;
+                    Job = refreshed;
+                    JobEvents = events;
+                    AuditEvents = audits;
+                    Progress = JobProgressBuilder.Build(refreshed, events);
+                    await InvokeAsync(StateHasChanged);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogDebug(ex, "Could not refresh admin job details {JobId}.", Job.Id);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+    private async Task ShowAuditDataAsync(string data)
+    {
+        var parameters = new DialogParameters<AuditEventDataDialog>
+        {
+            { dialog => dialog.SanitizedData, data }
+        };
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Large,
+            FullWidth = true,
+            CloseButton = true,
+            BackdropClick = false,
+            CloseOnEscapeKey = true
+        };
+
+        await DialogService.ShowAsync<AuditEventDataDialog>(Localizer["AdminJobs.AuditDataTitle"].Value, parameters, options);
+    }
+
+    private async Task SubmitActionAsync(SigningJobAction action)
+    {
+        if (_submitted)
+            return;
+        if (_confirmation != action)
+        {
+            _confirmation = action;
+            return;
+        }
+
+        _submitted = true;
+        MudDialog.Close();
+        await OnAction.InvokeAsync(action);
+    }
+
+    private string GetStatusValueClass() => Job.Status switch
+    {
+        SigningJobStatus.ReadyForDownload => "sf-health-detail-value--success",
+        SigningJobStatus.Failed or SigningJobStatus.Rejected or SigningJobStatus.BlockedByTokenState => "sf-health-detail-value--error",
+        SigningJobStatus.Expired or SigningJobStatus.AwaitingPin or SigningJobStatus.PendingApproval => "sf-health-detail-value--warning",
+        _ => string.Empty
+    };
+
+    private string FormatInnerSelection(
+        ArtifactType types,
+        IReadOnlyList<string> entries)
+    {
+        if (entries.Count > 0)
+            return Localizer["Jobs.Detail.InnerSelectionCount", entries.Count].Value;
+
+        var values = new List<string>(2);
+        if ((types & ArtifactType.Exe) != 0) values.Add(".exe");
+        if ((types & ArtifactType.Dll) != 0) values.Add(".dll");
+        return values.Count == 0 ? Localizer["Jobs.NewJob.PackageOnly"].Value : string.Join(", ", values);
+    }
+
+    private string GetFailureReasonValueClass()
+    {
+        var statusClass = string.IsNullOrWhiteSpace(Job.FailureReason) ? string.Empty : GetStatusValueClass();
+        return string.IsNullOrEmpty(statusClass) ? "sf-detail-value--wrap" : $"{statusClass} sf-detail-value--wrap";
+    }
+
+    private string DisplayValue(string? value)
+        => string.IsNullOrWhiteSpace(value) ? Localizer["AdminJobs.NotRecorded"].Value : value;
+}

@@ -1,0 +1,1982 @@
+@page "/admin/users"
+@using Microsoft.Extensions.Localization
+<PageTitle>@Localizer["AdminUsers.PageTitle"]</PageTitle>
+@using SealForge.Application.Interfaces
+@using Microsoft.EntityFrameworkCore
+@using SealForge.Domain.Enums
+@using SealForge.Domain.Entities
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@using SealForge.Web.Ui
+@using SealForge.Web.Components.Pages.Admin
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
+@inject SealForgeDbContext Db
+@inject IUserManagementService UserManagementService
+@inject ILdapUserSyncService LdapUserSyncService
+@inject AdminPasswordResetService PasswordResetService
+@inject IAdminActionAuthorizationService AdminAuth
+@inject NavigationManager Navigation
+@inject IHttpContextAccessor HttpContextAccessor
+@inject ILdapDirectoryService LdapDirectoryService
+@inject IJSRuntime JS
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Nav.Users"]</MudText>
+
+<div class="d-flex flex-wrap justify-space-between align-center gap-3 mb-4">
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["AdminUsers.Description"]</MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        <MudButton Variant="Variant.Outlined" Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)"
+                   StartIcon="@Icons.Material.Filled.FilterAlt"
+                   aria-expanded="@_showFilters.ToString().ToLowerInvariant()"
+                   OnClick="@(() => _showFilters = !_showFilters)">
+            @GetFilterButtonText()
+        </MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@OpenCreateUserDialog">
+            @Localizer["Common.Create"]
+        </MudButton>
+    </div>
+</div>
+
+@* While the details modal is open it owns the feedback; repeating it behind the
+   overlay produced a second, stale-looking alert after closing. *@
+@if (!string.IsNullOrEmpty(StatusMessage) && !showCreateUserDialog
+     && !(showDetailDialog && _selectedUser is not null)
+     && !(showDeleteUserConfirmationDialog && _selectedUser is not null)
+     && !(showMfaConfirmationDialog && _selectedUser is not null)
+     && !showResetCodeDialog && generatedInitialPassword is null)
+{
+    <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+        @StatusMessage
+    </MudAlert>
+}
+
+@if (showCreateUserDialog)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@Localizer["AdminUsers.CreateTitle"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["AdminUsers.CreateTitle"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               Disabled="@_createUserBusy"
+                               OnClick="@CloseCreateUserDialog"
+                               aria-label="@Localizer["AdminUsers.CloseCreateDialog"]" />
+            </div>
+
+            <div class="sf-modal__body">
+            @if (!string.IsNullOrWhiteSpace(_createUserError))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mb-4">
+                    @_createUserError
+                </MudAlert>
+            }
+
+            <MudForm @ref="_createUserForm">
+                <MudGrid Spacing="2">
+                    <MudItem xs="12">
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            @Localizer["AdminUsers.MfaRequiredNotice"]
+                        </MudAlert>
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudSelect T="Guid" @bind-Value="_createRealmId" @bind-Value:after="OnCreateRealmChanged"
+                                    Label="@Localizer["AdminUsers.AuthenticationRealmRequired"]"
+                                   Variant="Variant.Outlined" FullWidth="true"
+                                   Disabled="@_createUserBusy">
+                            @foreach (var realm in _createRealms)
+                            {
+                                <MudSelectItem T="Guid" Value="@realm.Id">@realm.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12">
+                        <div class="sf-input-action-group">
+                            <MudTextField @bind-Value="_createUsername" @bind-Value:after="OnCreateUsernameChanged"
+                                          Label="@Localizer["Common.Username"]"
+                                          Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                          Required="true" RequiredError="@Localizer["Common.UsernameRequiredError"]"
+                                          Error="@(_createUsernameError is not null)"
+                                          ErrorText="@_createUsernameError"
+                                          OnKeyDown="OnCreateUsernameKeyDown" />
+                            @if (IsCreateLdapRealm)
+                            {
+                                <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                                           Class="flex-shrink-0 sf-field-icon-button"
+                                           Disabled="@(_createUserBusy || _createLdapLookupBusy)"
+                                           OnClick="@LookUpDistinguishedNameAsync"
+                                           aria-label="@Localizer["AdminUsers.LookupDirectoryAccount"]">
+                                    @if (_createLdapLookupBusy)
+                                    {
+                                        <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Small" />
+                                    }
+                                    else
+                                    {
+                                        <MudIcon Icon="@Icons.Material.Filled.Search" />
+                                    }
+                                </MudButton>
+                            }
+                        </div>
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_createDisplayName" Label="@Localizer["Profile.DisplayName"]"
+                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                      Disabled="@(!CanEditCreateDirectoryFields)"
+                                      Required="true" RequiredError="@Localizer["AdminUsers.DisplayNameRequired"]"
+                                      Error="@(_createDisplayNameError is not null)"
+                                      ErrorText="@_createDisplayNameError"
+                                      HelperText='@(IsCreateLdapRealm ? Localizer["AdminUsers.DisplayNameDirectoryHelper"].Value : null)' />
+                    </MudItem>
+                    @if (IsCreateLdapRealm)
+                    {
+                        <MudItem xs="12">
+                            <MudTextField @bind-Value="_createDistinguishedName" Label="@Localizer["AdminUsers.DistinguishedName"]"
+                                          Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                          ReadOnly="true"
+                                          HelperText="@Localizer["AdminUsers.DistinguishedNameHelper"]"
+                                          Error="@(_createDistinguishedNameError is not null)"
+                                          ErrorText="@_createDistinguishedNameError" />
+                        </MudItem>
+                    }
+                    else
+                    {
+                        <MudItem xs="12">
+                            <MudTextField @bind-Value="_createPassword" Label="@Localizer["AdminUsers.InitialPassword"]"
+                                          Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                          InputType="InputType.Password"
+                                          UserAttributes='PasswordManagerAttributes.Create()'
+                                          HelperText="@Localizer["AdminUsers.InitialPasswordHelper"]"
+                                          Error="@(_createPasswordError is not null)"
+                                          ErrorText="@_createPasswordError" />
+                        </MudItem>
+                        @if (!string.IsNullOrWhiteSpace(_createPassword))
+                        {
+                            <MudItem xs="12">
+                                 <MudTextField @bind-Value="_createConfirmPassword" Label="@Localizer["AdminUsers.ConfirmPasswordRequired"]"
+                                              Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                              InputType="InputType.Password"
+                                              UserAttributes='PasswordManagerAttributes.Create()'
+                                              Error="@(_createConfirmPasswordError is not null)"
+                                              ErrorText="@_createConfirmPasswordError" />
+                            </MudItem>
+                        }
+                    }
+                    <MudItem xs="12">
+                        <MudSwitch @bind-Value="_createIsAdmin" Color="Color.Primary"
+                                   Disabled="@(_createUserBusy || !CanEditCreateDirectoryFields)">
+                            @Localizer["AdminUsers.AdministratorRole"]
+                        </MudSwitch>
+                    </MudItem>
+                </MudGrid>
+            </MudForm>
+            </div>
+
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                <MudButton Variant="Variant.Text" Color="Color.Default"
+                           Disabled="@_createUserBusy"
+                           OnClick="@CloseCreateUserDialog">
+                    @Localizer["Common.Cancel"]
+                </MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="@_createUserBusy"
+                           OnClick="@CreateUserAsync">
+                    @if (_createUserBusy)
+                    {
+                        <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Small" Class="me-2" />
+                        <span>@Localizer["Common.CreatingEllipsis"]</span>
+                    }
+                    else
+                    {
+                        <span>@Localizer["Common.Create"]</span>
+                    }
+                </MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@if (_showFilters)
+{
+    <MudPaper Class="pa-3 mb-4">
+        <div class="d-flex flex-wrap align-center gap-3">
+            <MudTextField @bind-Value="searchText" Immediate="true" Label="@Localizer["Common.Search"]"
+                          Placeholder="@Localizer["AdminUsers.SearchPlaceholder"]" Variant="Variant.Outlined"
+                          Clearable="true" Class="sf-filter-field"
+                          UserAttributes='new Dictionary<string, object> { ["autocomplete"] = "off", ["name"] = "user-search" }' />
+            <MudSelect T="string" @bind-Value="realmFilter" Label="@Localizer["AdminLdap.RealmHeading"]"
+                       Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="string" Value="@string.Empty">@Localizer["AdminUsers.AllRealms"]</MudSelectItem>
+                @foreach (var realm in AvailableRealms)
+                {
+                    <MudSelectItem T="string" Value="@realm">@realm</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="UserFlagFilter" @bind-Value="enabledFilter" Label="@Localizer["Common.Enabled"]"
+                       Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="UserFlagFilter" Value="@UserFlagFilter.All">@Localizer["Common.All"]</MudSelectItem>
+                <MudSelectItem T="UserFlagFilter" Value="@UserFlagFilter.EnabledOnly">@Localizer["ApiDocs.Yes"]</MudSelectItem>
+                <MudSelectItem T="UserFlagFilter" Value="@UserFlagFilter.DisabledOnly">@Localizer["ApiDocs.No"]</MudSelectItem>
+            </MudSelect>
+            <MudSelect T="UserFlagFilter" @bind-Value="adminFilter" Label="@Localizer["Common.Admin"]"
+                       Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="UserFlagFilter" Value="@UserFlagFilter.All">@Localizer["Common.All"]</MudSelectItem>
+                <MudSelectItem T="UserFlagFilter" Value="@UserFlagFilter.EnabledOnly">@Localizer["ApiDocs.Yes"]</MudSelectItem>
+                <MudSelectItem T="UserFlagFilter" Value="@UserFlagFilter.DisabledOnly">@Localizer["ApiDocs.No"]</MudSelectItem>
+            </MudSelect>
+            <MudSelect T="UserFlagFilter" @bind-Value="mfaFilter" Label="@Localizer["AdminUsers.MfaEnrolled"]"
+                       Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="UserFlagFilter" Value="@UserFlagFilter.All">@Localizer["Common.All"]</MudSelectItem>
+                <MudSelectItem T="UserFlagFilter" Value="@UserFlagFilter.EnabledOnly">@Localizer["ApiDocs.Yes"]</MudSelectItem>
+                <MudSelectItem T="UserFlagFilter" Value="@UserFlagFilter.DisabledOnly">@Localizer["ApiDocs.No"]</MudSelectItem>
+            </MudSelect>
+            <MudButton Variant="Variant.Text" Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.ClearAll"
+                       OnClick="@ClearFilters" Class="sf-filter-bar__clear">
+                @Localizer["Common.Clear"]
+            </MudButton>
+        </div>
+    </MudPaper>
+}
+
+@if (users is null)
+{
+    <MudProgressLinear Indeterminate="true" Class="my-4" />
+}
+else
+{
+    <MudPaper Class="mb-8">
+        @if (!FilteredUsers.Any())
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4 sf-empty-state">
+                @(users.Count == 0 ? Localizer["AdminUsers.Empty.None"] : Localizer["AdminUsers.Empty.Filtered"])
+            </MudText>
+        }
+        else
+        {
+            <MudTable Items="@FilteredUsers" Hover="true" Striped="true">
+                <HeaderContent>
+                    <MudTh>@Localizer["Common.User"]</MudTh>
+                    <MudTh>@Localizer["AdminLdap.RealmHeading"]</MudTh>
+                    <MudTh>@Localizer["Common.Enabled"]</MudTh>
+                    <MudTh>@Localizer["Common.Admin"]</MudTh>
+                    <MudTh>@Localizer["AdminUsers.MfaEnrolled"]</MudTh>
+                    <MudTh>@Localizer["Jobs.Column.Created"]</MudTh>
+                    <MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@Localizer["Common.User"]">
+                        <MudText Typo="Typo.body2">@context.DisplayName</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["Common.UserIdentity", context.Username]</MudText>
+                    </MudTd>
+                    <MudTd DataLabel="@Localizer["AdminLdap.RealmHeading"]">@context.Realm</MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Enabled"]">@(context.Enabled ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Admin"]">@(context.IsAdmin ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</MudTd>
+                    <MudTd DataLabel="@Localizer["AdminUsers.MfaEnrolled"]">@(context.MfaEnrolled ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</MudTd>
+                    <MudTd DataLabel="@Localizer["Jobs.Column.Created"]">@DisplayTimeZone.Format(context.CreatedAt)</MudTd>
+                    <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Visibility"
+                                   OnClick="@(() => ShowDetailAsync(context))">
+                            @Localizer["Jobs.Details"]
+                        </MudButton>
+                    </MudTd>
+                </RowTemplate>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }"
+                               RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" />
+            </PagerContent>
+            </MudTable>
+        }
+    </MudPaper>
+}
+
+@if (showDetailDialog && _selectedUser is not null)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card-xl sf-user-details-dialog" role="dialog" aria-modal="true" aria-label="@Localizer["AdminUsers.DetailsTitle"]">
+            <div class="sf-modal__header">
+                <div>
+                    <MudText Typo="Typo.h5">@Localizer["AdminUsers.DetailsTitle"]</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@_selectedUser.DisplayName</MudText>
+                </div>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               Disabled="@_userActionBusy"
+                               OnClick="CloseDetail" aria-label="@Localizer["AdminUsers.CloseDetails"]" />
+            </div>
+
+            <div class="sf-modal__body sf-modal__body--tabs">
+            @* Actions taken inside this modal report in the tab that owns them. *@
+            <MudTabs @bind-ActivePanelIndex="_userDetailsTabIndex" Rounded="true" Elevation="0" Class="sf-user-details-tabs">
+                <MudTabPanel Text="@Localizer["AdminUsers.Tab.Info"]">
+                    @if (!string.IsNullOrEmpty(StatusMessage) && !showEditUserDialog && !showResetCodeDialog && !showDeleteUserConfirmationDialog && !showMfaConfirmationDialog)
+                    {
+                        <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+                            @StatusMessage
+                        </MudAlert>
+                    }
+                    <div class="sf-detail-grid">
+                        <DetailField Label="@Localizer["Profile.DisplayName"]" Value="@_selectedUser.DisplayName" />
+                        <DetailField Label="@Localizer["Common.Username"]" Value="@_selectedUsername" />
+                        <DetailField Label="@Localizer["AdminUsers.AuthenticationRealm"]" Value="@_selectedRealm" />
+                        <DetailField Label="@Localizer["Jobs.Column.Created"]" Value="@DisplayTimeZone.Format(_selectedUser.CreatedAt)" />
+                        <DetailField Label="@Localizer["Layout.Account.Title"]" Value="@(_selectedUser.Enabled ? Localizer["Common.Enabled"].Value : Localizer["Common.Disabled"].Value)" />
+                        <DetailField Label="@Localizer["AdminUsers.Role"]" Value="@(_selectedUser.IsAdmin ? Localizer["AdminUsers.Administrator"].Value : Localizer["Common.User"].Value)" />
+                        <DetailField Label="@Localizer["AdminUsers.LastActivityUpdated"]" Value="@GetLastActivityDisplay()" />
+                        <DetailField Label="@Localizer["AdminAudit.Field.UserId"]" Value="@_selectedUser.Id.ToString()" Code="true" Full="true" />
+                        @if (_selectedDistinguishedName is not null)
+                        {
+                            <DetailField Label="@Localizer["AdminUsers.DistinguishedName"]" Value="@_selectedDistinguishedName" Code="true" Full="true" />
+                        }
+                    </div>
+
+                </MudTabPanel>
+
+                <MudTabPanel Text="@Localizer["AdminUsers.Tab.PasswordMfa"]">
+                    @if (!string.IsNullOrEmpty(StatusMessage) && !showEditUserDialog && !showResetCodeDialog && !showDeleteUserConfirmationDialog && !showMfaConfirmationDialog)
+                    {
+                        <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+                            @StatusMessage
+                        </MudAlert>
+                    }
+
+                    <MudText Typo="Typo.h6">@Localizer["Login.Credentials.Password"]</MudText>
+                    <div class="sf-detail-grid">
+                        <DetailField Label="@Localizer["AdminUsers.PasswordManagement"]" Value="@(_selectedHasLocalIdentity ? Localizer["AdminUsers.PasswordManagedLocal"].Value : Localizer["AdminUsers.PasswordManagedDirectory"].Value)" />
+                    </div>
+                    @if (_selectedHasLocalIdentity)
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary mt-2 mb-3">
+                            @Localizer["AdminUsers.ResetCodeDescription"]
+                        </MudText>
+                        @* Keep permission-blocked actions visible but disabled; hiding them makes the action undiscoverable. *@
+                        <div class="sf-detail-actions mb-4">
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Key"
+                                       Disabled="@_userActionBusy"
+                                       OnClick="@(() => GenerateResetCode(_selectedUser.Id, _selectedUser.DisplayName))">
+                                @Localizer["PasswordReset.Submit"]
+                            </MudButton>
+                        </div>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary my-3">
+                            @Localizer["AdminUsers.PasswordDirectoryOwned"]
+                        </MudText>
+                    }
+
+                    <MudDivider Class="my-4" />
+                    <MudText Typo="Typo.h6">@Localizer["AdminUsers.MfaTitle"]</MudText>
+                    @if (_selectedMfaState is null)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true">
+                            @Localizer["AdminUsers.MfaUnavailable"]
+                        </MudAlert>
+                    }
+                    else
+                    {
+                        <div class="sf-detail-grid">
+                            <DetailField Label="@Localizer["AdminUsers.Enrolled"]" Value="@GetYesNo(_selectedMfaState.Enrolled)" />
+                            <DetailField Label="@Localizer["AdminUsers.ResetRequired"]" Value="@GetYesNo(_selectedMfaState.ResetRequired)" />
+                            <DetailField Label="@Localizer["AdminUsers.RecoveryReenrollRequired"]" Value="@GetYesNo(_selectedMfaState.RecoveryCodeReenrollRequired)" />
+                            <DetailField Label="@Localizer["AdminUsers.LastUpdated"]" Value="@DisplayTimeZone.Format(_selectedMfaState.UpdatedAt)" />
+                        </div>
+                    }
+                    <div class="sf-detail-actions mt-3">
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Warning"
+                                   StartIcon="@Icons.Material.Filled.SecurityUpdateWarning"
+                                   Disabled="@(_userActionBusy || _selectedUser is null)"
+                                   OnClick="@(() => BeginMfaAction(MfaAction.ResetMfa))">
+                            @Localizer["AdminUsers.ResetMfa"]
+                        </MudButton>
+                    </div>
+                </MudTabPanel>
+
+                <MudTabPanel Text="@Localizer["AdminUsers.Tab.ClientsPermissions"]">
+                    <div class="d-flex flex-wrap align-center justify-space-between mb-2" style="gap: 8px;">
+                        <div>
+                            <MudText Typo="Typo.h6">@Localizer["AdminUsers.OwnedClients"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                @Localizer["AdminUsers.OwnedClientsHelper"]
+                            </MudText>
+                        </div>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Add"
+                                   Disabled="@(_userActionBusy || _selectedUser.Enabled != true)"
+                                   OnClick="CreateApiClientForUser">
+                            @Localizer["AdminClients.CreateTitle"]
+                        </MudButton>
+                    </div>
+                    @if (_selectedOwnedClients.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                            @Localizer["AdminUsers.NoOwnedClients"]
+                        </MudText>
+                    }
+                    else
+                    {
+                        <MudSimpleTable Dense="true" Hover="true" Class="mb-2">
+                            <thead>
+                                <tr>
+                                    <th>@Localizer["Common.Name"]</th>
+                                    <th>@Localizer["AdminClients.Column.KeyPrefix"]</th>
+                                    <th>@Localizer["Common.Enabled"]</th>
+                                    <th>@Localizer["AdminClients.Permissions"]</th>
+                                    <th>@Localizer["AdminClients.Expires"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var client in _selectedOwnedClients)
+                                {
+                                    <tr>
+                                        <td>@client.Name</td>
+                                        <td><code>@client.KeyPrefix...</code></td>
+                                        <td>@(client.Enabled ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</td>
+                                        <td>@OwnedClientPermissionCount(client.Id)</td>
+                                        <td>@DisplayTimeZone.Format(client.ExpiresAt, missingValue: Localizer["AdminClients.NoExpiry"].Value)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    }
+
+                    <MudDivider Class="my-4" />
+                    <div class="d-flex flex-wrap align-center justify-space-between mb-2" style="gap: 8px;">
+                        <div>
+                            <MudText Typo="Typo.h6">@Localizer["AdminUsers.DirectSigningPermissions"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                @Localizer["AdminUsers.DirectPermissionsHelper"]
+                            </MudText>
+                        </div>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Add"
+                                   Disabled="@(_userActionBusy || _selectedUser.Enabled != true)"
+                                   OnClick="AddSigningPermission">
+                            @Localizer["AdminPermissions.AddPermission"]
+                        </MudButton>
+                    </div>
+                    @if (_selectedUserPermissions.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                            @Localizer["AdminUsers.NoDirectPermissions"]
+                        </MudText>
+                    }
+                    else
+                    {
+                        <MudSimpleTable Dense="true" Hover="true" Class="mb-2">
+                            <thead>
+                                <tr>
+                                    <th>@Localizer["Common.Certificate"]</th>
+                                    <th>@Localizer["Common.Enabled"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var permission in _selectedUserPermissions)
+                                {
+                                    <tr>
+                                        <td>
+                                            <MudText Typo="Typo.body2">@permission.TokenCertificate.Label</MudText>
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary font-monospace sf-permission-thumbprint">
+                                                @permission.TokenCertificate.Thumbprint
+                                            </MudText>
+                                        </td>
+                                        <td>@(permission.Enabled ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    }
+                </MudTabPanel>
+            </MudTabs>
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__secondary-actions sf-detail-actions">
+                    @if (_userDetailsTabIndex == 0)
+                    {
+                        @if (_selectedHasLocalIdentity)
+                        {
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Edit"
+                                       Disabled="@_userActionBusy"
+                                       OnClick="OpenEditUserDialog">
+                                @Localizer["Common.Edit"]
+                            </MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Sync"
+                                       Disabled="@_userActionBusy"
+                                       OnClick="SyncSelectedLdapUserAsync"
+                                       Class="sf-user-ldap-sync">
+                                @Localizer["AdminUsers.SyncFromRealm"]
+                            </MudButton>
+                        }
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small"
+                                   Color="@(_selectedUser.Enabled ? Color.Error : Color.Success)"
+                                   StartIcon="@(_selectedUser.Enabled ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                   Disabled="@(_userActionBusy || IsSelectedUserSelf)"
+                                   OnClick="@(() => ToggleEnable(_selectedUser.Id, !_selectedUser.Enabled))">
+                            @(_selectedUser.Enabled ? Localizer["Common.Disable"] : Localizer["Common.Enable"])
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Warning"
+                                   StartIcon="@Icons.Material.Filled.AdminPanelSettings"
+                                   Disabled="@(_userActionBusy || IsSelectedUserSelf)"
+                                   OnClick="@(() => ToggleAdmin(_selectedUser.Id, !_selectedUser.IsAdmin))">
+                            @(_selectedUser.IsAdmin ? Localizer["AdminUsers.RevokeAdmin"] : Localizer["AdminUsers.MakeAdmin"])
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Error"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   Disabled="@(_userActionBusy || IsSelectedUserSelf)"
+                                   OnClick="BeginDeleteUser">
+                            @Localizer["Common.Delete"]
+                        </MudButton>
+                    }
+                </div>
+                <div class="sf-modal__primary-actions">
+                    <MudButton Variant="Variant.Text" Color="Color.Default"
+                               Disabled="@_userActionBusy" OnClick="CloseDetail">@Localizer["Common.Close"]</MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@if (showEditUserDialog && _selectedUser is not null)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@Localizer["AdminUsers.EditTitle"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["AdminUsers.EditTitle"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               Disabled="@_userActionBusy"
+                               OnClick="CloseEditUserDialog"
+                               aria-label="@Localizer["AdminUsers.CloseEditDialog"]" />
+            </div>
+
+            <div class="sf-modal__body">
+            @if (!string.IsNullOrWhiteSpace(_editUserError))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mb-4">
+                    @_editUserError
+                </MudAlert>
+            }
+
+            <MudGrid Spacing="2">
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_editDisplayName" Label="@Localizer["Profile.DisplayName"]"
+                                  Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                  Disabled="@_userActionBusy"
+                                  Required="true" RequiredError="@Localizer["AdminUsers.DisplayNameRequired"]"
+                                  Error="@(_editDisplayNameError is not null)"
+                                  ErrorText="@_editDisplayNameError" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_editUsername" Label="@Localizer["Common.Username"]"
+                                  Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                  Disabled="@(_userActionBusy || !_selectedHasLocalIdentity)"
+                                  Required="@_selectedHasLocalIdentity"
+                                  RequiredError="@Localizer["Common.UsernameRequiredError"]"
+                                  HelperText="@(_selectedHasLocalIdentity
+                                      ? Localizer["AdminUsers.LocalUsernameHelper"].Value
+                                      : Localizer["AdminUsers.PasswordManagedDirectory"].Value)"
+                                  Error="@(_editUsernameError is not null)"
+                                  ErrorText="@_editUsernameError" />
+                </MudItem>
+            </MudGrid>
+            @if (IsSelectedUserSelf && _editUsername.Trim() != _selectedUsername)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+                    @Localizer["AdminUsers.UsernameChangeWarning"]
+                </MudAlert>
+            }
+            </div>
+
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                <MudButton Variant="Variant.Text" Color="Color.Default"
+                           Disabled="@_userActionBusy"
+                           OnClick="CloseEditUserDialog">
+                    @Localizer["Common.Cancel"]
+                </MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="@_userActionBusy"
+                           OnClick="SaveUserEditsAsync">
+                    @if (_userActionBusy)
+                    {
+                        <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Small" Class="me-2" />
+                        <span>@Localizer["Common.Saving"]</span>
+                    }
+                    else
+                    {
+                        <span>@Localizer["Common.Save"]</span>
+                    }
+                </MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@if (showDeleteUserConfirmationDialog && _selectedUser is not null)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@Localizer["AdminUsers.DeleteTitle"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["AdminUsers.DeleteTitle"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               Disabled="@_userActionBusy"
+                               OnClick="@(() => showDeleteUserConfirmationDialog = false)"
+                               aria-label="@Localizer["AdminUsers.CloseDeleteDialog"]" />
+            </div>
+            <div class="sf-modal__body">
+                <MudText>@Localizer["Common.Delete"] <strong>@_selectedUser.DisplayName</strong>?</MudText>
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+                    @Localizer["AdminUsers.DeleteWarning"]
+                </MudAlert>
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                    <MudButton Variant="Variant.Text" Disabled="@_userActionBusy"
+                               OnClick="@(() => showDeleteUserConfirmationDialog = false)">@Localizer["Common.Cancel"]</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="@_userActionBusy"
+                               OnClick="ConfirmDeleteUserAsync">@Localizer["Common.Delete"]</MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@if (showMfaConfirmationDialog && _selectedUser is not null)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@Localizer["AdminUsers.ConfirmTitle", GetPendingMfaActionDescription()]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["AdminUsers.ConfirmTitle", GetPendingMfaActionDescription()]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               Disabled="@_userActionBusy"
+                               OnClick="CancelMfaConfirmation"
+                               aria-label="@Localizer["AdminUsers.CloseConfirmationDialog"]" />
+            </div>
+            <div class="sf-modal__body">
+            <MudText Typo="Typo.body1" Class="mt-3">
+                @Localizer["AdminUsers.ConfirmMfaPrompt", _selectedUser.DisplayName]
+            </MudText>
+            <MudText Typo="Typo.body2" Class="mt-2">
+                @GetPendingMfaActionImpact()
+            </MudText>
+            @if (IsSelectedUserSelf)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">
+                    @Localizer["AdminUsers.SelfMfaWarning"]
+                </MudAlert>
+            }
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                <MudButton Variant="Variant.Text" Color="Color.Default" Disabled="@_userActionBusy"
+                           OnClick="CancelMfaConfirmation">
+                    @Localizer["Common.Cancel"]
+                </MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Warning" Disabled="@_userActionBusy"
+                           OnClick="ConfirmMfaActionAsync">
+                    @Localizer["Common.Confirm"]
+                </MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@if (showDetailDialog && _ldapSyncBusy && !_showMfaReVerification)
+{
+    <MudOverlay Visible="true" DarkBackground="true" Class="sf-modal-overlay--top">
+        <MudPaper Class="sf-modal sf-dialog-card sf-dialog-card--sm sf-pin-busy-card"
+                  role="status"
+                  aria-live="polite"
+                  aria-label="@Localizer["AdminUsers.SyncingLdapAria"]">
+            <div class="sf-modal__body d-flex flex-column align-center justify-center gap-3 text-center">
+                <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+                <MudText Typo="Typo.body1">@Localizer["AdminUsers.SyncingLdap"]</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    @Localizer["AdminUsers.SyncingLdapDetail"]
+                </MudText>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+<MfaReVerificationModal @bind-Visible="_showMfaReVerification"
+                         ActionDescription="@_mfaActionDescription"
+                         OnVerified="HandleMfaVerified"
+                         OnCancelled="HandleMfaCancelled" />
+
+@if (showResetCodeDialog)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@Localizer["AdminUsers.ResetCodeTitle"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["AdminUsers.ResetCodeTitle"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               OnClick="DismissResetCodeDialog"
+                               aria-label="@Localizer["AdminUsers.CloseResetCodeDialog"]" />
+            </div>
+            <div class="sf-modal__body">
+            @if (!string.IsNullOrEmpty(StatusMessage))
+            {
+                <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+                    @StatusMessage
+                </MudAlert>
+            }
+
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-4">
+                <strong>@Localizer["AdminClients.Important"]</strong> @Localizer["AdminUsers.ResetCodeWarning"]
+            </MudAlert>
+            <MudText Typo="Typo.body1">
+                @Localizer["AdminUsers.ResetCodeFor", resetCodeTargetUser ?? string.Empty]
+            </MudText>
+            <div class="mb-3">
+                <MudTextField Variant="Variant.Outlined" FullWidth="true"
+                              Value="@generatedPlaintextCode" ReadOnly="true" Class="font-monospace"
+                              Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy"
+                              OnAdornmentClick="@((MouseEventArgs e) => CopyCodeToClipboard())" />
+            </div>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                @Localizer["AdminUsers.ResetCodeExpiry"]
+            </MudText>
+            <MudText Typo="Typo.body2" Class="mt-3">
+                @Localizer["AdminUsers.ResetCodeInstructionPrefix"]
+                <a href="/password-reset" target="_blank" rel="noopener">@Localizer["AdminUsers.PasswordResetPage"]</a>@Localizer["AdminUsers.ResetCodeInstructionSuffix"]
+            </MudText>
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="DismissResetCodeDialog">@Localizer["Common.Done"]</MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@if (generatedInitialPassword is not null)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@Localizer["AdminUsers.CreatedTitle"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["AdminUsers.CreatedTitle"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               OnClick="DismissGeneratedPasswordDialog"
+                               aria-label="@Localizer["AdminUsers.CloseGeneratedPasswordDialog"]" />
+            </div>
+            <div class="sf-modal__body">
+            @if (!string.IsNullOrEmpty(StatusMessage))
+            {
+                <MudAlert Severity="@(StatusMessageIsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+                    @StatusMessage
+                </MudAlert>
+            }
+
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-4">
+                <strong>@Localizer["AdminClients.Important"]</strong> @Localizer["AdminUsers.InitialPasswordWarning"]
+            </MudAlert>
+            <MudText Typo="Typo.body1" Class="mb-2">
+                @Localizer["AdminUsers.InitialPasswordFor", generatedPasswordUsername ?? string.Empty]
+            </MudText>
+            <div class="mb-3">
+                <MudTextField Variant="Variant.Outlined" FullWidth="true"
+                              Value="@generatedInitialPassword" ReadOnly="true" Class="font-monospace" />
+            </div>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                @Localizer["AdminUsers.InitialPasswordHint"]
+            </MudText>
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="DismissGeneratedPasswordDialog">@Localizer["Common.Done"]</MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@code {
+    private List<UserRow>? users;
+    private MudForm? _createUserForm;
+    private bool showCreateUserDialog;
+    private int _userDetailsTabIndex;
+    private bool _createUserBusy;
+    private string _createDisplayName = string.Empty;
+    private string _createUsername = string.Empty;
+    private string _createPassword = string.Empty;
+    private string _createConfirmPassword = string.Empty;
+    private Guid _createRealmId = Guid.Empty;
+    private string _createDistinguishedName = string.Empty;
+    private List<AuthRealm> _createRealms = new();
+    private bool _createLdapLookupBusy;
+    private bool _createLdapResolved;
+    private bool _createIsAdmin;
+    private string? _createUserError;
+    private string? _createDisplayNameError;
+    private string? _createUsernameError;
+    private string? _createPasswordError;
+    private string? _createConfirmPasswordError;
+    private string? _createDistinguishedNameError;
+    private string searchText = string.Empty;
+    private UserFlagFilter enabledFilter = UserFlagFilter.All;
+    private UserFlagFilter adminFilter = UserFlagFilter.All;
+    private UserFlagFilter mfaFilter = UserFlagFilter.All;
+    private bool _showFilters;
+    private string? StatusMessage;
+    private bool StatusMessageIsError;
+    private bool showResetCodeDialog;
+    private string? generatedPlaintextCode;
+    private string? resetCodeTargetUser;
+    private string? generatedInitialPassword;
+    private string? generatedPasswordUsername;
+    private Guid resetCodeTargetUserId;
+    private User? _selectedUser;
+    private Guid? _currentAdminUserId;
+    private string realmFilter = string.Empty;
+    private string? _selectedUsername;
+    private string? _selectedRealm;
+    private string? _selectedDistinguishedName;
+    private bool _selectedHasLocalIdentity;
+    private MfaState? _selectedMfaState;
+    private List<ApiClient> _selectedOwnedClients = new();
+    private Dictionary<Guid, int> _selectedOwnedClientPermissionCounts = new();
+    private List<SigningAssignment> _selectedUserPermissions = new();
+    private bool showDetailDialog;
+    private bool showEditUserDialog;
+    private string _editDisplayName = string.Empty;
+    private string _editUsername = string.Empty;
+    private string? _editUserError;
+    private string? _editDisplayNameError;
+    private string? _editUsernameError;
+    private bool showDeleteUserConfirmationDialog;
+    private bool showMfaConfirmationDialog;
+    private bool _showMfaReVerification;
+    private string _mfaActionDescription = string.Empty;
+    private Func<Task>? _pendingReVerificationAction;
+    private bool _userActionBusy;
+    private bool _ldapSyncBusy;
+    private MfaAction _pendingMfaAction;
+
+    private IEnumerable<UserRow> FilteredUsers
+    {
+        get
+        {
+            if (users is null)
+                return Enumerable.Empty<UserRow>();
+
+            IEnumerable<UserRow> filteredUsers = users;
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var search = searchText.Trim();
+                filteredUsers = filteredUsers.Where(user =>
+                    user.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    user.Username.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(realmFilter))
+                filteredUsers = filteredUsers.Where(user => user.Realm == realmFilter);
+
+            if (enabledFilter == UserFlagFilter.EnabledOnly)
+                filteredUsers = filteredUsers.Where(user => user.Enabled);
+            else if (enabledFilter == UserFlagFilter.DisabledOnly)
+                filteredUsers = filteredUsers.Where(user => !user.Enabled);
+
+            if (adminFilter == UserFlagFilter.EnabledOnly)
+                filteredUsers = filteredUsers.Where(user => user.IsAdmin);
+            else if (adminFilter == UserFlagFilter.DisabledOnly)
+                filteredUsers = filteredUsers.Where(user => !user.IsAdmin);
+
+            if (mfaFilter == UserFlagFilter.EnabledOnly)
+                filteredUsers = filteredUsers.Where(user => user.MfaEnrolled);
+            else if (mfaFilter == UserFlagFilter.DisabledOnly)
+                filteredUsers = filteredUsers.Where(user => !user.MfaEnrolled);
+
+            return filteredUsers;
+        }
+    }
+
+    private IEnumerable<string> AvailableRealms =>
+        (users ?? []).Select(user => user.Realm).Distinct(StringComparer.OrdinalIgnoreCase).Order();
+
+    private int ActiveFilterCount =>
+        (string.IsNullOrWhiteSpace(searchText) ? 0 : 1) +
+        (string.IsNullOrWhiteSpace(realmFilter) ? 0 : 1) +
+        (enabledFilter != UserFlagFilter.All ? 1 : 0) +
+        (adminFilter != UserFlagFilter.All ? 1 : 0) +
+        (mfaFilter != UserFlagFilter.All ? 1 : 0);
+
+    private string GetFilterButtonText() => ActiveFilterCount > 0
+        ? Localizer["Notifications.Filter.WithCount", ActiveFilterCount].Value
+        : Localizer["Notifications.Filter.Button"].Value;
+
+    private void ClearFilters()
+    {
+        searchText = string.Empty;
+        realmFilter = string.Empty;
+        enabledFilter = UserFlagFilter.All;
+        adminFilter = UserFlagFilter.All;
+        mfaFilter = UserFlagFilter.All;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _mfaActionDescription = Localizer["Mfa.Reverify.DefaultAction"].Value;
+        _currentAdminUserId = await GetAdminUserIdAsync();
+        users = await LoadUsersAsync();
+        await LoadCreateRealmsAsync();
+    }
+
+    private async Task LoadCreateRealmsAsync()
+    {
+        _createRealms = await Db.AuthRealms
+            .AsNoTracking()
+            .Where(realm => realm.Enabled && realm.DeletedAt == null
+                && (realm.ProviderType == AuthRealmProviderType.Local
+                    || realm.ProviderType == AuthRealmProviderType.Ldap))
+            .OrderByDescending(realm => realm.ProviderType == AuthRealmProviderType.Local)
+            .ThenBy(realm => realm.Name)
+            .ToListAsync();
+    }
+
+    private bool IsCreateLdapRealm =>
+        _createRealms.FirstOrDefault(realm => realm.Id == _createRealmId)?.IsLdap == true;
+
+    // A directory identity is bound to whatever the lookup resolved: until that
+    // succeeds there is nothing safe to edit or submit.
+    private bool CanEditCreateDirectoryFields => !IsCreateLdapRealm || _createLdapResolved;
+
+    private async Task<List<UserRow>> LoadUsersAsync()
+    {
+        return await Db.Users
+            .AsNoTracking()
+            .Where(user => user.DeletedAt == null)
+            .OrderBy(user => user.DisplayName)
+            .Select(user => new UserRow
+            {
+                Id = user.Id,
+                DisplayName = user.DisplayName,
+                Username = Db.UserIdentities
+                    .Where(identity => identity.UserId == user.Id)
+                    .OrderByDescending(identity => identity.AuthRealm!.ProviderType == AuthRealmProviderType.Local)
+                    .Select(identity => identity.Username)
+                    .FirstOrDefault() ?? "—",
+                Realm = Db.UserIdentities
+                    .Where(identity => identity.UserId == user.Id)
+                    .OrderByDescending(identity => identity.AuthRealm!.ProviderType == AuthRealmProviderType.Local)
+                    .Select(identity => identity.AuthRealm!.Name)
+                    .FirstOrDefault() ?? "—",
+                HasLocalIdentity = Db.UserIdentities.Any(identity => identity.UserId == user.Id &&
+                    identity.AuthRealm != null && identity.AuthRealm.ProviderType == AuthRealmProviderType.Local),
+                Enabled = user.Enabled,
+                IsAdmin = user.IsAdmin,
+                MfaEnrolled = Db.MfaStates
+                    .Where(mfaState => mfaState.UserId == user.Id)
+                    .Select(mfaState => mfaState.Enrolled)
+                    .FirstOrDefault(),
+                CreatedAt = user.CreatedAt
+            })
+            .ToListAsync();
+    }
+
+    private void OpenCreateUserDialog()
+    {
+        ResetCreateUserForm();
+        showCreateUserDialog = true;
+    }
+
+    private void CloseCreateUserDialog()
+    {
+        if (_createUserBusy)
+            return;
+
+        showCreateUserDialog = false;
+        ResetCreateUserForm();
+    }
+
+    private void ResetCreateUserForm()
+    {
+        _createDisplayName = string.Empty;
+        _createUsername = string.Empty;
+        _createPassword = string.Empty;
+        _createConfirmPassword = string.Empty;
+        _createRealmId = _createRealms.FirstOrDefault(r => r.ProviderType == AuthRealmProviderType.Local)?.Id ?? Guid.Empty;
+        _createDistinguishedName = string.Empty;
+        _createIsAdmin = false;
+        _createLdapLookupBusy = false;
+        _createLdapResolved = false;
+        _createUserError = null;
+        _createDisplayNameError = null;
+        _createUsernameError = null;
+        _createPasswordError = null;
+        _createConfirmPasswordError = null;
+        _createDistinguishedNameError = null;
+    }
+
+    private async Task CreateUserAsync()
+    {
+        if (_createUserBusy)
+            return;
+
+        _createUserError = null;
+        if (!ValidateCreateUserForm())
+            return;
+
+        if (!await EnsureFreshMfaAsync(
+                CreateUserCoreAsync,
+                Localizer["AdminUsers.MfaAction.Create"].Value))
+        {
+            return;
+        }
+
+        await CreateUserCoreAsync();
+    }
+
+    private async Task CreateUserCoreAsync()
+    {
+        _createUserBusy = true;
+        try
+        {
+            var isLdap = IsCreateLdapRealm;
+            var result = await UserManagementService.CreateUserAsync(
+                _createDisplayName.Trim(),
+                _createUsername.Trim(),
+                isLdap || string.IsNullOrWhiteSpace(_createPassword)
+                    ? null
+                    : _createPassword,
+                _createIsAdmin,
+                _createRealmId,
+                isLdap && !string.IsNullOrWhiteSpace(_createDistinguishedName)
+                    ? _createDistinguishedName.Trim()
+                    : null);
+
+            if (!result.Succeeded)
+            {
+                _createUserError = result.Error ?? Localizer["AdminUsers.CreateFailed"].Value;
+                return;
+            }
+
+            showCreateUserDialog = false;
+            var createdUsername = _createUsername.Trim();
+            ResetCreateUserForm();
+            await RefreshUsers();
+            if (result.InitialPassword is not null)
+            {
+                generatedInitialPassword = result.InitialPassword;
+                generatedPasswordUsername = createdUsername;
+            }
+
+            StatusMessage = Localizer["AdminUsers.Created"].Value;
+            StatusMessageIsError = false;
+        }
+        catch (Exception ex)
+        {
+            _createUserError = Localizer["AdminUsers.CreateFailedFormat", ex.Message].Value;
+        }
+        finally
+        {
+            _createUserBusy = false;
+        }
+    }
+
+    private bool ValidateCreateUserForm()
+    {
+        _createDisplayNameError = null;
+        _createUsernameError = null;
+        _createPasswordError = null;
+        _createConfirmPasswordError = null;
+        _createDistinguishedNameError = null;
+
+        if (string.IsNullOrWhiteSpace(_createDisplayName))
+            _createDisplayNameError = Localizer["AdminUsers.DisplayNameRequired"].Value;
+
+        if (string.IsNullOrWhiteSpace(_createUsername))
+            _createUsernameError = Localizer["Common.UsernameRequiredError"].Value;
+
+        if (_createRealmId == Guid.Empty)
+            _createUserError = Localizer["Login.Validation.RealmRequired"].Value;
+
+        if (!IsCreateLdapRealm)
+        {
+            if (!string.IsNullOrWhiteSpace(_createPassword))
+            {
+                _createPasswordError = PasswordPolicy.ValidateNewPassword(_createPassword);
+                if (!string.Equals(_createPassword, _createConfirmPassword, StringComparison.Ordinal))
+                    _createConfirmPasswordError = Localizer["Common.PasswordMismatch"].Value;
+            }
+            else if (!string.IsNullOrWhiteSpace(_createConfirmPassword))
+            {
+                _createConfirmPasswordError = Localizer["AdminUsers.ConfirmPasswordWithoutPassword"].Value;
+            }
+        }
+        else if (!_createLdapResolved)
+        {
+            _createDistinguishedNameError =
+                Localizer["AdminUsers.DirectoryLookupRequired"].Value;
+        }
+
+        return _createDisplayNameError is null &&
+               _createUsernameError is null &&
+               _createPasswordError is null &&
+               _createConfirmPasswordError is null &&
+               _createDistinguishedNameError is null &&
+               _createUserError is null;
+    }
+
+    private void OnCreateRealmChanged()
+    {
+        ClearCreateDirectoryLookup();
+    }
+
+    private void OnCreateUsernameChanged()
+    {
+        // A different username belongs to a different directory account.
+        ClearCreateDirectoryLookup();
+    }
+
+    private async Task OnCreateUsernameKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && IsCreateLdapRealm)
+            await LookUpDistinguishedNameAsync();
+    }
+
+    private void ClearCreateDirectoryLookup()
+    {
+        _createLdapResolved = false;
+        _createDistinguishedName = string.Empty;
+        _createDistinguishedNameError = null;
+        if (IsCreateLdapRealm)
+            _createDisplayName = string.Empty;
+    }
+
+    private async Task LookUpDistinguishedNameAsync()
+    {
+        if (_createUserBusy || _createLdapLookupBusy)
+            return;
+
+        _createDistinguishedNameError = null;
+        var realm = _createRealms.FirstOrDefault(candidate => candidate.Id == _createRealmId);
+        if (realm is null || !realm.IsLdap)
+        {
+            _createDistinguishedNameError = Localizer["AdminUsers.SelectLdapRealm"].Value;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_createUsername))
+        {
+            _createUsernameError = Localizer["Common.UsernameRequiredError"].Value;
+            return;
+        }
+
+        _createLdapLookupBusy = true;
+        _createLdapResolved = false;
+        try
+        {
+            var result = await LdapDirectoryService.ResolveDistinguishedNameAsync(
+                realm, _createUsername.Trim());
+            if (!result.Succeeded)
+            {
+                _createDistinguishedNameError =
+                    result.FailureReason ?? Localizer["AdminUsers.LdapResolveFailed"].Value;
+                _createDistinguishedName = string.Empty;
+                return;
+            }
+
+            _createDistinguishedName = result.DistinguishedName ?? string.Empty;
+            _createDisplayName = result.DisplayName ?? _createUsername.Trim();
+            _createDisplayNameError = null;
+            _createLdapResolved = !string.IsNullOrWhiteSpace(_createDistinguishedName);
+        }
+        catch (Exception)
+        {
+            _createDistinguishedNameError = Localizer["AdminUsers.LdapLookupFailed"].Value;
+            _createDistinguishedName = string.Empty;
+        }
+        finally
+        {
+            _createLdapLookupBusy = false;
+        }
+    }
+
+    private async Task ToggleEnable(Guid userId, bool enable)
+    {
+        if (_userActionBusy || (!enable && userId == _currentAdminUserId))
+            return;
+
+        _userActionBusy = true;
+        try
+        {
+            if (await EnsureFreshMfaAsync(
+                    () => ToggleEnableCore(userId, enable),
+                    enable
+                        ? Localizer["AdminUsers.MfaAction.Enable"].Value
+                        : Localizer["AdminUsers.MfaAction.Disable"].Value))
+            {
+                await ToggleEnableCore(userId, enable);
+            }
+        }
+        finally
+        {
+            ReleaseUserActionLock();
+        }
+    }
+
+    private async Task ToggleEnableCore(Guid userId, bool enable)
+    {
+        StatusMessage = null;
+
+        var result = await UserManagementService.SetEnabledAsync(userId, enable);
+        if (result.Succeeded)
+        {
+            StatusMessage = result.Changed
+                ? Localizer[enable ? "AdminUsers.EnabledSuccess" : "AdminUsers.DisabledSuccess"].Value
+                : Localizer["AdminUsers.AlreadyInState"].Value;
+            StatusMessageIsError = false;
+            await RefreshUsers();
+            await RefreshSelectedDetailsAsync(userId);
+        }
+        else
+        {
+            StatusMessage = result.Error ?? Localizer["AdminUsers.OperationFailed"].Value;
+            StatusMessageIsError = true;
+        }
+    }
+
+    private async Task ToggleAdmin(Guid userId, bool makeAdmin)
+    {
+        if (_userActionBusy || (!makeAdmin && userId == _currentAdminUserId))
+            return;
+
+        _userActionBusy = true;
+        try
+        {
+            if (await EnsureFreshMfaAsync(
+                    () => ToggleAdminCore(userId, makeAdmin),
+                    makeAdmin
+                        ? Localizer["AdminUsers.MfaAction.GrantAdmin"].Value
+                        : Localizer["AdminUsers.MfaAction.RevokeAdmin"].Value))
+            {
+                await ToggleAdminCore(userId, makeAdmin);
+            }
+        }
+        finally
+        {
+            ReleaseUserActionLock();
+        }
+    }
+
+    private async Task ToggleAdminCore(Guid userId, bool makeAdmin)
+    {
+        StatusMessage = null;
+
+        var result = await UserManagementService.SetAdminRoleAsync(userId, makeAdmin);
+        if (result.Succeeded)
+        {
+            StatusMessage = result.Changed
+                ? Localizer[makeAdmin ? "AdminUsers.AdminGranted" : "AdminUsers.AdminRevoked"].Value
+                : Localizer["AdminUsers.AdminAlreadyInState"].Value;
+            StatusMessageIsError = false;
+            await RefreshUsers();
+            await RefreshSelectedDetailsAsync(userId);
+        }
+        else
+        {
+            StatusMessage = result.Error ?? Localizer["AdminUsers.OperationFailed"].Value;
+            StatusMessageIsError = true;
+        }
+    }
+
+    private async Task GenerateResetCode(Guid userId, string displayName)
+    {
+        if (_userActionBusy)
+            return;
+
+        _userActionBusy = true;
+        try
+        {
+            if (await EnsureFreshMfaAsync(
+                    () => GenerateResetCodeCore(userId, displayName),
+                    Localizer["AdminUsers.MfaAction.ResetPassword"].Value))
+            {
+                await GenerateResetCodeCore(userId, displayName);
+            }
+        }
+        finally
+        {
+            ReleaseUserActionLock();
+        }
+    }
+
+    private bool IsSelectedUserSelf => _selectedUser?.Id == _currentAdminUserId;
+
+    private void OpenEditUserDialog()
+    {
+        if (_userActionBusy || _selectedUser is null || !_selectedHasLocalIdentity)
+            return;
+
+        _editDisplayName = _selectedUser.DisplayName;
+        _editUsername = _selectedUsername ?? string.Empty;
+        _editUserError = null;
+        _editDisplayNameError = null;
+        _editUsernameError = null;
+        showEditUserDialog = true;
+    }
+
+    private void CloseEditUserDialog()
+    {
+        if (_userActionBusy)
+            return;
+
+        showEditUserDialog = false;
+        _editUserError = null;
+        _editDisplayNameError = null;
+        _editUsernameError = null;
+    }
+
+    private async Task SyncSelectedLdapUserAsync()
+    {
+        if (_userActionBusy || _selectedUser is null || _selectedHasLocalIdentity)
+            return;
+
+        // Lock before the first await; a pending MFA callback keeps it locked.
+        _userActionBusy = true;
+        _ldapSyncBusy = true;
+        var targetUserId = _selectedUser.Id;
+        try
+        {
+            if (await EnsureFreshMfaAsync(
+                    () => SyncSelectedLdapUserCoreAsync(targetUserId),
+                    Localizer["AdminUsers.MfaAction.Sync"].Value))
+            {
+                await SyncSelectedLdapUserCoreAsync(targetUserId);
+            }
+        }
+        finally
+        {
+            if (!_showMfaReVerification)
+            {
+                _ldapSyncBusy = false;
+                ReleaseUserActionLock();
+            }
+        }
+    }
+
+    private async Task SyncSelectedLdapUserCoreAsync(Guid targetUserId)
+    {
+        _userActionBusy = true;
+        try
+        {
+            var result = await LdapUserSyncService.SyncUserAsync(targetUserId);
+            if (!result.Succeeded)
+            {
+                SetStatus(result.Error ?? Localizer["AdminLdap.SyncFailed"].Value, true);
+                return;
+            }
+
+            await RefreshUsers();
+            await RefreshSelectedDetailsAsync(targetUserId);
+            var warning = result.Missing > 0 || result.Conflicts > 0;
+            SetStatus(
+                Localizer["AdminLdap.SyncSummary", result.Updated, result.Unchanged,
+                    result.Missing, result.Conflicts].Value,
+                warning);
+        }
+        catch
+        {
+            SetStatus(Localizer["AdminLdap.SyncFailed"].Value, true);
+        }
+        finally
+        {
+            if (!_showMfaReVerification)
+            {
+                _ldapSyncBusy = false;
+                ReleaseUserActionLock();
+            }
+        }
+    }
+
+    private async Task SaveUserEditsAsync()
+    {
+        if (_userActionBusy || _selectedUser is null)
+            return;
+
+        _editUserError = null;
+        _editDisplayNameError = null;
+        _editUsernameError = null;
+
+        var displayName = _editDisplayName.Trim();
+        if (string.IsNullOrWhiteSpace(displayName))
+            _editDisplayNameError = Localizer["AdminUsers.DisplayNameRequired"].Value;
+        else if (displayName.Length > 255)
+            _editDisplayNameError = Localizer["AdminUsers.DisplayNameTooLong"].Value;
+
+        var username = _selectedHasLocalIdentity ? _editUsername.Trim() : null;
+        if (_selectedHasLocalIdentity && string.IsNullOrWhiteSpace(username))
+            _editUsernameError = Localizer["Common.UsernameRequiredError"].Value;
+        else if (username is { Length: > 255 })
+            _editUsernameError = Localizer["AdminUsers.UsernameTooLong"].Value;
+
+        if (_editDisplayNameError is not null || _editUsernameError is not null)
+            return;
+
+        var targetUserId = _selectedUser.Id;
+        var previousUsername = _selectedUsername;
+        var usernameChanged = _selectedHasLocalIdentity &&
+            !string.Equals(previousUsername, username, StringComparison.Ordinal);
+        var refreshLdapIdentity = false;
+
+        _userActionBusy = true;
+        try
+        {
+            if (await EnsureFreshMfaAsync(
+                    () => SaveUserEditsCoreAsync(
+                        targetUserId, displayName, username, usernameChanged, refreshLdapIdentity),
+                    Localizer["AdminUsers.MfaAction.Update"].Value))
+            {
+                await SaveUserEditsCoreAsync(
+                    targetUserId, displayName, username, usernameChanged, refreshLdapIdentity);
+            }
+        }
+        finally
+        {
+            ReleaseUserActionLock();
+        }
+    }
+
+    private async Task SaveUserEditsCoreAsync(
+        Guid targetUserId,
+        string displayName,
+        string? username,
+        bool usernameChanged,
+        bool refreshLdapIdentity)
+    {
+        _editUserError = null;
+        try
+        {
+            var result = await UserManagementService.UpdateUserAsync(
+                targetUserId, displayName, username, refreshLdapIdentity);
+            if (!result.Succeeded)
+            {
+                _editUserError = result.Error ?? Localizer["AdminUsers.UpdateFailed"].Value;
+                return;
+            }
+
+            showEditUserDialog = false;
+            if (IsSelectedUserSelf && usernameChanged)
+            {
+                Navigation.NavigateTo("/auth/signout", forceLoad: true);
+                return;
+            }
+
+            await RefreshUsers();
+            await RefreshSelectedDetailsAsync(targetUserId);
+            SetStatus(Localizer["AdminUsers.Updated"].Value, false);
+        }
+        catch (Exception)
+        {
+            _editUserError = Localizer["AdminUsers.UpdateFailed"].Value;
+        }
+    }
+
+    private void BeginDeleteUser()
+    {
+        if (_userActionBusy || _selectedUser is null || IsSelectedUserSelf)
+            return;
+
+        showDeleteUserConfirmationDialog = true;
+    }
+
+    private async Task ConfirmDeleteUserAsync()
+    {
+        if (_userActionBusy || !showDeleteUserConfirmationDialog || _selectedUser is null || IsSelectedUserSelf)
+            return;
+
+        var targetUserId = _selectedUser.Id;
+        showDeleteUserConfirmationDialog = false;
+        _userActionBusy = true;
+        try
+        {
+            if (await EnsureFreshMfaAsync(() => DeleteUserCoreAsync(targetUserId), Localizer["AdminUsers.MfaAction.Delete"].Value))
+                await DeleteUserCoreAsync(targetUserId);
+        }
+        finally
+        {
+            ReleaseUserActionLock();
+        }
+    }
+
+    private async Task DeleteUserCoreAsync(Guid targetUserId)
+    {
+        try
+        {
+            var result = await UserManagementService.DeleteAsync(targetUserId);
+            if (!result.Succeeded)
+            {
+                SetStatus(result.Error ?? Localizer["AdminUsers.DeleteFailed"].Value, true);
+                return;
+            }
+
+            showDetailDialog = false;
+            _selectedUser = null;
+            await RefreshUsers();
+            SetStatus(Localizer["AdminUsers.Deleted"].Value, false);
+        }
+        catch (Exception)
+        {
+            SetStatus(Localizer["AdminUsers.DeleteFailed"].Value, true);
+        }
+    }
+
+    private async Task GenerateResetCodeCore(Guid userId, string displayName)
+    {
+        StatusMessage = null;
+
+        var clientIp = HttpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+        try
+        {
+            var result = await PasswordResetService.GenerateResetCodeAsync(userId, clientIp);
+
+            generatedPlaintextCode = result.PlaintextCode;
+            resetCodeTargetUser = displayName;
+            resetCodeTargetUserId = userId;
+            showResetCodeDialog = true;
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = Localizer["AdminUsers.ResetCodeFailedFormat", ex.Message].Value;
+            StatusMessageIsError = true;
+        }
+    }
+
+    private async Task<bool> EnsureFreshMfaAsync(
+        Func<Task> action,
+        string actionDescription)
+    {
+        var authorization = await AdminAuth.GetCurrentAsync();
+        if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated)
+        {
+            var message = Localizer["Common.AdminSessionInvalid"].Value;
+            if (showCreateUserDialog)
+            {
+                _createUserError = message;
+            }
+            else
+            {
+                SetStatus(message, true);
+            }
+
+            return false;
+        }
+
+        if (authorization.IsMfaFresh)
+        {
+            return true;
+        }
+
+        _pendingReVerificationAction = action;
+        _mfaActionDescription = actionDescription;
+        _showMfaReVerification = true;
+        return false;
+    }
+
+    private async Task HandleMfaVerified()
+    {
+        var pendingAction = _pendingReVerificationAction;
+        ClearPendingReVerification();
+        if (pendingAction is null)
+            return;
+
+        try
+        {
+            await pendingAction();
+        }
+        finally
+        {
+            ReleaseUserActionLock();
+        }
+    }
+
+    private Task HandleMfaCancelled()
+    {
+        if (_pendingReVerificationAction is null)
+            return Task.CompletedTask;
+
+        ClearPendingReVerification();
+        _pendingMfaAction = MfaAction.None;
+        _ldapSyncBusy = false;
+        _userActionBusy = false;
+        return Task.CompletedTask;
+    }
+
+    private void ClearPendingReVerification()
+    {
+        _pendingReVerificationAction = null;
+        _mfaActionDescription = Localizer["Mfa.Reverify.DefaultAction"].Value;
+    }
+
+    private async Task RefreshUsers()
+    {
+        users = await LoadUsersAsync();
+    }
+
+    private async Task ShowDetailAsync(UserRow row)
+    {
+        if (_userActionBusy)
+            return;
+
+        StatusMessage = null;
+        var selectedUser = await Db.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(user => user.Id == row.Id && user.DeletedAt == null);
+
+        if (_userActionBusy)
+            return;
+
+        if (selectedUser is null)
+        {
+            SetStatus(Localizer["AdminUsers.NotFound"].Value, true);
+            return;
+        }
+
+        var selectedMfaState = await Db.MfaStates
+            .AsNoTracking()
+            .SingleOrDefaultAsync(state => state.UserId == row.Id);
+
+        var selectedDistinguishedName = await Db.UserIdentities
+            .AsNoTracking()
+            .Where(identity => identity.UserId == row.Id && identity.DistinguishedName != null)
+            .Select(identity => identity.DistinguishedName)
+            .FirstOrDefaultAsync();
+
+        var selectedOwnedClients = await Db.ApiClients
+            .AsNoTracking()
+            .Where(client => client.OwnerUserId == row.Id)
+            .OrderBy(client => client.Name)
+            .ToListAsync();
+
+        var selectedUserPermissions = await Db.SigningAssignments
+            .AsNoTracking()
+            .Include(assignment => assignment.TokenCertificate)
+            .Where(assignment => assignment.UserId == row.Id)
+            .OrderBy(assignment => assignment.Name)
+            .ToListAsync();
+
+        var ownedClientIds = selectedOwnedClients.Select(client => client.Id).ToList();
+        var ownedClientPermissionCounts = ownedClientIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await Db.SigningAssignments
+                .AsNoTracking()
+                .Where(assignment => assignment.ApiClientId.HasValue &&
+                    ownedClientIds.Contains(assignment.ApiClientId.Value))
+                .GroupBy(assignment => assignment.ApiClientId!.Value)
+                .Select(group => new { ApiClientId = group.Key, Count = group.Count() })
+                .ToDictionaryAsync(row => row.ApiClientId, row => row.Count);
+
+        if (_userActionBusy)
+            return;
+
+        _selectedUser = selectedUser;
+        _selectedUsername = row.Username;
+        _selectedRealm = row.Realm;
+        _selectedDistinguishedName = selectedDistinguishedName;
+        _selectedHasLocalIdentity = row.HasLocalIdentity;
+        _selectedMfaState = selectedMfaState;
+        _selectedOwnedClients = selectedOwnedClients;
+        _selectedOwnedClientPermissionCounts = ownedClientPermissionCounts;
+        _selectedUserPermissions = selectedUserPermissions;
+        _pendingMfaAction = MfaAction.None;
+        ClearPendingReVerification();
+        showMfaConfirmationDialog = false;
+        showDeleteUserConfirmationDialog = false;
+        _userDetailsTabIndex = 0;
+        showDetailDialog = true;
+    }
+
+    private void CloseDetail()
+    {
+        if (_userActionBusy)
+            return;
+
+        showDetailDialog = false;
+        // The modal owned this message; discarding it keeps it from reappearing
+        // on the page once the overlay is gone.
+        StatusMessage = null;
+        showEditUserDialog = false;
+        _editUserError = null;
+        _editDisplayNameError = null;
+        _editUsernameError = null;
+        showMfaConfirmationDialog = false;
+        showDeleteUserConfirmationDialog = false;
+        _showMfaReVerification = false;
+        _pendingMfaAction = MfaAction.None;
+        ClearPendingReVerification();
+        _selectedUser = null;
+        _selectedUsername = null;
+        _selectedRealm = null;
+        _selectedDistinguishedName = null;
+        _selectedHasLocalIdentity = false;
+        _selectedMfaState = null;
+        _selectedOwnedClients = new();
+        _selectedOwnedClientPermissionCounts = new();
+        _selectedUserPermissions = new();
+    }
+
+    private string OwnedClientPermissionCount(Guid clientId) =>
+        _selectedOwnedClientPermissionCounts.TryGetValue(clientId, out var count) && count > 0
+            ? count.ToString()
+            : Localizer["Common.None"].Value;
+
+    private void CreateApiClientForUser()
+    {
+        if (_selectedUser is null || _userActionBusy || !_selectedUser.Enabled)
+            return;
+
+        Navigation.NavigateTo($"/admin/clients?ownerId={_selectedUser.Id}");
+    }
+
+    private void AddSigningPermission()
+    {
+        if (_selectedUser is null || _userActionBusy)
+            return;
+
+        Navigation.NavigateTo($"/admin/signing-permissions?userId={_selectedUser.Id}");
+    }
+
+    private void BeginMfaAction(MfaAction action)
+    {
+        if (IsMfaActionDisabled())
+            return;
+
+        _pendingMfaAction = action;
+        showMfaConfirmationDialog = true;
+    }
+
+    private void CancelMfaConfirmation()
+    {
+        showMfaConfirmationDialog = false;
+        _pendingMfaAction = MfaAction.None;
+    }
+
+    private async Task ConfirmMfaActionAsync()
+    {
+        if (_userActionBusy)
+            return;
+
+        if (_selectedUser is null || _pendingMfaAction == MfaAction.None)
+        {
+            CancelMfaConfirmation();
+            return;
+        }
+
+        var targetUserId = _selectedUser.Id;
+        var actionDescription = GetPendingMfaActionDescription();
+        _pendingMfaAction = MfaAction.None;
+        showMfaConfirmationDialog = false;
+        _userActionBusy = true;
+        try
+        {
+            if (await EnsureFreshMfaAsync(
+                    () => ExecuteMfaActionAsync(targetUserId),
+                    actionDescription))
+            {
+                await ExecuteMfaActionAsync(targetUserId);
+            }
+        }
+        finally
+        {
+            ReleaseUserActionLock();
+        }
+    }
+
+    private async Task ExecuteMfaActionAsync(Guid targetUserId)
+    {
+        var authorization = await AdminAuth.GetCurrentAsync();
+        if (!authorization.IsAdmin ||
+            !authorization.IsMfaAuthenticated ||
+            !authorization.IsMfaFresh)
+        {
+            SetStatus(Localizer["AdminUsers.FreshMfaRequired"].Value, true);
+            return;
+        }
+
+        try
+        {
+            if (!Guid.TryParse(authorization.AdminUserId, out var adminUserId))
+            {
+                SetStatus(Localizer["AdminUsers.AdminIdentityUnknown"].Value, true);
+                return;
+            }
+
+            var result = await UserManagementService.ResetMfaAsync(targetUserId);
+            if (!result.Succeeded)
+            {
+                SetStatus(result.Error ?? Localizer["AdminUsers.MfaOperationFailed"].Value, true);
+                return;
+            }
+
+            if (targetUserId == adminUserId)
+            {
+                // The reset already revoked this session; leave through the
+                // full-load sign-out endpoint so the cookie is cleared too.
+                Navigation.NavigateTo("/auth/signout", forceLoad: true);
+                return;
+            }
+
+            await RefreshUsers();
+            await RefreshSelectedDetailsAsync(targetUserId);
+            SetStatus(
+                Localizer["AdminUsers.MfaResetSuccess"].Value,
+                false);
+        }
+        catch (Exception)
+        {
+            SetStatus(Localizer["AdminUsers.MfaOperationFailed"].Value, true);
+        }
+    }
+
+    private async Task RefreshSelectedDetailsAsync(Guid userId)
+    {
+        _selectedUser = await Db.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(user => user.Id == userId && user.DeletedAt == null);
+        _selectedMfaState = await Db.MfaStates
+            .AsNoTracking()
+            .SingleOrDefaultAsync(state => state.UserId == userId);
+
+        var identity = await Db.UserIdentities
+            .AsNoTracking()
+            .Include(candidate => candidate.AuthRealm)
+            .Where(candidate => candidate.UserId == userId && candidate.DeletedAt == null)
+            .OrderByDescending(candidate => candidate.AuthRealm!.ProviderType == AuthRealmProviderType.Local)
+            .FirstOrDefaultAsync();
+        _selectedUsername = identity?.Username;
+        _selectedRealm = identity?.AuthRealm?.Name;
+        _selectedHasLocalIdentity = identity?.AuthRealm?.IsLocal == true;
+        _selectedDistinguishedName = identity?.DistinguishedName;
+    }
+
+    private string GetPendingMfaActionDescription() => _pendingMfaAction switch
+    {
+        MfaAction.ResetMfa => Localizer["AdminUsers.ResetMfa"].Value,
+        _ => Localizer["AdminUsers.MfaAction"].Value
+    };
+
+    private string GetPendingMfaActionImpact() => _pendingMfaAction switch
+    {
+        MfaAction.ResetMfa =>
+            Localizer["AdminUsers.ResetMfaImpact"].Value,
+        _ => string.Empty
+    };
+
+    private bool IsMfaActionDisabled()
+    {
+        return _userActionBusy || _selectedUser is null;
+    }
+
+    private string GetYesNo(bool? value) => value switch
+    {
+        true => Localizer["ApiDocs.Yes"].Value,
+        false => Localizer["ApiDocs.No"].Value,
+        _ => Localizer["AdminUsers.NotAvailable"].Value
+    };
+
+    private string GetLastActivityDisplay() => _selectedMfaState is null
+        ? Localizer["AdminUsers.NotAvailable"].Value
+        : DisplayTimeZone.Format(_selectedMfaState.UpdatedAt);
+
+    private void SetStatus(string message, bool isError)
+    {
+        StatusMessage = message;
+        StatusMessageIsError = isError;
+    }
+
+    private void ReleaseUserActionLock()
+    {
+        if (!_showMfaReVerification && !showResetCodeDialog)
+            _userActionBusy = false;
+    }
+
+    private void DismissResetCodeDialog()
+    {
+        if (!showResetCodeDialog)
+            return;
+
+        showResetCodeDialog = false;
+        StatusMessage = null;
+        generatedPlaintextCode = null;
+        resetCodeTargetUser = null;
+        resetCodeTargetUserId = Guid.Empty;
+        ReleaseUserActionLock();
+    }
+
+    private void DismissGeneratedPasswordDialog()
+    {
+        generatedInitialPassword = null;
+        generatedPasswordUsername = null;
+    }
+
+    private async Task CopyCodeToClipboard()
+    {
+        if (string.IsNullOrEmpty(generatedPlaintextCode))
+            return;
+
+        var copied = false;
+        try
+        {
+            copied = await JS.InvokeAsync<bool>("SealForge.copyToClipboard", generatedPlaintextCode);
+        }
+        catch (JSException)
+        {
+            // The browser refused the clipboard call; the manual copy path below still applies.
+        }
+
+        StatusMessage = copied
+            ? Localizer["AdminUsers.CodeCopied"].Value
+            : Localizer["AdminUsers.CodeCopyFailed"].Value;
+        StatusMessageIsError = !copied;
+    }
+
+    private async Task<Guid?> GetAdminUserIdAsync()
+    {
+        var authorization = await AdminAuth.GetCurrentAsync();
+        return authorization.IsAdmin &&
+               Guid.TryParse(authorization.AdminUserId, out var userId)
+            ? userId
+            : null;
+    }
+
+    private enum MfaAction
+    {
+        None,
+        ResetMfa
+    }
+
+    private enum UserFlagFilter
+    {
+        All,
+        EnabledOnly,
+        DisabledOnly
+    }
+
+    private sealed class UserRow
+    {
+        public Guid Id { get; init; }
+        public string DisplayName { get; init; } = null!;
+        public string Username { get; init; } = null!;
+        public string Realm { get; init; } = null!;
+        public bool HasLocalIdentity { get; init; }
+        public bool Enabled { get; init; }
+        public bool IsAdmin { get; init; }
+        public bool MfaEnrolled { get; init; }
+        public DateTimeOffset CreatedAt { get; init; }
+    }
+}

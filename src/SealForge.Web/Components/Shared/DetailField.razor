@@ -1,0 +1,21 @@
+@* One label/value pair in a detail grid. Every detail surface uses this so the
+   muted label and bold value stay identical across screens. *@
+<div class="@(Full ? "sf-detail-grid--full" : null)">
+    <span>@Label</span>
+    @if (Code)
+    {
+        <code class="sf-detail-code" title="@Value">@Value</code>
+    }
+    else
+    {
+        <strong class="@ValueClass" title="@Value">@Value</strong>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public bool Code { get; set; }
+    [Parameter] public bool Full { get; set; }
+    [Parameter] public string? ValueClass { get; set; }
+}

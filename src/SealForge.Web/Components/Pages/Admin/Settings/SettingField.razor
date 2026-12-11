@@ -1,0 +1,29 @@
+@* Input with an outlined icon-only action for restoring the recommended value.
+   Same row pattern as the LDAP lookup button: bottom-aligned row, field-height button. *@
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+
+<div class="sf-input-action-group">
+    <div class="sf-setting-field__control">
+        @ChildContent
+    </div>
+    <MudTooltip Text="@Localizer["AdminSettings.ResetToRecommended"]">
+        <MudButton Variant="Variant.Outlined" Color="Color.Default"
+                   Class="flex-shrink-0 sf-field-icon-button"
+                   OnClick="@OnReset" aria-label="@ResolvedResetLabel">
+            <MudIcon Icon="@Icons.Material.Filled.RestartAlt" Size="Size.Small" />
+        </MudButton>
+    </MudTooltip>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    [Parameter] public EventCallback OnReset { get; set; }
+
+    [Parameter] public string ResetLabel { get; set; } = string.Empty;
+
+    private string ResolvedResetLabel => string.IsNullOrEmpty(ResetLabel)
+        ? Localizer["AdminSettings.ResetToRecommended"].Value
+        : ResetLabel;
+}

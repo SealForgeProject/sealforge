@@ -1,0 +1,395 @@
+﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Localization
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@using System.Reflection
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IHttpContextAccessor HttpContextAccessor
+@inject INotificationService NotificationService
+@inject ILogger<MainLayout> Logger
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SharedResource> Localizer
+@inject NotificationMessageFormatter MessageFormatter
+
+<MudThemeProvider @bind-IsDarkMode="_isDarkMode" Theme="_theme" ObserveSystemDarkModeChange="false" />
+<MudDialogProvider />
+<MudSnackbarProvider />
+<MudPopoverProvider />
+
+@* Session coordinator: watches for revalidation-driven auth loss and triggers
+   full-load sign-out navigation to clear the cookie server-side. *@
+<SessionCoordinator />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Class="sf-appbar">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
+                       OnClick="@((e) => DrawerToggle())" />
+        <MudText Typo="Typo.h6" Class="ml-2 d-flex align-center">
+            <MudLink Href="/dashboard" Typo="Typo.h6" Underline="Underline.None" Color="Color.Inherit" Class="d-flex align-center" aria-label="SealForge">
+                <BrandLogo />
+            </MudLink>
+        </MudText>
+        <MudSpacer />
+        <AuthorizeView Policy="@AuthConstants.InteractiveAdminPolicy">
+            <Authorized>
+                <MudChip T="string" Color="Color.Error" Size="Size.Small" Class="ml-2 mr-2">@Localizer["Common.Admin"]</MudChip>
+            </Authorized>
+        </AuthorizeView>
+        <SessionStatusButton />
+        <LanguageSwitcher />
+        <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
+                       Color="Color.Inherit"
+                       OnClick="ToggleThemeAsync"
+                       title="@(_isDarkMode ? Localizer["Layout.Theme.SwitchToLight"] : Localizer["Layout.Theme.SwitchToDark"])" />
+        <AuthorizeView Policy="@AuthConstants.InteractiveUserPolicy">
+            <Authorized>
+                <MudMenu Class="sf-notification-menu">
+                    <ActivatorContent Context="menuCtx">
+                        <span class="sf-notification-activator" title="@Localizer["Notifications.Title"]">
+                            <MudIconButton Icon="@Icons.Material.Filled.Notifications"
+                                           Color="Color.Inherit"
+                                           aria-label="@Localizer["Notifications.Title"]"
+                                           OnClick="@menuCtx.ToggleAsync" />
+                            @if (NotificationService.UnreadCount > 0)
+                            {
+                                <span class="sf-notification-badge" aria-label="@UnreadNotificationLabel">
+                                    @UnreadBadgeText
+                                </span>
+                            }
+                        </span>
+                    </ActivatorContent>
+                    <ChildContent>
+                        <div class="sf-notification-panel">
+                            <div class="sf-notification-header">
+                                <MudText Typo="Typo.subtitle1">@Localizer["Notifications.Title"]</MudText>
+                                <MudButton Variant="Variant.Text"
+                                           Color="Color.Primary"
+                                           Size="Size.Small"
+                                           Disabled="@(_notificationActionBusy || NotificationService.UnreadCount == 0)"
+                                           OnClick="MarkAllNotificationsAsRead">
+                                    @Localizer["Notifications.MarkAllRead"]
+                                </MudButton>
+                            </div>
+                            <MudDivider />
+                            @if (!_notificationsLoaded)
+                            {
+                                <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+                            }
+                            else if (_notificationsLoadFailed)
+                            {
+                                <MudAlert Severity="Severity.Error" Dense="true">@Localizer["Layout.Notifications.RefreshFailed"]</MudAlert>
+                            }
+                            else if (NotificationService.Notifications.Count == 0)
+                            {
+                                <div class="sf-notification-empty">
+                                    <MudIcon Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Medium" />
+                                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["Layout.Notifications.Empty"]</MudText>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="sf-notification-list">
+                                    @foreach (var group in NotificationGroups)
+                                    {
+                                        <MudText Typo="Typo.overline" Class="sf-notification-section-title">
+                                            @group.Title
+                                        </MudText>
+                                        @foreach (var notification in group.Items)
+                                        {
+                                            <MudMenuItem Disabled="@_notificationActionBusy"
+                                                         OnClick="@(() => OpenNotificationAsync(notification))"
+                                                         Class="sf-notification-menu-item sf-notification-menu-item--unread">
+                                                <div class="sf-notification-item">
+                                                    <MudIcon Icon="@GetNotificationIcon(notification.Kind)"
+                                                             Color="@GetNotificationColor(notification.Kind)"
+                                                             Size="Size.Small"
+                                                             Class="sf-notification-item__icon" />
+                                                    <div class="sf-notification-item__content">
+                                                        <MudText Typo="Typo.body2">@MessageFormatter.Format(notification.Message, notification.JobStatus)</MudText>
+                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                                            @GetRelativeTime(notification.Timestamp)
+                                                        </MudText>
+                                                    </div>
+                                                    <span class="sf-notification-unread-dot" aria-label="@Localizer["Common.Unread"]"></span>
+                                                </div>
+                                            </MudMenuItem>
+                                        }
+                                    }
+                                </div>
+                            }
+                            <MudDivider />
+                            <MudMenuItem Href="/notifications">@Localizer["Layout.Notifications.All"]</MudMenuItem>
+                        </div>
+                    </ChildContent>
+                </MudMenu>
+            </Authorized>
+        </AuthorizeView>
+        <AuthorizeView>
+            <Authorized>
+                <MudMenu Class="sf-account-menu" PopoverClass="sf-account-popover" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                    <ActivatorContent Context="menuCtx">
+                        <MudIconButton Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Inherit"
+                                       title="@Localizer["Layout.Account.Title"]"
+                                       OnClick="@menuCtx.ToggleAsync" />
+                    </ActivatorContent>
+                    <ChildContent>
+                        <MudText Typo="Typo.body2" Class="sf-account-username">
+                            <span class="sf-account-username__text">@context.User.Identity?.Name</span>
+                        </MudText>
+                        <MudDivider Class="my-1" />
+                        <MudMenuItem Href="/profile" Icon="@Icons.Material.Filled.Person">@Localizer["Common.Profile"]</MudMenuItem>
+                        <MudDivider Class="my-1" />
+                        <MudMenuItem Href="/auth/signout" Icon="@Icons.Material.Filled.Logout">@Localizer["Layout.Account.Logout"]</MudMenuItem>
+                    </ChildContent>
+                </MudMenu>
+            </Authorized>
+        </AuthorizeView>
+    </MudAppBar>
+
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
+        <div class="d-flex flex-column h-100">
+            <NavMenu />
+        </div>
+    </MudDrawer>
+
+    <MudMainContent Class="pt-18 pt-sm-20 mud-background-gray sf-main-content">
+        <div class="px-6 pb-6 sf-main-content__body">
+            <MudContainer MaxWidth="MaxWidth.Large">
+                @Body
+            </MudContainer>
+        </div>
+        <footer class="sf-footer">
+            <div class="sf-footer__inner">
+                <div class="sf-footer__meta">
+                    <span>@Localizer["Layout.Footer.Tagline"]</span>
+                </div>
+                <div class="sf-footer__brand">
+                    <span class="sf-footer__name">SealForge</span>
+                    <span>v@(Assembly.GetEntryAssembly()?.GetName()?.Version?.ToString(3) ?? "1.0.0")</span>
+                    <span>&copy; @DisplayTimeZone.Format(DateTimeOffset.UtcNow, "yyyy")</span>
+                </div>
+            </div>
+        </footer>
+    </MudMainContent>
+    <div id="blazor-error-ui"></div>
+</MudLayout>
+
+@code {
+    private const string ThemeCookieName = "sealforge-theme";
+    private static readonly TimeSpan NotificationPollInterval = TimeSpan.FromSeconds(15);
+    private bool _drawerOpen = true;
+    private bool _isDarkMode;
+    private bool _notificationsLoaded;
+    private bool _notificationsLoadFailed;
+    private bool _notificationActionBusy;
+    private readonly CancellationTokenSource _notificationPollingCts = new();
+    private Task? _notificationPollingTask;
+    private readonly MudTheme _theme = SealForge.Web.Theme.AppTheme.Instance;
+
+    private string UnreadBadgeText => NotificationService.UnreadCount > 99
+        ? "99+"
+        : NotificationService.UnreadCount.ToString();
+
+    private string UnreadNotificationLabel =>
+        Localizer["Layout.Notifications.UnreadCount", NotificationService.UnreadCount];
+
+    private IEnumerable<(string Title, IReadOnlyList<NotificationItem> Items)> NotificationGroups
+    {
+        get
+        {
+            var signing = NotificationService.Notifications
+                .Where(notification => notification.Source == NotificationSource.Signing)
+                .ToArray();
+            var admin = NotificationService.Notifications
+                .Where(notification => notification.Source is NotificationSource.Health or NotificationSource.AdminJob)
+                .ToArray();
+
+            if (signing.Length > 0)
+                yield return (Localizer["Layout.Notifications.YourNotifications"], signing);
+            if (admin.Length > 0)
+                yield return (Localizer["Layout.Notifications.AdminAlerts"], admin);
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _isDarkMode = string.Equals(
+            HttpContextAccessor.HttpContext?.Request.Cookies[ThemeCookieName],
+            "dark",
+            StringComparison.OrdinalIgnoreCase);
+        NotificationService.ReadStateChanged += OnNotificationReadStateChanged;
+    }
+
+    private async Task ToggleThemeAsync()
+    {
+        _isDarkMode = !_isDarkMode;
+        await JS.InvokeVoidAsync("SealForge.theme.set", _isDarkMode);
+    }
+
+    private void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            _notificationPollingTask = PollNotificationsAsync(_notificationPollingCts.Token);
+
+        return Task.CompletedTask;
+    }
+
+    private async Task PollNotificationsAsync(CancellationToken cancellationToken)
+    {
+        await RefreshNotificationsAsync(cancellationToken);
+
+        try
+        {
+            using var timer = new PeriodicTimer(NotificationPollInterval);
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+                await RefreshNotificationsAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Expected when the layout is disposed or the circuit is closed.
+        }
+    }
+
+    private async Task RefreshNotificationsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await NotificationService.RefreshAsync(cancellationToken);
+            _notificationsLoaded = true;
+            _notificationsLoadFailed = false;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            _notificationsLoaded = true;
+            _notificationsLoadFailed = true;
+            Logger.LogWarning(ex, "Could not refresh interactive notifications.");
+        }
+
+        if (cancellationToken.IsCancellationRequested)
+            return;
+
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The circuit closed while the refresh was completing.
+        }
+        catch (InvalidOperationException)
+        {
+            // The renderer is no longer available after circuit disposal.
+        }
+    }
+
+    private void OnNotificationReadStateChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private Task OpenNotificationAsync(NotificationItem notification) => RunNotificationActionAsync(async ct =>
+    {
+        try
+        {
+            await NotificationService.SetReadAsync(notification.Id, isRead: true, ct);
+        }
+        finally
+        {
+            // The target is the action itself. Read-state bookkeeping must not
+            // swallow navigation for an already-read or resolved notification.
+            Navigation.NavigateTo(notification.TargetUrl);
+        }
+    });
+
+    private Task MarkAllNotificationsAsRead() =>
+        RunNotificationActionAsync(ct => NotificationService.MarkAllAsReadAsync(null, ct));
+
+    private async Task RunNotificationActionAsync(Func<CancellationToken, Task> action)
+    {
+        if (_notificationActionBusy)
+            return;
+        _notificationActionBusy = true;
+        try
+        {
+            await action(_notificationPollingCts.Token);
+        }
+        catch (OperationCanceledException) when (_notificationPollingCts.IsCancellationRequested)
+        {
+            // The circuit closed during the action.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not update notification read state.");
+            Snackbar.Add(Localizer["Notifications.Errors.Update"].Value, Severity.Error);
+        }
+        finally
+        {
+            _notificationActionBusy = false;
+        }
+    }
+
+    private static string GetNotificationIcon(NotificationKind kind) => kind switch
+    {
+        NotificationKind.Success => Icons.Material.Filled.CheckCircle,
+        NotificationKind.Error => Icons.Material.Filled.ErrorOutline,
+        NotificationKind.Warning => Icons.Material.Filled.Warning,
+        NotificationKind.Critical => Icons.Material.Filled.Block,
+        _ => Icons.Material.Filled.Info
+    };
+
+    private static Color GetNotificationColor(NotificationKind kind) => kind switch
+    {
+        NotificationKind.Success => Color.Success,
+        NotificationKind.Error => Color.Error,
+        NotificationKind.Warning => Color.Warning,
+        NotificationKind.Critical => Color.Error,
+        _ => Color.Info
+    };
+
+    private string GetRelativeTime(DateTimeOffset timestamp)
+    {
+        var elapsed = DateTimeOffset.UtcNow - timestamp;
+        if (elapsed < TimeSpan.Zero)
+            elapsed = TimeSpan.Zero;
+
+        if (elapsed.TotalSeconds < 60)
+            return Localizer["Layout.Notifications.JustNow"].Value;
+        if (elapsed.TotalMinutes < 60)
+            return Localizer["Layout.Notifications.MinutesAgo", (int)elapsed.TotalMinutes].Value;
+        if (elapsed.TotalHours < 24)
+            return Localizer["Layout.Notifications.HoursAgo", (int)elapsed.TotalHours].Value;
+        if (elapsed.TotalDays < 7)
+            return Localizer["Layout.Notifications.DaysAgo", (int)elapsed.TotalDays].Value;
+
+        return DisplayTimeZone.Format(timestamp);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        NotificationService.ReadStateChanged -= OnNotificationReadStateChanged;
+        _notificationPollingCts.Cancel();
+        if (_notificationPollingTask is not null)
+        {
+            try
+            {
+                await _notificationPollingTask;
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected during disposal.
+            }
+        }
+
+        _notificationPollingCts.Dispose();
+    }
+}

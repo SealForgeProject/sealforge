@@ -1,0 +1,195 @@
+@using Microsoft.Extensions.Localization
+@using Microsoft.JSInterop
+@using SealForge.Web.Services
+@inject IStringLocalizer<SharedResource> Localizer
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+
+@if (Visible)
+{
+    @* The overlay used to render inside the appbar (the activator sits in
+       MudAppBar), which trapped it at 64px — the modal appeared near the top
+       of the screen. .mud-overlay { height: 100vh } in app.css guarantees a
+       full-viewport box + flex centering. *@
+    <MudOverlay Visible="true" Class="sf-mfa-overlay sf-modal-overlay--top">
+        <MudPaper Class="sf-modal sf-dialog-card sf-dialog-card--sm sf-mfa-modal" role="dialog" aria-modal="true" aria-label="@Localizer["Mfa.Reverify.Title"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["Mfa.Reverify.Title"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close"
+                               Color="Color.Default"
+                               Disabled="@IsVerifying"
+                               OnClick="CancelAsync"
+                               aria-label="@Localizer["Mfa.Reverify.Close"]" />
+            </div>
+            <div class="sf-modal__body">
+            <MudText Typo="Typo.body2" Class="mt-2 mud-text-secondary">
+                @Localizer["Mfa.Reverify.Instruction", ActionDescription ?? Localizer["Mfa.Reverify.DefaultAction"].Value]
+            </MudText>
+
+            @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">
+                    @ErrorMessage
+                </MudAlert>
+            }
+
+            <MfaTotpCodeInput Value="@Code"
+                            ValueChanged="@OnCodeChanged"
+                            Disabled="@IsVerifying"
+                            FullWidth="true"
+                            OnEnterKeyDown="HandleKeyDown"
+                            Class="mt-4" />
+
+            <MudText Typo="Typo.caption" Class="mt-2 mud-text-secondary">
+                @Localizer["Mfa.Reverify.InvalidAttempts", AttemptCount, MfaReVerificationService.MaxAttempts]
+            </MudText>
+
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                <MudButton Variant="Variant.Text"
+                           Color="Color.Default"
+                           Disabled="@IsVerifying"
+                           OnClick="CancelAsync">
+                    @Localizer["Common.Cancel"]
+                </MudButton>
+                 <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Disabled="@(IsVerifying || Code.Length != 6)"
+                           OnClick="VerifyAsync">
+                     @(IsVerifying ? Localizer["Common.Verifying"] : Localizer["Mfa.Reverify.Verify"])
+                 </MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@code {
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    [Parameter]
+    public string? ActionDescription { get; set; }
+
+    [Parameter]
+    public EventCallback OnVerified { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancelled { get; set; }
+
+    private string _code = string.Empty;
+    private bool _wasVisible;
+    private bool IsVerifying;
+    private bool _navigationPending;
+    private int AttemptCount;
+    private string? ErrorMessage;
+
+    private string Code
+    {
+        get => _code;
+        set => _code = new string((value ?? string.Empty)
+            .Where(character => character is >= '0' and <= '9')
+            .Take(6)
+            .ToArray());
+    }
+
+    private void OnCodeChanged(string value)
+    {
+        Code = value;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Visible && !_wasVisible)
+        {
+            ResetState();
+        }
+
+        _wasVisible = Visible;
+    }
+
+    private async Task VerifyAsync()
+    {
+        if (!Visible || IsVerifying || Code.Length != 6)
+        {
+            return;
+        }
+
+        IsVerifying = true;
+        ErrorMessage = null;
+        try
+        {
+            var response = await JSRuntime.InvokeAsync<MfaReVerificationClientResult>(
+                "SealForge.mfaReverify",
+                Code);
+
+            if (response.Success)
+            {
+                await SetVisibleAsync(false);
+                await OnVerified.InvokeAsync();
+                return;
+            }
+
+            if (response.Terminated)
+            {
+                Navigation.NavigateTo("/login?error=session-terminated", forceLoad: true);
+                _navigationPending = true;
+                return;
+            }
+
+            AttemptCount = response.Attempt;
+            ErrorMessage = response.Message;
+            Code = string.Empty;
+        }
+        catch (JSException)
+        {
+            ErrorMessage = Localizer["Mfa.Reverify.Error"].Value;
+        }
+        finally
+        {
+            IsVerifying = _navigationPending;
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        if (!Visible || IsVerifying)
+        {
+            return;
+        }
+
+        await SetVisibleAsync(false);
+        await OnCancelled.InvokeAsync();
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            await VerifyAsync();
+        }
+        else if (args.Key == "Escape")
+        {
+            await CancelAsync();
+        }
+    }
+
+    private async Task SetVisibleAsync(bool visible)
+    {
+        Visible = visible;
+        await VisibleChanged.InvokeAsync(visible);
+    }
+
+    private void ResetState()
+    {
+        _code = string.Empty;
+        AttemptCount = 0;
+        ErrorMessage = null;
+        IsVerifying = false;
+        _navigationPending = false;
+    }
+}

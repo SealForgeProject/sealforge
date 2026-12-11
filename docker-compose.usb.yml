@@ -1,0 +1,59 @@
+# SealForge physical USB security-token passthrough
+#
+# This override is required for physical USB-token signing on a Linux Docker
+# Engine host (x86_64 or arm64 — the worker image and any user-supplied
+# PKCS#11 module must match the host architecture). Requires Docker Compose
+# 2.24.4+ for the !reset merge tag. USB hotplug requires host systemd + udev.
+#
+# Usage (Linux Docker Engine):
+#   lsusb
+#   test -d /dev/bus/usb
+#   docker compose -f docker-compose.yml -f docker-compose.usb.yml up -d --build
+#   tests/ci/smoke-test-usb-token.sh
+#
+# Production images (override order is significant):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     -f docker-compose.usb.yml up -d
+#   tests/ci/smoke-test-usb-token.sh --prod
+#
+# Inside Linux the USB nodes use character-device major 189. The directory
+# mapping and wildcard-minor cgroup rule below tolerate hot-plug minor-number
+# changes. This mapping makes new device nodes visible to the sidecar, but
+# does not forward host udev netlink events into the sidecar.
+#
+# The host udev/systemd hotplug helper therefore performs a bounded direct
+# restart of the pcscd sidecar. It selects exactly one running target and
+# verifies active PC/SC reachability after the restart. The signing worker is
+# intentionally left untouched.
+# Do not run `docker compose restart sealforge-pcscd`: dependency restart
+# propagation also restarts the signing worker. Use the installed helper or a
+# direct, explicitly no-dependency operator action instead.
+#
+# Security model:
+#   - the non-root signing worker never receives a USB device mapping;
+#   - a network-isolated pcscd sidecar receives only USB character devices
+#     (major 189), with every Linux capability dropped;
+#   - worker-to-pcscd traffic uses a read-only shared Unix-socket volume;
+#   - privileged: true is neither required nor permitted.
+
+services:
+  sealforge-worker-jsign:
+    environment:
+      - PCSCLITE_CSOCK_NAME=/run/pcscd/pcscd.comm
+    volumes:
+      - pcscd-socket:/run/pcscd:ro
+    depends_on:
+      sealforge-pcscd:
+        condition: service_healthy
+        restart: true
+
+  sealforge-pcscd:
+    # Remove the base file's inactive profile: selecting this required override
+    # activates physical USB access.
+    profiles: !reset []
+    devices:
+      # Directory mapping survives USB bus/device-number changes after a
+      # detach/reattach. The cgroup rule below covers newly created minors.
+      - /dev/bus/usb:/dev/bus/usb:rwm
+    device_cgroup_rules:
+      - "c 189:* rwm"

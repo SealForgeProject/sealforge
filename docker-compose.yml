@@ -1,0 +1,326 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  nginx:
+    # Stock Nginx Official Image. TLS material comes from the host-managed
+    # store through read-only binds; no custom proxy image or entrypoint.
+    image: docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    restart: unless-stopped
+    ports:
+      - "${SEALFORGE_HTTPS_PORT:-443}:443"
+    volumes:
+      - type: bind
+        source: ./deploy/nginx/conf.d
+        target: /etc/nginx/conf.d
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./tls/active
+        target: /etc/nginx/sealforge-tls
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      - sealforge-web
+    networks:
+      sealforge:
+        ipv4_address: 172.30.0.2
+    logging: *default-logging
+
+  sealforge-web:
+    build:
+      context: .
+      dockerfile: deploy/docker/web/Dockerfile
+    restart: unless-stopped
+    # SEC-REVIEW P1-1: web already runs non-root (USER in image) — drop all
+    # kernel capabilities and forbid future privilege gains.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - "8080"
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__SealForgeDb=Host=postgres;Database=sealforge;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      # SEC-REVIEW P1-2: password for the least-privilege worker role,
+      # ensured by the web on startup (must match the worker's connection).
+      - WorkerDbPassword=${WORKER_DB_PASSWORD:-sealforge_worker_pw}
+      - SEALFORGE_MAX_UPLOAD_SIZE=${SEALFORGE_MAX_UPLOAD_SIZE:-1024}m
+      - SecretProtector__KeyFilePath=/run/sealforge-web-secrets/sealforge_protector_key
+      # libldap does not use OpenSSL's default CA path automatically.
+      - LDAPTLS_CACERT=/etc/ssl/certs/ca-certificates.crt
+      - SecretProtector__FailOnMissingKey=true
+      - HealthChecks__ArtifactStoragePath=/var/lib/sealforge/artifacts
+      - HealthChecks__PgDataPath=/var/lib/sealforge/pgdata
+      - Worker__StatusApiUrl=http://172.30.0.4:8081/
+      # Shared internal API secret is provisioned by sealforge-secret-init into
+      # the app-secrets volume and read via AddKeyPerFile — not set here.
+      - ForwardedHeaders__KnownProxies__0=172.30.0.2
+    volumes:
+      - artifacts:/var/lib/sealforge/artifacts
+      - pgdata:/var/lib/sealforge/pgdata:ro
+      - app-secrets:/run/sealforge-secrets:ro
+      # The SecretProtector key is Web-only. The worker must not be able to
+      # decrypt DB-stored MFA/LDAP secrets even if it is compromised.
+      - web-secrets:/run/sealforge-web-secrets:ro
+      # LDAP TLS must validate the same operator-approved anchors as the worker.
+      - ca-store:/etc/ssl/certs:ro
+      # Persisted so cookie/antiforgery keys survive container recreation.
+      - dataprotection-keys:/var/lib/sealforge/dataprotection-keys
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sealforge-secret-init:
+        condition: service_completed_successfully
+      sealforge-worker-ca-init:
+        condition: service_completed_successfully
+    networks:
+      sealforge:
+        ipv4_address: 172.30.0.3
+    logging: *default-logging
+
+  sealforge-worker-jsign:
+    build:
+      context: .
+      dockerfile: deploy/docker/worker/Dockerfile
+    restart: unless-stopped
+    # SEC-006: Prevent container swap via cgroup memory limits.
+    # memswap_limit == mem_limit means no swap — OOM kill on exceed (fail-closed).
+    # noswap tmpfs mount is not yet supported (requires kernel 6.4+ / Docker 26+);
+    # the equal mem_limit/memswap_limit combination is the primary swap guard.
+    mem_limit: ${WORKER_MEM_LIMIT:-2g}
+    memswap_limit: ${WORKER_MEM_LIMIT:-2g}
+    environment:
+      # Least-privilege DB role (SEC-REVIEW P1-2) — never the superuser.
+      - ConnectionStrings__SealForgeDb=Host=postgres;Database=sealforge;Username=sealforge_worker;Password=${WORKER_DB_PASSWORD:-sealforge_worker_pw}
+      # Explicit non-root contract (SEC-REVIEW P0-1) — overridable but never implicit.
+      - APP_UID=${APP_UID:-1654}
+      # PKCS#11 module list, token slot/certificate selection and the RFC 3161
+      # timestamp URL are Admin UI runtime settings ("pkcs11.modules" and
+      # "signing.timestamp_url") stored in PostgreSQL. Compose deliberately
+      # injects no token or timestamp environment overrides: the worker scans
+      # the OpenSC module bundled in the image plus the configured module
+      # paths, and PKCS11_DIR only controls the read-only middleware mount.
+      # Shared secret for internal Web<->worker API calls is provisioned by
+      # the one-shot sealforge-secret-init service into the app-secrets volume
+      # (file Worker__InternalApiSecret) and read via AddKeyPerFile; the
+      # middleware fails closed (401) when missing or mismatched.
+      - Worker__VerificationTrustStorePath=/var/lib/sealforge/code-signing/objsign-ca-bundle.pem
+      - Worker__TimestampTrustStorePath=/var/lib/sealforge/code-signing/timestamp-ca-bundle.pem
+      - Worker__ArtifactStoragePath=/var/lib/sealforge/artifacts
+      - Worker__SecretsDirectory=/run/sealforge-secrets
+      - Worker__StatusApiPort=8081
+      # Jsign downloads missing issuer certificates and caches them. The
+      # worker rootfs is read-only, so point its cache at the writable volume.
+      - XDG_CACHE_HOME=/var/cache/jsign
+      # dotnet nuget verify runs the .NET CLI. Its first-run/config and NuGet
+      # caches must live on writable storage; otherwise verification fails
+      # with "Read-only file system" before it can inspect the package.
+      - HOME=/tmp
+      - XDG_DATA_HOME=/tmp/.local/share
+      - DOTNET_CLI_HOME=/tmp/dotnet
+      - DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+      - DOTNET_NOLOGO=1
+      - NUGET_PACKAGES=/tmp/nuget/packages
+    volumes:
+      # Worker-only mounts — PKCS#11, shared CA store (imported by the init
+      # container), artifact storage. The PIN is never a mounted plaintext
+      # file: it lives only in the encrypted blob (pin-store volume) and the
+      # short-lived RAM lease under /dev/shm.
+      - ${PKCS11_DIR:-./pkcs11}:/usr/lib/pkcs11:ro
+      # Encrypted PIN blob store — named volume so the worker can write and
+      # chmod the encrypted envelope despite the read-only rootfs.
+      - pin-store:/var/lib/sealforge/pin
+      # Separate durable marker volume. A failed delete/truncate on the PIN
+      # volume must not also lose the zeroization marker.
+      - pin-state:/var/lib/sealforge/pin-state
+      # Worker-private signing copy; never exposed to Web/nginx.
+      - processing:/var/lib/sealforge/processing
+      # Shared internal API secret, provisioned by sealforge-secret-init
+      # (read via AddKeyPerFile). The worker never mounts the Web-only
+      # protector key.
+      - app-secrets:/run/sealforge-secrets:ro
+      # Generated by the root-only CA init container; immutable to the worker.
+      # Docker has no portable per-mount noexec flag for named volumes, so the
+      # importer also constrains generated certificates to non-executable modes.
+      - ca-store:/etc/ssl/certs:ro
+      # Isolated artifact-verification trust roots. Deliberately separate from
+      # the TLS/LDAP/Java store so a code-signing root never becomes a TLS or
+      # LDAP trust anchor. Also exposed at the NuGet system code-signing path.
+      - code-signing-store:/var/lib/sealforge/code-signing:ro
+      - code-signing-store:/etc/pki/ca-trust/extracted/pem:ro
+      # Jsign issuer-download cache (worker-owned, not host-visible).
+      - jsign-cache:/var/cache/jsign
+      - artifacts:/var/lib/sealforge/artifacts
+    # SEC-REVIEW P1-1: no kernel capabilities; root (never started by this
+    # image) would only need SETUID/SETGID for the privilege drop, which the
+    # image-level USER directive makes unnecessary.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # SEC-REVIEW P2-1: read-only rootfs; only artifacts (volume) and /tmp
+    # (tmpfs, for Jsign/Java scratch files) are writable.
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      sealforge-secret-init:
+        condition: service_completed_successfully
+      sealforge-worker-ca-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8081"
+    networks:
+      sealforge:
+        ipv4_address: 172.30.0.4
+    # The status API is available only to services on the internal network.
+    logging: *default-logging
+
+  # SEC-REVIEW P2-1: one-shot trust-CA import. Runs as root ONLY here (compose
+  # user override); the worker image itself has no root path. Writes the
+  # system CA store plus the isolated code-signing bundles into their named
+  # volumes. The worker mounts both stores read-only.
+  sealforge-worker-ca-init:
+    build:
+      context: .
+      dockerfile: deploy/docker/worker/Dockerfile
+    user: "0:0"
+    # `command` cannot replace the worker image's dotnet ENTRYPOINT. Override
+    # the entrypoint so this service is genuinely one-shot.
+    entrypoint: ["/usr/local/bin/sealforge-import-trust.sh"]
+    restart: "no"
+    volumes:
+      # Certificates are split by purpose on the host. A CA needed by both
+      # sides must be copied into both directories; the importer never reads
+      # the trust root itself, so a stray trust/*.crt is ignored.
+      - ${TRUST_DIR:-./trust}/tls:/etc/ssl/certs/sealforge/tls:ro
+      - ${TRUST_DIR:-./trust}/code-signing:/etc/ssl/certs/sealforge/code-signing:ro
+      - ca-store:/etc/ssl/certs
+      - code-signing-store:/var/lib/sealforge/code-signing
+    network_mode: none
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # One-shot secret provisioning. Runs as root ONLY here; the Web and worker
+  # images have no root path. Creates the shared app-secrets volume (internal
+  # API secret) and the Web-only web-secrets volume (SecretProtector key)
+  # before Web/worker start. Idempotent — existing secrets are never replaced.
+  sealforge-secret-init:
+    build:
+      context: .
+      dockerfile: deploy/docker/worker/Dockerfile
+    user: "0:0"
+    entrypoint: ["/usr/local/bin/sealforge-bootstrap-secrets.sh"]
+    restart: "no"
+    volumes:
+      - app-secrets:/run/sealforge-secrets
+      - web-secrets:/run/sealforge-web-secrets
+    network_mode: none
+    cap_drop:
+      - ALL
+    # chown and chmod on app-UID files require CAP_CHOWN and CAP_FOWNER.
+    # CAP_DAC_OVERRIDE is needed once to read the legacy 0400 protector key
+    # owned by the app UID while moving it to web-secrets. The container has no
+    # network and exits after provisioning.
+    cap_add:
+      - CHOWN
+      - FOWNER
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # PC/SC resource-manager sidecar for physical USB-token deployments. The base
+  # profile keeps it inactive until the required docker-compose.usb.yml override
+  # activates it. Only this tightly constrained service ever receives USB device
+  # access; the signing worker remains UID 1654 with zero capabilities and no
+  # device mappings.
+  sealforge-pcscd:
+    build:
+      context: .
+      dockerfile: deploy/docker/worker/Dockerfile
+    profiles:
+      - usb
+    user: "0:0"
+    # pcscd refuses to start when the shared volume still holds the socket and
+    # pid files of an earlier container, and its pidfile must sit beside the
+    # socket. Clearing both first makes every restart self-healing.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "rm -f /run/pcscd/pcscd.comm /run/pcscd/pcscd.pid && exec /usr/sbin/pcscd --foreground --disable-polkit"
+    restart: unless-stopped
+    volumes:
+      - pcscd-socket:/run/pcscd
+    network_mode: none
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /run/pcscd/pcscd.comm"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+      start_period: 2s
+    stop_grace_period: 10s
+    logging: *default-logging
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: sealforge
+    volumes:
+      # PostgreSQL 18 images use version-specific data directories under
+      # /var/lib/postgresql; mount the parent, not the pre-18 data path.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      sealforge:
+        ipv4_address: 172.30.0.5
+    logging: *default-logging
+
+volumes:
+  pgdata:
+  artifacts:
+  ca-store:
+  code-signing-store:
+  jsign-cache:
+  pcscd-socket:
+  app-secrets:
+  web-secrets:
+  pin-store:
+  pin-state:
+  processing:
+  # ASP.NET DataProtection key ring. Without a volume the ring lives in the
+  # container writable layer, so every recreate silently signs all sessions
+  # out and invalidates outstanding antiforgery tokens. Web-only mount; key
+  # files stay 0600 and are owned by the app user.
+  dataprotection-keys:
+
+networks:
+  sealforge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24

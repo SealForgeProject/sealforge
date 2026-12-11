@@ -1,0 +1,35 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Localization
+@using SealForge.Web.Auth
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudNavMenu Class="pa-3 sf-nav">
+    <MudText Typo="Typo.overline" Class="sf-nav-header d-block px-3 pt-3 pb-2">@Localizer["Nav.Navigation"]</MudText>
+
+    <MudNavLink Href="/dashboard" Icon="@Icons.Material.Filled.Dashboard" Match="NavLinkMatch.All" Class="sf-nav-link">@Localizer["Nav.Dashboard"]</MudNavLink>
+
+    <AuthorizeView Policy="@AuthConstants.InteractiveUserPolicy">
+        <Authorized>
+            <MudNavLink Href="/jobs" Icon="@Icons.Material.Filled.Work" Class="sf-nav-link">@Localizer["Nav.Jobs"]</MudNavLink>
+            <MudNavLink Href="/api-docs" Icon="@Icons.Material.Filled.Book" Class="sf-nav-link">@Localizer["Nav.ApiDocs"]</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <MudDivider Class="my-3" />
+
+    <AuthorizeView Policy="@AuthConstants.InteractiveAdminPolicy">
+        <Authorized>
+            <MudText Typo="Typo.overline" Class="sf-nav-header d-block px-3 pt-3 pb-2">@Localizer["Nav.Administration"]</MudText>
+            <MudNavLink Href="/admin/users" Icon="@Icons.Material.Filled.Group" Class="sf-nav-link">@Localizer["Nav.Users"]</MudNavLink>
+            <MudNavLink Href="/admin/clients" Icon="@Icons.Material.Filled.Key" Class="sf-nav-link">@Localizer["Nav.Clients"]</MudNavLink>
+            <MudNavLink Href="/admin/jobs" Icon="@Icons.Material.Filled.Work" Class="sf-nav-link">@Localizer["Nav.Jobs"]</MudNavLink>
+            <MudNavLink Href="/admin/audit" Icon="@Icons.Material.Filled.History" Class="sf-nav-link">@Localizer["Nav.Audit"]</MudNavLink>
+            <MudNavLink Href="/admin/health" Icon="@Icons.Material.Filled.MonitorHeart" Class="sf-nav-link">@Localizer["Nav.Health"]</MudNavLink>
+            <MudNavLink Href="/admin/tokens" Icon="@Icons.Material.Filled.Token" Class="sf-nav-link">@Localizer["Nav.Tokens"]</MudNavLink>
+            <MudNavLink Href="/admin/realms" Icon="@Icons.Material.Filled.AccountTree" Class="sf-nav-link">@Localizer["Nav.Realms"]</MudNavLink>
+            <MudNavLink Href="/admin/signing-permissions" Icon="@Icons.Material.Filled.Assignment" Class="sf-nav-link">@Localizer["Nav.SigningPermissions"]</MudNavLink>
+            <MudNavLink Href="/admin/login-limits" Icon="@Icons.Material.Filled.Speed" Class="sf-nav-link">@Localizer["Nav.RateLimits"]</MudNavLink>
+            <MudNavLink Href="/admin/settings" Icon="@Icons.Material.Filled.Settings" Class="sf-nav-link">@Localizer["Nav.Settings"]</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+</MudNavMenu>

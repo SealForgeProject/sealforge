@@ -1,0 +1,394 @@
+@page "/mfa-reenroll"
+<PageTitle>@Localizer["Mfa.Reenroll.PageTitle"]</PageTitle>
+@layout PublicLayout
+@implements IDisposable
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Localization
+@using SealForge.Application.Interfaces
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Infrastructure.Security
+@using SealForge.Domain.Entities
+@using SealForge.Web.Auth
+@inject SealForgeDbContext Db
+@inject IAuditService AuditService
+@inject NavigationManager Navigation
+@inject ISecretProtector SecretProtector
+@inject ITotpVerificationService TotpVerificationService
+@inject IJSRuntime JS
+@inject SealForge.Web.Services.CircuitRequestContext RequestContext
+@inject IStringLocalizer<SharedResource> Localizer
+@inject SealForge.Web.Services.LanguageSwitchGuard LanguageGuard
+
+<MudPaper Class="pa-8 sf-page-card sf-page-card--lg" Elevation="3">
+
+    @if (!string.IsNullOrEmpty(Message))
+    {
+        <MudAlert Severity="@(MessageIsError ? Severity.Error : Severity.Success)" Class="mb-4" Dense="true">
+            @Message
+        </MudAlert>
+    }
+
+    @if (state == ReenrollState.SetupComplete)
+    {
+        @if (!string.IsNullOrEmpty(recoveryCodesDisplay))
+        {
+            <MfaEnrollmentPanel ShowRecovery="true"
+                                 IsVerifying="@_navigationPending"
+                                 RecoveryCodesDisplay="@recoveryCodesDisplay"
+                                 OnCopyRecoveryCodes="CopyRecoveryCodes"
+                                 OnProceed="SignOutAndReturnToLogin"
+                                 ContinueButtonText="@Localizer["Common.SignInAgain"]" />
+        }
+        else
+        {
+            <MudText Typo="Typo.h5" GutterBottom="true">@Localizer["Mfa.Reenroll.AlreadyConfigured"]</MudText>
+            <MudText Class="mb-4">
+                @Localizer["Mfa.Reenroll.AlreadyConfiguredDetail"]
+            </MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="Logout" Disabled="@_navigationPending" FullWidth="true" Class="sf-mfa-logout">
+                @Localizer["Mfa.Reenroll.LogoutAndReturn"]
+            </MudButton>
+        }
+    }
+    else if (state == ReenrollState.Ready)
+    {
+        <MfaEnrollmentPanel QrCodeBase64="@qrCodeBase64"
+                            Secret="@plaintextSecret"
+                            TotpCode="@verificationCode"
+                            TotpCodeChanged="@OnVerificationCodeChanged"
+                            IsVerifying="@isVerifying"
+                            HeaderText="@Localizer["Mfa.Reenroll.Required"]"
+                            InstructionText="@Localizer["Mfa.Reenroll.RequiredInstructions"]"
+                            OnVerify="VerifyCode"
+                            OnCopySecret="CopySecret"
+                            OnStartOver="RestartSetup" />
+    }
+    else
+    {
+        <MudText Typo="Typo.h5" GutterBottom="true">@Localizer["Mfa.Reenroll.AccessRestricted"]</MudText>
+        <MudText Class="mb-4">
+            @Localizer["Mfa.Reenroll.AccessRestrictedDetail"]
+        </MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="Logout" Disabled="@_navigationPending" FullWidth="true" Class="sf-mfa-logout">
+            @Localizer["Mfa.Reenroll.LogoutAndReturn"]
+        </MudButton>
+    }
+</MudPaper>
+
+@code {
+    private enum ReenrollState { Checking, Ready, SetupComplete }
+    private ReenrollState state = ReenrollState.Checking;
+    private string? Message;
+    private bool MessageIsError;
+    private string? verificationCode;
+    private bool isVerifying;
+    private bool _navigationPending;
+    private string? qrCodeBase64;
+    private string? plaintextSecret;
+    private string recoveryCodesDisplay = "";
+    private string? generatedSecret;
+
+    private void OnVerificationCodeChanged(string value)
+    {
+        verificationCode = value;
+    }
+
+    private IDisposable? _languageBlock;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _languageBlock = LanguageGuard.Block();
+        await CheckAccessAsync();
+    }
+
+    public void Dispose()
+    {
+        _languageBlock?.Dispose();
+        _languageBlock = null;
+    }
+
+    private async Task CheckAccessAsync()
+    {
+        var user = await RequestContext.GetUserAsync();
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            Navigation.NavigateTo("/login", forceLoad: true);
+            return;
+        }
+
+        var userIdStr = user.FindFirst(AuthConstants.AdminUserIdClaim)?.Value;
+        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+        {
+            SetMessage(Localizer["Mfa.Reenroll.Errors.IdentityUnavailable"].Value, true);
+            return;
+        }
+
+        var mfaState = await Db.MfaStates.FirstOrDefaultAsync(ms => ms.UserId == userId);
+        if (mfaState == null)
+        {
+            state = ReenrollState.Ready;
+            await EnsureSetupAsync();
+            return;
+        }
+
+        if (mfaState.ResetRequired || mfaState.RecoveryCodeReenrollRequired || !mfaState.Enrolled)
+        {
+            state = ReenrollState.Ready;
+            await EnsureSetupAsync();
+            return;
+        }
+
+        SetMessage(Localizer["Mfa.Reenroll.AlreadyActiveMessage"].Value, false);
+        state = ReenrollState.SetupComplete;
+    }
+
+    private async Task EnsureSetupAsync()
+    {
+        if (!string.IsNullOrEmpty(generatedSecret))
+            return;
+
+        var user = await RequestContext.GetUserAsync();
+        var realmIdStr = user.FindFirst(AuthConstants.RealmIdClaim)?.Value;
+        var userIdStr = user.FindFirst(AuthConstants.AdminUserIdClaim)?.Value;
+
+        if (string.IsNullOrEmpty(realmIdStr) || !Guid.TryParse(realmIdStr, out var realmId) ||
+            string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+        {
+            SetMessage(Localizer["Mfa.Reenroll.Errors.IdentityUnavailable"].Value, true);
+            state = ReenrollState.Checking;
+            return;
+        }
+
+        var identity = await Db.UserIdentities
+            .Where(ui => ui.AuthRealmId == realmId && ui.UserId == userId && ui.DeletedAt == null)
+            .Select(ui => new { ui.Username, RealmName = ui.AuthRealm != null ? ui.AuthRealm.Name : (string?)null })
+            .FirstOrDefaultAsync();
+
+        if (identity == null || string.IsNullOrEmpty(identity.Username) || string.IsNullOrEmpty(identity.RealmName))
+        {
+            SetMessage(Localizer["Mfa.Reenroll.Errors.AccountNotFound"].Value, true);
+            state = ReenrollState.Checking;
+            return;
+        }
+
+        var secretBytes = new byte[20];
+        System.Security.Cryptography.RandomNumberGenerator.Fill(secretBytes);
+        generatedSecret = OtpNet.Base32Encoding.ToString(secretBytes);
+        plaintextSecret = generatedSecret;
+
+        qrCodeBase64 = TotpQrGenerator.GenerateQrCodeBase64(identity.Username, identity.RealmName!, plaintextSecret);
+    }
+
+    private async Task VerifyCode()
+    {
+        if (isVerifying || _navigationPending || state != ReenrollState.Ready)
+            return;
+
+        if (string.IsNullOrWhiteSpace(verificationCode))
+        {
+            SetMessage(Localizer["Mfa.Reenroll.Errors.CodeRequired"].Value, true);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(generatedSecret))
+        {
+            SetMessage(Localizer["Mfa.Reenroll.Errors.SetupExpired"].Value, true);
+            state = ReenrollState.Ready;
+            await EnsureSetupAsync();
+            return;
+        }
+
+        isVerifying = true;
+        StateHasChanged();
+
+        try
+        {
+            var verification = TotpVerificationService.VerifyEnrollmentCode(generatedSecret, verificationCode);
+            if (verification.Outcome != TotpVerificationOutcome.Accepted)
+            {
+                SetMessage(Localizer["Mfa.Reenroll.Errors.InvalidCode"].Value, true);
+                await AuditService.RecordAuditAsync(new AuditRecord(
+                    "MfaEnrollment",
+                    AuditEventTypes.MfaEnrollmentFailure,
+                    AuditOutcomes.Failure,
+                    "User",
+                    Metadata: new Dictionary<string, object?>
+                    {
+                        ["Reason"] = "InvalidTotpVerification"
+                    }),
+                    CancellationToken.None);
+                isVerifying = false;
+                return;
+            }
+
+            var principal = await RequestContext.GetUserAsync();
+            var userIdStr = principal.FindFirst(AuthConstants.AdminUserIdClaim)?.Value;
+            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+            {
+                SetMessage(Localizer["Mfa.Reenroll.Errors.IdentityMissing"].Value, true);
+                isVerifying = false;
+                return;
+            }
+
+            var mfaState = await Db.MfaStates.FirstOrDefaultAsync(ms => ms.UserId == userId);
+            if (mfaState == null)
+            {
+                mfaState = new MfaState(userId);
+                Db.MfaStates.Add(mfaState);
+            }
+            else
+            {
+                // Two enrollment circuits (or a reloaded page) must not replace a
+                // credential another request already committed.
+                await Db.Entry(mfaState).ReloadAsync();
+                if (mfaState.Enrolled && !mfaState.ResetRequired && !mfaState.RecoveryCodeReenrollRequired)
+                {
+                    recoveryCodesDisplay = "";
+                    state = ReenrollState.SetupComplete;
+                    SetMessage(Localizer["Mfa.Reenroll.AlreadyConfiguredMessage"].Value, false);
+                    return;
+                }
+            }
+
+            var protectedData = SecretProtector.Protect(generatedSecret);
+            mfaState.MarkEnrolled(protectedData);
+            mfaState.ClearRecoveryCodeReenrollRequired();
+
+            var oldCodes = await Db.RecoveryCodes
+                .Where(rc => rc.UserId == userId)
+                .ToListAsync();
+            Db.RecoveryCodes.RemoveRange(oldCodes);
+
+            var user = await Db.Users.FindAsync(userId);
+            var hasher = new Microsoft.AspNetCore.Identity.PasswordHasher<User>();
+
+            var newCodes = RecoveryCodeGenerator.GenerateBatch(1);
+            var codeEntities = new List<RecoveryCode>();
+            foreach (var plainCode in newCodes)
+            {
+                var codeHash = hasher.HashPassword(user!, plainCode);
+                codeEntities.Add(new RecoveryCode(userId, codeHash));
+            }
+            Db.RecoveryCodes.AddRange(codeEntities);
+
+            var auditEvent = new AuditEvent(
+                "MfaReenroll",
+                $"User {userId} completed MFA re-enrollment with new TOTP and recovery code");
+            Db.AuditEvents.Add(auditEvent);
+
+            await Db.SaveChangesAsync();
+
+            await AuditService.RecordAuditAsync(new AuditRecord(
+                "MfaEnrollment",
+                AuditEventTypes.MfaEnrollmentSuccess,
+                AuditOutcomes.Success,
+                "User",
+                ActorUserId: userId,
+                Metadata: new Dictionary<string, object?>
+                {
+                    ["RecoveryCodesGenerated"] = newCodes.Count
+                }),
+                CancellationToken.None);
+
+            recoveryCodesDisplay = string.Join(Environment.NewLine, newCodes);
+            state = ReenrollState.SetupComplete;
+            SetMessage(Localizer["Mfa.Reenroll.Completed"].Value, false);
+        }
+        catch
+        {
+            SetMessage(Localizer["Mfa.Reenroll.Errors.CompletionFailed"].Value, true);
+        }
+        finally
+        {
+            isVerifying = false;
+        }
+    }
+
+    private async Task CopyRecoveryCodes()
+    {
+        if (string.IsNullOrWhiteSpace(recoveryCodesDisplay))
+        {
+            SetMessage(Localizer["Mfa.Reenroll.Errors.NoRecoveryCode"].Value, true);
+            return;
+        }
+
+        try
+        {
+            var success = await JS.InvokeAsync<bool>("SealForge.copyToClipboard", recoveryCodesDisplay);
+            SetMessage(
+                success ? Localizer["Mfa.Reenroll.RecoveryCodeCopied"].Value : Localizer["Mfa.Reenroll.Errors.CopyFailed"].Value,
+                !success);
+        }
+        catch
+        {
+            SetMessage(Localizer["Mfa.Reenroll.Errors.CopyFailed"].Value, true);
+        }
+    }
+
+    private async Task CopySecret()
+    {
+        if (string.IsNullOrEmpty(plaintextSecret))
+        {
+            SetMessage(Localizer["Mfa.Reenroll.Errors.NoSecret"].Value, true);
+            return;
+        }
+
+        var success = await JS.InvokeAsync<bool>("SealForge.copyToClipboard", plaintextSecret);
+        SetMessage(
+            success ? Localizer["Mfa.Reenroll.SecretCopied"].Value : Localizer["Mfa.Reenroll.Errors.CopyFailed"].Value,
+            !success);
+    }
+
+    private async Task RestartSetup()
+    {
+        if (isVerifying || _navigationPending || state != ReenrollState.Ready)
+            return;
+
+        generatedSecret = null;
+        plaintextSecret = null;
+        qrCodeBase64 = null;
+        verificationCode = null;
+        Message = null;
+        state = ReenrollState.Ready;
+        await EnsureSetupAsync();
+    }
+
+    private void SignOutAndReturnToLogin()
+    {
+        if (state != ReenrollState.SetupComplete || string.IsNullOrEmpty(recoveryCodesDisplay))
+            return;
+
+        // The enrollment session has no MFA/admin claims. Require a normal
+        // password-plus-TOTP sign-in instead of upgrading this cookie.
+        NavigateAway("/auth/signout");
+    }
+
+    private async Task Logout()
+    {
+        NavigateAway("/auth/signout");
+        await Task.CompletedTask;
+    }
+
+    private void NavigateAway(string destination)
+    {
+        if (isVerifying || _navigationPending)
+            return;
+
+        _navigationPending = true;
+        try
+        {
+            Navigation.NavigateTo(destination, forceLoad: true);
+        }
+        catch
+        {
+            _navigationPending = false;
+            SetMessage(Localizer["Mfa.Reenroll.Errors.NavigationFailed"].Value, true);
+        }
+    }
+
+    private void SetMessage(string message, bool isError)
+    {
+        Message = message;
+        MessageIsError = isError;
+    }
+}

@@ -1,0 +1,91 @@
+# SealForge Production Docker Compose (override)
+#
+# Production override for pre-built images from Docker Hub.
+# Combines with docker-compose.yml — does NOT build locally.
+# Requires Docker Compose 2.24.4+ for the !reset merge tag.
+#
+# Usage (physical USB-token production path):
+#   docker login docker.io
+#   bash deploy/scripts/verify-production-images.sh
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     -f docker-compose.usb.yml up -d
+#
+# Image release contract (fail-closed):
+#   SEALFORGE_IMAGE_VERSION       — signed release version (mandatory)
+#   SEALFORGE_WEB_IMAGE_DIGEST    — web image index digest from the protected register
+#   SEALFORGE_WORKER_IMAGE_DIGEST — worker image index digest from the protected register
+#
+# The web and worker digest variables are mandatory and must contain the exact lowercase
+# SHA-256 index values recorded for the selected release. A tag-only reference
+# is never accepted. The target platforms are linux/amd64 (primary) and
+# linux/arm64 (alternative); the current protected release register contains
+# arm64 manifests only, so an amd64 deployment fails its preflight until an
+# amd64 manifest is published and the register is updated.
+#
+# REQUIRED secrets (fail-closed):
+#   POSTGRES_USER              — PostgreSQL superuser name (no dev default)
+#   POSTGRES_PASSWORD          — PostgreSQL superuser password (no dev default)
+#   WORKER_DB_PASSWORD         — least-privilege worker role password (no dev default)
+#
+# INTERNAL_API_SECRET and the SecretProtector key are provisioned
+# automatically by the one-shot sealforge-secret-init service into the
+# app-secrets and web-secrets named volumes — no operator input required.
+#
+# The `${VAR:?error}` syntax below makes `docker compose config` fail when any
+# required value is unset or empty, so production can never start with the
+# known development defaults from docker-compose.yml.
+#
+# Image naming (public Docker Hub repositories):
+#   docker.io/sealforge/web:${VERSION}@sha256:${WEB_DIGEST}
+#   docker.io/sealforge/worker-jsign:${VERSION}@sha256:${WORKER_DIGEST}
+#
+# The nginx service keeps the official pinned image from the base Compose file.
+#
+# Prerelease versions never receive the `latest` tag; `latest` may only point
+# at a stable release and is never used by this production override.
+
+services:
+  sealforge-web:
+    image: docker.io/sealforge/web:${SEALFORGE_IMAGE_VERSION:?SEALFORGE_IMAGE_VERSION is required from the protected release register}@sha256:${SEALFORGE_WEB_IMAGE_DIGEST:?SEALFORGE_WEB_IMAGE_DIGEST is required from the protected release register}
+    build: !reset null
+    environment:
+      - ConnectionStrings__SealForgeDb=Host=postgres;Database=sealforge;Username=${POSTGRES_USER:?POSTGRES_USER is required in production};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in production}
+      - WorkerDbPassword=${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD is required in production}
+      - SecretProtector__KeyFilePath=/run/sealforge-web-secrets/sealforge_protector_key
+      - SecretProtector__FailOnMissingKey=true
+    volumes:
+      - app-secrets:/run/sealforge-secrets:ro
+      - web-secrets:/run/sealforge-web-secrets:ro
+      # Stated explicitly (base compose also defines it) so a future base
+      # change cannot silently drop the persisted cookie/antiforgery key ring.
+      - dataprotection-keys:/var/lib/sealforge/dataprotection-keys
+
+  sealforge-worker-jsign:
+    image: docker.io/sealforge/worker-jsign:${SEALFORGE_IMAGE_VERSION:?SEALFORGE_IMAGE_VERSION is required from the protected release register}@sha256:${SEALFORGE_WORKER_IMAGE_DIGEST:?SEALFORGE_WORKER_IMAGE_DIGEST is required from the protected release register}
+    build: !reset null
+    environment:
+      - ConnectionStrings__SealForgeDb=Host=postgres;Database=sealforge;Username=sealforge_worker;Password=${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD is required in production}
+
+  # The one-shot CA importer, secret bootstrap, and physical-token pcscd
+  # sidecar intentionally reuse the exact published worker image so production
+  # never falls back to a local source build.
+  sealforge-worker-ca-init:
+    image: docker.io/sealforge/worker-jsign:${SEALFORGE_IMAGE_VERSION:?SEALFORGE_IMAGE_VERSION is required from the protected release register}@sha256:${SEALFORGE_WORKER_IMAGE_DIGEST:?SEALFORGE_WORKER_IMAGE_DIGEST is required from the protected release register}
+    build: !reset null
+
+  sealforge-secret-init:
+    image: docker.io/sealforge/worker-jsign:${SEALFORGE_IMAGE_VERSION:?SEALFORGE_IMAGE_VERSION is required from the protected release register}@sha256:${SEALFORGE_WORKER_IMAGE_DIGEST:?SEALFORGE_WORKER_IMAGE_DIGEST is required from the protected release register}
+    build: !reset null
+
+  sealforge-pcscd:
+    image: docker.io/sealforge/worker-jsign:${SEALFORGE_IMAGE_VERSION:?SEALFORGE_IMAGE_VERSION is required from the protected release register}@sha256:${SEALFORGE_WORKER_IMAGE_DIGEST:?SEALFORGE_WORKER_IMAGE_DIGEST is required from the protected release register}
+    build: !reset null
+
+  # Fail-closed secrets: production refuses to start unless the
+  # operator supplies real credentials — the dev defaults in docker-compose.yml
+  # are never acceptable here.
+  postgres:
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required in production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in production}
+      POSTGRES_DB: sealforge

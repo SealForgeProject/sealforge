@@ -1,0 +1,543 @@
+@page "/admin/audit"
+@using SealForge.Application
+@using System.Globalization
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Localization
+@using SealForge.Application.Services
+@using SealForge.Domain.Entities
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
+@inject SealForgeDbContext Db
+@inject NavigationManager Navigation
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject SealForge.Application.Interfaces.IAdminActionAuthorizationService AdminAuthorization
+@inject IStringLocalizer<SharedResource> Localizer
+
+<PageTitle>@Localizer["AdminAudit.PageTitle"]</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["AdminAudit.Title"]</MudText>
+<div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-4">
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+        @Localizer["AdminAudit.Description"]
+    </MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        <MudButton Variant="Variant.Outlined" Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)"
+                   StartIcon="@Icons.Material.Filled.FilterAlt"
+                   aria-expanded="@_showFilters.ToString().ToLowerInvariant()"
+                   OnClick="@(() => _showFilters = !_showFilters)">
+            @GetFilterButtonText()
+        </MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   Disabled="@isLoading"
+                   OnClick="RefreshAsync">@Localizer["Common.Refresh"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@isLoading"
+                   StartIcon="@Icons.Material.Filled.Download"
+                   OnClick="OpenExportDialog">
+            @Localizer["AdminAudit.Export"]
+        </MudButton>
+    </div>
+</div>
+
+@if (_showFilters)
+{
+    <MudPaper Class="pa-3 mb-4">
+        <div class="d-flex flex-wrap align-center gap-3">
+            <MudTextField @bind-Value="actorFilter" @bind-Value:after="LoadEventsAsync" Immediate="true"
+                          Label="@Localizer["Common.Actor"]" Placeholder="@Localizer["AdminAudit.ActorPlaceholder"]"
+                          Variant="Variant.Outlined" Clearable="true" Class="sf-filter-field"
+                          UserAttributes='new Dictionary<string, object> { ["autocomplete"] = "off", ["name"] = "audit-actor-search" }' />
+            <MudDatePicker @bind-Date="fromDate" @bind-Date:after="LoadEventsAsync" Variant="Variant.Outlined" Label="@Localizer["Common.From"]" Class="sf-filter-field--sm" />
+            <MudDatePicker @bind-Date="toDate" @bind-Date:after="LoadEventsAsync" Variant="Variant.Outlined" Label="@Localizer["Common.To"]" Class="sf-filter-field--sm" />
+            <MudAutocomplete T="string" @bind-Value="eventTypeFilter" @bind-Value:after="LoadEventsAsync" Variant="Variant.Outlined" Label="@Localizer["Common.EventType"]" Class="sf-filter-field"
+                             SearchFunc="SearchEventTypes" ToStringFunc="@(s => s ?? string.Empty)"
+                             Clearable="true" CoerceValue="false" ResetValueOnEmptyText="true" OpenOnFocus="true" />
+            <MudSelect @bind-Value="outcomeFilter" @bind-Value:after="LoadEventsAsync" Variant="Variant.Outlined" Label="@Localizer["Common.Outcome"]" Class="sf-filter-field--sm">
+                <MudSelectItem Value="@string.Empty">@Localizer["AdminAudit.AllOutcomes"]</MudSelectItem>
+                <MudSelectItem Value="@AuditOutcomes.Started">@AuditOutcomes.Started</MudSelectItem>
+                <MudSelectItem Value="@AuditOutcomes.Success">@AuditOutcomes.Success</MudSelectItem>
+                <MudSelectItem Value="@AuditOutcomes.Failure">@AuditOutcomes.Failure</MudSelectItem>
+                <MudSelectItem Value="@AuditOutcomes.Denied">@AuditOutcomes.Denied</MudSelectItem>
+                <MudSelectItem Value="@AuditOutcomes.Blocked">@AuditOutcomes.Blocked</MudSelectItem>
+                <MudSelectItem Value="@AuditOutcomes.NotFound">@AuditOutcomes.NotFound</MudSelectItem>
+                <MudSelectItem Value="@AuditOutcomes.RateLimited">@AuditOutcomes.RateLimited</MudSelectItem>
+            </MudSelect>
+            <MudButton Variant="Variant.Text" Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.ClearAll"
+                       OnClick="@ClearFilters" Class="sf-filter-bar__clear">
+                @Localizer["Common.Clear"]
+            </MudButton>
+        </div>
+    </MudPaper>
+}
+
+@if (!string.IsNullOrWhiteSpace(validationMessage))
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-3">@validationMessage</MudAlert>
+}
+
+@if (events is null || isLoading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (!events.Any())
+{
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["AdminAudit.Empty.Filtered"]</MudText>
+}
+else
+{
+    <MudTable Items="@events" Hover="true" Striped="true">
+        <HeaderContent>
+            <MudTh>@Localizer["Notifications.Column.Time"]</MudTh>
+            <MudTh>@Localizer["Common.EventType"]</MudTh>
+            <MudTh>@Localizer["Common.Outcome"]</MudTh>
+            <MudTh>@Localizer["Common.Actor"]</MudTh>
+            <MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@Localizer["Notifications.Column.Time"]">@DisplayTimeZone.Format(context.OccurredAt)</MudTd>
+            <MudTd DataLabel="@Localizer["Common.EventType"]">@(context.EventType ?? context.Category)</MudTd>
+            <MudTd DataLabel="@Localizer["Common.Outcome"]">@context.Outcome</MudTd>
+            <MudTd DataLabel="@Localizer["Common.Actor"]">
+                @if (context.ActorUserId is { } actorUserId &&
+                     _userNames.TryGetValue(actorUserId, out var actorUserName))
+                {
+                    <MudText Typo="Typo.body2">@actorUserName</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        @Localizer["Common.UserIdentity", _userUsernames.GetValueOrDefault(actorUserId) ?? "—"]
+                    </MudText>
+                }
+                else if (context.ActorApiClientId is { } actorClientId &&
+                         _apiClientNames.TryGetValue(actorClientId, out var actorClientName))
+                {
+                    <MudText Typo="Typo.body2">@actorClientName</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["Jobs.Owner.Client"]</MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2">@DisplayActorType(context.ActorType)</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Visibility"
+                           OnClick="@(() => _selectedEvent = context)">
+                    @Localizer["Jobs.Details"]
+                </MudButton>
+            </MudTd>
+        </RowTemplate>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }"
+                       RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" />
+    </PagerContent>
+    </MudTable>
+}
+
+@if (_showExportModal)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card" role="dialog" aria-modal="true" aria-label="@Localizer["AdminAudit.ExportTitle"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["AdminAudit.ExportTitle"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               OnClick="@(() => _showExportModal = false)"
+                               aria-label="@Localizer["AdminAudit.CloseExportDialog"]" />
+            </div>
+            <div class="sf-modal__body">
+            @if (!string.IsNullOrWhiteSpace(_exportError))
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-4">@_exportError</MudAlert>
+            }
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                @Localizer["AdminAudit.ExportDescription", AuditLogExportFormatter.MaxExportRecords.ToString("N0", CultureInfo.InvariantCulture)]
+            </MudText>
+            <MudSelect id="audit-export-format" @bind-Value="exportFormat" Variant="Variant.Outlined"
+                       Label="@Localizer["AdminAudit.ExportFormat"]" Class="sf-filter-field mb-4">
+                <MudSelectItem Value="@("csv")">CSV</MudSelectItem>
+                <MudSelectItem Value="@("json")">JSON</MudSelectItem>
+            </MudSelect>
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                <MudButton Variant="Variant.Text" OnClick="@(() => _showExportModal = false)">
+                    @Localizer["Common.Cancel"]
+                </MudButton>
+                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@ConfirmExport">
+                     @Localizer["AdminAudit.Export"]
+                 </MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+<MfaReVerificationModal Visible="@_showMfaReVerification"
+                         VisibleChanged="@(visible => _showMfaReVerification = visible)"
+                         ActionDescription="@_mfaActionDescription"
+                         OnVerified="HandleMfaVerified"
+                         OnCancelled="HandleMfaCancelled" />
+
+@if (_selectedEvent is not null)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal sf-dialog-card sf-dialog-card-xl" role="dialog" aria-modal="true" aria-label="@Localizer["AdminAudit.EventDetailsTitle"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["AdminAudit.EventDetailsTitle"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               OnClick="@(() => _selectedEvent = null)"
+                               aria-label="@Localizer["AdminAudit.CloseEventDetails"]" />
+            </div>
+            <div class="sf-modal__body sf-modal__body--tabs">
+            <MudTabs @bind-ActivePanelIndex="_auditDetailsTabIndex" Rounded="true" Elevation="0" Class="sf-audit-details-tabs">
+                <MudTabPanel Text="@Localizer["AdminAudit.Tab.Info"]">
+                    <div class="sf-detail-grid">
+                        <DetailField Label="@Localizer["Common.EventType"]" Value="@(_selectedEvent.EventType ?? _selectedEvent.Category)" />
+                        <DetailField Label="@Localizer["AdminAudit.Field.Category"]" Value="@_selectedEvent.Category" />
+                        <DetailField Label="@Localizer["Common.Outcome"]" Value="@DisplayOrDash(_selectedEvent.Outcome)" />
+                        <DetailField Label="@Localizer["Notifications.Column.Time"]" Value="@DisplayTimeZone.Format(_selectedEvent.OccurredAt)" />
+                        <DetailField Label="@Localizer["Common.Actor"]" Value="@ActorLabel(_selectedEvent)" />
+                        <DetailField Label="@Localizer["AdminAudit.Field.ActorType"]" Value="@DisplayActorType(_selectedEvent.ActorType)" />
+                        @if (_selectedEvent.ActorUserId is { } actorUserId)
+                        {
+                            <DetailField Label="@Localizer["AdminAudit.Field.UserId"]" Value="@actorUserId.ToString()" Code="true" />
+                        }
+                        @if (_selectedEvent.ActorApiClientId is { } actorClientId)
+                        {
+                            <DetailField Label="@Localizer["AdminAudit.Field.ApiClientId"]" Value="@actorClientId.ToString()" Code="true" />
+                        }
+                        <DetailField Label="@Localizer["AdminAudit.Field.SourceIp"]" Value="@DisplayOrDash(_selectedEvent.SourceIp)" Code="true" />
+                        @if (_selectedEvent.JobId is { } jobId)
+                        {
+                            <DetailField Label="@Localizer["Jobs.Detail.JobId"]" Value="@jobId.ToString()" Code="true" Full="true" />
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_selectedEvent.ClientCorrelationId))
+                        {
+                            <DetailField Label="@Localizer["AdminAudit.Field.CorrelationId"]" Value="@_selectedEvent.ClientCorrelationId" Code="true" Full="true" />
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_selectedEvent.RequestId))
+                        {
+                            <DetailField Label="@Localizer["AdminAudit.Field.RequestId"]" Value="@_selectedEvent.RequestId" Code="true" Full="true" />
+                        }
+                        <DetailField Label="@Localizer["AdminAudit.Field.EventId"]" Value="@_selectedEvent.Id.ToString()" Code="true" Full="true" />
+                    </div>
+                </MudTabPanel>
+
+                <MudTabPanel Text="@Localizer["AdminAudit.Tab.Data"]">
+                    <MudPaper Outlined="true" Class="pa-3">
+                        <pre class="mb-0" style="white-space: pre-wrap; word-break: break-word;"><code>@AuditDataFormatter.PrettifyJson(_selectedEvent.SanitizedData)</code></pre>
+                    </MudPaper>
+                </MudTabPanel>
+            </MudTabs>
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                    <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="@(() => { _selectedEvent = null; _auditDetailsTabIndex = 0; })">@Localizer["Common.Close"]</MudButton>
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@code {
+    private const int DisplayLimit = 200;
+
+    private List<AuditEvent>? events;
+    private bool _showFilters;
+    private bool _showExportModal;
+    private bool _showMfaReVerification;
+    private string _mfaActionDescription = string.Empty;
+    private AuditEvent? _selectedEvent;
+    private DateTime? fromDate;
+    private DateTime? toDate;
+    private string actorFilter = string.Empty;
+    private string eventTypeFilter = string.Empty;
+    private string outcomeFilter = string.Empty;
+    private string exportFormat = "csv";
+    private string? validationMessage;
+    private string? _exportError;
+    private bool isLoading;
+    private int _loadVersion;
+    // The page shares the circuit's scoped DbContext with other operations.
+    // EF Core rejects overlapping commands on one context, so every database
+    // read on this page runs behind this gate; latest-wins still decides which
+    // completed load may publish rows.
+    private readonly SemaphoreSlim _dbGate = new(1, 1);
+    private int _auditDetailsTabIndex;
+
+    private int ActiveFilterCount =>
+        (fromDate.HasValue ? 1 : 0) +
+        (toDate.HasValue ? 1 : 0) +
+        (string.IsNullOrWhiteSpace(actorFilter) ? 0 : 1) +
+        (string.IsNullOrWhiteSpace(eventTypeFilter) ? 0 : 1) +
+        (string.IsNullOrWhiteSpace(outcomeFilter) ? 0 : 1);
+
+    private string GetFilterButtonText() => ActiveFilterCount > 0
+        ? Localizer["Notifications.Filter.WithCount", ActiveFilterCount].Value
+        : Localizer["Notifications.Filter.Button"].Value;
+
+    private async Task ClearFilters()
+    {
+        fromDate = null;
+        toDate = null;
+        actorFilter = string.Empty;
+        eventTypeFilter = string.Empty;
+        outcomeFilter = string.Empty;
+        await LoadEventsAsync();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _userNames = await Db.Users
+            .AsNoTracking()
+            .Select(user => new { user.Id, user.DisplayName })
+            .ToDictionaryAsync(user => user.Id, user => user.DisplayName);
+        var userIdentityRows = await Db.UserIdentities
+            .AsNoTracking()
+            .Where(identity => identity.Enabled && identity.DeletedAt == null &&
+                identity.AuthRealm != null && identity.AuthRealm.Enabled && identity.AuthRealm.DeletedAt == null)
+            .OrderBy(identity => identity.AuthRealm!.ProviderType)
+            .ThenBy(identity => identity.AuthRealm!.Name)
+            .ThenBy(identity => identity.Username)
+            .Select(identity => new { identity.UserId, identity.Username })
+            .ToListAsync();
+        _userUsernames = userIdentityRows
+            .GroupBy(identity => identity.UserId)
+            .ToDictionary(group => group.Key, group => group.First().Username);
+        _apiClientNames = await Db.ApiClients
+            .AsNoTracking()
+            .Select(client => new { client.Id, client.Name })
+            .ToDictionaryAsync(client => client.Id, client => client.Name);
+
+        await LoadEventsAsync();
+    }
+
+    private async Task LoadEventsAsync()
+    {
+        var version = ++_loadVersion;
+        validationMessage = null;
+        if (!TryGetDateRange(out var fromUtc, out var toUtc))
+        {
+            if (version == _loadVersion)
+                isLoading = false;
+            return;
+        }
+
+        isLoading = true;
+        await _dbGate.WaitAsync();
+        try
+        {
+            // A newer keystroke may have arrived while this load waited for the
+            // gate. Its load will publish instead, so skip the stale query.
+            if (version != _loadVersion)
+                return;
+
+            var query = Db.AuditEvents.AsNoTracking();
+            if (!string.IsNullOrWhiteSpace(actorFilter))
+            {
+                var actorNeedle = actorFilter.Trim().ToLower();
+                var actorUserIds = await Db.Users.AsNoTracking()
+                    .Where(user => user.DisplayName.ToLower().Contains(actorNeedle))
+                    .Select(user => user.Id)
+                    .ToListAsync();
+                var actorUsernameUserIds = await Db.UserIdentities.AsNoTracking()
+                    .Where(identity => identity.Username.ToLower().Contains(actorNeedle))
+                    .Select(identity => identity.UserId)
+                    .Distinct()
+                    .ToListAsync();
+                actorUserIds.AddRange(actorUsernameUserIds);
+                var actorApiClientIds = await Db.ApiClients.AsNoTracking()
+                    .Where(client => client.Name.ToLower().Contains(actorNeedle))
+                    .Select(client => client.Id)
+                    .ToListAsync();
+                query = AuditActorFilter.Apply(query, actorFilter, actorUserIds, actorApiClientIds);
+            }
+
+            if (!string.IsNullOrWhiteSpace(eventTypeFilter))
+                query = query.Where(e => e.EventType == eventTypeFilter);
+            if (!string.IsNullOrWhiteSpace(outcomeFilter))
+                query = query.Where(e => e.Outcome == outcomeFilter);
+            if (fromUtc.HasValue)
+                query = query.Where(e => e.OccurredAt >= fromUtc.Value);
+            if (toUtc.HasValue)
+                query = query.Where(e => e.OccurredAt < toUtc.Value);
+
+            var loaded = await QueryEventsAsync(query);
+            if (version != _loadVersion)
+                return;
+
+            events = loaded;
+        }
+        finally
+        {
+            _dbGate.Release();
+            if (version == _loadVersion)
+                isLoading = false;
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        // Reload with the current filters; latest-wins guards a stale in-flight load.
+        await LoadEventsAsync();
+    }
+
+    private void OpenExportDialog()
+    {
+        _exportError = null;
+        _showExportModal = true;
+    }
+
+    private async Task ConfirmExport()
+    {
+        _exportError = null;
+        if (!TryGetDateRange(out _, out _))
+        {
+            _exportError = validationMessage;
+            validationMessage = null;
+            return;
+        }
+
+        var authorization = await AdminAuthorization.GetCurrentAsync();
+        if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated)
+        {
+            _exportError = Localizer["AdminAudit.ExportSessionRequired"].Value;
+            return;
+        }
+
+        if (!authorization.IsMfaFresh)
+        {
+            _mfaActionDescription = Localizer["AdminAudit.MfaExportAction"].Value;
+            _showMfaReVerification = true;
+            return;
+        }
+
+        NavigateToExport();
+    }
+
+    private void NavigateToExport()
+    {
+        _showExportModal = false;
+        Navigation.NavigateTo(BuildExportUrl(exportFormat), forceLoad: true);
+    }
+
+    private async Task HandleMfaVerified()
+    {
+        _showMfaReVerification = false;
+        await ConfirmExport();
+    }
+
+    private Task HandleMfaCancelled()
+    {
+        _showMfaReVerification = false;
+        return Task.CompletedTask;
+    }
+
+    // Test seam: a subclass can hold a query open to prove the latest-wins guard.
+    private Dictionary<Guid, string> _userNames = new();
+    private Dictionary<Guid, string> _userUsernames = new();
+    private Dictionary<Guid, string> _apiClientNames = new();
+
+    /// <summary>
+    /// Audit rows store an actor id, so the column can name the actor instead of
+    /// only repeating the actor kind. Ids that no longer resolve fall back to it.
+    /// </summary>
+    private string ActorLabel(AuditEvent auditEvent)
+    {
+        if (auditEvent.ActorUserId is { } userId && _userNames.TryGetValue(userId, out var userName))
+            return Localizer["Common.UserFormat", userName].Value;
+
+        if (auditEvent.ActorApiClientId is { } apiClientId && _apiClientNames.TryGetValue(apiClientId, out var clientName))
+            return Localizer["Common.ClientFormat", clientName].Value;
+
+        return DisplayActorType(auditEvent.ActorType);
+    }
+
+    private async Task<IEnumerable<string>> SearchEventTypes(string search, CancellationToken cancellationToken = default)
+    {
+        await _dbGate.WaitAsync(cancellationToken);
+        try
+        {
+            var query = Db.AuditEvents
+                .AsNoTracking()
+                .Where(e => e.EventType != null && e.EventType != string.Empty);
+            if (!string.IsNullOrWhiteSpace(search))
+                query = query.Where(e => e.EventType!.Contains(search));
+            return await query
+                .Select(e => e.EventType!)
+                .Distinct()
+                .OrderBy(e => e)
+                .ToListAsync(cancellationToken);
+        }
+        finally
+        {
+            _dbGate.Release();
+        }
+    }
+
+    protected virtual Task<List<AuditEvent>> QueryEventsAsync(IQueryable<AuditEvent> query)
+        => query
+            .OrderByDescending(e => e.OccurredAt)
+            .ThenByDescending(e => e.Id)
+            .Take(DisplayLimit)
+            .ToListAsync();
+
+    private string DisplayActorType(string? actorType) =>
+        actorType == AuditActorTypes.ApiClient ? Localizer["Jobs.Owner.Client"].Value : actorType ?? "—";
+
+    private static string DisplayOrDash(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "—" : value;
+
+    private bool TryGetDateRange(out DateTimeOffset? fromUtc, out DateTimeOffset? toUtc)
+    {
+        fromUtc = null;
+        toUtc = null;
+
+        if (fromDate.HasValue)
+        {
+            var from = DateOnly.FromDateTime(fromDate.Value);
+            try
+            {
+                fromUtc = TimeZoneConversion.GetStartOfLocalDateUtc(from, DisplayTimeZone.CurrentTimeZone);
+            }
+            catch (ArgumentException)
+            {
+                validationMessage = Localizer["Notifications.Validation.FromNonexistent", DisplayTimeZone.CurrentTimeZone.Id].Value;
+                return false;
+            }
+        }
+
+        if (toDate.HasValue)
+        {
+            var to = DateOnly.FromDateTime(toDate.Value);
+            if (to == DateOnly.MaxValue)
+            {
+                validationMessage = Localizer["Notifications.Validation.ToOutOfRange"].Value;
+                return false;
+            }
+
+            try
+            {
+                toUtc = TimeZoneConversion.GetStartOfLocalDateUtc(to.AddDays(1), DisplayTimeZone.CurrentTimeZone);
+            }
+            catch (ArgumentException)
+            {
+                validationMessage = Localizer["Notifications.Validation.ToNonexistent", DisplayTimeZone.CurrentTimeZone.Id].Value;
+                return false;
+            }
+        }
+
+        if (fromUtc.HasValue && toUtc.HasValue && fromUtc.Value >= toUtc.Value)
+        {
+            validationMessage = Localizer["Notifications.Validation.RangeOrder"].Value;
+            return false;
+        }
+
+        return true;
+    }
+
+    private string BuildExportUrl(string format)
+        => AuditLogExportUrlBuilder.Build(format, fromDate, toDate, eventTypeFilter, outcomeFilter, actorFilter);
+}

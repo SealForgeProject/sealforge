@@ -1,0 +1,2058 @@
+@page "/jobs"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Http
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.DependencyInjection
+@using SealForge.Application
+@using SealForge.Application.Dtos
+@using SealForge.Application.Interfaces
+@using SealForge.Application.Services
+@using SealForge.Domain.Entities
+@using SealForge.Domain.Enums
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@using SealForge.Web.Ui
+@using Microsoft.Extensions.Localization
+@using System.Security.Claims
+@using System.Diagnostics
+@using Microsoft.JSInterop
+@attribute [Authorize(Policy = AuthConstants.InteractiveUserPolicy)]
+@implements IAsyncDisposable
+@inject IArtifactStorage ArtifactStorage
+@inject IArtifactTypeDetector ArtifactTypeDetector
+@inject IAuditService AuditService
+@inject ISigningPermissionAuthorizationService SigningPermissions
+@inject ISessionAuthorizationGuard SessionGuard
+@inject SealForgeDbContext Db
+@inject AuthenticationStateProvider AuthState
+@inject IServiceScopeFactory ScopeFactory
+@inject IConfiguration Configuration
+@inject DisplayTimeZoneFormatter DisplayTimeZone
+@inject ILogger<Jobs> Logger
+@inject IJSRuntime JS
+@inject IPagePollingTimerFactory PagePollingTimerFactory
+@inject SigningJobActions JobActions
+@inject NupkgInnerLimitPolicyEvaluator NupkgLimitPolicy
+@inject NupkgInnerSigningPreflight NupkgPreflight
+@inject IRuntimeConfigurationService RuntimeConfiguration
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Localizer
+@inject SigningJobStatusText JobStatusText
+
+<PageTitle>@Localizer["Jobs.PageTitle"]</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Nav.Jobs"]</MudText>
+<div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-4">
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+        @Localizer["Jobs.Description"]
+    </MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        <MudButton Variant="Variant.Outlined" Color="@(_showFilters ? Color.Primary : Color.Default)"
+                   StartIcon="@Icons.Material.Filled.FilterAlt"
+                   aria-expanded="@_showFilters.ToString().ToLowerInvariant()"
+                   OnClick="@(() => _showFilters = !_showFilters)">@Localizer["Notifications.Filter.Button"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OpenRequestDialog">
+            @Localizer["Jobs.New"]
+        </MudButton>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_message) && !_showRequestDialog)
+{
+    <MudAlert Severity="@_messageSeverity" Class="mb-4">
+        @_message
+    </MudAlert>
+}
+
+@if (_showFilters)
+{
+    <MudPaper Class="pa-3 mb-4">
+        <div class="d-flex flex-wrap align-center gap-3">
+            <MudTextField T="string" @bind-Value="_searchText" Immediate="true" Label="@Localizer["Common.Search"]"
+                          Placeholder="@Localizer["Jobs.Search.Placeholder"]" Variant="Variant.Outlined" Clearable="true" Class="sf-filter-field" />
+            <MudSelect T="SigningJobStatus?" @bind-Value="_statusFilter" Label="@Localizer["Common.Status"]" Variant="Variant.Outlined" Class="sf-filter-field--sm">
+                <MudSelectItem T="SigningJobStatus?" Value="@((SigningJobStatus?)null)">@Localizer["Notifications.Filter.AllStatuses"]</MudSelectItem>
+                @foreach (var status in Enum.GetValues<SigningJobStatus>())
+                {
+                    <MudSelectItem T="SigningJobStatus?" Value="@((SigningJobStatus?)status)">@JobStatusText.Of(status)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ClearAll" OnClick="ClearFilters">@Localizer["Common.Clear"]</MudButton>
+        </div>
+    </MudPaper>
+}
+
+@if (_jobs is null)
+{
+    <MudProgressLinear Indeterminate="true" Class="my-4" />
+}
+else
+{
+    <MudTable T="SigningJob" Items="@FilteredJobs" Hover="true" Striped="true" Breakpoint="Breakpoint.Sm" Class="mb-6">
+        <HeaderContent>
+            <MudTh>@Localizer["Jobs.Column.FileJobId"]</MudTh>
+            <MudTh>@Localizer["Jobs.Column.Owner"]</MudTh>
+            <MudTh>@Localizer["Common.Status"]</MudTh><MudTh>@Localizer["Jobs.Column.Created"]</MudTh><MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="job">
+            <MudTd DataLabel="@Localizer["Jobs.Column.FileJobId"]">
+                <MudText Typo="Typo.body2">@job.FileName</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary font-monospace">@job.Id</MudText>
+            </MudTd>
+            <MudTd DataLabel="@Localizer["Jobs.Column.Owner"]">
+                <MudText Typo="Typo.body2">@JobOwnerName(job)</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@JobOwnerType(job)</MudText>
+            </MudTd>
+            <MudTd DataLabel="@Localizer["Common.Status"]"><MudChip T="string" Color="@SigningJobStatusColor.Of(job.Status)" Size="Size.Small">@JobStatusText.Of(job.Status)</MudChip></MudTd>
+            <MudTd DataLabel="@Localizer["Jobs.Column.Created"]">@DisplayTimeZone.Format(job.CreatedAt)</MudTd>
+            <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Visibility"
+                           OnClick="@(() => OpenJobDetailsAsync(job.Id))">@Localizer["Jobs.Details"]</MudButton>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent><MudText Class="pa-4 mud-text-secondary">@(_jobs.Count == 0 ? Localizer["Jobs.Empty.None"] : Localizer["Jobs.Empty.Filtered"])</MudText></NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }"
+                           RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PageRange"]" />
+        </PagerContent>
+    </MudTable>
+}
+
+@* ── New Job modal: creation stays out of the page body. ── *@
+@if (_showRequestDialog)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal mud-dialog-width-lg" role="dialog" aria-modal="true" aria-label="@Localizer["Jobs.NewJob.Title"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["Jobs.NewJob.Title"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               Disabled="@IsBusy"
+                               OnClick="CloseRequestDialog"
+                               aria-label="@Localizer["Jobs.NewJob.Close"]" />
+            </div>
+
+            <div class="sf-modal__body">
+                @if (_requiresWizard)
+                {
+                    <div class="sf-nupkg-wizard-steps" role="list" aria-label="@Localizer["Jobs.NewJob.WizardStepsAria"]">
+                        <div role="listitem" class="sf-nupkg-wizard-step @(_wizardStep == 0 ? "sf-nupkg-wizard-step--active" : "")">
+                            <span class="sf-nupkg-wizard-step__number">1</span>
+                            <span>@Localizer["Jobs.NewJob.SetupStep"]</span>
+                        </div>
+                        <div role="listitem" class="sf-nupkg-wizard-step @(_wizardStep == 1 ? "sf-nupkg-wizard-step--active" : "")">
+                            <span class="sf-nupkg-wizard-step__number">2</span>
+                            <span>@Localizer["Jobs.NewJob.InnerFilesStep"]</span>
+                        </div>
+                    </div>
+                }
+
+                @if (IsWizardStepTwo)
+                {
+                    @foreach (var item in _preparedUploads.Where(item => item.Job.ArtifactType == ArtifactType.Nupkg))
+                    {
+                        <MudPaper Outlined="true" Class="pa-4 mb-4 sf-nupkg-wizard-package">
+                            <div class="d-flex align-center justify-space-between gap-2 mb-2">
+                                <MudText Typo="Typo.subtitle1">@item.Upload.File.Name</MudText>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                    @Localizer["Jobs.NewJob.InnerSelectedCount", item.SelectedEntries.Count]
+                                </MudText>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(item.InspectionError))
+                            {
+                                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+                                    @item.InspectionError
+                                </MudAlert>
+                                @if (item.FatalInspectionError)
+                                {
+                                    <MudText Typo="Typo.body2" Color="Color.Error">
+                                        @Localizer["Jobs.NewJob.InnerPackageAlreadySigned"]
+                                    </MudText>
+                                }
+                                else
+                                {
+                                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                        @Localizer["Jobs.NewJob.InnerPackageOnlyFallback"]
+                                    </MudText>
+                                }
+                            }
+                            else if (item.Candidates.Count == 0)
+                            {
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                    @Localizer["Jobs.NewJob.InnerNoCandidates"]
+                                </MudText>
+                            }
+                            else
+                            {
+                                <div class="d-flex flex-wrap align-center gap-2 mb-2">
+                                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
+                                               OnClick="@(() => SelectAllSignable(item))">
+                                        @Localizer["Jobs.NewJob.InnerSelectAll"]
+                                    </MudButton>
+                                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Default"
+                                               OnClick="@(() => SelectNoInner(item))">
+                                        @Localizer["Jobs.NewJob.InnerSelectNone"]
+                                    </MudButton>
+                                </div>
+                                <div class="sf-nupkg-wizard-candidates">
+                                    @foreach (var candidate in item.Candidates)
+                                    {
+                                        var signable = candidate.Status == NupkgInnerCandidateStatus.Signable;
+                                        <div @key="candidate.EntryName" class="sf-nupkg-wizard-candidate">
+                                            <MudCheckBox T="bool"
+                                                         Value="@item.SelectedEntries.Contains(candidate.EntryName)"
+                                                         ValueChanged="@(selected => ToggleInnerEntry(item, candidate.EntryName, selected))"
+                                                         Disabled="@(!signable)"
+                                                         Dense="true"
+                                                         Label="@candidate.EntryName" />
+                                            <div class="sf-nupkg-wizard-candidate__meta">
+                                                <span>@FormatBytes(candidate.Length)</span>
+                                                <span class="sf-nupkg-wizard-candidate__status">@InnerStatusText(candidate.Status)</span>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </MudPaper>
+                    }
+
+                    @if (_preparedUploads.Any(item => item.Job.ArtifactType != ArtifactType.Nupkg))
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">
+                            @Localizer["Jobs.NewJob.OtherFilesNote"]
+                        </MudText>
+                    }
+                }
+                <div class="@(IsWizardStepTwo ? "d-none" : "")">
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                    @Localizer["Jobs.NewJob.SupportedFormats"]
+                </MudText>
+
+                <MudForm @ref="_form">
+                    @if (_permissions.Count == 0)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-4">@Localizer["Jobs.NewJob.NoPermission"]</MudAlert>
+                    }
+                    else
+                    {
+                        <MudSelect T="Guid?" @bind-Value="_assignmentId" @bind-Value:after="OnAssignmentChanged" Label="@Localizer["Jobs.NewJob.SigningPermission"]" Required="true" Variant="Variant.Outlined"
+                                   ToStringFunc="FormatSigningPermissionOption"
+                                   Disabled="@IsBusy" Class="mb-4">
+                            @foreach (var permission in _permissions)
+                            {
+                                <MudSelectItem T="Guid?" Value="@((Guid?)permission.Id)">
+                                    <MudStack Spacing="0">
+                                        <MudText Typo="Typo.body2">@permission.TokenCertificate.Label</MudText>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-monospace sf-permission-thumbprint">
+                                            @permission.TokenCertificate.Thumbprint
+                                        </MudText>
+                                    </MudStack>
+                                </MudSelectItem>
+                            }
+                        </MudSelect>
+                        @if (_permissions.Any(permission => permission.Id == _assignmentId && permission.RequiresAdminApproval))
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+                                @Localizer["Jobs.NewJob.RequiresApproval"]
+                            </MudAlert>
+                        }
+                    }
+                    <div role="group" aria-labelledby="job-artifact-label">
+                        <MudText id="job-artifact-label" Typo="Typo.subtitle2" Class="mb-2">@Localizer["Jobs.NewJob.ArtifactLabel"]</MudText>
+                        <MudFileUpload T="IReadOnlyList<IBrowserFile>"
+                                       FilesChanged="OnFilesSelected"
+                                       Accept=".exe,.dll,.msi,.nupkg"
+                                       Disabled="@(IsBusy || _permissions.Count == 0)"
+                                       Class="sf-full-width">
+                            <CustomContent Context="fileUpload">
+                                <MudButton Variant="Variant.Outlined"
+                                           Color="Color.Primary"
+                                           Disabled="@(IsBusy || _permissions.Count == 0)"
+                                           StartIcon="@Icons.Material.Filled.UploadFile"
+                                           OnClick="@fileUpload.OpenFilePickerAsync"
+                                           FullWidth="true">
+                                    @Localizer["Jobs.NewJob.ChooseFiles"]
+                                </MudButton>
+                            </CustomContent>
+                            @* The upload queue below owns file removal; the default chip
+                               list would duplicate it and clear the whole selection. *@
+                            <SelectedTemplate><text></text></SelectedTemplate>
+                        </MudFileUpload>
+                    </div>
+
+                    @if (_uploadQueue.Count > 0)
+                    {
+                        <div class="sf-upload-queue__list mt-3">
+                            <div class="d-flex flex-column gap-2">
+                                @foreach (var upload in _uploadQueue)
+                                {
+                                    <div @key="upload.Id" class="d-flex flex-column gap-1 pa-2 sf-upload-queue__item">
+                                        <div class="d-flex align-start justify-space-between gap-2">
+                                            <div class="d-flex flex-column">
+                                                <MudText Typo="Typo.body1">@upload.File.Name</MudText>
+                                                @if (upload.State == UploadState.Pending)
+                                                {
+                                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                                        @FormatBytes(upload.File.Size)
+                                                    </MudText>
+                                                }
+                                            </div>
+                                            @if (upload.State is UploadState.Pending or UploadState.Prepared or UploadState.Failed)
+                                            {
+                                                <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                                               Size="Size.Small"
+                                                               Disabled="@IsBusy"
+                                                               OnClick="@(async () => await RemovePendingUpload(upload))"
+                                                               aria-label="@Localizer["Jobs.NewJob.RemoveFile", upload.File.Name]" />
+                                            }
+                                            else if (upload.State is UploadState.Queued or UploadState.AwaitingApproval)
+                                            {
+                                                <MudText Typo="Typo.body2" Color="Color.Success">@Localizer["Jobs.NewJob.Uploaded"]</MudText>
+                                            }
+                                            else if (upload.State == UploadState.Prepared)
+                                            {
+                                                <MudText Typo="Typo.body2" Color="Color.Primary">@Localizer["Jobs.NewJob.Prepared"]</MudText>
+                                            }
+                                        </div>
+                                        @if (upload.State == UploadState.Pending && !string.IsNullOrWhiteSpace(upload.ValidationError))
+                                        {
+                                            <MudText Typo="Typo.caption" Color="Color.Error">@upload.ValidationError</MudText>
+                                        }
+                                        else if (upload.State == UploadState.Uploading)
+                                        {
+                                            <div class="sf-upload-queue__progress">
+                                                <MudProgressLinear Value="@GetUploadPercentage(upload)"
+                                                                   Class="sf-upload-queue__progress-bar"
+                                                                   aria-label="@Localizer["Jobs.NewJob.UploadingFile", upload.File.Name]" />
+                                                <MudText Typo="Typo.body2" Class="sf-upload-queue__percent">
+                                                    @($"{GetUploadPercentage(upload):0}% ({FormatBytes(upload.BytesRead)} / {FormatBytes(upload.File.Size)})")
+                                                </MudText>
+                                            </div>
+                                        }
+                                        else if (upload.State == UploadState.Failed)
+                                        {
+                                            <MudText Typo="Typo.caption" Color="Color.Error">@upload.Error</MudText>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                </MudForm>
+                </div>
+
+                @* Upload and polling progress stay inside the modal while it is busy. *@
+                @if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <MudAlert Severity="@_messageSeverity" Dense="true" Class="mt-4">
+                        @_message
+                    </MudAlert>
+                }
+            </div>
+
+            <div class="sf-modal__footer">
+                @if (IsWizardStepTwo)
+                {
+                    <div class="sf-modal__secondary-actions">
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Default"
+                                   OnClick="BackToSetup" Disabled="@IsBusy">
+                            @Localizer["Common.Back"]
+                        </MudButton>
+                    </div>
+                }
+                <div class="sf-modal__primary-actions">
+                    <MudButton Variant="Variant.Text" Color="Color.Default"
+                               OnClick="HandleRequestDialogCancel">
+                        @(IsBusy ? Localizer["Jobs.NewJob.CancelUpload"] : Localizer["Common.Cancel"])
+                    </MudButton>
+                    @if (IsWizardStepTwo)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                   OnClick="CommitWizardAsync"
+                                   Disabled="@(!CanCommitWizard)">
+                            @if (IsBusy)
+                            {
+                                <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Small" Class="me-2" />
+                                <span>@Localizer["Jobs.NewJob.Submitting"]</span>
+                            }
+                            else
+                            {
+                                <span>@Localizer["Jobs.NewJob.Sign"]</span>
+                            }
+                        </MudButton>
+                    }
+                    else if (_requiresWizard)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                   OnClick="PrepareWizardAsync"
+                                   Disabled="@(!CanPrepareWizard)">
+                            @if (IsBusy)
+                            {
+                                <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Small" Class="me-2" />
+                                <span>@Localizer["Jobs.NewJob.Submitting"]</span>
+                            }
+                            else
+                            {
+                                <span>@Localizer["Common.Next"]</span>
+                            }
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                   OnClick="SubmitAsync"
+                                   Disabled="@(!CanSubmit)">
+                            @if (IsBusy)
+                            {
+                                <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Small" Class="me-2" />
+                                <span>@Localizer["Jobs.NewJob.Submitting"]</span>
+                            }
+                            else
+                            {
+                                <span>@Localizer["Jobs.NewJob.Sign"]</span>
+                            }
+                        </MudButton>
+                    }
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+@* ── Signing result details modal, reached from the owning job row. ── *@
+@if (_showResultDialog && _jobStatus is not null)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="sf-modal mud-dialog-width-lg" role="dialog" aria-modal="true" aria-label="@Localizer["Jobs.Details.Title"]">
+            <div class="sf-modal__header">
+                <MudText Typo="Typo.h5">@Localizer["Jobs.Details.Title"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default"
+                               Disabled="@_isCancelling"
+                               OnClick="CloseResultDialog"
+                               aria-label="@Localizer["Jobs.Details.Close"]" />
+            </div>
+
+            <div class="sf-modal__body">
+                <JobProgressPanel Progress="_jobProgress" FileName="@_jobStatus.FileName" />
+                <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2">@Localizer["AdminJobs.Tab.Summary"]</MudText>
+                <div class="sf-detail-grid sf-health-detail-grid">
+                    <DetailField Label="@Localizer["Jobs.Detail.JobId"]" Value="@_jobStatus.JobId.ToString()" Code="true" Full="true" />
+                    <DetailField Label="@Localizer["Common.File"]" Value="@_jobStatus.FileName" Full="true" />
+                    <DetailField Label="@Localizer["Jobs.Column.Owner"]" Value="@_jobOwnerName" />
+                    <DetailField Label="@Localizer["Jobs.Detail.OwnerType"]" Value="@_jobOwnerType" />
+                    <DetailField Label="@Localizer["Jobs.Detail.ArtifactType"]" Value="@(_jobStatus.ArtifactType ?? "—")" />
+                    <DetailField Label="@Localizer["Jobs.Detail.InnerFiles"]" Value="@FormatInnerSelection(_jobStatus.InnerExtensions, _jobStatus.InnerEntries)" />
+                    <DetailField Label="@Localizer["Common.Status"]"
+                                 Value="@JobStatusText.Of(_jobStatus.Status)"
+                                 ValueClass="@GetStatusValueClass(_jobStatus.Status)" />
+                    <DetailField Label="@Localizer["Jobs.Column.Created"]" Value="@DisplayTimeZone.Format(_jobStatus.CreatedAt)" />
+                    @if (_jobStatus.CompletedAt is not null)
+                    {
+                        <DetailField Label="@Localizer["Jobs.Detail.Completed"]" Value="@DisplayTimeZone.Format(_jobStatus.CompletedAt.Value)" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_jobStatus.FailureReason))
+                    {
+                        <DetailField Label="@Localizer["Jobs.Detail.FailureReason"]"
+                                     Value="@_jobStatus.FailureReason"
+                                     ValueClass="sf-health-detail-value--error sf-detail-value--wrap"
+                                     Full="true" />
+                    }
+                </div>
+                @if (_jobIsClientJob && string.Equals(_jobStatus.Status, nameof(SigningJobStatus.ReadyForDownload), StringComparison.Ordinal))
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mt-4">
+                        @Localizer["Jobs.Details.ClientOutput"]
+                    </MudAlert>
+                }
+                @if (!string.IsNullOrWhiteSpace(_downloadError))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">
+                        @_downloadError
+                    </MudAlert>
+                }
+                @if (!string.IsNullOrWhiteSpace(_jobActionError))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">@_jobActionError</MudAlert>
+                }
+                @if (_confirmingCancel && _canCancelJob)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-4">@Localizer["Jobs.Details.CancelConfirm"]</MudAlert>
+                }
+            </div>
+            <div class="sf-modal__footer">
+                <div class="sf-modal__primary-actions">
+                    <MudButton Variant="Variant.Text" Color="Color.Default" Disabled="@_isCancelling" OnClick="CloseResultDialog">@Localizer["Common.Close"]</MudButton>
+                    @if (_canCancelJob)
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="@_isCancelling" OnClick="CancelJobAsync">
+                            @(_confirmingCancel ? Localizer["Jobs.Details.ConfirmCancellation"] : Localizer["Jobs.Details.CancelJob"])
+                        </MudButton>
+                    }
+                    @if (_canDownloadJob && string.Equals(_jobStatus.Status, nameof(SigningJobStatus.ReadyForDownload), StringComparison.Ordinal))
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                   Disabled="@_isDownloading"
+                                   OnClick="DownloadArtifactAsync">
+                            @if (_isDownloading)
+                            {
+                                <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Small" Class="me-2" />
+                                <span>@Localizer["Jobs.Details.PreparingDownload"]</span>
+                            }
+                            else
+                            {
+                                <span>@Localizer["Jobs.Details.Download"]</span>
+                            }
+                        </MudButton>
+                    }
+                </div>
+            </div>
+        </MudPaper>
+    </MudOverlay>
+}
+
+<MudAlert Severity="Severity.Info" Class="mb-6" Dense="true">
+    @Localizer["Jobs.Footer.InteractiveSession"]
+    <MudLink Href="/api-docs" Underline="Underline.None">@Localizer["Nav.ApiDocs"]</MudLink>.
+</MudAlert>
+
+@code {
+    private const long StorageOverheadBytes = 64L * 1024 * 1024;
+    private static readonly TimeSpan StatusPollInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan UploadProgressRenderInterval = TimeSpan.FromMilliseconds(150);
+
+    private readonly CancellationTokenSource _lifetimeCts = new();
+    private MudForm? _form;
+    private readonly List<QueuedUpload> _uploadQueue = [];
+    private SigningJobStatusResponse? _jobStatus;
+    private JobProgress? _jobProgress;
+    private string? _message;
+    private string? _downloadError;
+    private Severity _messageSeverity = Severity.Info;
+    private long _maxUploadSizeBytes;
+    private bool IsBusy { get; set; }
+    private CancellationTokenSource? _uploadCts;
+    private bool _uploadCancelled;
+    private Guid? _assignmentId;
+    private List<SigningAssignment> _permissions = [];
+    private bool _showRequestDialog;
+    private bool _showResultDialog;
+    private bool _isDownloading;
+    private bool _canCancelJob;
+    private bool _canDownloadJob;
+    private bool _jobIsClientJob;
+    private string _jobOwnerName = string.Empty;
+    private string _jobOwnerType = string.Empty;
+    private bool _confirmingCancel;
+    private bool _isCancelling;
+    private string? _jobActionError;
+    private int _jobsLoadVersion;
+    private int _detailsLoadVersion;
+    private List<SigningJob>? _jobs;
+    private Dictionary<Guid, string> _ownedClientNames = [];
+    private string _searchText = string.Empty;
+    private SigningJobStatus? _statusFilter;
+    private bool _showFilters;
+    private Task? _refreshTask;
+
+    [SupplyParameterFromQuery(Name = "jobId")]
+    public string? JobLink { get; set; }
+
+    private Guid? _openedLinkJobId;
+
+    private IEnumerable<SigningJob> FilteredJobs => (_jobs ?? [])
+        .Where(job => string.IsNullOrWhiteSpace(_searchText) ||
+            job.FileName.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            job.Id.ToString().Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            JobOwnerName(job).Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase))
+        .Where(job => !_statusFilter.HasValue || job.Status == _statusFilter.Value);
+
+    private string JobOwnerName(SigningJob job) =>
+        job.ApiClientId is { } clientId
+            ? _ownedClientNames.GetValueOrDefault(clientId, Localizer["Jobs.Owner.Client"].Value)
+            : Localizer["Jobs.Owner.You"].Value;
+
+    private string JobOwnerType(SigningJob job) => job.ApiClientId is null ? Localizer["Common.User"].Value : Localizer["Jobs.Owner.Client"].Value;
+
+    private void ClearFilters()
+    {
+        _searchText = string.Empty;
+        _statusFilter = null;
+    }
+    private int _wizardStep;
+    private List<PreparedUpload> _preparedUploads = [];
+    private string? _preparedFingerprint;
+    private bool _requiresWizard => _uploadQueue.Any(upload =>
+        Path.GetExtension(upload.File.Name).Equals(".nupkg", StringComparison.OrdinalIgnoreCase));
+    private bool IsWizardStepTwo => _wizardStep == 1 && _preparedUploads.Count > 0;
+
+    private bool CanSubmit => !IsBusy && _assignmentId.HasValue &&
+        _uploadQueue.Any(upload => upload.State == UploadState.Pending);
+    private bool CanPrepareWizard => !IsBusy && _assignmentId.HasValue &&
+        _permissions.Count > 0 &&
+        (_preparedUploads.Count > 0 ||
+         _uploadQueue.Any(upload => upload.State == UploadState.Pending)) &&
+        !_uploadQueue.Any(upload => upload.State is UploadState.Failed or UploadState.Uploading);
+    private bool CanCommitWizard => !IsBusy && _preparedUploads.Count > 0 &&
+        _preparedUploads.All(item => !item.FatalInspectionError);
+
+    private string FormatSigningPermissionOption(Guid? permissionId)
+    {
+        var permission = _permissions.FirstOrDefault(item => item.Id == permissionId);
+        return permission is null
+            ? string.Empty
+            : $"{permission.TokenCertificate.Label} ({permission.TokenCertificate.Thumbprint})";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var configuredUploadSize = Configuration["SEALFORGE_MAX_UPLOAD_SIZE"] ?? "1024m";
+        _maxUploadSizeBytes = UploadSizeParser.ParseToBytes(configuredUploadSize);
+        var userId = await GetCurrentUserIdAsync();
+        if (userId.HasValue)
+        {
+            var candidates = await Db.SigningAssignments.AsNoTracking().Where(p => p.UserId == userId && p.Enabled)
+                .Include(p => p.TokenCertificate).ThenInclude(c => c.RegisteredToken).OrderBy(p => p.Name).ToListAsync();
+            foreach (var permission in candidates)
+                if ((await SigningPermissions.AuthorizeAsync(permission.Id, userId, null)).IsAuthorized) _permissions.Add(permission);
+        }
+        await LoadJobsAsync(_lifetimeCts.Token);
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            _refreshTask = RefreshJobsAsync(_lifetimeCts.Token);
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var linkedJobId = Guid.TryParse(JobLink, out var parsed) ? parsed : (Guid?)null;
+        if (linkedJobId == _openedLinkJobId)
+            return;
+        _openedLinkJobId = linkedJobId;
+        if (linkedJobId is { } jobId)
+            await OpenJobDetailsAsync(jobId);
+    }
+
+    private void OpenRequestDialog()
+    {
+        _assignmentId = null;
+        _uploadQueue.Clear();
+        _wizardStep = 0;
+        _preparedUploads.Clear();
+        _preparedFingerprint = null;
+        _message = null;
+        _messageSeverity = Severity.Info;
+        _showRequestDialog = true;
+    }
+
+    private async Task CloseRequestDialog()
+    {
+        // While an upload or status poll is in flight the modal stays open so the
+        // running request is never silently discarded.
+        if (IsBusy || !_showRequestDialog)
+            return;
+
+        await InvalidatePreparedAsync();
+        _showRequestDialog = false;
+        _wizardStep = 0;
+        _uploadQueue.Clear();
+        _message = null;
+    }
+
+    private async Task OpenJobDetailsAsync(Guid jobId)
+    {
+        if (_isCancelling)
+            return;
+        _showResultDialog = false;
+        _confirmingCancel = false;
+        _jobActionError = null;
+        _downloadError = null;
+        if (await LoadJobDetailsAsync(jobId, _lifetimeCts.Token) && _jobStatus is null)
+        {
+            SetError(Localizer["Jobs.Errors.Unavailable"].Value);
+            await LoadJobsAsync(_lifetimeCts.Token);
+        }
+    }
+
+    private void CloseResultDialog()
+    {
+        if (_isCancelling)
+            return;
+        _detailsLoadVersion++;
+        _showResultDialog = false;
+        _jobIsClientJob = false;
+        _jobOwnerName = string.Empty;
+        _jobOwnerType = string.Empty;
+        _canDownloadJob = false;
+        _canCancelJob = false;
+        if (_openedLinkJobId.HasValue)
+            Navigation.NavigateTo("/jobs", replace: true);
+    }
+
+    private async Task CancelJobAsync()
+    {
+        if (_isCancelling || !_canCancelJob || _jobStatus is not { } status)
+            return;
+        if (!_confirmingCancel)
+        {
+            _confirmingCancel = true;
+            return;
+        }
+
+        _isCancelling = true;
+        _jobActionError = null;
+        try
+        {
+            var principal = (await AuthState.GetAuthenticationStateAsync()).User;
+            var result = await JobActions.ApplyInteractiveAsync(status.JobId, principal,
+                SigningJobAction.Cancel, asAdmin: false, _lifetimeCts.Token);
+            if (result.Job is { } job)
+            {
+                _detailsLoadVersion++;
+                _canCancelJob = false;
+                _jobStatus = SigningJobStatusResponse.FromJob(job);
+            }
+            _jobActionError = result.Error;
+            await LoadJobsAsync(_lifetimeCts.Token);
+        }
+        catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+        {
+            // Navigation cancels the page-scoped action.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not update the signing job after a cancellation request.");
+            _jobActionError = Localizer["Jobs.Errors.ConfirmStatus"].Value;
+        }
+        finally
+        {
+            _confirmingCancel = false;
+            _isCancelling = false;
+        }
+    }
+
+    private async Task DownloadArtifactAsync()
+    {
+        if (_jobStatus is null || _isDownloading || !_canDownloadJob)
+            return;
+
+        _isDownloading = true;
+        _downloadError = null;
+        try
+        {
+            _downloadError = await JS.InvokeAsync<string?>(
+                "SealForge.downloadArtifact",
+                _lifetimeCts.Token,
+                _jobStatus.JobId);
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Could not start the interactive artifact download.");
+            _downloadError = Localizer["Jobs.Errors.Download"].Value;
+        }
+        catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+        {
+            // Navigation cancels page-scoped interop calls.
+        }
+        finally
+        {
+            _isDownloading = false;
+        }
+    }
+
+    private async Task OnFilesSelected(IReadOnlyList<IBrowserFile>? files)
+    {
+        if (files is null)
+            return;
+
+        await InvalidatePreparedAsync();
+        _wizardStep = 0;
+        foreach (var file in files)
+        {
+            var upload = new QueuedUpload(file);
+            if (string.IsNullOrWhiteSpace(NormalizeFileName(file.Name)))
+                upload.ValidationError = Localizer["Jobs.Errors.FileName"].Value;
+            else if (file.Size > _maxUploadSizeBytes)
+                upload.ValidationError = Localizer["Jobs.Errors.FileSize", FormatBytes(_maxUploadSizeBytes)].Value;
+            _uploadQueue.Add(upload);
+        }
+
+        _jobStatus = null;
+        _message = null;
+        _messageSeverity = Severity.Info;
+    }
+
+    private async Task RemovePendingUpload(QueuedUpload upload)
+    {
+        if (IsBusy)
+            return;
+        if (upload.State == UploadState.Prepared)
+            await InvalidatePreparedAsync();
+        if (upload.State is UploadState.Pending or UploadState.Failed)
+            _uploadQueue.Remove(upload);
+    }
+
+    private void OnAssignmentChanged()
+    {
+        _ = OnAssignmentChangedAsync();
+    }
+
+    private async Task OnAssignmentChangedAsync()
+    {
+        await InvalidatePreparedAsync();
+        _wizardStep = 0;
+        await RefreshAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_requiresWizard)
+        {
+            await PrepareWizardAsync();
+            return;
+        }
+        if (!CanSubmit)
+            return;
+
+        var assignmentId = _assignmentId!.Value;
+        using var uploadCts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+        _uploadCts = uploadCts;
+        _uploadCancelled = false;
+        var cancellationToken = uploadCts.Token;
+
+        IsBusy = true;
+        _jobStatus = null;
+        _message = Localizer["Jobs.Upload.Preparing"].Value;
+        _messageSeverity = Severity.Info;
+        await RefreshAsync();
+
+        var queuedCount = 0;
+        var approvalCount = 0;
+        var failedCount = 0;
+        QueuedUpload? currentUpload = null;
+
+        try
+        {
+            while (true)
+            {
+                var upload = _uploadQueue.FirstOrDefault(item => item.State == UploadState.Pending);
+                if (upload is null)
+                    break;
+
+                currentUpload = upload;
+
+                if (!string.IsNullOrWhiteSpace(upload.ValidationError))
+                {
+                    upload.State = UploadState.Failed;
+                    upload.Error = upload.ValidationError;
+                    failedCount++;
+                    await RefreshAsync();
+                    continue;
+                }
+
+                upload.State = UploadState.Uploading;
+                upload.BytesRead = 0;
+                upload.LastProgressTimestamp = Stopwatch.GetTimestamp();
+                await RefreshAsync();
+
+                if (await SubmitFileAsync(upload, assignmentId, cancellationToken))
+                {
+                    if (upload.State == UploadState.AwaitingApproval)
+                        approvalCount++;
+                    else
+                        queuedCount++;
+                }
+                else
+                    failedCount++;
+
+                await RefreshAsync();
+            }
+
+            try
+            {
+                await LoadJobsAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogWarning(ex, "Could not refresh the user's job list after upload.");
+                _message = Localizer["Jobs.Upload.RefreshFailed"].Value;
+                _messageSeverity = Severity.Warning;
+                return;
+            }
+
+            if (queuedCount == 0 && approvalCount == 0 && failedCount == 0)
+            {
+                _message = Localizer["Jobs.Upload.NoFiles"].Value;
+                _messageSeverity = Severity.Warning;
+            }
+            else
+            {
+                var results = new List<string>();
+                if (queuedCount > 0)
+                    results.Add(Localizer[approvalCount == 0 && failedCount == 0
+                        ? (queuedCount == 1 ? "Jobs.Summary.SigningOne" : "Jobs.Summary.SigningMany")
+                        : (queuedCount == 1 ? "Jobs.Summary.QueuedOne" : "Jobs.Summary.QueuedMany"), queuedCount].Value);
+                if (approvalCount > 0)
+                    results.Add(Localizer[approvalCount == 1 ? "Jobs.Summary.ApprovalOne" : "Jobs.Summary.ApprovalMany", approvalCount].Value);
+                if (failedCount > 0)
+                    results.Add(Localizer[failedCount == 1 ? "Jobs.Summary.FailedOne" : "Jobs.Summary.FailedMany", failedCount].Value);
+                _message = string.Join("; ", results) + (failedCount > 0 ? Localizer["Jobs.Summary.Retry"].Value : ".");
+                _messageSeverity = failedCount == 0
+                    ? Severity.Success
+                    : queuedCount + approvalCount == 0
+                        ? Severity.Error
+                        : Severity.Warning;
+            }
+        }
+        catch (OperationCanceledException) when (
+            cancellationToken.IsCancellationRequested && !_lifetimeCts.IsCancellationRequested)
+        {
+            _uploadCancelled = true;
+            if (currentUpload is { State: UploadState.Uploading })
+                _uploadQueue.Remove(currentUpload);
+            _uploadQueue.RemoveAll(item => item.State == UploadState.Pending);
+            _message = Localizer["Jobs.Upload.Cancelled"].Value;
+            _messageSeverity = Severity.Warning;
+
+            try
+            {
+                await LoadJobsAsync(_lifetimeCts.Token);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogWarning(ex, "Could not refresh the user's job list after upload cancellation.");
+            }
+        }
+        catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+        {
+            // Component disposal cancels the in-flight browser upload or status poll.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Interactive signing upload queue failed.");
+            _message = Localizer["Jobs.Upload.Stopped"].Value;
+            _messageSeverity = Severity.Error;
+        }
+        finally
+        {
+            IsBusy = false;
+            if (ReferenceEquals(_uploadCts, uploadCts))
+                _uploadCts = null;
+            await RefreshAsync();
+            if (!_uploadCancelled)
+                CloseRequestDialogAfterSubmit();
+        }
+    }
+
+    private string ComputePreparedFingerprint() =>
+        $"{_assignmentId?.ToString() ?? "-"}|" +
+        string.Join("|", _uploadQueue.Select(upload =>
+            $"{upload.Id}:{upload.File.Name}:{upload.File.Size}"));
+
+    /// <summary>
+    /// Deletes prepared but uncommitted uploads. A job row does not exist yet,
+    /// so the normal job-input retention path cannot see these files.
+    /// </summary>
+    private async Task InvalidatePreparedAsync()
+    {
+        if (_preparedUploads.Count == 0)
+            return;
+
+        var prepared = _preparedUploads;
+        _preparedUploads = [];
+        _preparedFingerprint = null;
+        _wizardStep = 0;
+        foreach (var item in prepared)
+        {
+            await DeleteInputSafeAsync(item.Job.InputArtifactReference);
+            if (item.Upload.State == UploadState.Prepared)
+            {
+                item.Upload.State = UploadState.Pending;
+                item.Upload.BytesRead = 0;
+            }
+        }
+    }
+
+    private async Task CleanupPreparedInputsAsync(IEnumerable<PreparedUpload> prepared)
+    {
+        foreach (var item in prepared)
+            await DeleteInputSafeAsync(item.Job.InputArtifactReference);
+    }
+
+    private static void ResetPreparedUploadStates(IEnumerable<PreparedUpload> prepared)
+    {
+        foreach (var item in prepared)
+        {
+            if (item.Upload.State == UploadState.Prepared)
+            {
+                item.Upload.State = UploadState.Pending;
+                item.Upload.BytesRead = 0;
+            }
+        }
+    }
+
+    private async Task PrepareWizardAsync()
+    {
+        if (!CanPrepareWizard)
+            return;
+
+        if (_preparedUploads.Count > 0)
+        {
+            if (_preparedFingerprint == ComputePreparedFingerprint())
+            {
+                _wizardStep = 1;
+                _message = null;
+                _messageSeverity = Severity.Info;
+                return;
+            }
+
+            await InvalidatePreparedAsync();
+        }
+
+        var assignmentId = _assignmentId!.Value;
+        using var uploadCts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+        _uploadCts = uploadCts;
+        _uploadCancelled = false;
+        var cancellationToken = uploadCts.Token;
+        var prepared = new List<PreparedUpload>();
+        QueuedUpload? currentUpload = null;
+
+        IsBusy = true;
+        _message = Localizer["Jobs.Upload.Preparing"].Value;
+        _messageSeverity = Severity.Info;
+        await RefreshAsync();
+
+        try
+        {
+            while (true)
+            {
+                var upload = _uploadQueue.FirstOrDefault(item => item.State == UploadState.Pending);
+                if (upload is null)
+                    break;
+
+                if (!string.IsNullOrWhiteSpace(upload.ValidationError))
+                {
+                    FailUpload(upload, upload.ValidationError);
+                    throw new InvalidOperationException(upload.ValidationError);
+                }
+
+                upload.State = UploadState.Uploading;
+                upload.BytesRead = 0;
+                upload.LastProgressTimestamp = Stopwatch.GetTimestamp();
+                currentUpload = upload;
+                await RefreshAsync();
+
+                var preparedFile = await PrepareFileAsync(upload, assignmentId, cancellationToken);
+                if (preparedFile is null)
+                    throw new InvalidOperationException(upload.Error ?? Localizer["Jobs.Errors.Submission"].Value);
+
+                var job = preparedFile.Job;
+                var item = new PreparedUpload(upload, job, preparedFile.Permission);
+                prepared.Add(item);
+                if (job.ArtifactType == ArtifactType.Nupkg)
+                {
+                    var packagePath = await ArtifactStorage.PrepareForProcessingAsync(
+                        job.InputArtifactReference!, cancellationToken);
+                    var runtime = await RuntimeConfiguration.RefreshAsync(cancellationToken);
+                    var limits = RuntimeConfigurationDefaults.CreateNupkgInnerLimits(runtime) with
+                    {
+                        MaxTargets = Math.Min(
+                            RuntimeConfigurationDefaults.CreateNupkgInnerLimits(runtime).MaxTargets, 64)
+                    };
+                    var inspection = await NupkgPreflight.InspectCandidatesAsync(
+                        packagePath, limits, cancellationToken);
+                    if (!inspection.Success)
+                    {
+                        item.InspectionError = inspection.Message ??
+                            Localizer["Jobs.NewJob.InnerInspectFailed"].Value;
+                        item.FatalInspectionError = inspection.Error is
+                            NupkgInnerSigningError.PackageAlreadySigned or
+                            NupkgInnerSigningError.InvalidArchive;
+                    }
+                    else
+                    {
+                        item.Candidates = inspection.Candidates;
+                        item.SelectedEntries = inspection.Candidates
+                            .Where(candidate => candidate.Status == NupkgInnerCandidateStatus.Signable)
+                            .Select(candidate => candidate.EntryName)
+                            .ToHashSet(StringComparer.Ordinal);
+                    }
+                }
+
+                currentUpload = null;
+                await RefreshAsync();
+            }
+
+            if (prepared.Count == 0)
+                throw new InvalidOperationException(Localizer["Jobs.Upload.NoFiles"].Value);
+
+            _preparedUploads = prepared;
+            _preparedFingerprint = ComputePreparedFingerprint();
+            _wizardStep = 1;
+            _message = null;
+            _messageSeverity = Severity.Info;
+        }
+        catch (OperationCanceledException) when (
+            cancellationToken.IsCancellationRequested && !_lifetimeCts.IsCancellationRequested)
+        {
+            _uploadCancelled = true;
+            if (currentUpload is { State: UploadState.Uploading })
+            {
+                currentUpload.State = UploadState.Pending;
+                currentUpload.BytesRead = 0;
+            }
+            await CleanupPreparedInputsAsync(prepared);
+            ResetPreparedUploadStates(prepared);
+            _message = Localizer["Jobs.Upload.Cancelled"].Value;
+            _messageSeverity = Severity.Warning;
+        }
+        catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+        {
+            await CleanupPreparedInputsAsync(prepared);
+        }
+        catch (Exception ex)
+        {
+            if (currentUpload is { State: UploadState.Uploading })
+            {
+                currentUpload.State = UploadState.Pending;
+                currentUpload.BytesRead = 0;
+            }
+            await CleanupPreparedInputsAsync(prepared);
+            ResetPreparedUploadStates(prepared);
+            Logger.LogWarning(ex, "Could not prepare the NuGet package wizard.");
+            _message = ex.Message;
+            _messageSeverity = Severity.Error;
+        }
+        finally
+        {
+            IsBusy = false;
+            if (ReferenceEquals(_uploadCts, uploadCts))
+                _uploadCts = null;
+            await RefreshAsync();
+        }
+    }
+
+    private async Task CommitWizardAsync()
+    {
+        if (!CanCommitWizard)
+            return;
+
+        var prepared = _preparedUploads.ToList();
+        var planned = new List<(PreparedUpload Item, SigningJob Job, string[] Selected, NupkgInnerLimitDecision? Limit)>();
+        var batchStarted = false;
+        var committed = false;
+        using var commitCts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+        _uploadCts = commitCts;
+        var cancellationToken = commitCts.Token;
+
+        IsBusy = true;
+        _message = Localizer["Jobs.Upload.Preparing"].Value;
+        _messageSeverity = Severity.Info;
+        await RefreshAsync();
+
+        try
+        {
+            var userId = await GetCurrentUserIdAsync();
+            if (!userId.HasValue)
+                throw new InvalidOperationException(Localizer["Jobs.Errors.Identity"].Value);
+
+            var guard = await SessionGuard.AuthorizeAsync(
+                "SigningJobSubmit", requireAdmin: false, requireMfaFresh: false, cancellationToken);
+            if (!guard.IsAuthorized)
+                throw new InvalidOperationException(Localizer["Jobs.Errors.Permission"].Value);
+
+            // Validate every package before mutating or enqueueing any job.
+            foreach (var item in prepared)
+            {
+                var assignmentId = item.Job.SigningAssignmentId ??
+                    throw new InvalidOperationException(Localizer["Jobs.Errors.Permission"].Value);
+                var permission = await SigningPermissions.AuthorizeAsync(
+                    assignmentId, userId, null, cancellationToken);
+                if (!permission.IsAuthorized ||
+                    item.Job.PermissionRevision != permission.Assignment!.Revision)
+                {
+                    throw new InvalidOperationException(Localizer["Jobs.Errors.PermissionChanged"].Value);
+                }
+
+                var selected = item.Candidates
+                    .Where(candidate => item.SelectedEntries.Contains(candidate.EntryName))
+                    .Select(candidate => candidate.EntryName)
+                    .ToArray();
+                if (selected.Length > 64)
+                    throw new InvalidOperationException(Localizer["Jobs.Errors.InnerLimit"].Value);
+
+                NupkgInnerLimitDecision? limit = null;
+                if (selected.Length > 0)
+                {
+                    var packagePath = await ArtifactStorage.PrepareForProcessingAsync(
+                        item.Job.InputArtifactReference!, cancellationToken);
+                    limit = await NupkgLimitPolicy.EvaluateAsync(
+                        packagePath,
+                        0,
+                        item.Upload.InnerLimitPolicy ?? NupkgInnerLimitPolicy.Reject,
+                        cancellationToken,
+                        selected);
+                    if (limit.Error is not null)
+                        throw new InvalidOperationException(limit.Error);
+                }
+
+                // Fresh jobs on every attempt keep a failed save from leaking
+                // enqueued state into the retry.
+                planned.Add((item, item.CreateJob(), selected, limit));
+            }
+
+            batchStarted = true;
+            foreach (var plan in planned)
+            {
+                if (plan.Selected.Length > 0)
+                    plan.Job.SelectNupkgInnerEntries(plan.Selected);
+                if (plan.Limit?.AllowHardMaximums == true)
+                    plan.Job.AuthorizeNupkgInnerLimitOverride(plan.Limit.RequireAdminApproval);
+                plan.Job.Enqueue();
+            }
+
+            Db.SigningJobs.AddRange(planned.Select(plan => plan.Job));
+            await Db.SaveChangesAsync(cancellationToken);
+            committed = true;
+
+            foreach (var plan in planned)
+            {
+                plan.Item.Upload.State = plan.Job.Status == SigningJobStatus.PendingApproval
+                    ? UploadState.AwaitingApproval
+                    : UploadState.Queued;
+                await RecordAccessSafeAsync(
+                    AuditOutcomes.Success, StatusCodes.Status201Created, userId,
+                    jobId: plan.Job.Id, fileName: plan.Job.FileName);
+            }
+
+            _preparedUploads = [];
+            _preparedFingerprint = null;
+            _wizardStep = 0;
+            _showRequestDialog = false;
+            _uploadQueue.Clear();
+            _message = Localizer[planned.Count == 1
+                ? "Jobs.Summary.SigningOne"
+                : "Jobs.Summary.SigningMany", planned.Count].Value + ".";
+            _messageSeverity = Severity.Success;
+            await LoadJobsAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (
+            cancellationToken.IsCancellationRequested && !_lifetimeCts.IsCancellationRequested)
+        {
+            if (batchStarted && !committed)
+            {
+                if (await FirstJobPersistedAsync(planned))
+                    committed = true;
+                else
+                    DetachPlannedJobs(planned);
+            }
+
+            if (committed)
+            {
+                foreach (var plan in planned)
+                    plan.Item.Upload.State = plan.Job.Status == SigningJobStatus.PendingApproval
+                        ? UploadState.AwaitingApproval
+                        : UploadState.Queued;
+                _preparedUploads = [];
+                _preparedFingerprint = null;
+                _wizardStep = 0;
+                _showRequestDialog = false;
+                _uploadQueue.Clear();
+                _message = Localizer["Jobs.Summary.CancelledAfterCommit"].Value;
+                _messageSeverity = Severity.Warning;
+            }
+            else
+            {
+                _message = Localizer["Jobs.Upload.Cancelled"].Value;
+                _messageSeverity = Severity.Warning;
+            }
+        }
+        catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+        {
+            if (!committed)
+            {
+                DetachPlannedJobs(planned);
+                await CleanupPreparedInputsAsync(prepared);
+                _preparedUploads = [];
+                _preparedFingerprint = null;
+                _wizardStep = 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            if (batchStarted && !committed)
+            {
+                if (await FirstJobPersistedAsync(planned))
+                    committed = true;
+                else
+                    DetachPlannedJobs(planned);
+            }
+
+            Logger.LogWarning(ex, "Could not commit the NuGet package wizard.");
+            _message = ex is InvalidOperationException
+                ? ex.Message
+                : Localizer["Jobs.Errors.Submission"].Value;
+            _messageSeverity = Severity.Error;
+
+            if (committed)
+            {
+                foreach (var plan in planned)
+                    plan.Item.Upload.State = plan.Job.Status == SigningJobStatus.PendingApproval
+                        ? UploadState.AwaitingApproval
+                        : UploadState.Queued;
+                _preparedUploads = [];
+                _preparedFingerprint = null;
+                _wizardStep = 0;
+                _showRequestDialog = false;
+                _uploadQueue.Clear();
+                _message = Localizer["Jobs.Summary.CommittedWithWarning"].Value;
+                _messageSeverity = Severity.Warning;
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+            if (ReferenceEquals(_uploadCts, commitCts))
+                _uploadCts = null;
+            await RefreshAsync();
+        }
+    }
+
+    private async Task<bool> FirstJobPersistedAsync(
+        IReadOnlyList<(PreparedUpload Item, SigningJob Job, string[] Selected, NupkgInnerLimitDecision? Limit)> planned)
+        => planned.Count > 0 && await IsJobPersistedAsync(planned[0].Job.Id);
+
+    private void DetachPlannedJobs(
+        IReadOnlyList<(PreparedUpload Item, SigningJob Job, string[] Selected, NupkgInnerLimitDecision? Limit)> planned)
+    {
+        foreach (var plan in planned)
+        {
+            if (Db.Entry(plan.Job).State != EntityState.Detached)
+                Db.Entry(plan.Job).State = EntityState.Detached;
+        }
+    }
+
+    private void SelectAllSignable(PreparedUpload item)
+    {
+        item.SelectedEntries = item.Candidates
+            .Where(candidate => candidate.Status == NupkgInnerCandidateStatus.Signable)
+            .Select(candidate => candidate.EntryName)
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    private static void SelectNoInner(PreparedUpload item) =>
+        item.SelectedEntries.Clear();
+
+    private static void ToggleInnerEntry(
+        PreparedUpload item, string entryName, bool selected)
+    {
+        if (selected)
+            item.SelectedEntries.Add(entryName);
+        else
+            item.SelectedEntries.Remove(entryName);
+    }
+
+    private string InnerStatusText(NupkgInnerCandidateStatus status) => status switch
+    {
+        NupkgInnerCandidateStatus.Signable => Localizer["Jobs.NewJob.InnerStatus.Signable"].Value,
+        NupkgInnerCandidateStatus.AlreadySigned => Localizer["Jobs.NewJob.InnerStatus.AlreadySigned"].Value,
+        NupkgInnerCandidateStatus.InvalidPe => Localizer["Jobs.NewJob.InnerStatus.InvalidPe"].Value,
+        _ => Localizer["Jobs.NewJob.InnerStatus.TooLarge"].Value
+    };
+
+    private void BackToSetup()
+    {
+        if (!IsBusy)
+            _wizardStep = 0;
+    }
+
+    private void CancelUpload()
+    {
+        if (!IsBusy)
+            return;
+
+        try
+        {
+            _uploadCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The upload already finished between the render and the click.
+        }
+    }
+
+    private async Task HandleRequestDialogCancel()
+    {
+        if (IsBusy)
+        {
+            CancelUpload();
+            return;
+        }
+
+        await CloseRequestDialog();
+    }
+
+    /// <summary>
+    /// Closes the New Job modal once the queue drained. The result summary stays
+    /// on the page, where the list is visible, instead of leaving an inert modal.
+    /// </summary>
+    private void CloseRequestDialogAfterSubmit()
+    {
+        if (IsBusy || !_showRequestDialog)
+            return;
+
+        _showRequestDialog = false;
+        _uploadQueue.Clear();
+    }
+
+    private async Task<bool> SubmitFileAsync(
+        QueuedUpload upload,
+        Guid assignmentId,
+        CancellationToken cancellationToken)
+    {
+        var prepared = await PrepareFileAsync(upload, assignmentId, cancellationToken);
+        return prepared is not null &&
+               await CommitPreparedAsync(upload, prepared.Job, cancellationToken);
+    }
+
+    /// <summary>
+    /// Uploads and validates one artifact without creating or queuing a job.
+    /// The caller owns the returned job's input artifact until commit or cleanup.
+    /// </summary>
+    private async Task<PreparedFile?> PrepareFileAsync(
+        QueuedUpload upload,
+        Guid assignmentId,
+        CancellationToken cancellationToken)
+    {
+        string? inputArtifactReference = null;
+        Guid? userId = null;
+        var fileName = NormalizeFileName(upload.File.Name);
+
+        try
+        {
+            userId = await GetCurrentUserIdAsync();
+            if (!userId.HasValue)
+            {
+                FailUpload(upload, Localizer["Jobs.Errors.Identity"].Value);
+                await RecordAccessSafeAsync(
+                    AuditOutcomes.Denied,
+                    StatusCodes.Status403Forbidden,
+                    userId,
+                    reason: "Signing user identity unavailable",
+                    fileName: fileName);
+                return null;
+            }
+
+            var guard = await SessionGuard.AuthorizeAsync(
+                "SigningJobSubmit",
+                requireAdmin: false,
+                requireMfaFresh: false,
+                cancellationToken);
+            var permission = await SigningPermissions.AuthorizeAsync(
+                assignmentId,
+                userId,
+                null,
+                cancellationToken);
+            if (!guard.IsAuthorized || !permission.IsAuthorized)
+            {
+                FailUpload(upload, Localizer["Jobs.Errors.Permission"].Value);
+                await RecordAccessSafeAsync(
+                    AuditOutcomes.Denied,
+                    StatusCodes.Status403Forbidden,
+                    userId,
+                    reason: "Signing permission denied",
+                    fileName: fileName);
+                return null;
+            }
+
+            var requiredCapacity = checked((upload.File.Size * 2) + StorageOverheadBytes);
+            var availableSpace = await ArtifactStorage.GetAvailableFreeSpaceAsync(cancellationToken);
+            if (availableSpace < requiredCapacity)
+            {
+                FailUpload(upload, Localizer["Jobs.Errors.Storage"].Value);
+                await RecordAccessSafeAsync(
+                    AuditOutcomes.Failure,
+                    StatusCodes.Status507InsufficientStorage,
+                    userId,
+                    reason: "Insufficient storage capacity",
+                    fileName: fileName);
+                return null;
+            }
+
+            await using (var uploadStream = upload.File.OpenReadStream(
+                             _maxUploadSizeBytes,
+                             cancellationToken))
+            await using (var progressStream = new ProgressReadStream(
+                             uploadStream,
+                             bytesRead => ReportUploadProgress(upload, bytesRead)))
+            {
+                inputArtifactReference = await ArtifactStorage.StoreInputAsync(
+                    progressStream,
+                    fileName,
+                    cancellationToken);
+            }
+
+            await using var storedStream = await ArtifactStorage.RetrieveAsync(
+                inputArtifactReference,
+                cancellationToken);
+            var detection = await ArtifactTypeDetector.DetectAsync(
+                fileName,
+                storedStream,
+                cancellationToken);
+
+            if (!detection.IsSuccess)
+            {
+                await DeleteInputSafeAsync(inputArtifactReference);
+                inputArtifactReference = null;
+                FailUpload(upload, detection.ErrorDetail ?? Localizer["Jobs.Errors.Validation"].Value);
+                await RecordAccessSafeAsync(
+                    AuditOutcomes.Failure,
+                    detection.ErrorKind == DetectionErrorKind.UnsupportedType
+                        ? StatusCodes.Status415UnsupportedMediaType
+                        : StatusCodes.Status400BadRequest,
+                    userId,
+                    reason: detection.ErrorKind.ToString(),
+                    fileName: fileName);
+                return null;
+            }
+
+            var currentPermission = await SigningPermissions.AuthorizeAsync(
+                assignmentId,
+                userId,
+                null,
+                cancellationToken);
+            var currentGuard = await SessionGuard.AuthorizeAsync(
+                "SigningJobSubmit",
+                requireAdmin: false,
+                requireMfaFresh: false,
+                cancellationToken);
+            if (!currentGuard.IsAuthorized ||
+                !currentPermission.IsAuthorized ||
+                currentPermission.Assignment!.Revision != permission.Assignment!.Revision)
+            {
+                await DeleteInputSafeAsync(inputArtifactReference);
+                inputArtifactReference = null;
+                FailUpload(upload, Localizer["Jobs.Errors.PermissionChanged"].Value);
+                await RecordAccessSafeAsync(
+                    AuditOutcomes.Denied,
+                    StatusCodes.Status403Forbidden,
+                    userId,
+                    reason: "Signing permission changed during upload",
+                    fileName: fileName);
+                return null;
+            }
+
+            var job = new SigningJob(
+                fileName,
+                detection.DetectedType!.Value);
+            job.BindPermission(
+                currentPermission.Assignment!,
+                currentPermission.Certificate!,
+                currentPermission.Certificate!.RegisteredToken);
+            job.SetInputArtifactReference(inputArtifactReference);
+            inputArtifactReference = null;
+            upload.ArtifactType = job.ArtifactType;
+            upload.InnerLimitPolicy = currentPermission.Assignment!.NupkgInnerLimitPolicy;
+            upload.State = UploadState.Prepared;
+            return new PreparedFile(job, currentPermission);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            await DeleteInputSafeAsync(inputArtifactReference);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            await DeleteInputSafeAsync(inputArtifactReference);
+            Logger.LogError(ex, "Interactive signing upload failed for {FileName}.", fileName);
+            FailUpload(upload, Localizer["Jobs.Errors.Submission"].Value);
+            await RecordAccessSafeAsync(
+                AuditOutcomes.Failure,
+                StatusCodes.Status500InternalServerError,
+                userId,
+                reason: "Unexpected artifact processing error",
+                fileName: fileName);
+            return null;
+        }
+    }
+
+    private async Task<bool> CommitPreparedAsync(
+        QueuedUpload upload,
+        SigningJob job,
+        CancellationToken cancellationToken)
+    {
+        var inputArtifactReference = job.InputArtifactReference;
+        try
+        {
+            if (job.HasNupkgInnerSelection)
+            {
+                var packagePath = await ArtifactStorage.PrepareForProcessingAsync(
+                    inputArtifactReference!, cancellationToken);
+                var limitDecision = await NupkgLimitPolicy.EvaluateAsync(
+                    packagePath,
+                    job.NupkgInnerArtifactTypes,
+                    upload.InnerLimitPolicy ?? NupkgInnerLimitPolicy.Reject,
+                    cancellationToken,
+                    job.NupkgInnerEntries);
+                if (limitDecision.Error is not null)
+                {
+                    FailUpload(upload, limitDecision.Error);
+                    await DeleteInputSafeAsync(inputArtifactReference);
+                    await RecordAccessSafeAsync(
+                        AuditOutcomes.Failure,
+                        StatusCodes.Status400BadRequest,
+                        job.UserId,
+                        reason: "NUPKG inner-signing limit exceeded",
+                        fileName: job.FileName);
+                    return false;
+                }
+
+                if (limitDecision.AllowHardMaximums)
+                    job.AuthorizeNupkgInnerLimitOverride(limitDecision.RequireAdminApproval);
+            }
+
+            job.Enqueue();
+            Db.SigningJobs.Add(job);
+            await Db.SaveChangesAsync(cancellationToken);
+            upload.State = job.Status == SigningJobStatus.PendingApproval
+                ? UploadState.AwaitingApproval
+                : UploadState.Queued;
+            await RecordAccessSafeAsync(
+                AuditOutcomes.Success,
+                StatusCodes.Status201Created,
+                job.UserId,
+                jobId: job.Id,
+                fileName: job.FileName);
+            return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            var jobWasPersisted = await IsJobPersistedAsync(job.Id);
+            if (jobWasPersisted)
+            {
+                upload.State = job.Status == SigningJobStatus.PendingApproval
+                    ? UploadState.AwaitingApproval
+                    : UploadState.Queued;
+            }
+            else
+            {
+                Db.Entry(job).State = EntityState.Detached;
+                await DeleteInputSafeAsync(inputArtifactReference);
+            }
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Db.Entry(job).State = EntityState.Detached;
+            await DeleteInputSafeAsync(inputArtifactReference);
+            Logger.LogError(ex, "Interactive signing commit failed for {FileName}.", job.FileName);
+            FailUpload(upload, Localizer["Jobs.Errors.Submission"].Value);
+            return false;
+        }
+    }
+
+    private void ReportUploadProgress(QueuedUpload upload, int bytesRead)
+    {
+        upload.BytesRead = Math.Min(upload.File.Size, upload.BytesRead + bytesRead);
+        var now = Stopwatch.GetTimestamp();
+        if (upload.BytesRead >= upload.File.Size ||
+            Stopwatch.GetElapsedTime(upload.LastProgressTimestamp, now) >= UploadProgressRenderInterval)
+        {
+            upload.LastProgressTimestamp = now;
+            _ = RefreshAsync();
+        }
+    }
+
+    private static double GetUploadPercentage(QueuedUpload upload)
+        => upload.File.Size <= 0
+            ? 0
+            : Math.Clamp((double)upload.BytesRead / upload.File.Size * 100d, 0d, 100d);
+
+    private static void FailUpload(QueuedUpload upload, string error)
+    {
+        upload.State = UploadState.Failed;
+        upload.Error = error;
+    }
+
+    private async Task LoadJobsAsync(CancellationToken cancellationToken)
+    {
+        var version = ++_jobsLoadVersion;
+        var userId = await GetCurrentUserIdAsync();
+        if (version != _jobsLoadVersion)
+            return;
+        if (!userId.HasValue)
+        {
+            _jobs = [];
+            _ownedClientNames = [];
+            _detailsLoadVersion++;
+            _jobStatus = null;
+            _showResultDialog = false;
+            return;
+        }
+        using var scope = ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        var ownedClients = await db.ApiClients.AsNoTracking()
+            .Where(client => client.OwnerUserId == userId.Value && client.DeletedAt == null)
+            .Select(client => new { client.Id, client.Name })
+            .ToListAsync(cancellationToken);
+        if (version != _jobsLoadVersion)
+            return;
+        _ownedClientNames = ownedClients.ToDictionary(client => client.Id, client => client.Name);
+        var ownJobs = await db.SigningJobs.AsNoTracking()
+            .VisibleToInteractiveUser(db, userId.Value)
+            .Where(job => job.ApiClientId == null)
+            .OrderByDescending(job => job.CreatedAt)
+            .ThenByDescending(job => job.Id)
+            .Take(100)
+            .ToListAsync(cancellationToken);
+        if (version != _jobsLoadVersion)
+            return;
+        var clientJobs = await db.SigningJobs.AsNoTracking()
+            .VisibleToInteractiveUser(db, userId.Value)
+            .Where(job => job.ApiClientId != null)
+            .OrderByDescending(job => job.CreatedAt)
+            .ThenByDescending(job => job.Id)
+            .Take(100)
+            .ToListAsync(cancellationToken);
+        if (version != _jobsLoadVersion)
+            return;
+        _jobs = ownJobs.Concat(clientJobs)
+            .DistinctBy(job => job.Id)
+            .OrderByDescending(job => job.CreatedAt)
+            .ThenByDescending(job => job.Id)
+            .ToList();
+        if (_showResultDialog && _jobStatus is not null)
+            await LoadJobDetailsAsync(_jobStatus.JobId, cancellationToken);
+    }
+
+    private async Task RefreshJobsAsync(CancellationToken cancellationToken)
+    {
+        await using var timer = PagePollingTimerFactory.Create(StatusPollInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                try
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        await LoadJobsAsync(cancellationToken);
+                        StateHasChanged();
+                    });
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException && !cancellationToken.IsCancellationRequested)
+                {
+                    Logger.LogWarning(ex, "Could not refresh the current user's signing jobs.");
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Navigation cancels page-scoped refreshes.
+        }
+    }
+
+    private async Task<bool> LoadJobDetailsAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        var version = ++_detailsLoadVersion;
+        using var scope = ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        var currentUserId = await GetCurrentUserIdAsync();
+        var job = currentUserId is null ? null : await db.SigningJobs
+            .AsNoTracking()
+            .VisibleToInteractiveUser(db, currentUserId.Value)
+            .SingleOrDefaultAsync(item => item.Id == jobId, cancellationToken);
+        if (version != _detailsLoadVersion)
+            return false;
+        _jobStatus = job is null ? null : SigningJobStatusResponse.FromJob(job);
+        if (job is null)
+        {
+            _jobProgress = null;
+        }
+        else
+        {
+            var events = await db.JobEvents.AsNoTracking()
+                .Where(item => item.SigningJobId == job.Id)
+                .OrderBy(item => item.OccurredAt)
+                .ThenBy(item => item.Id)
+                .ToListAsync(cancellationToken);
+            if (version != _detailsLoadVersion)
+                return false;
+            _jobProgress = JobProgressBuilder.Build(job, events);
+        }
+        _showResultDialog = job is not null;
+        _canCancelJob = job?.CanCancel == true;
+        _jobIsClientJob = job?.ApiClientId is not null;
+        _jobOwnerName = job is null ? string.Empty : JobOwnerName(job);
+        _jobOwnerType = job is null ? string.Empty : JobOwnerType(job);
+        _canDownloadJob = job is { ApiClientId: null } && job.UserId == currentUserId;
+        return true;
+    }
+
+    private async Task RecordAccessSafeAsync(
+        string outcome,
+        int statusCode,
+        Guid? userId,
+        Guid? jobId = null,
+        string? reason = null,
+        string? fileName = null)
+    {
+        try
+        {
+            var metadata = new Dictionary<string, object?>();
+            if (reason is not null)
+                metadata["reason"] = reason;
+            if (fileName is not null)
+                metadata["fileName"] = fileName;
+
+            await AuditService.RecordAccessAsync(new AccessRecord(
+                AuditEventTypes.JobSubmit,
+                outcome,
+                AuditActorTypes.User,
+                ActorUserId: userId,
+                Endpoint: "/jobs",
+                HttpMethod: "UPLOAD",
+                HttpStatus: statusCode,
+                JobId: jobId,
+                Metadata: metadata.Count == 0 ? null : metadata), CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not record interactive signing upload access audit.");
+        }
+    }
+
+    private async Task<Guid?> GetCurrentUserIdAsync()
+    {
+        var state = await AuthState.GetAuthenticationStateAsync();
+        var value = state.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(value, out var userId) ? userId : null;
+    }
+
+    private async Task DeleteInputSafeAsync(string? inputArtifactReference)
+    {
+        if (string.IsNullOrWhiteSpace(inputArtifactReference))
+            return;
+
+        try
+        {
+            await ArtifactStorage.DeleteAsync(inputArtifactReference, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not clean up failed interactive signing upload.");
+        }
+    }
+
+    private async Task<bool> IsJobPersistedAsync(Guid jobId)
+    {
+        try
+        {
+            using var scope = ScopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            return await db.SigningJobs.AsNoTracking()
+                .AnyAsync(job => job.Id == jobId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "Could not verify persistence of canceled signing job {JobId}; preserving its input artifact.",
+                jobId);
+            return true;
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The user navigated away while the worker status was being polled.
+        }
+    }
+
+    private void SetError(string message)
+    {
+        _message = message;
+        _messageSeverity = Severity.Error;
+    }
+
+    private static string GetStatusValueClass(string status) => status switch
+    {
+        nameof(SigningJobStatus.ReadyForDownload) => "sf-health-detail-value--success",
+        nameof(SigningJobStatus.Failed) or nameof(SigningJobStatus.Rejected) or nameof(SigningJobStatus.BlockedByTokenState) => "sf-health-detail-value--error",
+        nameof(SigningJobStatus.Expired) or nameof(SigningJobStatus.AwaitingPin) or nameof(SigningJobStatus.PendingApproval) => "sf-health-detail-value--warning",
+        _ => string.Empty
+    };
+
+    private string FormatInnerSelection(
+        IReadOnlyList<string>? extensions,
+        IReadOnlyList<string>? entries)
+    {
+        if (entries is { Count: > 0 })
+            return Localizer["Jobs.Detail.InnerSelectionCount", entries.Count].Value;
+        return extensions is { Count: > 0 }
+            ? string.Join(", ", extensions)
+            : Localizer["Jobs.NewJob.PackageOnly"].Value;
+    }
+
+    private static string NormalizeFileName(string fileName)
+    {
+        var normalized = fileName.Replace('\\', '/');
+        return Path.GetFileName(normalized);
+    }
+
+    private enum UploadState
+    {
+        Pending,
+        Uploading,
+        Prepared,
+        Queued,
+        AwaitingApproval,
+        Failed
+    }
+
+    private sealed record PreparedFile(SigningJob Job, SigningPermissionDecision Permission);
+
+    private sealed class PreparedUpload(
+        QueuedUpload upload,
+        SigningJob job,
+        SigningPermissionDecision permission)
+    {
+        public QueuedUpload Upload { get; } = upload;
+        public SigningJob Job { get; } = job;
+        public SigningPermissionDecision Permission { get; } = permission;
+        public IReadOnlyList<NupkgInnerCandidate> Candidates { get; set; } = [];
+        public HashSet<string> SelectedEntries { get; set; } = new(StringComparer.Ordinal);
+        public string? InspectionError { get; set; }
+        public bool FatalInspectionError { get; set; }
+
+        public SigningJob CreateJob()
+        {
+            var fresh = new SigningJob(Job.FileName, Job.ArtifactType, Job.ClientCorrelationId);
+            fresh.BindPermission(
+                Permission.Assignment!,
+                Permission.Certificate!,
+                Permission.Certificate!.RegisteredToken);
+            fresh.SetInputArtifactReference(
+                Job.InputArtifactReference ??
+                throw new InvalidOperationException("The prepared upload has no input reference."));
+            return fresh;
+        }
+    }
+
+    private sealed class QueuedUpload(IBrowserFile file)
+    {
+        public Guid Id { get; } = Guid.NewGuid();
+        public IBrowserFile File { get; } = file;
+        public UploadState State { get; set; } = UploadState.Pending;
+        public long BytesRead { get; set; }
+        public long LastProgressTimestamp { get; set; }
+        public string? ValidationError { get; set; }
+        public string? Error { get; set; }
+        public ArtifactType ArtifactType { get; set; }
+        public NupkgInnerLimitPolicy? InnerLimitPolicy { get; set; }
+    }
+
+    private sealed class ProgressReadStream : Stream
+    {
+        private readonly Stream _inner;
+        private readonly Action<int> _onBytesRead;
+
+        public ProgressReadStream(Stream inner, Action<int> onBytesRead)
+        {
+            _inner = inner;
+            _onBytesRead = onBytesRead;
+        }
+
+        public override bool CanRead => _inner.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush() { }
+
+        public override int Read(byte[] buffer, int offset, int count)
+            => Report(_inner.Read(buffer, offset, count));
+
+        public override int Read(Span<byte> buffer)
+            => Report(_inner.Read(buffer));
+
+        public override async Task<int> ReadAsync(
+            byte[] buffer,
+            int offset,
+            int count,
+            CancellationToken cancellationToken)
+            => Report(await _inner.ReadAsync(buffer, offset, count, cancellationToken));
+
+        public override async ValueTask<int> ReadAsync(
+            Memory<byte> buffer,
+            CancellationToken cancellationToken = default)
+            => Report(await _inner.ReadAsync(buffer, cancellationToken));
+
+        public override long Seek(long offset, SeekOrigin origin)
+            => throw new NotSupportedException();
+
+        public override void SetLength(long value)
+            => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count)
+            => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                _inner.Dispose();
+            base.Dispose(disposing);
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            await _inner.DisposeAsync();
+            GC.SuppressFinalize(this);
+        }
+
+        private int Report(int bytesRead)
+        {
+            if (bytesRead > 0)
+                _onBytesRead(bytesRead);
+            return bytesRead;
+        }
+    }
+
+    private string FormatBytes(long bytes)
+    {
+        if (bytes >= 1024L * 1024 * 1024)
+            return $"{bytes / (1024d * 1024 * 1024):0.##} GiB";
+        if (bytes >= 1024L * 1024)
+            return $"{bytes / (1024d * 1024):0.##} MiB";
+        if (bytes >= 1024)
+            return $"{bytes / 1024d:0.##} KiB";
+        return Localizer["Jobs.Size.Bytes", bytes].Value;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _lifetimeCts.CancelAsync();
+        if (_refreshTask is not null)
+            await _refreshTask;
+        if (!IsBusy && _preparedUploads.Count > 0)
+            await CleanupPreparedInputsAsync(_preparedUploads);
+        _lifetimeCts.Dispose();
+    }
+}

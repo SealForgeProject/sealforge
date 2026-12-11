@@ -1,0 +1,146 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> Localizer
+
+@* Absolute warning dialog — triggered when absolute deadline ≤ 5 minutes.
+   Dismiss closes the warning WITHOUT extending the absolute lifetime; the automatic
+   sign-out at 00:00 still runs. *@
+
+<MudDialog Class="sf-modal sf-dialog-session">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Localizer["Session.LimitTitle"]</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_errorMessage is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4" Dense="true">@_errorMessage</MudAlert>
+        }
+        <div class="sf-dialog-session__body">
+            <MudIcon Icon="@Icons.Material.Outlined.LockClock"
+                     Size="Size.Large"
+                     Color="Color.Error"
+                     Class="sf-dialog-session__icon" />
+            <MudText Typo="Typo.h6" Class="sf-dialog-session__title">
+                @Localizer["Session.ExpiresIn"] <span class="sf-dialog-session__countdown sf-dialog-session__countdown--error">@FormatCountdown(_remaining)</span>
+            </MudText>
+            <MudText Typo="Typo.body2" Class="sf-dialog-session__text mud-text-secondary">
+                @Localizer["Session.SecurityLimit"]
+            </MudText>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <div class="sf-modal__secondary-actions">
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Error"
+                       OnClick="OnSignOutNowAsync"
+                       Disabled="@_actionInProgress"
+                       Class="sf-dialog-session__btn">
+                @Localizer["Session.SignOut"]
+            </MudButton>
+        </div>
+        <div class="sf-modal__primary-actions">
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Default"
+                   OnClick="OnDismissAsync"
+                   Disabled="@_actionInProgress"
+                   Class="sf-dialog-session__btn">
+            @Localizer["Session.Dismiss"]
+        </MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Initial seconds remaining for the countdown display.</summary>
+    [Parameter] public double InitialSeconds { get; set; }
+
+    /// <summary>Invoked when the user clicks "Sign out now" to perform a clean exit via sign-out flow.</summary>
+    [Parameter] public Func<Task>? OnSignOut { get; set; }
+
+    /// <summary>Invoked when the user clicks "Dismiss" — closes the warning without extending the absolute lifetime.</summary>
+    [Parameter] public Func<Task>? OnDismiss { get; set; }
+
+    private Timer? _timer;
+    private double _remaining;
+    private bool _disposed;
+    private bool _actionInProgress;
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        _remaining = Math.Max(0, InitialSeconds);
+        _timer = new Timer(async _ => await TickAsync(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private async Task TickAsync()
+    {
+        if (_disposed) return;
+
+        _remaining -= 1;
+
+        if (_remaining <= 0)
+        {
+            _remaining = 0;
+            await DisposeTimerAsync();
+
+            // Deadline hit — close dialog so the parent's sign-out flow kicks in
+            MudDialog.Close(DialogResult.Ok(false));
+            return;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private Task OnSignOutNowAsync() => CompleteActionAsync(OnSignOut);
+
+    private Task OnDismissAsync() => CompleteActionAsync(OnDismiss);
+
+    private async Task CompleteActionAsync(Func<Task>? action)
+    {
+        if (_disposed || _actionInProgress)
+            return;
+
+        _actionInProgress = true;
+        _errorMessage = null;
+        try
+        {
+            if (action is not null)
+                await action.Invoke();
+
+            MudDialog.Close(DialogResult.Ok(false));
+        }
+        catch
+        {
+            _actionInProgress = false;
+            _errorMessage = Localizer["Session.ActionFailed"].Value;
+        }
+    }
+
+    private async Task DisposeTimerAsync()
+    {
+        if (_timer is not null)
+        {
+            await _timer.DisposeAsync();
+            _timer = null;
+        }
+    }
+
+    private static string FormatCountdown(double totalSeconds)
+    {
+        var clamped = Math.Max(0, totalSeconds);
+        var minutes = (int)(clamped / 60);
+        var seconds = (int)(clamped % 60);
+        return $"{minutes:D2}:{seconds:D2}";
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer?.Dispose();
+    }
+}

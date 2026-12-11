@@ -1,0 +1,3021 @@
+/* ── Design Tokens: Coast & Copper ──────────────────────── */
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("brand/inter.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Manrope";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("brand/manrope.woff2") format("woff2");
+}
+
+:root {
+    --sf-bg: #f7f8f5;
+    --sf-surface: #ffffff;
+    --sf-border: #d8e1de;
+    --sf-text: #203033;
+    --sf-muted: #56666a;
+    --sf-accent: #316b73;
+    --sf-accent-hover: #28626a;
+    --sf-soft: #ebf2ef;
+    --sf-on-accent: #ffffff;
+    --sf-input-border: #7a8a8c;
+    --sf-radius: 10px;
+    --sf-radius-sm: 6px;
+    --sf-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --sf-shadow-md: 0 4px 6px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04);
+    --sf-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+.sf-setting-hint {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    margin-top: 0.35rem;
+    min-height: 1.25rem;
+}
+
+/* ── Global ─────────────────────────────────────────────── */
+html, body {
+    font-family: var(--sf-font);
+    background: var(--sf-bg);
+    color: var(--sf-text);
+    line-height: 1.6;
+}
+
+a, .btn-link {
+    color: var(--sf-accent);
+    text-decoration: none;
+}
+a:hover, .btn-link:hover {
+    color: var(--sf-accent-hover);
+    text-decoration: underline;
+}
+
+.btn-primary {
+    color: var(--sf-on-accent);
+    background-color: var(--sf-accent);
+    border-color: var(--sf-accent);
+    border-radius: var(--sf-radius-sm);
+    padding: 0.5rem 1.25rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-primary:hover {
+    background-color: var(--sf-accent-hover);
+    border-color: var(--sf-accent-hover);
+}
+.btn-primary:focus {
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--sf-accent) 30%, transparent);
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem var(--sf-surface), 0 0 0 0.25rem color-mix(in srgb, var(--sf-accent) 25%, transparent);
+}
+
+.content {
+    padding-top: 1.1rem;
+}
+
+h1:focus {
+    outline: none;
+}
+
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid #26b050;
+}
+
+.invalid {
+    outline: 1px solid #e50000;
+}
+
+.validation-message {
+    color: #e50000;
+}
+
+/* ── Blazor Error Boundary ──────────────────────────────── */
+.blazor-error-boundary {
+    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #b32121;
+    padding: 1rem 1rem 1rem 3.7rem;
+    color: white;
+}
+
+    .blazor-error-boundary::after {
+        content: "An error has occurred."
+    }
+
+.darker-border-checkbox.form-check-input {
+    border-color: var(--sf-input-border);
+}
+
+/* ── #blazor-error-ui (global, kept from previous fix) ──── */
+#blazor-error-ui {
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+    #blazor-error-ui .dismiss {
+        cursor: pointer;
+        position: absolute;
+        right: 0.75rem;
+        top: 0.5rem;
+    }
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+    color: var(--bs-secondary-color);
+    text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+    text-align: start;
+}
+
+/* ── Auth Pages ─────────────────────────────────────────── */
+.auth-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 5rem);
+    padding: 2rem 1rem;
+}
+
+.auth-card {
+    background: var(--sf-surface);
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius);
+    box-shadow: var(--sf-shadow-md);
+    padding: 2rem 2.5rem;
+    width: 100%;
+    max-width: 440px;
+}
+
+.auth-card--wide {
+    max-width: 600px;
+}
+
+.auth-header {
+    margin-bottom: 1.5rem;
+}
+
+.auth-header h3 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+    color: var(--sf-text);
+}
+
+.auth-header p {
+    color: var(--sf-muted);
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.auth-actions {
+    margin-top: 1.5rem;
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+/* ── Dashboard Pages ────────────────────────────────────── */
+.dashboard-page {
+    padding: 1.5rem 2rem;
+}
+
+.page-header {
+    margin-bottom: 1.5rem;
+}
+
+.page-header h3 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+    color: var(--sf-text);
+}
+
+.page-header p {
+    color: var(--sf-muted);
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+/* Modern card for dashboard grids */
+.dashboard-card {
+    background: var(--sf-surface);
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius);
+    box-shadow: var(--sf-shadow);
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+    height: 100%;
+}
+
+.dashboard-card:hover {
+    box-shadow: var(--sf-shadow-md);
+    transform: translateY(-1px);
+}
+
+.dashboard-card .card-body {
+    padding: 1.5rem;
+}
+
+.dashboard-card .card-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.dashboard-card .card-text {
+    color: var(--sf-muted);
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+/* ── Public Navbar (navbar-modern) ───────────────────────── */
+.navbar-modern {
+    background: var(--sf-surface);
+    border-bottom: 1px solid var(--sf-border);
+    box-shadow: var(--sf-shadow);
+    padding: 0.6rem 1rem;
+}
+
+.navbar-modern .navbar-brand {
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--sf-text);
+}
+
+.navbar-modern .navbar-nav .nav-link {
+    color: var(--sf-muted);
+    font-weight: 500;
+    padding: 0.4rem 0.85rem;
+    border-radius: var(--sf-radius-sm);
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.navbar-modern .navbar-nav .nav-link:hover,
+.navbar-modern .navbar-nav .nav-link.active {
+    color: var(--sf-accent);
+    background-color: color-mix(in srgb, var(--sf-accent) 6%, transparent);
+}
+
+/* ── Sidebar (sidebar-modern) ────────────────────────────── */
+.sidebar-modern {
+    background: var(--sf-surface);
+    border-right: 1px solid var(--sf-border);
+}
+
+/* ── Table polish ───────────────────────────────────────── */
+.table-modern {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.9rem;
+}
+
+.table-modern thead th {
+    background: var(--sf-bg);
+    color: var(--sf-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    padding: 0.75rem 1rem;
+    border-bottom: 2px solid var(--sf-border);
+}
+
+.table-modern tbody td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--sf-border);
+    vertical-align: middle;
+}
+
+.table-modern tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.table-modern tbody tr:hover {
+    background-color: color-mix(in srgb, var(--sf-accent) 3%, transparent);
+}
+
+/* ── Theme persistence bootstrap ────────────────────────── */
+html[data-theme-mode="dark"] {
+    --sf-bg: #151b1d;
+    --sf-surface: #1c2426;
+    --sf-border: #33454a;
+    --sf-text: #eef5f3;
+    --sf-muted: #a7bcbb;
+    --sf-accent: #87c2c6;
+    --sf-accent-hover: #a6d5d6;
+    --sf-soft: #243033;
+    --sf-on-accent: #151b1d;
+    --sf-input-border: #7e8f94;
+    color-scheme: dark;
+}
+
+html[data-theme-mode="light"] {
+    color-scheme: light;
+}
+
+/* ── Dashboard statistics ───────────────────────────────── */
+.sf-dashboard-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 2.25rem 0 1rem;
+}
+
+.sf-dashboard-section-header__title {
+    color: var(--sf-text);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.sf-dashboard-section-header__subtitle {
+    color: var(--sf-muted);
+    font-size: 0.85rem;
+    margin-top: 0.2rem;
+}
+
+.sf-stat-grid > .mud-grid-item {
+    display: flex;
+}
+
+/* 5 equal columns per row: MudGrid is a 12-col grid, so override item basis.
+   xs = 1 col, sm = 2 cols, md+ = 5 cols. */
+.sf-stat-grid > .mud-grid-item {
+    flex: 0 0 100%;
+    max-width: 100%;
+}
+@media (min-width: 600px) {
+    .sf-stat-grid > .mud-grid-item {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+@media (min-width: 960px) {
+    .sf-stat-grid > .mud-grid-item {
+        flex: 0 0 20%;
+        max-width: 20%;
+    }
+}
+
+.sf-stat-card {
+    --sf-stat-accent: var(--sf-accent);
+    width: 100%;
+    min-height: 10.75rem;
+    overflow: hidden;
+    border: 1px solid var(--sf-border);
+    border-top: 3px solid var(--sf-stat-accent);
+    border-radius: var(--sf-radius);
+    background: var(--sf-surface);
+    color: var(--sf-text);
+    box-shadow: var(--sf-shadow);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.sf-stat-card:hover {
+    border-color: color-mix(in srgb, var(--sf-stat-accent) 60%, var(--sf-border));
+    box-shadow: var(--sf-shadow-md);
+    transform: translateY(-2px);
+}
+
+.sf-stat-card--success {
+    --sf-stat-accent: var(--mud-palette-success);
+}
+
+.sf-stat-card--info {
+    --sf-stat-accent: var(--mud-palette-info);
+}
+
+.sf-stat-card--error {
+    --sf-stat-accent: var(--mud-palette-error);
+}
+
+.sf-stat-card--warning {
+    --sf-stat-accent: var(--mud-palette-warning);
+}
+
+.sf-stat-card--secondary {
+    --sf-stat-accent: var(--sf-muted);
+}
+
+.sf-stat-card--primary {
+    --sf-stat-accent: var(--sf-accent);
+}
+
+.sf-stat-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 1.15rem 1.25rem 1.1rem;
+}
+
+.sf-stat-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.sf-stat-card__label {
+    color: var(--sf-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    line-height: 1.25;
+    text-transform: uppercase;
+}
+
+.sf-stat-card__icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: 0.65rem;
+    background: color-mix(in srgb, var(--sf-stat-accent) 14%, transparent);
+    color: var(--sf-stat-accent);
+}
+
+.sf-stat-card__value {
+    display: block;
+    margin-top: 0.9rem;
+    color: var(--sf-text);
+    font-size: 2rem;
+    font-weight: 750;
+    letter-spacing: -0.045em;
+    line-height: 1;
+}
+
+.sf-stat-card__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    /* One fixed line for every card so the 24-hour line below always aligns. */
+    min-height: 1.25rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    color: var(--sf-muted);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sf-stat-card__meta > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Secondary 24-hour figure: same muted tone, smaller than the description. */
+.sf-stat-card__recent {
+    color: var(--sf-muted);
+    font-size: 0.68rem;
+    line-height: 1.3;
+    opacity: 0.85;
+}
+
+.sf-dashboard-token-card {
+    margin-top: 1.5rem;
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius);
+    background: var(--sf-surface);
+    box-shadow: var(--sf-shadow);
+}
+
+.sf-dashboard-token-card__status,
+.sf-dashboard-token-card__footer {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.sf-dashboard-token-card__footer {
+    justify-content: space-between;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--sf-border);
+}
+
+@media (max-width: 600px) {
+    .sf-dashboard-section-header,
+    .sf-dashboard-token-card__footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .sf-stat-card__body {
+        min-height: 9.5rem;
+    }
+}
+
+/* ── Admin list pages: collapsible filter bar ───────────── */
+/* Filter controls keep a readable minimum width on one desktop row and wrap
+   at tablet/mobile widths instead of shrinking into clipped inputs. */
+.sf-filter-field {
+    flex: 0 1 14rem;
+    min-width: 12rem;
+}
+
+.sf-filter-field--sm {
+    flex: 0 1 10rem;
+    min-width: 9rem;
+}
+
+.sf-filter-bar__clear {
+    margin-left: auto;
+}
+
+.sf-admin-jobs-owner-filter {
+    margin-left: auto;
+}
+
+.sf-admin-jobs-owner-filter + .sf-filter-bar__clear {
+    margin-left: 0;
+}
+
+.sf-principal-option__group {
+    color: var(--sf-muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.sf-principal-option__label {
+    line-height: 1.4;
+}
+
+/* ── Admin health dashboard ─────────────────────────────── */
+.sf-health-page {
+    color: var(--sf-text);
+}
+
+.sf-health-header,
+.sf-health-section-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.sf-health-header {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 1.5rem;
+}
+
+.sf-health-section {
+    margin-bottom: 1rem;
+}
+
+.sf-health-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.sf-health-page-description {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+}
+
+.sf-health-last-checked {
+    display: block;
+}
+
+.sf-health-summary {
+    --sf-health-summary-accent: var(--mud-palette-warning);
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--sf-health-summary-accent) 30%, var(--sf-border));
+    border-radius: var(--sf-radius);
+    background: color-mix(in srgb, var(--sf-health-summary-accent) 5%, var(--sf-surface));
+    color: var(--sf-health-summary-accent);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.sf-health-summary--error {
+    --sf-health-summary-accent: var(--mud-palette-error);
+}
+
+/* Four equal columns per row: MudGrid is a 12-col grid, so override the item
+   basis — xs 1 col, sm 2 cols, md+ 4 cols. Never five. */
+.sf-health-grid > .mud-grid-item {
+    display: flex;
+    flex: 0 0 100%;
+    max-width: 100%;
+}
+
+@media (min-width: 600px) {
+    .sf-health-grid > .mud-grid-item {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
+@media (min-width: 960px) {
+    .sf-health-grid > .mud-grid-item {
+        flex: 0 0 33.333333%;
+        max-width: 33.333333%;
+    }
+}
+
+.sf-health-card {
+    --sf-health-accent: var(--sf-accent);
+    width: 100%;
+    min-height: 11.5rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius);
+    background: var(--sf-surface);
+    color: var(--sf-text);
+    box-shadow: var(--sf-shadow);
+    cursor: pointer;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.sf-health-card__body:focus-visible {
+    outline: 2px solid var(--sf-accent);
+    outline-offset: -2px;
+}
+
+.sf-health-card:hover {
+    border-color: color-mix(in srgb, var(--sf-health-accent) 60%, var(--sf-border));
+    box-shadow: var(--sf-shadow-md);
+    background: color-mix(in srgb, var(--sf-health-accent) 3%, var(--sf-surface));
+}
+
+.sf-health-card--healthy,
+.sf-health-volume--healthy {
+    --sf-health-accent: var(--mud-palette-success);
+}
+
+.sf-health-card--degraded,
+.sf-health-volume--warning {
+    --sf-health-accent: var(--mud-palette-warning);
+}
+
+.sf-health-card--unhealthy,
+.sf-health-volume--unavailable {
+    --sf-health-accent: var(--mud-palette-error);
+}
+
+.sf-health-card--degraded:hover,
+.sf-health-card--unhealthy:hover {
+    border-color: color-mix(in srgb, var(--sf-health-accent) 70%, var(--sf-border));
+    background: color-mix(in srgb, var(--sf-health-accent) 6%, var(--sf-surface));
+}
+
+.sf-health-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1rem;
+}
+
+.sf-health-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.sf-health-card__title-group {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    width: auto;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.sf-health-card__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--sf-text);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.sf-health-card__content {
+    padding-block: 0.5rem;
+}
+
+.sf-health-card__icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--sf-health-accent) 14%, transparent);
+    color: var(--sf-health-accent);
+}
+
+.sf-health-card__chevron {
+    flex: 0 0 auto;
+    color: var(--sf-muted);
+    opacity: 0.75;
+}
+
+.sf-health-card:hover .sf-health-card__chevron {
+    color: var(--sf-health-accent);
+    opacity: 1;
+}
+
+.sf-health-card__value {
+    display: block;
+    margin-top: 0.85rem;
+    color: var(--sf-text);
+    font-size: 1.5rem;
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+}
+
+.sf-health-card__description {
+    display: -webkit-box;
+    margin-top: 0.5rem;
+    overflow: hidden;
+    color: var(--sf-muted) !important;
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.sf-health-card__progress {
+    margin-top: 0.7rem;
+}
+
+.sf-health-card__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: auto;
+    padding-top: 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.sf-health-card__status--healthy {
+    color: var(--mud-palette-success);
+}
+
+.sf-health-card__status--warning {
+    color: var(--mud-palette-warning);
+}
+
+.sf-health-card__status--unhealthy {
+    color: var(--mud-palette-error);
+}
+
+.sf-health-card__status--neutral {
+    color: var(--sf-muted);
+}
+
+.sf-health-card__status-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.sf-health-card__note {
+    margin-top: 0.45rem;
+    font-size: 0.72rem;
+    line-height: 1.2;
+}
+
+.sf-health-card__note--warning {
+    color: var(--mud-palette-warning);
+}
+
+.sf-health-detail-grid,
+.sf-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-top: 1rem;
+}
+
+/* Health detail dialogs already sit inside a padded dialog body; the extra
+   top margin pushed their first row too far down. */
+.sf-health-detail-grid {
+    margin-top: 0;
+}
+
+/* Shared action row for detail dialogs: small outlined buttons, no heading. */
+.sf-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sf-field-grow {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+/* Icon-only action that matches an outlined field's height. */
+.sf-field-icon-button {
+    width: 56px;
+    min-width: 56px;
+    height: 56px;
+    padding: 0;
+}
+
+.sf-health-detail-grid > div,
+.sf-detail-grid > div {
+    min-width: 0;
+}
+
+.sf-health-detail-grid span,
+.sf-detail-grid span,
+.sf-health-volume__header span {
+    display: block;
+    color: var(--sf-muted);
+    font-size: 0.72rem;
+    line-height: 1.3;
+}
+
+.sf-health-detail-grid strong,
+.sf-detail-grid strong {
+    display: block;
+    margin-top: 0.15rem;
+    overflow: hidden;
+    color: var(--sf-text);
+    font-size: 0.82rem;
+    font-weight: 650;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sf-health-detail-code,
+.sf-detail-code {
+    display: block;
+    margin-top: 0.15rem;
+    overflow: hidden;
+    color: var(--sf-text);
+    font-family: var(--mud-typography-monospace-family, ui-monospace, "Cascadia Mono", "Consolas", monospace);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    word-break: break-all;
+}
+
+/* PKCS#11 modules table in the health details dialog — fixed layout so long
+   module paths wrap inside their cell and rows never reflow the dialog. */
+.sf-health-modules-table-wrap {
+    max-height: 320px;
+    overflow-y: auto;
+    margin-top: 0.75rem;
+}
+
+.sf-health-modules-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+}
+
+.sf-health-modules-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    text-align: left;
+    font-weight: 500;
+    color: var(--mud-palette-text-secondary);
+    text-transform: uppercase;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    padding: 0.375rem 0.5rem;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    background: var(--mud-palette-surface);
+}
+
+.sf-health-modules-table td {
+    padding: 0.4375rem 0.5rem;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    vertical-align: top;
+}
+
+.sf-health-modules-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.sf-health-modules-table tbody tr:hover {
+    background: var(--sf-soft);
+}
+
+.sf-health-modules-table__path {
+    width: 82%;
+}
+
+.sf-health-modules-table__path code {
+    word-break: break-all;
+}
+
+.sf-health-modules-table__status {
+    width: 18%;
+    white-space: nowrap;
+}
+
+/* Failure hint: a warning icon whose tooltip carries the failure code and
+   reason, so the table keeps two compact columns. */
+.sf-health-modules-table__failure-icon {
+    display: inline-flex;
+    margin-inline-start: 0.35rem;
+    vertical-align: middle;
+    color: var(--mud-palette-warning);
+    cursor: help;
+}
+
+.sf-health-modules-table__failure-icon .mud-icon-root {
+    font-size: 1rem;
+    color: inherit;
+}
+
+.sf-health-detail-value--success {
+    color: var(--mud-palette-success) !important;
+}
+
+.sf-health-detail-value--warning {
+    color: var(--mud-palette-warning) !important;
+}
+
+.sf-health-detail-value--error {
+    color: var(--mud-palette-error) !important;
+}
+
+.sf-detail-grid strong.sf-detail-value--wrap {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+}
+
+.sf-health-detail-grid--full,
+.sf-detail-grid--full {
+    grid-column: 1 / -1;
+}
+
+/* Phone-width detail dialogs: one field per row so normal values wrap instead
+   of truncating. Code values keep their own wrapping rules. */
+@media (max-width: 600px) {
+    .sf-modal .sf-detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sf-modal .sf-detail-grid strong {
+        overflow: visible;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+        white-space: normal;
+    }
+}
+
+.sf-health-locked-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--sf-border);
+}
+
+.sf-health-locked-list__header {
+    color: var(--sf-muted);
+    font-size: 0.72rem;
+    font-weight: 650;
+    line-height: 1.3;
+}
+
+.sf-health-locked-list__item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.sf-health-locked-list__item span,
+.sf-health-locked-list__item strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sf-health-locked-list__item span {
+    color: var(--sf-text);
+    font-size: 0.78rem;
+}
+
+.sf-health-locked-list__item strong {
+    color: var(--sf-muted);
+    font-size: 0.68rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.sf-health-locked-list__name {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.sf-health-locked-list__id {
+    color: var(--sf-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 0.66rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sf-health-fingerprint {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 0.68rem !important;
+}
+
+.sf-health-volume-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-top: 1rem;
+}
+
+.sf-health-volume {
+    min-width: 0;
+    padding: 0.7rem 0.75rem;
+    border: 1px solid var(--sf-border);
+    border-left: 3px solid var(--sf-health-accent);
+    border-radius: var(--sf-radius-sm);
+    background: color-mix(in srgb, var(--sf-health-accent) 4%, var(--sf-surface));
+}
+
+.sf-health-volume__header,
+.sf-health-volume__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.sf-health-volume__header strong {
+    color: var(--sf-health-accent);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.sf-health-progress {
+    width: 100%;
+    height: 0.45rem;
+    margin-top: 0.45rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sf-border) 70%, transparent);
+}
+
+.sf-health-progress > span {
+    display: block;
+    height: 100%;
+    min-width: 0;
+    border-radius: inherit;
+    background: var(--sf-health-accent);
+    transition: width 0.25s ease;
+}
+
+.sf-health-volume__meta {
+    margin-top: 0.4rem;
+    color: var(--sf-muted);
+    font-size: 0.68rem;
+    line-height: 1.3;
+}
+
+.sf-health-inline-alert {
+    margin-top: 0.9rem;
+    font-size: 0.75rem;
+}
+
+.sf-health-warnings {
+    margin-top: 2rem;
+    padding: 1.25rem;
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius);
+    background: var(--sf-surface);
+    box-shadow: var(--sf-shadow);
+}
+
+@media (max-width: 800px) {
+    .sf-health-header,
+    .sf-health-section-header {
+        flex-direction: column;
+    }
+
+    .sf-health-actions {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+    .sf-health-card {
+        min-height: 0;
+    }
+
+    .sf-health-warnings {
+        padding: 1rem;
+    }
+}
+
+/* ── SealForge UI utilities (sf-*) ─────────────────────────
+   Moved from per-component .razor.css — MudBlazor components
+   (MudPaper/MudContainer/MudText/MudButton) do NOT receive
+   scoped CSS through their Class parameter, so these must be
+   global. Keep names semantic; sizes via modifier classes. */
+.sf-public-container {
+    min-height: calc(100vh - 64px);
+}
+
+.sf-page-card {
+    width: 100%;
+}
+.sf-page-card--sm {
+    max-width: 440px;
+}
+.sf-page-card--md {
+    max-width: 500px;
+}
+.sf-page-card--lg {
+    max-width: 560px;
+}
+.sf-page-card--xl {
+    max-width: 600px;
+}
+.sf-dialog-card {
+    max-width: 500px;
+}
+
+.sf-dialog-card--wide {
+    max-width: 1100px;
+}
+
+/* Shared modal contract: fixed header/footer, content-height scrollable body.
+   MudDialog uses its native slots; MudOverlay papers use explicit regions. */
+.sf-modal {
+    display: flex;
+    flex-direction: column;
+    width: calc(100vw - 32px);
+    min-width: 0;
+    max-height: calc(100dvh - 64px);
+    margin: 0;
+    overflow: hidden;
+}
+.sf-modal__header,
+.sf-modal > .mud-dialog-title {
+    flex-shrink: 0;
+    padding: 0.75rem 1.5rem 0.375rem;
+    min-height: 56px;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    background: var(--sf-soft);
+}
+/* MudDialog puts TitleContent directly in the title slot. Center it the same
+   way as the explicit .sf-modal__header used by overlay dialogs. */
+.sf-modal > .mud-dialog-title {
+    display: flex;
+    align-items: center;
+}
+.sf-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.sf-modal__header > :first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.sf-modal__body,
+.sf-modal .mud-dialog-content {
+    min-height: 0;
+    padding: 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.sf-modal__footer,
+.sf-modal .mud-dialog-actions {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+.sf-modal__secondary-actions,
+.sf-modal__primary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+.sf-modal__primary-actions {
+    margin-inline-start: auto;
+    justify-content: flex-end;
+}
+.sf-modal__secondary-actions {
+    justify-content: flex-start;
+}
+@media (max-width: 600px) {
+    .sf-modal__header,
+    .sf-modal > .mud-dialog-title {
+        padding: 0.75rem 1rem 0.375rem;
+    }
+
+    .sf-modal__body,
+    .sf-modal__footer,
+    .sf-modal .mud-dialog-content,
+    .sf-modal .mud-dialog-actions {
+        padding: 1rem;
+    }
+}
+
+/* Tabbed modals: the tab bar spans the dialog, the tab panels own the content
+   padding, and anything above the tabs keeps the default inset. */
+.sf-modal__body--tabs {
+    padding: 0;
+}
+.sf-modal__body--tabs > :not(.mud-tabs) {
+    margin: 1rem 1.5rem;
+}
+.sf-modal__body--tabs .mud-tabs-panels {
+    padding: 1.5rem;
+}
+@media (max-width: 600px) {
+    .sf-modal__body--tabs {
+        padding: 0;
+    }
+    .sf-modal__body--tabs > :not(.mud-tabs) {
+        margin: 1rem;
+    }
+    .sf-modal__body--tabs .mud-tabs-panels {
+        padding: 1rem;
+    }
+}
+
+/* Modal tabs stay flat, with readable labels and a distinct selected state. */
+.sf-modal .mud-tabs {
+    border-radius: 0;
+}
+.sf-modal .mud-tabs .mud-tabs-tabbar {
+    border-bottom: 1px solid var(--sf-border);
+    border-radius: 0;
+    background: var(--sf-surface);
+}
+.sf-modal .mud-tab {
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+}
+.sf-modal .mud-tab:not(.mud-disabled) {
+    color: var(--sf-text);
+}
+.sf-modal .mud-tab:not(.mud-disabled):hover,
+.sf-modal .mud-tab.mud-tab-active:not(.mud-disabled) {
+    color: var(--sf-accent);
+    background: var(--sf-soft);
+}
+.sf-modal .mud-tab:focus-visible {
+    outline: 2px solid var(--sf-accent);
+    outline-offset: -3px;
+}
+.sf-modal .mud-tab-slider {
+    height: 3px;
+    background: var(--sf-accent);
+}
+
+/* Tabbed modal bodies scroll; keep their tab headers in view. The sticky bar
+   must stay opaque or scrolled content shows through the inactive tabs.
+   MudBlazor owns horizontal tab overflow on .mud-tabs-tabbar-content, so only
+   the bar itself sticks and keeps the existing border and theme surface. */
+.sf-modal__body--tabs .mud-tabs-tabbar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--sf-surface);
+}
+
+/* MudBlazor 9 z-index defaults (--mud-zindex-* CSS variables):
+   drawer 1100 < popover 1200 < appbar 1300 < dialog 1300 < dialog+overlay 1301
+   Custom MudOverlay components (MFA re-verification, user modals, API client
+   modals) use the bare .mud-overlay class (default z-index 5) — they need a
+   boost above the persistent drawer.  1400 clears every MudBlazor stacking level. */
+.mud-overlay {
+    z-index: 1400;
+    height: 100vh; /* guarantee full-viewport overlay — without it an overlay
+                      rendered inside the appbar collapses to the appbar box */
+}
+
+/* Audit data opens above its job dialog; session warnings stay above both. */
+.mud-dialog-container:has(.sf-audit-data-dialog) {
+    z-index: calc(var(--mud-zindex-dialog) + 1);
+}
+.mud-dialog-container:has(.sf-dialog-session) {
+    z-index: calc(var(--mud-zindex-dialog) + 2);
+}
+
+/* User details modal: fixed width so the paper never follows its content;
+   height stays content-driven. */
+.sf-user-details-dialog {
+    min-width: 0;
+    width: min(calc(100vw - 32px), 700px);
+}
+
+/* Admin Tokens details modal — keep the key-access table readable without
+   exposing the former page-level recovery surface. */
+.sf-token-details-overlay,
+.sf-token-reenable-overlay {
+    background-color: rgba(33, 33, 33, 0.5);
+}
+.sf-token-details-dialog {
+    width: min(96vw, 980px);
+    max-height: calc(100vh - 64px);
+    margin: 0;
+    overflow: hidden;
+}
+.sf-token-code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.sf-token-status-alert {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+}
+.sf-token-health-link {
+    margin-inline-start: auto;
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: underline;
+}
+.sf-token-details-dialog .mud-table-container {
+    overflow-x: auto;
+}
+/* Token Details certificate list stays scrollable without expanding the modal. */
+.sf-token-details-general .sf-token-inventory {
+    max-height: 18rem;
+    overflow-y: auto;
+}
+.sf-token-certificate {
+    padding: 0.35rem 0;
+}
+.sf-token-certificate + .sf-token-certificate {
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+.sf-token-certificate__thumbprint {
+    overflow-wrap: anywhere;
+    word-break: break-all;
+}
+/* Admin Runtime Settings: category navigation inside the page content.
+   Desktop uses a vertical sidebar; narrow layouts turn it into a horizontally
+   scrolling tab strip above the single configuration panel. */
+.sf-settings-layout {
+    display: grid;
+    grid-template-columns: minmax(13rem, 15.5rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+}
+.sf-settings-nav {
+    padding: 0.625rem;
+    background: var(--mud-palette-surface);
+}
+.sf-settings-nav__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+.sf-settings-nav__item {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    border: 0;
+    border-radius: var(--sf-radius-sm);
+    background: transparent;
+    color: var(--mud-palette-text-secondary);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.sf-settings-nav__item:hover {
+    background: color-mix(in srgb, var(--mud-palette-primary) 7%, transparent);
+    color: var(--mud-palette-text-primary);
+}
+.sf-settings-nav__item:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 1px;
+}
+.sf-settings-nav__item--active,
+.sf-settings-nav__item--active:hover {
+    background: color-mix(in srgb, var(--mud-palette-primary) 10%, transparent);
+    color: var(--mud-palette-primary);
+    font-weight: 600;
+}
+.sf-settings-nav__item .mud-icon-root {
+    flex: 0 0 auto;
+    color: inherit;
+}
+.sf-settings-panel {
+    min-width: 0;
+    padding: 1.5rem;
+    background: var(--mud-palette-surface);
+}
+.sf-settings-panel__content {
+    min-width: 0;
+}
+/* Reset row: the field grows, the outlined reset button keeps the outlined
+   field height (see .sf-field-icon-button). */
+.sf-setting-field__control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.sf-settings-actions {
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+@media (max-width: 959.98px) {
+    .sf-settings-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+    .sf-settings-nav {
+        padding: 0.5rem;
+    }
+    .sf-settings-nav__list {
+        flex-direction: row;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: thin;
+    }
+    .sf-settings-nav__item {
+        flex: 0 0 auto;
+        width: auto;
+        padding: 0.5rem 0.75rem;
+        white-space: nowrap;
+    }
+    .sf-settings-panel {
+        padding: 1.25rem;
+    }
+}
+@media (max-width: 600px) {
+    .sf-settings-panel {
+        padding: 1rem;
+    }
+}
+/* Admin Signing Permissions rows: long assignment IDs and certificate
+   thumbprints wrap inside narrow layouts instead of clipping at the edge. */
+.sf-permission-id,
+.sf-permission-thumbprint {
+    overflow-wrap: anywhere;
+    word-break: break-all;
+}
+/* Keep technical token IDs compact while retaining their full value in the title. */
+.sf-key-instance {
+    display: inline-block;
+    max-width: 9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+@media (max-width: 600px) {
+    .sf-token-details-dialog {
+        width: 100%;
+        max-height: 100vh;
+    }
+}
+/* Admin Tokens Add Token wizard modal — stepper stays readable at width. */
+.sf-token-wizard-overlay {
+    background-color: rgba(33, 33, 33, 0.5);
+}
+.sf-token-wizard-dialog {
+    width: min(96vw, 1100px);
+    max-height: calc(100vh - 64px);
+    margin: 0;
+    overflow: hidden;
+}
+.sf-token-wizard-dialog .mud-stepper-content {
+    padding-bottom: 0;
+}
+.sf-token-wizard-pin-input {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--mud-palette-text-primary);
+    font: inherit;
+}
+.sf-token-wizard-summary,
+.sf-token-wizard-summary code {
+    overflow-wrap: anywhere;
+}
+/* Add Token wizard: no step indicator; content and action bar carry the flow. */
+.sf-token-stepper-nav {
+    display: none !important;
+}
+/* First scan alert with a spinner pinned to the far right edge. */
+.sf-first-scan-alert {
+    position: relative;
+    margin-top: 1.5rem;
+}
+.sf-first-scan-alert .mud-alert {
+    padding-right: 2.75rem;
+}
+.sf-first-scan-alert__spinner {
+    position: absolute;
+    right: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+.sf-token-wizard-dialog .mud-table-container {
+    overflow-x: auto;
+}
+@media (max-width: 600px) {
+    .sf-token-wizard-dialog {
+        width: 100%;
+        max-height: 100vh;
+    }
+}
+
+/* Admin Tokens Migrate wizard — same shell and width as Add Token. */
+.sf-token-migration-overlay {
+    background-color: rgba(33, 33, 33, 0.5);
+}
+.sf-token-migration-dialog {
+    width: min(96vw, 1100px);
+    max-height: calc(100vh - 64px);
+    margin: 0;
+    overflow: hidden;
+}
+.sf-token-migration-dialog .mud-stepper-content {
+    padding-bottom: 0;
+}
+.sf-token-migration-dialog .mud-table-container {
+    overflow-x: auto;
+}
+.sf-token-migration-source {
+    margin-bottom: 0.75rem;
+}
+.sf-token-migration-source__module code {
+    overflow-wrap: anywhere;
+}
+.sf-token-migration-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1rem;
+}
+.sf-token-migration-option {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: 100%;
+}
+.sf-token-migration-option__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    color: var(--sf-accent);
+    background: var(--sf-soft);
+}
+.sf-token-migration-option .mud-button-root {
+    align-self: flex-start;
+    margin-top: auto;
+}
+.sf-wizard-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--mud-palette-warning);
+    animation: sf-wizard-pulse 1.5s ease-in-out infinite;
+}
+.sf-wizard-live-dot--listening {
+    background-color: var(--mud-palette-success);
+}
+@keyframes sf-wizard-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+}
+@media (max-width: 600px) {
+    .sf-token-migration-dialog {
+        width: 100%;
+        max-height: 100vh;
+    }
+}
+
+/* Admin signing job details dialog — keep L1/L2 and long audit payloads readable. */
+.sf-job-details-dialog {
+    width: min(96vw, 1200px);
+}
+.sf-job-details-dialog .mud-dialog-content {
+    padding: 0;
+}
+.sf-job-details-dialog .mud-tabs-panels {
+    padding: 1.5rem;
+}
+.sf-job-details__preformatted,
+.sf-job-details__audit-json {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.sf-job-details__audit-trigger {
+    display: block;
+    width: 100%;
+    max-width: 28rem;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.sf-job-details__audit-trigger code {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sf-job-details__audit-trigger:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+.sf-job-details__audit-json {
+    max-height: min(65vh, 40rem);
+    margin: 0;
+    overflow: auto;
+}
+.sf-job-event-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 1.25rem;
+    border-left: 2px solid var(--mud-palette-lines-default);
+}
+.sf-job-event-timeline__item {
+    position: relative;
+    padding: 0 0 1rem 1rem;
+}
+.sf-job-event-timeline__item:last-child {
+    padding-bottom: 0;
+}
+.sf-job-event-timeline__item::before {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: -1.65rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    border: 2px solid var(--mud-palette-surface);
+    border-radius: 50%;
+    background: var(--mud-palette-primary);
+    box-shadow: 0 0 0 1px var(--mud-palette-lines-default);
+}
+@media (max-width: 600px) {
+    .sf-job-details-dialog {
+        width: 100%;
+    }
+    .sf-job-details-dialog .mud-tabs-panels {
+        padding: 1rem;
+    }
+}
+
+.sf-dialog-card--sm {
+    max-width: 420px;
+}
+
+/* MFA re-verification modal — MudOverlay is display:flex + align/justify center
+   (fixed, full-viewport), so the paper centers by itself. Keep it out of the
+   way: no custom positioning that fights the flex centering. */
+.sf-mfa-overlay {
+    background-color: rgba(33, 33, 33, 0.5); /* backdrop, matching MudDialog scrim */
+}
+.sf-modal-overlay--top {
+    z-index: 1500;
+}
+.sf-mfa-modal {
+    margin: 0;
+    overflow: hidden;
+}
+
+/* Health card details dialog — content is naturally narrow (short labels),
+   so give the Medium-sized dialog a floor width to stay readable. */
+.sf-health-details-dialog {
+    width: min(96vw, 640px);
+    min-width: 0;
+}
+.sf-dialog-card--wide {
+    max-width: 550px;
+}
+.sf-dialog-card-lg {
+    max-width: 650px;
+}
+.sf-dialog-card-xl {
+    max-width: 700px;
+}
+
+.sf-empty-state {
+    text-align: center;
+}
+.sf-info-box {
+    background: var(--sf-soft);
+}
+.sf-warning-text {
+    color: var(--mud-palette-warning);
+}
+.sf-full-width {
+    width: 100%;
+    display: block;
+}
+.sf-flex-1 {
+    flex: 1;
+}
+
+.sf-login-card {
+    border-radius: 16px;
+    backdrop-filter: blur(8px);
+}
+.sf-brand-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    min-width: 0;
+    flex: 0 0 auto;
+    line-height: 1;
+}
+.sf-brand-logo__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+}
+.sf-brand-logo__text {
+    font-family: "Manrope", var(--sf-font);
+    font-size: 1.1875rem;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+}
+.sf-brand-logo img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+.sf-brand-logo__dark {
+    display: none;
+}
+.sf-brand-logo img.sf-brand-logo__dark {
+    display: none;
+}
+html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__light {
+    display: none;
+}
+html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
+    display: block;
+}
+@media (max-width: 600px) {
+    .sf-appbar .mud-toolbar {
+        padding-inline: .25rem;
+    }
+    .sf-appbar .mud-icon-button {
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: .625rem;
+    }
+    .sf-brand-logo {
+        gap: .45rem;
+    }
+    .sf-brand-logo__mark {
+        width: 1.75rem;
+        height: 1.75rem;
+    }
+    .sf-brand-logo__text {
+        font-size: 1.125rem;
+    }
+}
+.sf-login-btn {
+    height: 44px;
+    font-weight: 600;
+}
+
+/* ── Layout: MainLayout (moved from MainLayout.razor inline style) ── */
+/* -- Full-height layout: push footer to bottom ------------ */
+.mud-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+.sf-main-content {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
+.sf-main-content__body {
+    flex: 1 1 auto;
+    padding-block-start: clamp(4px, 0.5vw, 8px);
+}
+
+/* App footer: slogan on the left, brand/version/year on the right.
+   Collapses to a centered stack on narrow screens. */
+.sf-footer {
+    padding: 0.875rem 1.5rem;
+    border-top: 1px solid var(--mud-palette-lines-default);
+    background: var(--sf-soft);
+    color: var(--sf-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.sf-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+.sf-footer__brand,
+.sf-footer__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sf-footer__name {
+    color: var(--sf-text);
+    font-weight: 650;
+}
+
+@media (max-width: 600px) {
+    .sf-footer {
+        padding: 1rem;
+    }
+
+    .sf-footer__inner,
+    .sf-footer__brand,
+    .sf-footer__meta {
+        justify-content: center;
+        text-align: center;
+    }
+}
+
+/* -- Utility hover elevation ------------------------------ */
+.hover-elevation {
+    transition: box-shadow 0.2s ease-in-out, transform 0.2s ease-in-out;
+}
+.hover-elevation:hover {
+    box-shadow: 0 8px 25px -5px rgb(0 0 0 / 0.12), 0 4px 10px -6px rgb(0 0 0 / 0.08) !important;
+    transform: translateY(-2px);
+}
+
+/* -- AppBar: glass blur with near-opaque background ------- */
+.sf-appbar {
+    backdrop-filter: blur(8px);
+    background: rgba(var(--mud-palette-appbar-background-rgb), 0.96) !important;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+.sf-account-menu .mud-menu-activator {
+    display: flex;
+    align-items: center;
+}
+.sf-notification-menu .mud-menu-activator {
+    display: flex;
+    align-items: center;
+}
+.sf-notification-activator {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+.sf-notification-badge {
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--mud-palette-error);
+    color: var(--mud-palette-error-text);
+    font-size: .625rem;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+}
+.sf-notification-panel {
+    width: min(380px, calc(100vw - 32px));
+}
+.sf-notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .5rem .75rem;
+}
+.sf-notification-list {
+    max-height: 360px;
+    overflow-y: auto;
+}
+.sf-notification-section-title {
+    display: block;
+    padding: .5rem .75rem .25rem;
+    color: var(--mud-palette-text-secondary);
+    letter-spacing: .04em;
+}
+.sf-notification-menu-item {
+    min-height: 0;
+    padding: 0 !important;
+    white-space: normal;
+}
+.sf-notification-menu-item--unread {
+    background: var(--mud-palette-action-default-hover);
+}
+.sf-notification-item {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    gap: .625rem;
+    padding: .75rem;
+}
+.sf-notification-item__icon {
+    flex: 0 0 auto;
+    margin-top: .125rem;
+}
+.sf-notification-item__content {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.sf-notification-unread-dot {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    margin-top: .375rem;
+    border-radius: 50%;
+    background: var(--mud-palette-error);
+}
+.sf-notification-history__message {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-width: 0;
+}
+.sf-notification-history__unread-dot {
+    margin-top: 0;
+}
+.sf-notification-history__link {
+    min-width: 0;
+    white-space: normal;
+    text-align: start;
+}
+.sf-notification-history__link .mud-button-label {
+    white-space: normal;
+    text-align: start;
+}
+.sf-notification-history__link--unread .mud-button-label {
+    font-weight: 700;
+}
+.sf-notification-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 120px;
+    padding: 1rem;
+}
+
+/* -- Account menu: clean dropdown items, no link styling ----------- */
+.sf-account-popover {
+    min-width: 240px;
+}
+.sf-account-popover .mud-menu-item {
+    cursor: pointer;
+    text-decoration: none !important;
+    color: inherit !important;
+    padding: .625rem 1rem;
+    min-height: 52px;
+    line-height: 1.4;
+}
+.sf-account-popover .mud-menu-item:hover {
+    background: var(--mud-palette-action-default-hover);
+}
+.sf-account-username {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    max-width: 260px;
+    min-width: 0;
+    padding: .625rem 1rem;
+    color: var(--mud-palette-text-primary);
+    font-weight: 600;
+    line-height: 1.4;
+}
+.sf-account-username__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* -- Session status button (header countdown + dropdown) ----------- */
+.sf-session-menu .mud-menu-activator {
+    display: flex;
+    align-items: center;
+}
+.sf-session-activator {
+    display: inline-flex !important;
+    align-items: center;
+    min-width: auto !important;
+    padding: .7rem .75rem !important;
+    font-variant-numeric: tabular-nums;
+    text-transform: none !important;
+    font-size: .9375rem;          /* 15px — match icon-button scale */
+    font-weight: 600;
+    letter-spacing: .02em;
+    border-radius: 999px;
+    background: var(--mud-palette-action-default-hover);
+    line-height: 1;
+    transition: color .15s ease, background .15s ease;
+}
+
+.sf-session-activator .mud-button-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+}
+.sf-session-activator:hover {
+    background: var(--mud-palette-actions-default);
+}
+.sf-session-activator--warning {
+    color: var(--mud-palette-warning) !important;
+    background: color-mix(in srgb, var(--mud-palette-warning) 14%, transparent);
+}
+.sf-session-activator--error {
+    color: var(--mud-palette-error) !important;
+    background: color-mix(in srgb, var(--mud-palette-error) 14%, transparent);
+}
+.sf-session-activator-icon {
+    flex: 0 0 auto;
+}
+.sf-session-time {
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* -- Session dropdown panel -- */
+.sf-session-panel {
+    width: min(280px, calc(100vw - 32px));
+}
+.sf-session-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .625rem .875rem;
+}
+.sf-session-rows {
+    padding: .25rem 0;
+    max-height: 220px;
+    overflow-y: auto;
+}
+.sf-session-row {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .55rem .875rem;
+    transition: background .12s ease;
+}
+.sf-session-row:hover {
+    background: var(--mud-palette-action-default-hover);
+}
+.sf-session-row--clickable {
+    cursor: pointer;
+    user-select: none;
+}
+.sf-session-row--clickable:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+.sf-session-row--warning {
+    background: rgba(var(--mud-palette-warning-rgb), .08);
+}
+.sf-session-row--error {
+    background: rgba(var(--mud-palette-error-rgb), .08);
+}
+.sf-session-row-icon {
+    flex: 0 0 auto;
+    opacity: .7;
+    font-size: 1rem;
+}
+.sf-session-row-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: .8125rem;
+    color: var(--mud-palette-text-primary);
+}
+.sf-session-row-value {
+    flex: 0 0 auto;
+    font-size: .8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--mud-palette-text-secondary);
+}
+.sf-session-row-value--warning {
+    color: var(--mud-palette-warning) !important;
+}
+.sf-session-row-value--error {
+    color: var(--mud-palette-error) !important;
+}
+
+/* ── Session warning dialogs ────────────────────────────── */
+.sf-dialog-session__body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: .625rem;
+}
+
+.sf-dialog-session__icon {
+    margin-bottom: .25rem;
+}
+
+.sf-dialog-session__title {
+    font-weight: 700;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+    color: var(--mud-palette-text-primary);
+}
+
+.sf-dialog-session__text {
+    font-size: .875rem;
+    line-height: 1.5;
+    max-width: 280px;
+}
+
+.sf-dialog-session__countdown {
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--mud-palette-warning);
+    letter-spacing: .03em;
+    margin: .25rem 0;
+}
+
+.sf-dialog-session__countdown--urgent {
+    color: var(--mud-palette-error);
+    animation: sf-pulse 1s ease-in-out infinite;
+}
+
+.sf-dialog-session__countdown--error {
+    color: var(--mud-palette-error);
+}
+
+.sf-dialog-session__btn {
+    min-width: 0;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: .02em;
+}
+
+@keyframes sf-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+}
+
+/* -- Notification menu items: full-row clickable, no link look ------ */
+.sf-notification-menu .mud-menu-item {
+    cursor: pointer;
+    text-decoration: none !important;
+    color: inherit !important;
+}
+.sf-notification-menu .mud-menu-item:hover {
+    background: var(--mud-palette-action-default-hover);
+}
+.sf-notification-menu-item .mud-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+}
+/* Prevent nested link-style inside notification items */
+.sf-notification-item :is(a),
+.sf-notification-item :is(a):hover {
+    text-decoration: none !important;
+    color: inherit !important;
+}
+/* Icon-text alignment in notification items */
+.sf-notification-item__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    margin-top: .125rem;
+}
+
+/* ── Layout: NavMenu (moved from NavMenu.razor inline style) ── */
+.sf-nav .sf-nav-header {
+    letter-spacing: .08em;
+    opacity: .7;
+    font-size: .6875rem;
+}
+.sf-nav .sf-nav-link {
+    border-radius: 6px;
+    margin: 1px 0;
+    transition: background 0.15s ease;
+}
+.sf-nav .mud-nav-link {
+    border-radius: 6px;
+    margin: 1px 0;
+}
+
+/* ── Layout: PublicLayout (moved from PublicLayout.razor inline style) ── */
+.sf-public-appbar {
+    backdrop-filter: blur(8px);
+    background: rgba(var(--mud-palette-appbar-background-rgb), 0.96) !important;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+/* ── Pages: ApiDocs (moved from ApiDocs.razor inline style) ── */
+    .sf-api-docs {
+        --sf-api-border: var(--mud-palette-lines-default);
+        --sf-api-muted: var(--mud-palette-text-secondary);
+        --sf-api-surface: var(--mud-palette-surface);
+        --sf-api-code-bg: var(--mud-palette-dark);
+        color: var(--mud-palette-text-primary);
+        padding-bottom: 2rem;
+    }
+
+    .sf-api-hero {
+        align-items: center;
+        background: linear-gradient(135deg, var(--mud-palette-surface) 0%, var(--mud-palette-primary-hover) 100%);
+        border: 1px solid var(--sf-api-border);
+        border-radius: 16px;
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+        overflow: hidden;
+        padding: 2.25rem 2.5rem;
+    }
+
+    .sf-api-kicker,
+    .sf-api-toc-title {
+        color: var(--mud-palette-primary);
+        font-weight: 700;
+        letter-spacing: .08em;
+    }
+
+    .sf-api-hero-title {
+        font-weight: 700;
+        margin: .35rem 0 .5rem;
+    }
+
+    .sf-api-hero-copy {
+        color: var(--sf-api-muted);
+        max-width: 46rem;
+    }
+
+    .sf-api-hero-meta {
+        align-items: center;
+        color: var(--sf-api-muted);
+        display: flex;
+        flex-wrap: wrap;
+        font-size: .8rem;
+        gap: .75rem;
+        margin-top: 1.25rem;
+    }
+
+    .sf-api-hero-meta code,
+    .sf-endpoint-path {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .sf-api-version,
+    .sf-api-section-label {
+        background: var(--mud-palette-primary-hover);
+        border-radius: 999px;
+        color: var(--mud-palette-primary);
+        font-size: .7rem;
+        font-weight: 700;
+        letter-spacing: .06em;
+        padding: .25rem .55rem;
+        text-transform: uppercase;
+    }
+
+    .sf-api-hero-link {
+        font-weight: 600;
+    }
+
+    .sf-api-hero-icon {
+        align-items: center;
+        background: var(--mud-palette-primary);
+        border-radius: 20px;
+        color: var(--mud-palette-primary-text);
+        display: flex;
+        height: 6rem;
+        justify-content: center;
+        margin-left: 2rem;
+        min-width: 6rem;
+        transform: rotate(3deg);
+        width: 6rem;
+    }
+
+    .sf-api-hero-mark {
+        height: 4.25rem;
+        width: 4.25rem;
+    }
+
+    .sf-api-hero-mark__light {
+        display: block;
+    }
+
+    .sf-api-hero-mark__dark {
+        display: none;
+    }
+
+    html[data-theme-mode="dark"] .sf-api-hero-mark__light {
+        display: none;
+    }
+
+    html[data-theme-mode="dark"] .sf-api-hero-mark__dark {
+        display: block;
+    }
+
+    .sf-api-layout {
+        align-items: start;
+        display: grid;
+        gap: 2.5rem;
+        grid-template-columns: 12rem minmax(0, 1fr);
+    }
+
+    .sf-api-toc {
+        position: sticky;
+        top: 1.5rem;
+    }
+
+    .sf-api-toc nav {
+        display: flex;
+        flex-direction: column;
+        gap: .15rem;
+        margin-top: .75rem;
+    }
+
+    .sf-api-toc nav a {
+        border-left: 2px solid transparent;
+        color: var(--sf-api-muted);
+        font-size: .78rem;
+        line-height: 1.35;
+        padding: .4rem .6rem;
+    }
+
+    .sf-api-toc nav a:hover,
+    .sf-api-toc nav a:focus {
+        background: var(--mud-palette-primary-hover);
+        border-left-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary);
+        text-decoration: none;
+    }
+
+    .sf-api-toc > .mud-typography {
+        display: block;
+        line-height: 1.45;
+    }
+
+    .sf-api-main {
+        min-width: 0;
+    }
+
+    .sf-api-section {
+        scroll-margin-top: 1.5rem;
+    }
+
+    .sf-api-section + .sf-api-section {
+        margin-top: 3rem;
+    }
+
+    .sf-api-section-heading {
+        align-items: start;
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+    }
+
+    .sf-api-section-label {
+        margin-left: 1rem;
+        white-space: nowrap;
+    }
+
+    .sf-api-section-label-secure {
+        background: color-mix(in srgb, var(--mud-palette-success) 12%, transparent);
+        color: var(--mud-palette-success);
+    }
+
+    .sf-api-flow,
+    .sf-api-card,
+    .sf-endpoint-card {
+        background: var(--sf-api-surface);
+        border: 1px solid var(--sf-api-border);
+        border-radius: 12px;
+    }
+
+    .sf-api-flow {
+        align-items: center;
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+        padding: 1rem 1.25rem;
+    }
+
+    .sf-api-flow-step {
+        align-items: center;
+        display: flex;
+        gap: .7rem;
+        min-width: 0;
+    }
+
+    .sf-api-flow-number {
+        align-items: center;
+        background: var(--mud-palette-primary-hover);
+        border-radius: 50%;
+        color: var(--mud-palette-primary);
+        display: flex;
+        flex: 0 0 2rem;
+        font-size: .8rem;
+        font-weight: 700;
+        height: 2rem;
+        justify-content: center;
+        width: 2rem;
+    }
+
+    .sf-api-flow-arrow {
+        color: var(--sf-api-muted);
+        font-size: 1.35rem;
+    }
+
+    .sf-api-card {
+        padding: 1.35rem;
+    }
+
+    .sf-api-alert {
+        margin-bottom: 1.35rem;
+    }
+
+    .sf-auth-grid,
+    .sf-endpoint-grid {
+        display: grid;
+        gap: 1.5rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sf-auth-grid > div + div,
+    .sf-endpoint-grid > div + div {
+        border-left: 1px solid var(--sf-api-border);
+        padding-left: 1.5rem;
+    }
+
+    .sf-scope-list {
+        display: grid;
+        gap: .5rem;
+    }
+
+    .sf-scope {
+        align-items: center;
+        display: flex;
+        gap: .75rem;
+    }
+
+    .sf-scope code {
+        background: var(--mud-palette-primary-hover);
+        border-radius: 5px;
+        color: var(--mud-palette-primary);
+        font-size: .75rem;
+        font-weight: 700;
+        min-width: 4.5rem;
+        padding: .25rem .4rem;
+        text-align: center;
+    }
+
+    .sf-scope small {
+        color: var(--sf-api-muted);
+    }
+
+    .sf-endpoint-card {
+        overflow: hidden;
+    }
+
+    .sf-endpoint-header {
+        align-items: center;
+        border-bottom: 1px solid var(--sf-api-border);
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+        padding: 1.25rem 1.35rem;
+    }
+
+    .sf-endpoint-title-group {
+        align-items: start;
+        display: flex;
+        gap: .85rem;
+        min-width: 0;
+    }
+
+    .sf-method {
+        border-radius: 5px;
+        flex: 0 0 auto;
+        font-size: .7rem;
+        font-weight: 800;
+        letter-spacing: .05em;
+        padding: .28rem .45rem;
+    }
+
+    .sf-method-post {
+        background: color-mix(in srgb, var(--mud-palette-success) 14%, transparent);
+        color: var(--mud-palette-success);
+    }
+
+    .sf-method-get {
+        background: color-mix(in srgb, var(--mud-palette-info) 14%, transparent);
+        color: var(--mud-palette-info);
+    }
+
+    .sf-endpoint-path {
+        color: var(--sf-api-muted);
+        display: block;
+        font-size: .75rem;
+        margin-top: .2rem;
+        overflow-wrap: anywhere;
+    }
+
+    .sf-endpoint-description {
+        color: var(--sf-api-muted);
+        padding: 1.1rem 1.35rem 0;
+    }
+
+    .sf-endpoint-grid {
+        padding: 1.25rem 1.35rem 1.35rem;
+    }
+
+    .sf-example-title {
+        margin-bottom: .1rem;
+    }
+
+    .sf-param-table,
+    .sf-status-table {
+        border-collapse: collapse;
+        font-size: .76rem;
+        margin: .85rem 0 1.1rem;
+        width: 100%;
+    }
+
+    .sf-param-table th,
+    .sf-param-table td,
+    .sf-status-table th,
+    .sf-status-table td {
+        border-bottom: 1px solid var(--sf-api-border);
+        padding: .6rem .45rem;
+        text-align: left;
+        vertical-align: top;
+    }
+
+    .sf-param-table th,
+    .sf-status-table th {
+        color: var(--sf-api-muted);
+        font-size: .67rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+
+    .sf-param-table td:first-child,
+    .sf-status-table td:first-child {
+        white-space: nowrap;
+    }
+
+    .sf-param-table td code,
+    .sf-status-table td code {
+        color: var(--mud-palette-primary);
+        font-size: .75rem;
+        font-weight: 600;
+    }
+
+    .sf-required,
+    .sf-optional {
+        font-size: .7rem;
+        font-weight: 700;
+    }
+
+    .sf-required {
+        color: var(--mud-palette-error);
+    }
+
+    .sf-optional {
+        color: var(--sf-api-muted);
+    }
+
+    .sf-code-caption {
+        align-items: center;
+        color: var(--sf-api-muted);
+        display: flex;
+        font-size: .68rem;
+        font-weight: 700;
+        justify-content: space-between;
+        letter-spacing: .05em;
+        margin-bottom: .35rem;
+        text-transform: uppercase;
+    }
+
+    .sf-code-block {
+        background: var(--sf-api-code-bg);
+        border-radius: 8px;
+        color: #e5e7eb;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-size: .72rem;
+        line-height: 1.65;
+        margin: .65rem 0 0;
+        overflow-x: auto;
+        padding: .9rem 1rem;
+        white-space: pre;
+    }
+
+    .sf-code-block code {
+        color: inherit;
+        font: inherit;
+    }
+
+    .sf-status {
+        border-radius: 999px;
+        display: inline-block;
+        font-size: .67rem;
+        font-weight: 700;
+        line-height: 1.3;
+        padding: .25rem .5rem;
+        white-space: nowrap;
+    }
+
+    .sf-status-success {
+        background: color-mix(in srgb, var(--mud-palette-success) 13%, transparent);
+        color: var(--mud-palette-success);
+    }
+
+    .sf-status-error {
+        background: color-mix(in srgb, var(--mud-palette-error) 12%, transparent);
+        color: var(--mud-palette-error);
+    }
+
+    .sf-status-warning {
+        background: color-mix(in srgb, var(--mud-palette-warning) 15%, transparent);
+        color: var(--mud-palette-warning);
+    }
+
+    .sf-status-public {
+        background: var(--mud-palette-primary-hover);
+        color: var(--mud-palette-primary);
+    }
+
+    .sf-response-footer {
+        align-items: center;
+        border-top: 1px solid var(--sf-api-border);
+        display: flex;
+        flex-wrap: wrap;
+        gap: .45rem;
+        padding: .85rem 1.35rem;
+    }
+
+    .sf-binary-response {
+        align-items: start;
+        background: var(--mud-palette-primary-hover);
+        border-radius: 8px;
+        color: var(--sf-api-muted);
+        display: flex;
+        gap: .75rem;
+        margin-top: .85rem;
+        padding: 1rem;
+    }
+
+    .sf-health-grid {
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    }
+
+    .sf-health-status-list {
+        display: grid;
+        gap: .55rem;
+        margin-top: 1rem;
+    }
+
+    .sf-health-status-list > div {
+        align-items: center;
+        display: flex;
+        gap: .55rem;
+    }
+
+    .sf-health-status-list > div > span:last-child {
+        color: var(--sf-api-muted);
+        font-size: .75rem;
+    }
+
+    .sf-api-card > .sf-status-table {
+        margin-top: 0;
+    }
+
+    .sf-error-example {
+        margin-top: 1.5rem;
+    }
+
+    @media (max-width: 960px) {
+        .sf-api-layout {
+            display: block;
+        }
+
+        .sf-api-toc {
+            background: var(--sf-api-surface);
+            border: 1px solid var(--sf-api-border);
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            padding: .9rem 1rem;
+            position: static;
+        }
+
+        .sf-api-toc nav {
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: .25rem;
+        }
+
+        .sf-api-toc nav a {
+            border: 1px solid var(--sf-api-border);
+            border-radius: 6px;
+            padding: .35rem .55rem;
+        }
+
+        .sf-api-toc nav a:hover,
+        .sf-api-toc nav a:focus {
+            border-left-color: var(--mud-palette-primary);
+        }
+    }
+
+    @media (max-width: 700px) {
+        .sf-api-hero {
+            align-items: start;
+            padding: 1.5rem;
+        }
+
+        .sf-api-hero-icon {
+            display: none;
+        }
+
+        .sf-api-flow {
+            align-items: start;
+            flex-direction: column;
+        }
+
+        .sf-api-flow-arrow {
+            display: none;
+        }
+
+        .sf-auth-grid,
+        .sf-endpoint-grid,
+        .sf-health-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .sf-auth-grid > div + div,
+        .sf-endpoint-grid > div + div {
+            border-left: 0;
+            border-top: 1px solid var(--sf-api-border);
+            padding-left: 0;
+            padding-top: 1.5rem;
+        }
+
+        .sf-endpoint-header,
+        .sf-api-section-heading {
+            align-items: start;
+            flex-direction: column;
+        }
+
+        .sf-api-section-label {
+            margin-left: 0;
+            margin-top: .35rem;
+        }
+
+        .sf-param-table,
+        .sf-status-table {
+            display: block;
+            overflow-x: auto;
+        }
+    }
+
+/* ── MudStepper labels ─────────────────────────────────────── */
+/* Caption texts inside step content — ensure block display */
+.mud-step-body .mud-typography-caption {
+    display: block;
+}
+
+/* MudStepper step labels — keep the navigation responsive without ellipsis scroll */
+.mud-step-label {
+    min-width: 0;
+}
+
+.mud-step-label-content,
+.mud-step-label-content-title {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Link-derived controls (MudButton Href, MudMenuItem, raw <a>) render as anchors;
+   hover feedback comes from color/background, never underline. */
+a,
+a:hover {
+    text-decoration: none;
+}
+
+/* Compact Actions column: right-aligned, narrow */
+.sf-table-actions-cell {
+    white-space: nowrap;
+    width: 1%;
+    text-align: right;
+}
+
+.sf-table-select-cell {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.sf-table-select-cell .mud-checkbox {
+    margin: 0;
+}
+
+.sf-input-action-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    /* MudBlazor gives an outlined field asymmetric margins (8px top, 4px
+       bottom) to reserve room for its floating label. Move that room to the
+       group so the action button aligns with the field's border box, not its
+       margin box. */
+    padding-top: 8px;
+    padding-bottom: 4px;
+}
+
+.sf-input-action-group .mud-input-control.mud-input-outlined-with-label {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* A tooltip wrapper is inline-block by default; make it a flex box so the
+   button takes part in the same top alignment as the field. */
+.sf-input-action-group .mud-tooltip-root {
+    display: flex;
+}
+
+/* NuGet API docs: four columns must stay inside the request pane. */
+.sf-param-table--nupkg {
+    table-layout: fixed;
+}
+
+.sf-param-table--nupkg th:nth-child(1),
+.sf-param-table--nupkg td:nth-child(1) {
+    width: 27%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.sf-param-table--nupkg th:nth-child(2),
+.sf-param-table--nupkg td:nth-child(2) {
+    width: 12%;
+}
+
+.sf-param-table--nupkg th:nth-child(3),
+.sf-param-table--nupkg td:nth-child(3) {
+    width: 12%;
+}
+
+.sf-param-table--nupkg th:nth-child(4),
+.sf-param-table--nupkg td:nth-child(4) {
+    width: 49%;
+}
+
+.sf-param-table--nupkg td {
+    overflow-wrap: anywhere;
+}
+
+/* Live job progress inside user/admin detail modals. */
+.sf-job-progress__files {
+    max-height: 18rem;
+    overflow-y: auto;
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+.sf-job-progress__file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    min-width: 0;
+}
+
+.sf-job-progress__file:last-child {
+    border-bottom: none;
+}
+
+.sf-job-progress__file code {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.sf-job-progress__state {
+    flex: 0 0 auto;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-secondary);
+}
+
+.sf-job-progress__state--ok { color: var(--mud-palette-success); }
+.sf-job-progress__state--error { color: var(--mud-palette-error); }
+.sf-job-progress__state--active { color: var(--mud-palette-primary); }
+
+.sf-job-progress__current {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.sf-job-progress__current code {
+    overflow-wrap: anywhere;
+    color: var(--mud-palette-text-secondary);
+}

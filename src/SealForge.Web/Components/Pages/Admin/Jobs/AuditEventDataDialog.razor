@@ -1,0 +1,28 @@
+@using Microsoft.Extensions.Localization
+@using SealForge.Web.Services
+
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudDialog Class="sf-modal sf-dialog-card sf-dialog-card-xl sf-audit-data-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Localizer["AdminJobs.AuditDataTitle"]</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudPaper Outlined="true" Class="pa-3">
+            <pre class="sf-job-details__audit-json"><code>@AuditDataFormatter.PrettifyJson(SanitizedData)</code></pre>
+        </MudPaper>
+    </DialogContent>
+    <DialogActions>
+        <div class="sf-modal__primary-actions">
+            <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="@(() => MudDialog.Close())">@Localizer["Common.Close"]</MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string SanitizedData { get; set; } = string.Empty;
+}

@@ -1,0 +1,49 @@
+﻿@page "/"
+@layout PublicLayout
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Localization
+@using SealForge.Infrastructure.Persistence
+@using SealForge.Web.Auth
+@using SealForge.Web.Services
+@inject SealForgeDbContext Db
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Localizer
+
+<MudPaper Class="pa-8" Elevation="2">
+    <div class="d-flex flex-column align-center justify-center">
+        <MudProgressCircular Color="Color.Primary" Size="Size.Medium" Indeterminate="true" Class="mb-4" />
+        <MudText Typo="Typo.h6">@Localizer["Home.Loading"]</MudText>
+    </div>
+</MudPaper>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var requiresSetup = await FirstAdminService.IsSetupRequiredAsync(Db);
+        if (requiresSetup)
+        {
+            Navigation.NavigateTo("/login", forceLoad: true);
+            return;
+        }
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            Navigation.NavigateTo("/login", forceLoad: true);
+            return;
+        }
+
+        var mfaClaim = user.FindFirst(AuthConstants.MfaAuthenticatedClaim);
+        if (mfaClaim?.Value != AuthConstants.MfaAuthenticatedValue)
+        {
+            Navigation.NavigateTo("/mfa-reenroll", forceLoad: true);
+            return;
+        }
+
+        Navigation.NavigateTo("/dashboard", forceLoad: true);
+    }
+}

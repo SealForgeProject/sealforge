@@ -1,0 +1,133 @@
+.sf-job-id,
+.sf-job-file {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* Upload rows can grow with the file count; cap the block so the dialog body
+   stays usable and the rows scroll instead of pushing the footer away. */
+.sf-upload-queue__list {
+    max-height: 34vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+.sf-upload-queue__item {
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.sf-upload-queue__item:last-child {
+    border-bottom: none;
+}
+
+.sf-upload-queue__progress {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.sf-upload-queue__progress-bar {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+
+.sf-upload-queue__percent {
+    flex: 0 0 auto;
+    min-width: 3.5rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* NUPKG wizard: two-step header and package candidate list. */
+.sf-nupkg-wizard-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.sf-nupkg-wizard-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 999px;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.85rem;
+}
+
+.sf-nupkg-wizard-step--active {
+    border-color: var(--mud-palette-primary);
+    color: var(--mud-palette-primary);
+    font-weight: 600;
+}
+
+.sf-nupkg-wizard-step__number {
+    display: inline-grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: var(--mud-palette-lines-default);
+    font-size: 0.75rem;
+}
+
+.sf-nupkg-wizard-step--active .sf-nupkg-wizard-step__number {
+    background: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+}
+
+.sf-nupkg-wizard-package {
+    overflow: hidden;
+}
+
+.sf-nupkg-wizard-candidates {
+    max-height: 42vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+.sf-nupkg-wizard-candidate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    min-width: 0;
+}
+
+.sf-nupkg-wizard-candidate:last-child {
+    border-bottom: none;
+}
+
+.sf-nupkg-wizard-candidate .mud-checkbox {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.sf-nupkg-wizard-candidate .mud-checkbox-label {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.sf-nupkg-wizard-candidate__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex: 0 0 auto;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.sf-nupkg-wizard-candidate__status {
+    font-weight: 600;
+}

@@ -1,0 +1,10 @@
+@if (Message is not null)
+{
+    <MudAlert Severity="@(IsError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-4">
+        @Message
+    </MudAlert>
+}
+@code {
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public bool IsError { get; set; }
+}
