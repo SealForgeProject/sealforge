@@ -1,6 +1,6 @@
-# SealForge v1.0.0 release manifest
+# SealForge v0.9.0 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-178c4f6cca6e226c9ed4fb465795d8dd6b9f9a6dc8ad815b82e19f508147d3fe  0640  a  sealforge-v1.0.0.tar.gz
+61f9c0282ef588d50c8a5f831035bf5de0bc04843096e44408b9d0cd775115e4  0640  a  sealforge-v0.9.0.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -14,7 +14,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .gith
 627e3a4bdfdc7a36a922b339b037a7507c7676ab3b0812d29a4a28a3e78c45ba  0640  f  .github/workflows/release.yml
 327f18501973bf05dabf5a55b1c775a08e603facf5703b86e15e141c9849f689  0640  f  .gitignore
 5a29f0023791766ca40743a7c5d7a60cffee2ff12ff52cf2e05cf4c43fc6c7bd  0640  f  CONTRIBUTING.md
-2d09a4a7955e08928ceff86a7d04634c48a674199a4a57c2e8328c20aaf45e89  0640  f  Directory.Build.props
+29afda365aea65e9dabfda26d30a3e449b103063cf70133e9d1b8b94fbd0fecb  0640  f  Directory.Build.props
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICENSE
 530e015d451a9ac9394a818695a12cd5cf67e310c39065e1130622396ad003c4  0640  f  NOTICE
 04a248007feb5c7a14a1832d53984849464d58c6a65c16b0b8d7ba1d54b81a36  0640  f  README.md
