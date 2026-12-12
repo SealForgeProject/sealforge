@@ -1,6 +1,6 @@
 # SealForge v1.0.0 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-f794bbec95b17392ea12f03418d10b5fd2e8bc548fe51bfc02b7c6abc69e90c2  0640  a  sealforge-v1.0.0.tar.gz
+178c4f6cca6e226c9ed4fb465795d8dd6b9f9a6dc8ad815b82e19f508147d3fe  0640  a  sealforge-v1.0.0.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -149,7 +149,7 @@ a0eb451f479bfc3ca6450904f3e30438b2931d1174b4446878f7d842da890a79  0640  f  src/S
 566d40f3114d3b5d46d025046ffc55f8cf45212d7dd49b0085797cef85daaf83  0640  f  src/SealForge.Application/Services/HealthWarningService.cs
 eec9d80df832760ef8e0922c4c8d9c426ef0fdfe1a2b1b3bf006dd955d254886  0640  f  src/SealForge.Application/Services/NupkgEntryCopy.cs
 2acc4da944c7dc5f5dac9bb18fbbd084804ccdd4903614290409c362b19e30eb  0640  f  src/SealForge.Application/Services/NupkgInnerLimitPolicyEvaluator.cs
-163aa795e1f9b76d79b295c75a412c115f9138f85a5f8982eec4c0762ab00334  0640  f  src/SealForge.Application/Services/NupkgInnerPackageWorkspace.cs
+da22117f175388a51a69e93928015f55cfd34c3665a52ff7c8b7008945cd6899  0640  f  src/SealForge.Application/Services/NupkgInnerPackageWorkspace.cs
 1d70ad88176c6f4c897104b0216163cc857cd2327abc7472d56ecc6b085268ca  0640  f  src/SealForge.Application/Services/NupkgInnerSigningPreflight.cs
 86b23767f36bb2da5e8737bec1e73c9880fb3a55d9b87212053fcdd7164464f8  0640  f  src/SealForge.Application/Services/SigningJobProcessor.cs
 8124f07ca7ba55cb0c18ce796c8ddd0c91e5ddd89b47280b58ab861d7fced080  0640  f  src/SealForge.Application/Services/ZipCentralDirectoryGuard.cs
@@ -351,7 +351,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 985e891fbcbb70c958c376eb88e05266ceaae22214df86fbe9d862f6c6f08030  0640  f  src/SealForge.Web/Localization/UiCultureState.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Middleware
 1c21052cab1b144c6352de6c7cc356ee4ae05637116ab7f56592f3ef2a3a935c  0640  f  src/SealForge.Web/Middleware/BootstrapRedirectMiddleware.cs
-ed7d51a96bb42d0488b5072a1cbf2d4358300450356f8063d83bc1297636e88f  0640  f  src/SealForge.Web/Middleware/CorrelationIdMiddleware.cs
+272b2bd3d33b546cb9336dfea459fae059b3cd866e389a91e75b10d87a209370  0640  f  src/SealForge.Web/Middleware/CorrelationIdMiddleware.cs
 45d37511eaedd2d0f58afdd61882c8eceb9af1d524933e70b04ee9bb5a9e37ec  0640  f  src/SealForge.Web/Middleware/DatabaseUnavailableMiddleware.cs
 21e1c062af45e084c5ae22ded9e4d196d4f0ef2c316a8abc55eb0211d1b47178  0640  f  src/SealForge.Web/Program.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Properties
@@ -571,7 +571,7 @@ d26573c374ae5b2898d3b94ea3cc4069ca2561a5e204b9b8e6795e06047c6c5d  0640  f  tests
 4011f44ab355ebc4c5a87287d2f9c9df9ac61c77c0ca02d378c432fe101b27c4  0640  f  tests/SealForge.Tests/NupkgInnerSigningProcessorTests.cs
 115a292e264e6637b3643cab6bd7eb3fac36f74b68fdc3f2b10eddfd83341804  0640  f  tests/SealForge.Tests/NupkgLimitPolicyEvaluatorTests.cs
 f465bd6d07b35832e0a96f86dabf6ef49312648bcfb98d23878195ee8ee18e99  0640  f  tests/SealForge.Tests/NupkgPreflightTests.cs
-9d21bfd3d706ca6be5b76c8d7110b1b3591f6b8008970737e5d171687638b8f2  0640  f  tests/SealForge.Tests/NupkgRepackTests.cs
+a558e1fb4ef8eb99cc1a5472b6d0aa0dc4cf57d4e6b6b578b8c75e9cbebd6f7f  0640  f  tests/SealForge.Tests/NupkgRepackTests.cs
 f86e986e21037c7071c19778beb40dd4fc66c3248b124b6c88073d9180fa5c37  0640  f  tests/SealForge.Tests/PasswordPolicyTests.cs
 daa819a23ae525dfbfb8c31a8f5a5cc8dcd35a4b3a8db6d30056b80f51ef7f3c  0640  f  tests/SealForge.Tests/PasswordResetTransitionLockTests.cs
 fc5fb377446fe9ee2dd0d0fdbe10fd2f2a7f82f98c37a07b232c5de819e5cebb  0640  f  tests/SealForge.Tests/PcscReachabilityProbeTests.cs
@@ -600,7 +600,7 @@ c7efd22aeebc15aecdfb9ba87b8dad1ec426c48f29976edf97194c1fcc2ffe8c  0640  f  tests
 85b7f4f99d897fe1ea364f6795af7b8b77f6153d9b8e3c639537e91cf1e2d763  0640  f  tests/SealForge.Tests/RuntimeConfigurationTests.cs
 d0b65a0aa72ea814f5107ac8a002b7dd3fafdd243f971db26ef1a4a2bd874ec6  0640  f  tests/SealForge.Tests/SafeLocalRedirectTests.cs
 721d7dadced391899f786fb98e54fbe18907e2962c6ccab8c86f361550c05e39  0640  f  tests/SealForge.Tests/SealForge.Tests.csproj
-37538261465ab5b6b5928135ced54ede61e66b560e6048be8cc472f0fa29b6c3  0640  f  tests/SealForge.Tests/SealForgeJsonConsoleFormatterTests.cs
+f75bddbce2c5b9895f2f7899a2d65de52fe0919a060cd06056adce573c096b67  0640  f  tests/SealForge.Tests/SealForgeJsonConsoleFormatterTests.cs
 06c51274286a2ce190d9b79e5d508a62acd46e1ca41239cda69129034b8fe7cb  0640  f  tests/SealForge.Tests/SecretFileMaterializerTests.cs
 27bed403d5e46a7f22542e7dd0602aef256360d8c535d54b894d8a9eb1f751f7  0640  f  tests/SealForge.Tests/SecretProtectorTests.cs
 1a2fb7c8647ee43f0d28b83c526d55683c95200d3a24ce8a3c0308ab1f00e849  0640  f  tests/SealForge.Tests/SecretsAndRedactionTests.cs
