@@ -17,10 +17,10 @@ usage() {
 SealForge TUI — install, configure, manage, or uninstall the Docker Compose stack.
 
 Usage:
-  curl -fsSL https://getsealforge.com/install | sudo bash
+  sudo bash -c "$(curl -fsSL https://getsealforge.com/install)"
 
 Arguments are passed to the TUI, for example:
-  curl -fsSL https://getsealforge.com/install | sudo bash -s -- --dir /opt/sealforge
+  sudo bash -c "$(curl -fsSL https://getsealforge.com/install)" sealforge-install --dir /opt/sealforge
 EOF
 }
 

@@ -202,7 +202,7 @@ Destructive volume removal requires typing
 manager:
 
 ```bash
-curl -fsSL https://getsealforge.com/install | sudo bash
+sudo bash -c "$(curl -fsSL https://getsealforge.com/install)"
 ```
 
 Choose **Uninstall / remove data** in the TUI and follow its confirmations.

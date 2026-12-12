@@ -32,7 +32,7 @@ from the official Docker repository and run the TUI again.
 ## Start from the latest release
 
 ```bash
-curl -fsSL https://getsealforge.com/install | sudo bash
+sudo bash -c "$(curl -fsSL https://getsealforge.com/install)"
 ```
 
 The command selects the latest stable GitHub Release, never a prerelease. The

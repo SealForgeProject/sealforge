@@ -22,8 +22,12 @@ This selects the latest **stable** GitHub Release, never a prerelease, and
 starts that release's TUI bootstrap:
 
 ```bash
-curl -fsSL https://getsealforge.com/install | sudo bash
+sudo bash -c "$(curl -fsSL https://getsealforge.com/install)"
 ```
+
+Do not pipe the installer into `sudo` on Ubuntu. `sudo`'s PTY leaves
+whiptail without a usable terminal stdin, so arrow keys and confirmation stop
+working. The command above passes the script as an argument instead.
 
 `getsealforge.com/install` downloads the latest stable release's `bootstrap.sh`
 from GitHub. The bootstrap then downloads the same release's source bundle,

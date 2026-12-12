@@ -21,7 +21,7 @@
 On a **Linux x86_64 or ARM64 host**, open a terminal (or an interactive SSH session) and run:
 
 ```bash
-curl -fsSL https://getsealforge.com/install | sudo bash
+sudo bash -c "$(curl -fsSL https://getsealforge.com/install)"
 ```
 
 This selects the latest **stable** release, never a prerelease. It verifies its signed source bundle,
