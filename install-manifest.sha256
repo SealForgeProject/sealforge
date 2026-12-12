@@ -1,6 +1,6 @@
 # SealForge v0.9.6 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-bc1fb68d54e40f25eb092fdb19fa3e6df51a1180e30e4e5175bc31542b7f2c11  0640  a  sealforge-v0.9.6.tar.gz
+971f6c4624650e9fb886d06253e21d823f9a793ebdd409011f1321aa1e17b651  0640  a  sealforge-v0.9.6.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -263,7 +263,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Components/Layout
 0853783fe549e9035c56fe738ba93e0261ce903c1e869ad47a1e5c899c742398  0640  f  src/SealForge.Web/Components/Layout/LanguageSwitcher.razor
 0caae58d36e9536f7c83686f53e4474fa5e6173cc96af5c4449fc93e79c8bb9a  0640  f  src/SealForge.Web/Components/Layout/LanguageSwitcher.razor.css
-07ca12992d92b3f17e2d2328d72c3b02be06b82656c19e8e0de1cb244b6b95c1  0640  f  src/SealForge.Web/Components/Layout/MainLayout.razor
+3f32b677f07d09b4a7c413aa7269eb4dfc1d8eb0fc7c5d3467817f7ba1429df3  0640  f  src/SealForge.Web/Components/Layout/MainLayout.razor
 88500bbf8f17ba658adc9a90d36dedcbaae81c1f99940a6dcd3f26a0a9291213  0640  f  src/SealForge.Web/Components/Layout/MainLayout.razor.css
 7d7eba006dd21da3148a1a4adc0b45e173763fc83649c746fd127ee00985b627  0640  f  src/SealForge.Web/Components/Layout/NavMenu.razor
 a493035d026138e9b2a69a3e6d7bccf7c82672800c1340401c2ab0f6f6a6699e  0640  f  src/SealForge.Web/Components/Layout/NavMenu.razor.css
@@ -637,7 +637,7 @@ f51da183bac7737070ca06d6477bbf7268b6a28f08eda28c4be0b31e56824af6  0640  f  tests
 7ed4af9b71002935860f3a4d4d90c23f44fbba6871827f3406037ce4bd5505db  0640  f  tests/SealForge.Tests/TrustedProxyConfigurationTests.cs
 c2513b0a0b95730ff42dcfda029afddcf9ff73348849c90b0927ef531292edfd  0640  f  tests/SealForge.Tests/UiCultureMiddlewareTests.cs
 3b36bcc2383c7319edbb367c37a460e18ad55e0ecd9dc55041149c7301fefe1a  0640  f  tests/SealForge.Tests/UiHeaderAndCreateFormTests.cs
-983fd297aac801d850f6056a0b447229b30f279e8ed11feb4696bc5671182543  0640  f  tests/SealForge.Tests/UiLayoutSeparationTests.cs
+8d6a2a042bdd2fe69542e2c328766604e82c2926d794c756013fbfacf5087507  0640  f  tests/SealForge.Tests/UiLayoutSeparationTests.cs
 6aac43447d64f60ab8a6a2b9012d0b1e7f7e597bd9341fc06f086de76096c57c  0640  f  tests/SealForge.Tests/UiRenderTestHelpers.cs
 b4ed0917295c1e2b109b89100ae9d85467c3821c1d4f15b3d391826c31dd1e2e  0640  f  tests/SealForge.Tests/UiTestDoubles.cs
 b32b89224e3083f4aa0ec5ad06de0087430c613bf35cf84f38d9ea998d4c2dca  0640  f  tests/SealForge.Tests/UnixFactAttribute.cs
