@@ -297,7 +297,7 @@ jobs:
       - name: Release artifact hash and manifest check
         run: |
           set -euo pipefail
-          VERSION="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)"
+          VERSION="$(bash tests/ci/project-version.sh)"
           [[ -n "$VERSION" ]] || { echo "::error ::could not resolve release version from Directory.Build.props"; exit 1; }
           bash tests/ci/build-release.sh --version "$VERSION" --check --output-dir "$RUNNER_TEMP/sealforge-release"
           test -s "$RUNNER_TEMP/sealforge-release/sealforge-${VERSION}.tar.gz"
@@ -309,7 +309,7 @@ jobs:
       - name: Release bundle Compose config and Docker build
         run: |
           set -euo pipefail
-          VERSION="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)"
+          VERSION="$(bash tests/ci/project-version.sh)"
           staging="$RUNNER_TEMP/release-staging"
           rm -rf "$staging"
           mkdir -p "$staging"
