@@ -325,7 +325,7 @@ fi
 
 cp -- "$ROOT/scripts/bootstrap.sh" "$OUTPUT_DIR/bootstrap.sh"
 chmod 0755 "$OUTPUT_DIR/bootstrap.sh"
-sha256sum "$OUTPUT_DIR/bootstrap.sh" >"$OUTPUT_DIR/bootstrap.sh.sha256"
+(cd "$OUTPUT_DIR" && sha256sum bootstrap.sh >bootstrap.sh.sha256)
 
 printf 'Release artifacts generated in %s\n' "$OUTPUT_DIR"
 printf '  %s\n' "$(basename "$tarball")" "$(basename "$manifest")"

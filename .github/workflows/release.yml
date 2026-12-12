@@ -176,6 +176,7 @@ jobs:
             "$RUNNER_TEMP/release/release-metadata.json.minisig"; do
             test -s "$file" || { echo "::error ::missing release asset: $file"; exit 1; }
           done
+          (cd "$RUNNER_TEMP/release" && sha256sum -c --strict bootstrap.sh.sha256)
 
       - name: Attest release assets
         uses: actions/attest-build-provenance@v4

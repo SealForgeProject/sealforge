@@ -185,7 +185,11 @@ tui_menu() {
     case "$TUI" in
         whiptail) choice=$(whiptail --title "SealForge — $title" --menu "$prompt" 24 84 16 "$@" 3>&1 1>&2 2>&3) || return 1 ;;
         dialog) choice=$(dialog --title "SealForge — $title" --menu "$prompt" 24 84 16 "$@" 3>&1 1>&2 2>&3) || return 1 ;;
-        *) printf '\n== SealForge — %s ==\n%s\n' "$title" "$prompt" >&2
+        *) if [[ -t 0 && "${TERM:-dumb}" != "dumb" ]]; then
+               tui_plain_menu "$title" "$prompt" "$@" || return 1
+               return 0
+           fi
+           printf '\n== SealForge — %s ==\n%s\n' "$title" "$prompt" >&2
            local tag desc
            while (($# >= 2)); do
                tag="$1"; desc="$2"; shift 2
@@ -195,6 +199,53 @@ tui_menu() {
            read -r choice || return 1 ;;
     esac
     printf '%s' "$choice"
+}
+
+tui_plain_menu() {
+    local title="$1" prompt="$2"; shift 2
+    local -a tags=() descriptions=()
+    while (($# >= 2)); do
+        tags+=("$1"); descriptions+=("$2"); shift 2
+    done
+    ((${#tags[@]} > 0)) || return 1
+
+    local selected=0 key sequence rest i marker
+    while true; do
+        # Plain mode is used when whiptail/dialog is unavailable. Keep the
+        # arrow-key contract instead of echoing raw escape sequences.
+        printf '\033[H\033[2J' >&2
+        printf '\n== SealForge — %s ==\n%s\n' "$title" "$prompt" >&2
+        for i in "${!tags[@]}"; do
+            marker="  "
+            ((i == selected)) && marker="> "
+            printf '%s%-22s %s\n' "$marker" "${tags[$i]}" "${descriptions[$i]}" >&2
+        done
+        printf '\nUse Up/Down and Enter, or type a choice and press Enter.\n' >&2
+        printf 'Choice: ' >&2
+
+        IFS= read -rsn1 key || { printf '\n' >&2; return 1; }
+        case "$key" in
+            $'\x1b')
+                IFS= read -rsn2 -t 0.2 sequence || sequence=""
+                case "$sequence" in
+                    "[A"|"OA")
+                        selected=$((selected - 1))
+                        ((selected < 0)) && selected=$((${#tags[@]} - 1)) ;;
+                    "[B"|"OB")
+                        selected=$((selected + 1))
+                        ((selected >= ${#tags[@]})) && selected=0 ;;
+                esac ;;
+            "")
+                printf '%s\n' "${tags[$selected]}" >&2
+                printf '%s' "${tags[$selected]}"
+                return 0 ;;
+            *)
+                printf '%s' "$key" >&2
+                IFS= read -r rest || { printf '\n' >&2; return 1; }
+                printf '%s' "$key$rest"
+                return 0 ;;
+        esac
+    done
 }
 
 tui_text() {
