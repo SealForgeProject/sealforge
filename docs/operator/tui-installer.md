@@ -63,10 +63,16 @@ starting services. It still reads Docker state for the preflight.
 
 ### Main menu
 
+The menu is state-aware. With no deployment, only **Install / reconfigure**,
+**Install from system backup** and **Exit** are shown. After installation, the
+management entries appear; **Install from system backup** is hidden. Hub
+deployments show **Upgrade from Docker Hub**; local-source deployments show
+**Sync deployment files** instead.
+
 | Entry | Action |
 | --- | --- |
 | Install / reconfigure | First install, or re-run the wizard for an existing TUI deployment. |
-| Install from system backup | Restore to an empty directory instead of starting a new installation. |
+| Install from system backup | Restore to an empty directory instead of starting a new installation. Available only before a deployment exists. |
 | System backup / restore | Create, verify, or restore an encrypted backup of an existing installation. |
 | Update environment settings | Edit any deployment value and redeploy. |
 | Status and health | Compose service state and the `/health` response. |
@@ -75,8 +81,8 @@ starting services. It still reads Docker state for the preflight.
 | Show logs | Tail 120 lines for one service or all services. |
 | Set up first administrator | Create the first Local administrator (password read without echo). |
 | TLS certificate | Show the active certificate, import a PEM pair (optionally with its CA), generate a CSR, install a signed response, roll back, or run a verified probe. |
-| Sync deployment files | Copy the current Compose files, Dockerfiles, scripts and source into the deployment directory. `.env`, `tls/`, `pkcs11/` and `trust/` are never touched. |
-| Upgrade from Docker Hub (pinned tag) | Update to the latest Docker Hub release using minisign-signed release metadata. |
+| Sync deployment files | Local-source deployments only: copy the current Compose files, Dockerfiles, scripts and source into the deployment directory. `.env`, `tls/`, `pkcs11/` and `trust/` are never touched. |
+| Upgrade from Docker Hub (pinned tag) | Docker Hub deployments only: update to the latest Docker Hub release using minisign-signed release metadata. |
 | Uninstall / remove data | Remove containers, optionally volumes, the hotplug chain and the deployment directory. |
 
 ### Service control

@@ -2796,31 +2796,42 @@ are preserved. Containers will be briefly interrupted."
 # --- main menu ---------------------------------------------------------
 
 main_menu() {
-    local install_label="Install / reconfigure"
     local release_label="${SEALFORGE_RELEASE_TAG:-development}"
-    local -a backup_action=(restore_install "Install from system backup")
-    local -a operations=()
+    local -a actions=()
     if [[ -f "$STATE_FILE" ]]; then
-        install_label="Reconfigure deployment"
-        backup_action=(system_backup "System backup / restore")
-        operations=(service "Service control (start / stop / restart)" usb "USB token / hotplug")
+        actions=(
+            install "Reconfigure deployment"
+            system_backup "System backup / restore"
+            settings "Update environment settings"
+        )
+        if [[ "$SOURCE" == "hub" ]]; then
+            actions+=(upgrade "Upgrade from Docker Hub (pinned tag)")
+        elif [[ "$SOURCE" == "local" ]]; then
+            actions+=(sync "Sync deployment files from source")
+        fi
+        actions+=(
+            status "Status and health"
+            service "Service control (start / stop / restart)"
+            usb "USB token / hotplug"
+            logs "Show logs"
+            setupadmin "Set up first administrator"
+            tls "TLS certificate (status / import / CSR)"
+            uninstall "Uninstall / remove data"
+            quit "Exit"
+        )
+    else
+        actions=(
+            install "Install / reconfigure"
+            restore_install "Install from system backup"
+            quit "Exit"
+        )
     fi
+
     local choice
     choice=$(tui_menu "Main menu — $release_label" "SealForge at $DEPLOY_DIR — release $release_label
 
 Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB" \
-        install "$install_label" \
-        "${backup_action[@]}" \
-        settings "Update environment settings" \
-        upgrade "Upgrade from Docker Hub (pinned tag)" \
-        status "Status and health" \
-        "${operations[@]}" \
-        logs "Show logs" \
-        setupadmin "Set up first administrator" \
-        tls "TLS certificate (status / import / CSR)" \
-        sync "Sync deployment files from source" \
-        uninstall "Uninstall / remove data" \
-        quit "Exit") || return 1
+        "${actions[@]}") || return 1
     case "$choice" in
         install) cmd_install ;;
         system_backup) cmd_system_backup ;;
