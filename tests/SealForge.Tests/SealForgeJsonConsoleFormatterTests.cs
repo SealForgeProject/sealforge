@@ -151,6 +151,23 @@ public sealed class SealForgeJsonConsoleFormatterTests
         Assert.Contains(LogLevel.Information, logger.LogLevels);
     }
 
+    [Fact]
+    public async Task CorrelationMiddleware_StripsLineBreaksFromLoggedRequestValues()
+    {
+        var logger = new CapturingLogger<CorrelationIdMiddleware>();
+        var middleware = new CorrelationIdMiddleware(_ => Task.CompletedTask, logger);
+        var context = new DefaultHttpContext();
+        context.Request.Method = "GET";
+        context.Request.Path = "/login\r\nforged";
+
+        await middleware.InvokeAsync(context);
+
+        var message = Assert.Single(logger.Messages);
+        Assert.DoesNotContain("\r", message);
+        Assert.DoesNotContain("\n", message);
+        Assert.Contains("/login  forged", message);
+    }
+
     private static string FindRepoRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -168,6 +185,7 @@ public sealed class SealForgeJsonConsoleFormatterTests
     {
         public List<object?> Scopes { get; } = new();
         public List<LogLevel> LogLevels { get; } = new();
+        public List<string> Messages { get; } = new();
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull
         {
@@ -185,6 +203,7 @@ public sealed class SealForgeJsonConsoleFormatterTests
             Func<TState, Exception?, string> formatter)
         {
             LogLevels.Add(logLevel);
+            Messages.Add(formatter(state, exception));
         }
     }
 

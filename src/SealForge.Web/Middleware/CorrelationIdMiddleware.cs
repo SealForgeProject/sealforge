@@ -67,12 +67,19 @@ public sealed class CorrelationIdMiddleware
 
             _logger.Log(level,
                 "HTTP {Method} {Path} completed with status code {StatusCode} in {ElapsedMs} ms",
-                context.Request.Method,
-                context.Request.Path,
+                SanitizeLogValue(context.Request.Method),
+                SanitizeLogValue(context.Request.Path.Value),
                 context.Response.StatusCode,
                 stopwatch.Elapsed.TotalMilliseconds);
         }
     }
+
+    /// <summary>
+    /// Logs are line-oriented. Remove line breaks from request-controlled values
+    /// so a crafted request target cannot forge an additional log entry.
+    /// </summary>
+    private static string SanitizeLogValue(string? value) =>
+        value is null ? string.Empty : value.Replace("\r", " ").Replace("\n", " ");
 
     private static bool IsNoisePath(PathString path)
     {

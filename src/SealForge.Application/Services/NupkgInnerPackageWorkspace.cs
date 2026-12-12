@@ -150,7 +150,7 @@ public sealed class NupkgInnerPackageWorkspace : IAsyncDisposable
 
             var localPath = Path.Combine(
                 RootDirectory,
-                Guid.NewGuid().ToString("N") + Path.GetExtension(entryName).ToLowerInvariant());
+                Guid.NewGuid().ToString("N") + SafeLocalExtension(entryName));
 
             await using var target = new FileStream(
                 localPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -174,6 +174,17 @@ public sealed class NupkgInnerPackageWorkspace : IAsyncDisposable
 
         return files;
     }
+
+    /// <summary>
+    /// Local workspace names never reuse a package entry path. The extension is
+    /// chosen from a fixed allowlist so an entry name cannot influence the path.
+    /// </summary>
+    private static string SafeLocalExtension(string entryName) =>
+        entryName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? ".exe"
+        : entryName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? ".dll"
+        : throw new NupkgWorkspaceException(
+            NupkgInnerSigningError.NoMatchingFiles,
+            "Only .exe and .dll entries can be extracted for inner signing.");
 
     /// <summary>The earliest timestamp a ZIP entry can store (DOS epoch).</summary>
     public static readonly DateTimeOffset ZipEpoch =

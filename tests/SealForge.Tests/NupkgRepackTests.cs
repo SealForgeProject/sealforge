@@ -136,6 +136,18 @@ public sealed class NupkgRepackTests : IAsyncDisposable
         Assert.Equal("lib/sub/A.dll", file.EntryName);
         Assert.Equal(workspace.RootDirectory, Path.GetDirectoryName(file.LocalPath));
         Assert.DoesNotContain("sub", Path.GetFileName(file.LocalPath), StringComparison.OrdinalIgnoreCase);
+        Assert.EndsWith(".dll", file.LocalPath, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Prepare_RejectsSelectedEntryWithUnsupportedExtension()
+    {
+        var package = Package(("lib/A.txt", Encoding.UTF8.GetBytes("not an executable")));
+
+        var error = await Assert.ThrowsAsync<NupkgWorkspaceException>(
+            () => PrepareAsync(package, ["lib/A.txt"]));
+
+        Assert.Equal(NupkgInnerSigningError.NoMatchingFiles, error.Error);
     }
 
     [Fact]
