@@ -33,6 +33,12 @@
   <data name="Layout.Footer.Tagline" xml:space="preserve">
     <value>Kodu imzalayın, anahtarlarınız sizde kalsın.</value>
   </data>
+  <data name="Layout.Update.Available" xml:space="preserve">
+    <value>Yeni sürüm {0} mevcut</value>
+  </data>
+  <data name="Layout.Update.OpenReleaseNotes" xml:space="preserve">
+    <value>Sürüm notlarını yeni sekmede aç</value>
+  </data>
   <data name="Layout.Notifications.AdminAlerts" xml:space="preserve">
     <value>Yönetici uyarıları</value>
   </data>

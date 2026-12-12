@@ -89,6 +89,24 @@ builder.Services.AddDbContext<SealForgeDbContext>((serviceProvider, options) =>
 builder.Services.AddSingleton<IRuntimeConfigurationService, RuntimeConfigurationService>();
 builder.Services.AddSingleton<DisplayTimeZoneFormatter>();
 
+// Advisory release check; enabled unless the operator sets
+// SEALFORGE_UPDATE_CHECK=off. Network failures leave the previous snapshot.
+var updateCheckValue = builder.Configuration["SEALFORGE_UPDATE_CHECK"] ?? "on";
+var updateCheckEnabled =
+    !string.Equals(updateCheckValue, "off", StringComparison.OrdinalIgnoreCase) &&
+    !string.Equals(updateCheckValue, "false", StringComparison.OrdinalIgnoreCase) &&
+    updateCheckValue != "0";
+builder.Services.AddSingleton(new ReleaseUpdateOptions { Enabled = updateCheckEnabled });
+builder.Services.AddHttpClient(ReleaseUpdateService.HttpClientName, client =>
+{
+    client.BaseAddress = new Uri("https://api.github.com/", UriKind.Absolute);
+    client.Timeout = TimeSpan.FromSeconds(5);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd($"SealForge/{ProductVersion.Value}");
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+});
+builder.Services.AddSingleton<IReleaseUpdateService, ReleaseUpdateService>();
+builder.Services.AddHostedService<ReleaseUpdateMonitor>();
+
 builder.Services.Configure<DiskSpaceHealthCheckOptions>(options =>
 {
     options.ArtifactStoragePath = artifactStoragePath;

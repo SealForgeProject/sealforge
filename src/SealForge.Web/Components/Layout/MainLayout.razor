@@ -3,7 +3,6 @@
 @using Microsoft.Extensions.Localization
 @using SealForge.Web.Auth
 @using SealForge.Web.Services
-@using System.Reflection
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject IHttpContextAccessor HttpContextAccessor
@@ -14,6 +13,7 @@
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SharedResource> Localizer
 @inject NotificationMessageFormatter MessageFormatter
+@inject IReleaseUpdateService ReleaseUpdates
 
 <MudThemeProvider @bind-IsDarkMode="_isDarkMode" Theme="_theme" ObserveSystemDarkModeChange="false" />
 <MudDialogProvider />
@@ -169,7 +169,18 @@
                 </div>
                 <div class="sf-footer__brand">
                     <span class="sf-footer__name">SealForge</span>
-                    <span>v@(ProductVersion)</span>
+                    @if (ReleaseUpdates.Current is { IsUpdateAvailable: true, LatestVersion: not null, ReleaseUrl: not null } update)
+                    {
+                        <a class="sf-footer__update"
+                           href="@update.ReleaseUrl"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           title="@Localizer["Layout.Update.OpenReleaseNotes"]">
+                            <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" />
+                            <span>@Localizer["Layout.Update.Available", update.LatestVersion]</span>
+                        </a>
+                    }
+                    <span>v@(CurrentProductVersion)</span>
                     <span>&copy; @DisplayTimeZone.Format(DateTimeOffset.UtcNow, "yyyy")</span>
                 </div>
             </div>
@@ -190,11 +201,7 @@
     private Task? _notificationPollingTask;
     private readonly MudTheme _theme = SealForge.Web.Theme.AppTheme.Instance;
 
-    private static string ProductVersion =>
-        typeof(MainLayout).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-            ?.InformationalVersion.Split('+')[0]
-        ?? typeof(MainLayout).Assembly.GetName().Version?.ToString(3)
-        ?? "dev";
+    private static string CurrentProductVersion => SealForge.Web.Services.ProductVersion.Value;
 
     private string UnreadBadgeText => NotificationService.UnreadCount > 99
         ? "99+"
@@ -228,6 +235,7 @@
             "dark",
             StringComparison.OrdinalIgnoreCase);
         NotificationService.ReadStateChanged += OnNotificationReadStateChanged;
+        ReleaseUpdates.Changed += OnReleaseUpdateChanged;
     }
 
     private async Task ToggleThemeAsync()
@@ -302,6 +310,8 @@
     }
 
     private void OnNotificationReadStateChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnReleaseUpdateChanged() => _ = InvokeAsync(StateHasChanged);
 
     private Task OpenNotificationAsync(NotificationItem notification) => RunNotificationActionAsync(async ct =>
     {
@@ -383,6 +393,7 @@
     public async ValueTask DisposeAsync()
     {
         NotificationService.ReadStateChanged -= OnNotificationReadStateChanged;
+        ReleaseUpdates.Changed -= OnReleaseUpdateChanged;
         _notificationPollingCts.Cancel();
         if (_notificationPollingTask is not null)
         {

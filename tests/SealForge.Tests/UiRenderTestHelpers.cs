@@ -26,6 +26,7 @@ internal static class UiRenderTestHelpers
         context.Services.AddMudServices();
         context.Services.AddLocalization(options => options.ResourcesPath = "Resources");
         context.Services.AddSingleton<DisplayTimeZoneFormatter>();
+        context.Services.AddSingleton<IReleaseUpdateService>(new StubReleaseUpdateService());
         var pollingTimers = new ManualPagePollingTimerFactory();
         context.Services.AddSingleton<IPagePollingTimerFactory>(pollingTimers);
         context.Services.AddSingleton(pollingTimers);
@@ -153,4 +154,5 @@ internal sealed class UiAnonymousAuthenticationStateProvider : AuthenticationSta
         Task.FromResult(new AuthenticationState(
             new ClaimsPrincipal(new ClaimsIdentity())));
 }
+
 }

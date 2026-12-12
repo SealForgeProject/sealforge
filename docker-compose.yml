@@ -52,6 +52,7 @@ services:
       # ensured by the web on startup (must match the worker's connection).
       - WorkerDbPassword=${WORKER_DB_PASSWORD:-sealforge_worker_pw}
       - SEALFORGE_MAX_UPLOAD_SIZE=${SEALFORGE_MAX_UPLOAD_SIZE:-1024}m
+      - SEALFORGE_UPDATE_CHECK=${SEALFORGE_UPDATE_CHECK:-on}
       - SecretProtector__KeyFilePath=/run/sealforge-web-secrets/sealforge_protector_key
       # libldap does not use OpenSSL's default CA path automatically.
       - LDAPTLS_CACERT=/etc/ssl/certs/ca-certificates.crt

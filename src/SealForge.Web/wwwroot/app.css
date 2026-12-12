@@ -1916,6 +1916,32 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
     font-weight: 650;
 }
 
+.sf-footer__update {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.55rem;
+    border: 1px solid color-mix(in srgb, var(--sf-accent) 42%, var(--sf-border));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sf-accent) 8%, transparent);
+    color: var(--sf-accent);
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sf-footer__update:hover {
+    border-color: var(--sf-accent);
+    background: color-mix(in srgb, var(--sf-accent) 14%, transparent);
+    color: var(--sf-accent-hover);
+    text-decoration: none;
+}
+
+.sf-footer__update .mud-icon-root {
+    font-size: 0.95rem;
+}
+
 @media (max-width: 600px) {
     .sf-footer {
         padding: 1rem;

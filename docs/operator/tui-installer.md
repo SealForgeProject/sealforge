@@ -226,6 +226,7 @@ managed at runtime in the Admin UI.
 | `SEALFORGE_HTTPS_PORT` | `443` | Host HTTPS port; asked after the public FQDN during first install and validated 1–65535. Container listens on `443`. |
 | `SEALFORGE_PUBLIC_URL` | `https://<hostname>` | Client-facing URL built from the public FQDN and HTTPS port; editable under Advanced settings. The certificate must match the host. |
 | `SEALFORGE_MAX_UPLOAD_SIZE` | `1024` | Upload limit in MiB, integer `1`–`4096`. The Web service receives the value with an `m` suffix. |
+| `SEALFORGE_UPDATE_CHECK` | `on` | Advisory GitHub release check in the Web UI. `on` shows a footer badge when a newer stable release exists; `off` disables the outbound check. It never downloads or installs an update. |
 | `SEALFORGE_IMAGE_VERSION` | empty | Strict SemVer release tag; Docker Hub mode only. Populated automatically from signed release metadata. |
 | `SEALFORGE_WEB_IMAGE_DIGEST` | empty | 64-character lowercase SHA-256 index digest; Docker Hub mode only. Populated automatically from signed release metadata. |
 | `SEALFORGE_WORKER_IMAGE_DIGEST` | empty | 64-character lowercase SHA-256 index digest; Docker Hub mode only. Populated automatically from signed release metadata. |

@@ -266,6 +266,39 @@ public class UiLayoutSeparationTests
         Assert.DoesNotContain("ProductVersion", footer.TextContent);
     }
 
+    [Fact]
+    public async Task MainLayout_FooterShowsNewReleaseLink()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        UiRenderTestHelpers.AddHttpContext(context, new System.Security.Claims.ClaimsPrincipal(
+            new System.Security.Claims.ClaimsIdentity("Test")));
+        context.Services.AddSingleton<SealForge.Web.Services.INotificationService>(
+            new UiNotificationService());
+        context.Services.AddSingleton<SealForge.Web.Services.IReleaseUpdateService>(
+            new StubReleaseUpdateService
+            {
+                Current = new SealForge.Web.Services.ReleaseUpdateStatus(
+                    SealForge.Web.Services.ProductVersion.Value,
+                    "v99.0.0",
+                    "https://github.com/SealForgeProject/sealforge/releases/tag/v99.0.0",
+                    DateTimeOffset.UtcNow)
+            });
+        context.ComponentFactories.AddStub<SessionCoordinator>();
+        context.ComponentFactories.AddStub<SessionStatusButton>();
+        context.ComponentFactories.AddStub<NavMenu>();
+
+        var cut = context.Render<MainLayout>();
+
+        var link = cut.Find(".sf-footer__update");
+        Assert.Equal(
+            "https://github.com/SealForgeProject/sealforge/releases/tag/v99.0.0",
+            link.GetAttribute("href"));
+        Assert.Equal("_blank", link.GetAttribute("target"));
+        Assert.Contains("noopener", link.GetAttribute("rel"));
+        Assert.Contains("v99.0.0", link.TextContent);
+    }
+
     // ── ApiDocs page ────────────────────────────────────────
 
     [Fact]

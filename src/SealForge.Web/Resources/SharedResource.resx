@@ -33,6 +33,12 @@
   <data name="Layout.Footer.Tagline" xml:space="preserve">
     <value>Sign code, keep your keys.</value>
   </data>
+  <data name="Layout.Update.Available" xml:space="preserve">
+    <value>New release {0} available</value>
+  </data>
+  <data name="Layout.Update.OpenReleaseNotes" xml:space="preserve">
+    <value>Open release notes in a new tab</value>
+  </data>
   <data name="Layout.Notifications.AdminAlerts" xml:space="preserve">
     <value>Admin alerts</value>
   </data>
