@@ -2987,6 +2987,12 @@ if [[ "$DRY_RUN" != "true" ]]; then
 fi
 
 detect_tui
+# Ubuntu's whiptail/newt can lose keyboard input when the installer was piped
+# through sudo, leaving the terminal line discipline in an unusable state.
+# Reset the sane flags before the first full-screen dialog.
+if [[ -t 0 ]]; then
+    stty sane 2>/dev/null || true
+fi
 
 if [[ -f "$STATE_FILE" ]]; then
     load_state
