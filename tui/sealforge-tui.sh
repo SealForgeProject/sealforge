@@ -1684,7 +1684,7 @@ First sign-in:
      until you import a CA-issued certificate and trust its CA root.
 
 Use System backup / restore to keep an encrypted copy of this installation."
-    if [[ "$TLS_PREPARE_CSR" == "true" ]]; then
+    if [[ "$TLS_PREPARE_CSR" == "true" && "$DRY_RUN" != "true" ]]; then
         text+="
 
 A pending CSR is ready:
