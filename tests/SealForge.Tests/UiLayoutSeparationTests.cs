@@ -256,6 +256,14 @@ public class UiLayoutSeparationTests
         Assert.Contains("/auth/signout", cut.Markup);
         Assert.DoesNotContain("mud-text-secondary", cut.Find(".sf-account-username").ClassList);
         Assert.Equal(2, cut.FindAll(".sf-account-popover .mud-menu-item-icon").Count);
+
+        var footer = cut.Find(".sf-footer__brand");
+        var version = typeof(MainLayout).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion.Split('+')[0];
+        Assert.False(string.IsNullOrWhiteSpace(version));
+        Assert.Contains($"v{version}", footer.TextContent);
+        Assert.DoesNotContain("ProductVersion", footer.TextContent);
     }
 
     // ── ApiDocs page ────────────────────────────────────────
