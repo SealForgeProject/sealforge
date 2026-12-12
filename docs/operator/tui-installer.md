@@ -249,7 +249,10 @@ after the public URL:
   treated as "skip". An optional issuing CA can be supplied separately.
 - **Generate a self-signed certificate.** One certificate is generated for the
   public URL host and reused on every restart. Clients do not trust it by
-  default; replace it for production.
+  default; replace it for production. The TUI then asks whether to generate a
+  pending private key and CSR as well. If accepted, the CSR is displayed before
+  the stack starts and the CA response is installed later from **TLS
+  certificate → Install a signed certificate**.
 
 The active pair lives in the host-managed `<deployment>/tls/` store and is
 bind-mounted read-only into the stock Nginx image. There is no managed

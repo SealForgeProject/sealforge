@@ -143,7 +143,7 @@ grep -Fq 'tls_runtime rollback' "$workdir/tls-rollback-dryrun.log" \
 
 # Local build flow: HTTPS is always on; no certificate is supplied, so the
 # first start generates exactly one self-signed certificate.
-printf 'install\n\n\ngenerate\n\ny\nn\nn\ny\nquit\n' \
+printf 'install\n\n\ngenerate\nn\n\ny\nn\nn\ny\nquit\n' \
     | run_flow local-flow bash tui/sealforge-tui.sh --source local --dry-run --dir "$workdir/local-flow"
 [[ ! -e "$workdir/local-flow" ]] \
     || { echo "dry run created files: $workdir/local-flow" >&2; exit 1; }
@@ -199,7 +199,7 @@ grep -Fq 'does not match the public host' "$workdir/tls-reject.log" \
 (
     export SEALFORGE_RELEASE_TAG=v1.2.3
     export PATH="$workdir/stub:$PATH"
-    printf 'install\n\n\ngenerate\n\ny\nn\nn\ny\nquit\n' \
+    printf 'install\n\n\ngenerate\nn\n\ny\nn\nn\ny\nquit\n' \
         | run_flow hub-flow bash tui/sealforge-tui.sh --dry-run --dir "$workdir/hub-flow"
 )
 if ! grep -Fq 'Signed release metadata verified: v1.2.3' "$workdir/hub-flow.log"; then

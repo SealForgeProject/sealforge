@@ -54,6 +54,7 @@ DB_SECRET_CHANGED=false
 TLS_IMPORT_CERT=""
 TLS_IMPORT_KEY=""
 TLS_IMPORT_CA=""
+TLS_PREPARE_CSR=false
 
 ENV_FILE=""
 STATE_FILE=""
@@ -1004,6 +1005,7 @@ first_run_wizard() {
     TLS_IMPORT_CERT=""
     TLS_IMPORT_KEY=""
     TLS_IMPORT_CA=""
+    TLS_PREPARE_CSR=false
     local tls_choice
     tls_choice=$(tui_menu "TLS certificate" "HTTPS is mandatory. SealForge keeps one managed certificate in a persistent store." \
         provide "Supply a PEM certificate chain and private key now" \
@@ -1017,6 +1019,10 @@ first_run_wizard() {
         }
         TLS_IMPORT_CA=$(tui_input "Issuing CA (optional)" "Absolute path to the issuing CA root for a private chain. Leave empty when the chain is publicly trusted." "") || return 1
         tls_validate_supplied || return 1
+    elif tui_yesno "CA-signed certificate" "The stack will start with a self-signed certificate.
+
+Also generate a pending private key and CSR for a CA-signed certificate? You can send the CSR to your CA and install the response from the TLS menu after installation."; then
+        TLS_PREPARE_CSR=true
     fi
 
     local db_user
@@ -1480,9 +1486,30 @@ tls_init_if_needed() {
     return 0
 }
 
+# Guided first-install path: the stack starts with the self-signed certificate,
+# while the pending key/CSR is generated for a later CA-signed replacement.
+show_pending_csr() {
+    if [[ "$DRY_RUN" == "true" ]]; then
+        dim "[DRY-RUN] Would generate a pending key and CSR in the host TLS store."
+        return 0
+    fi
+    local csr
+    if ! csr="$(tls_runtime csr)"; then
+        TLS_PREPARE_CSR=false
+        warn "Pending CSR generation failed. After installation, retry from TLS certificate → Generate a CSR for a new private key."
+        return 0
+    fi
+    tui_text "Certificate signing request" "The stack will start with the self-signed certificate.
+
+Send this CSR to your CA. After installation, open TLS certificate → Install a signed certificate and provide the returned chain.
+
+The pending private key stays in $DEPLOY_DIR/tls/pending.
+
+$csr"
+}
+
 # Non-fresh changes validate the prospective settings before the .env is saved.
-tls_prepare_check() {
-    tls_check_path_overlap || return 1
+tls_prepare_check() {    tls_check_path_overlap || return 1
     if ! tls_runtime prepare --check; then
         tui_msg "TLS settings rejected" "The saved TLS store does not match the prospective public URL, HTTPS port or deployment overlays.
 
@@ -1657,6 +1684,14 @@ First sign-in:
      until you import a CA-issued certificate and trust its CA root.
 
 Use System backup / restore to keep an encrypted copy of this installation."
+    if [[ "$TLS_PREPARE_CSR" == "true" ]]; then
+        text+="
+
+A pending CSR is ready:
+  $DEPLOY_DIR/tls/pending/request.csr
+Send it to your CA, then install the response from TLS certificate →
+Install a signed certificate."
+    fi
     tui_text "Installed" "$text"
 }
 
@@ -1690,6 +1725,9 @@ The worker role password is reconciled by the Web service on startup."
         check_project_collision || return 0
         prepare_deploy_dir
         tls_init_if_needed || return 1
+        if [[ "$TLS_PREPARE_CSR" == "true" ]]; then
+            show_pending_csr
+        fi
     fi
 
     write_env_file
@@ -2908,7 +2946,7 @@ self_test() {
         cmd_system_backup cmd_restore_system_backup \
         tls_helper_path tls_helper tls_runtime tls_validate_settings \
         tls_validate_supplied tls_check_path_overlap tls_validate_final_settings \
-        tls_init_if_needed \
+        tls_init_if_needed show_pending_csr \
         tls_prepare_check tls_prepare_effective \
         cmd_tls_status cmd_tls_import \
         cmd_tls_csr cmd_tls_install_response cmd_tls_menu \
