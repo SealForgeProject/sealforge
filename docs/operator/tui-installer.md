@@ -307,7 +307,9 @@ Changing only `SEALFORGE_HTTPS_PORT` does not require a new certificate.
 Docker Hub (`SOURCE=hub`) is the default. Local source builds are an advanced
 startup mode for development or air-gapped installations: start the TUI with
 `--source local`. The source is fixed for that deployment and is not offered in
-the settings menu.
+the settings menu. The TUI does not clone Git; it builds from the source tree
+that contains `tui/sealforge-tui.sh` (a Git checkout or the extracted verified
+release bundle).
 
 ```bash
 sudo bash -c "$(curl -fsSL https://getsealforge.com/install)" sealforge-install --source local

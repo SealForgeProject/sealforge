@@ -38,6 +38,24 @@ and `udev`. See the
 release bundle is verified against its signed manifest; independently verify
 the bootstrap SHA-256 for stronger first-script provenance.
 
+### Advanced: build from a Git checkout
+
+`--source local` builds from the source tree that contains the TUI. The
+installer does not run `git clone` itself; with the command above it builds
+from the verified release bundle. To build from Git instead:
+
+```bash
+git clone https://github.com/SealForgeProject/sealforge.git
+cd sealforge
+git checkout "$(git describe --tags --abbrev=0)"
+sudo bash tui/sealforge-tui.sh --source local --dir /opt/sealforge
+```
+
+Checkout a signed release tag and verify it before running. This path trusts
+the checkout and does not verify the release manifest. Base images are still
+pulled with `docker compose build --pull`, so it is not fully offline unless
+they are mirrored.
+
 ## System requirements
 
 - Linux `x86_64` or `arm64` with Docker Engine 24+ and Docker Compose 2.24.4+.
