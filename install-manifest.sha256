@@ -1,6 +1,6 @@
 # SealForge v0.9.3 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-7ef8c2d7f193bad877d3467a615c83f0e5d39ddd701d18d8ea7fa3bc21beea3a  0640  a  sealforge-v0.9.3.tar.gz
+96d4dca2f99e16a58e9c7b99699a436fcfed42f942e79ccf28a8c17e28f0045e  0640  a  sealforge-v0.9.3.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -68,7 +68,7 @@ b4817a102e179c65442d429707e401142d9afc6c52274f9d1629c5020049063f  0640  f  docs/
 3e593c719cfa5292d93eb572635979706bb7b7d05abb3e0fde0b54b8e94c0df7  0640  f  docs/operator/physical-token-smoke-test.md
 64ef063e931eca09b44dbe56ae7d093e664660c32f5a04c54a6dc1c9d146f999  0640  f  docs/operator/pin-protection.md
 fca31dbf82237709869ca0514d6f86e0f4f0459606fecf53dd2a3a072ea37505  0640  f  docs/operator/trust-store.md
-6c2bc904874495822ad104f3055c8acb1fce1afc00fbce2605b14fd62503ae27  0640  f  docs/operator/tui-installer.md
+785719a1d7dabd601781d302873b646854a6445abde825abc7640301b437dff2  0640  f  docs/operator/tui-installer.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts
 210b5da1d4ac591394fc6475538c529950357e3778d9fea7fa0b7c77c386ae7e  0750  f  scripts/bootstrap.sh
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src
@@ -675,4 +675,4 @@ f1a752d2891e93065ffac32f52de08ecefa061fbd5e68dc4f295200656bbbf7f  0750  f  tests
 6438bde58cc924d6cf3546e6a304fc7a7d66c8d8cfb32209fc1fd5e718267f52  0640  f  tests/ci/verify_nginx_runtime.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tui
 072edcbfc31287a9506ee10c4659d2d3a4335fb9d62cf7c593665b08946bd097  0640  f  tui/sealforge-backup.py
-76dfff49c6e5ab990f26d760d3403eb2a36a29a70f83c0458232f30a9bd7aac8  0750  f  tui/sealforge-tui.sh
+9c6c7760cb03b7e2c8a3ed7a3c19b507f66f2c63d49e2ed43028407f83a97cc7  0750  f  tui/sealforge-tui.sh
