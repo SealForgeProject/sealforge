@@ -1,6 +1,6 @@
-# SealForge v0.9.4 release manifest
+# SealForge v0.9.3 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-4f1b2d5b6b130c1d1c9bc2e4c5fb6b2f4590ffb2d6fb68d409722f21d72d63ee  0640  a  sealforge-v0.9.4.tar.gz
+7ef8c2d7f193bad877d3467a615c83f0e5d39ddd701d18d8ea7fa3bc21beea3a  0640  a  sealforge-v0.9.3.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -14,7 +14,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .gith
 72fd0e29137f888f0cf9f2a19c8c94cd5da08e47a89c8add31b0c15ded5026e8  0640  f  .github/workflows/release.yml
 327f18501973bf05dabf5a55b1c775a08e603facf5703b86e15e141c9849f689  0640  f  .gitignore
 5a29f0023791766ca40743a7c5d7a60cffee2ff12ff52cf2e05cf4c43fc6c7bd  0640  f  CONTRIBUTING.md
-de8b844a8d7991581fd056624b887bcbb9335f61b904dcfb6868b6b852ddbc1f  0640  f  Directory.Build.props
+7be225031e4a84ba8db867e7acd70d640d111ba7cde9d9fd1d31568f94f50faf  0640  f  Directory.Build.props
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICENSE
 530e015d451a9ac9394a818695a12cd5cf67e310c39065e1130622396ad003c4  0640  f  NOTICE
 8b013d6fec87a9ce2b10d6369359c03e46feb583481cdb2c4368817d4e549bff  0640  f  README.md
@@ -263,7 +263,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Components/Layout
 0853783fe549e9035c56fe738ba93e0261ce903c1e869ad47a1e5c899c742398  0640  f  src/SealForge.Web/Components/Layout/LanguageSwitcher.razor
 0caae58d36e9536f7c83686f53e4474fa5e6173cc96af5c4449fc93e79c8bb9a  0640  f  src/SealForge.Web/Components/Layout/LanguageSwitcher.razor.css
-62c65350dcc9b2f825ed2d09d77732d276c019158229864ee4128768da979bb5  0640  f  src/SealForge.Web/Components/Layout/MainLayout.razor
+07ca12992d92b3f17e2d2328d72c3b02be06b82656c19e8e0de1cb244b6b95c1  0640  f  src/SealForge.Web/Components/Layout/MainLayout.razor
 88500bbf8f17ba658adc9a90d36dedcbaae81c1f99940a6dcd3f26a0a9291213  0640  f  src/SealForge.Web/Components/Layout/MainLayout.razor.css
 7d7eba006dd21da3148a1a4adc0b45e173763fc83649c746fd127ee00985b627  0640  f  src/SealForge.Web/Components/Layout/NavMenu.razor
 a493035d026138e9b2a69a3e6d7bccf7c82672800c1340401c2ab0f6f6a6699e  0640  f  src/SealForge.Web/Components/Layout/NavMenu.razor.css
