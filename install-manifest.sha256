@@ -1,6 +1,6 @@
 # SealForge v0.9.4 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-9f2665547a0efd05d41387825c260b4e35b96353eef0fd1cfab49dc5820fbcd5  0640  a  sealforge-v0.9.4.tar.gz
+8b2dc4ebc659077e56714f7a08814378d08ab372f5084a47b0495af1fe806e5a  0640  a  sealforge-v0.9.4.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -10,7 +10,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .gith
 227976439cee4a0d6733543ae0cb6e883411a27f8b7d17f220c14ddb5d96d7ff  0640  f  .github/FUNDING.yml
 f237ca63b1ce9bcfa99b2d0d5b192f56152cdd68b4affc4a1ba65dea10f85a1e  0640  f  .github/dependabot.yml
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .github/workflows
-9965210a47c65662e3e20a1bd40f84eb2e1a423093743522daca29fe9305a673  0640  f  .github/workflows/ci.yml
+7b2e15043596175989df8a67a2d92f91ad5c37a5404ba0a19841663b7e00b4cf  0640  f  .github/workflows/ci.yml
 72fd0e29137f888f0cf9f2a19c8c94cd5da08e47a89c8add31b0c15ded5026e8  0640  f  .github/workflows/release.yml
 327f18501973bf05dabf5a55b1c775a08e603facf5703b86e15e141c9849f689  0640  f  .gitignore
 5a29f0023791766ca40743a7c5d7a60cffee2ff12ff52cf2e05cf4c43fc6c7bd  0640  f  CONTRIBUTING.md
@@ -656,6 +656,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tests
 214c424c4c402abc5b8cb3c9dd2d3d35f9de33df4d6efeaf5e07bb01c327949f  0750  f  tests/ci/build-release-metadata.sh
 5d8e6992213cae71b2efa357a1641255954e2176932d242600b952c34c659019  0750  f  tests/ci/build-release.sh
 2d50015f4e108d96d40ad03c9ffedd906567835d657f35c3ce6c26a548cadcbb  0640  f  tests/ci/physical-token-e2e.py
+c181bcf44a3ca6ac35a7e67078ace2b8981832f4e6c815ee13daede5e9ba3172  0750  f  tests/ci/project-version.sh
 54ba8f088db8fecef39b0828cab9be046e2f174a9e14e663be65a7672f15c48b  0750  f  tests/ci/smoke-test-physical-token.sh
 52aaf29eb8e480e2bee8af8f2e7abe9fc02c32c8bf5fe0d8c39442d4a6726bd6  0750  f  tests/ci/smoke-test-softhsm.sh
 c293ae884a4606b681593839581fd22b4ac275fc1a9c20ce7756dd23b63f8f7f  0750  f  tests/ci/smoke-test-usb-token.sh
