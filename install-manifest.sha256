@@ -1,6 +1,6 @@
 # SealForge v0.9.7 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-bd466117b3ff5a0a8bcb3a4edae9df72f00e05dcaf7b1ac8a2b971c255917329  0640  a  sealforge-v0.9.7.tar.gz
+6f99a953e9ab0b52b553c4b2be2c78139788e4b6914248b4c2ff0e5a2f425bc8  0640  a  sealforge-v0.9.7.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -403,7 +403,7 @@ edb963ca69d8efc4fa985e9f99a2c00a3885dcd1f305e95d27c6179546e7151b  0640  f  src/S
 b79be2ddb3f7239f3ca0f6b664c368cc6ce64a4747d16e79332551c8fa5aa30c  0640  f  src/SealForge.Web/Services/RateLimitAdminService.cs
 95ab627ea611a7aad278ee1febc3c279b7dcf95488d911e16799a8cde0230e6b  0640  f  src/SealForge.Web/Services/RateLimitStartupHydration.cs
 e93f0f33d415609442a51265cbf0a7cc754b7292354405ed21d26b3953dd0eb5  0640  f  src/SealForge.Web/Services/ReleaseUpdateMonitor.cs
-ef20fbe6647a3ea5dedddebc56e7f7c6b5155a1ce2fe293db144c2a7d7f0dffe  0640  f  src/SealForge.Web/Services/ReleaseUpdateService.cs
+e353e1408675a1d9325cdff46c06a741dad6a64a4554f45789afd62389973d4c  0640  f  src/SealForge.Web/Services/ReleaseUpdateService.cs
 392873ca14e4ac3888250c8bd9e9c1a332b0a9d308b1b9d6cbe8b616b77e3041  0640  f  src/SealForge.Web/Services/SessionAuthorizationGuard.cs
 ae5cd6bdb6db87da679acc2ee9b223cb418ae35fe5645676763ad26ee6b60018  0640  f  src/SealForge.Web/Services/SigningJobAccess.cs
 435e4349f5489a234f661d338da26b71652541470e9bfaf80c9258d6292bdcb7  0640  f  src/SealForge.Web/Services/SigningJobActions.cs
