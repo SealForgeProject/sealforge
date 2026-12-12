@@ -24,7 +24,8 @@ readonly BACKUP_HELPER="$SCRIPT_DIR/tui/sealforge-backup.py"
 readonly RELEASE_REPOSITORY="${SEALFORGE_RELEASE_REPOSITORY:-SealForgeProject/sealforge}"
 readonly RELEASE_METADATA_ASSET="release-metadata.json"
 readonly RELEASE_METADATA_SIGNATURE="release-metadata.json.minisig"
-readonly RELEASE_PUBLIC_KEY="RWQe4wLz50x4sjslxVyNqOpxlF1EzVkh8NUnbXO5f9yu46h0FtDu6d0M"
+readonly RELEASE_PUBLIC_KEY="untrusted comment: minisign public key B2784CE7F302E31E
+RWQe4wLz50x4sjslxVyNqOpxlF1EzVkh8NUnbXO5f9yu46h0FtDu6d0M"
 readonly RELEASE_TAG="${SEALFORGE_RELEASE_TAG:-}"
 [[ "$RELEASE_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] \
     || { printf 'SealForge TUI: ERROR: SEALFORGE_RELEASE_REPOSITORY must be owner/repository.\n' >&2; exit 2; }

@@ -8,6 +8,11 @@ bash -n tui/sealforge-tui.sh
 bash tui/sealforge-tui.sh --self-test
 python3 -B tests/ci/test-system-backup.py
 
+# The embedded minisign public key must include the comment header; minisign
+# rejects a bare base64 line at runtime.
+grep -Fq 'untrusted comment: minisign public key' tui/sealforge-tui.sh \
+    || { echo "FAIL: TUI minisign public key is missing its header" >&2; exit 1; }
+
 # Preflight: check_port function must be removed (Docker Compose handles port conflicts).
 grep -q '^check_port()' tui/sealforge-tui.sh && { echo "FAIL: check_port() still defined" >&2; exit 1; }
 grep -q 'check_port' tui/sealforge-tui.sh && { echo "FAIL: check_port still referenced" >&2; exit 1; }
