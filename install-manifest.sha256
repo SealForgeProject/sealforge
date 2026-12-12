@@ -1,6 +1,6 @@
 # SealForge v0.9.3 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-96d4dca2f99e16a58e9c7b99699a436fcfed42f942e79ccf28a8c17e28f0045e  0640  a  sealforge-v0.9.3.tar.gz
+0c03d2a8b4df3b78c0244ab58e98ef2ae7b770d727996e4f38e59cc086520260  0640  a  sealforge-v0.9.3.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -68,7 +68,7 @@ b4817a102e179c65442d429707e401142d9afc6c52274f9d1629c5020049063f  0640  f  docs/
 3e593c719cfa5292d93eb572635979706bb7b7d05abb3e0fde0b54b8e94c0df7  0640  f  docs/operator/physical-token-smoke-test.md
 64ef063e931eca09b44dbe56ae7d093e664660c32f5a04c54a6dc1c9d146f999  0640  f  docs/operator/pin-protection.md
 fca31dbf82237709869ca0514d6f86e0f4f0459606fecf53dd2a3a072ea37505  0640  f  docs/operator/trust-store.md
-785719a1d7dabd601781d302873b646854a6445abde825abc7640301b437dff2  0640  f  docs/operator/tui-installer.md
+62b374505f16bc14e6504dc64cae377175e00505be55178705f9a1eea94e312a  0640  f  docs/operator/tui-installer.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts
 210b5da1d4ac591394fc6475538c529950357e3778d9fea7fa0b7c77c386ae7e  0750  f  scripts/bootstrap.sh
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src
@@ -670,9 +670,9 @@ d81b6286f51036868076c7803664c550f665396367d740a04c94224b23279fdf  0640  f  tests
 11e894c7a4af5046215d07670ce746cdfa44a8dad2c0a247aeeb0d3c0ed7eca6  0750  f  tests/ci/verify-pcscd-version.sh
 8b1bfc4af353aabb1389e6d7b183c1ecc7c989c6e31506ee503fa372ae09609a  0750  f  tests/ci/verify-production-image-preflight.sh
 2511e04092949f8f58ff52363c6cc805a95af24693dec6fee6effd0c59278a94  0750  f  tests/ci/verify-tls-store.sh
-f1a752d2891e93065ffac32f52de08ecefa061fbd5e68dc4f295200656bbbf7f  0750  f  tests/ci/verify-tui-contracts.sh
+aab3967aeec5c2dec0f3b0b5ccf7264e876cfcec5626a3e5f8a90cbf6825ee92  0750  f  tests/ci/verify-tui-contracts.sh
 5175c1d17ee81b019e53f4e4e15670db7a1e0f0baee42ada7ce053a3d8dcb3de  0750  f  tests/ci/verify-usb-contracts.sh
 6438bde58cc924d6cf3546e6a304fc7a7d66c8d8cfb32209fc1fd5e718267f52  0640  f  tests/ci/verify_nginx_runtime.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tui
 072edcbfc31287a9506ee10c4659d2d3a4335fb9d62cf7c593665b08946bd097  0640  f  tui/sealforge-backup.py
-9c6c7760cb03b7e2c8a3ed7a3c19b507f66f2c63d49e2ed43028407f83a97cc7  0750  f  tui/sealforge-tui.sh
+2d2c995bf6acfa4f053333eab020bbf5085c10476c76838942f563d997b640d2  0750  f  tui/sealforge-tui.sh
