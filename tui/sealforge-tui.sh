@@ -110,6 +110,7 @@ Options:
   --source MODE Image source: hub (default) or local
   --dry-run     Print planned actions without changing the host
   --self-test   Validate the script and its Compose/ENV coverage, then exit
+  --version     Print the TUI release version and exit
   --help, -h    Show this help
 
 The TUI manages:
@@ -130,6 +131,32 @@ EOF
 
 # --- TUI ---------------------------------------------------------------
 
+plain_read_line() {
+    # Read a line without echoing arrow-key escape sequences. Used when the
+    # full-screen helper is unavailable, so prompts stay usable on a plain TTY.
+    local value="" key sequence
+    while true; do
+        IFS= read -rsn1 key || return 1
+        case "$key" in
+            $'\x1b')
+                IFS= read -rsn2 -t 0.1 sequence || true
+                continue ;;
+            "")
+                printf '\n' >&2
+                break ;;
+            $'\x7f'|$'\b')
+                if [[ -n "$value" ]]; then
+                    value="${value%?}"
+                    printf '\b \b' >&2
+                fi ;;
+            *)
+                value+="$key"
+                printf '%s' "$key" >&2 ;;
+        esac
+    done
+    printf '%s' "$value"
+}
+
 tui_msg() {
     local title="$1"; shift
     local text="$*"
@@ -148,7 +175,7 @@ tui_yesno() {
         dialog) dialog --title "SealForge — $title" --yesno "$text" 18 76 ;;
         *) local answer=""
            printf '\n== SealForge — %s ==\n%s\n[y/N]: ' "$title" "$text" >&2
-           read -r answer || return 1
+           answer="$(plain_read_line)" || return 1
            [[ "$answer" =~ ^[Yy] ]] ;;
     esac
 }
@@ -160,7 +187,7 @@ tui_input() {
         whiptail) value=$(whiptail --title "SealForge — $title" --inputbox "$prompt" 12 78 "$default" 3>&1 1>&2 2>&3) || return 1 ;;
         dialog) value=$(dialog --title "SealForge — $title" --inputbox "$prompt" 12 78 "$default" 3>&1 1>&2 2>&3) || return 1 ;;
         *) printf '\n== SealForge — %s ==\n%s\n[%s]: ' "$title" "$prompt" "$default" >&2
-           read -r value || return 1
+           value="$(plain_read_line)" || return 1
            [[ -n "$value" ]] || value="$default" ;;
     esac
     printf '%s' "$value"
@@ -323,7 +350,7 @@ detect_tui() {
         fi
         printf '\nA full-screen TUI needs whiptail or dialog. Install the helper now? [y/N]: '
         local answer=""
-        read -r answer || true
+        answer="$(plain_read_line)" || true
         if [[ "$answer" =~ ^[Yy]$ ]] && install_tui_helper; then
             if command -v whiptail >/dev/null 2>&1; then TUI="whiptail"
             elif command -v dialog >/dev/null 2>&1; then TUI="dialog"
@@ -2770,6 +2797,7 @@ are preserved. Containers will be briefly interrupted."
 
 main_menu() {
     local install_label="Install / reconfigure"
+    local release_label="${SEALFORGE_RELEASE_TAG:-development}"
     local -a backup_action=(restore_install "Install from system backup")
     local -a operations=()
     if [[ -f "$STATE_FILE" ]]; then
@@ -2780,7 +2808,7 @@ main_menu() {
     local choice
     choice=$(tui_menu "Main menu" "SealForge at $DEPLOY_DIR
 
-Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB" \
+Release: $release_label   Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB" \
         install "$install_label" \
         "${backup_action[@]}" \
         settings "Update environment settings" \
@@ -2922,6 +2950,9 @@ while (($#)); do
             DRY_RUN=true; shift ;;
         --self-test)
             SELF_TEST=true; shift ;;
+        --version)
+            printf 'SealForge TUI %s\n' "${SEALFORGE_RELEASE_TAG:-development}"
+            exit 0 ;;
         --help|-h)
             usage; exit 0 ;;
         *)
