@@ -195,7 +195,7 @@ without asking for digest values.
 | Pull fails | Rollback of `.env` (version + digests); returns error. |
 | Compose up fails | Rollback of `.env` (version + digests); returns error. |
 | Health check fails | No rollback; stack left for troubleshooting; returns error. |
-| SOURCE != hub | "Upgrade unavailable" — switch to Hub first. |
+| SOURCE != hub | "Upgrade unavailable" — upgrade is only for Hub-source deployments. |
 | User cancels at any prompt | No changes to `.env` or the deployment. |
 
 ### Local source update
@@ -304,9 +304,14 @@ Changing only `SEALFORGE_HTTPS_PORT` does not require a new certificate.
 
 ## Image sources and Compose overlays
 
-Docker Hub (`SOURCE=hub`) is the default. Local source builds are available for
-development or air-gapped installations with `--source local` or
-`SEALFORGE_TUI_SOURCE=local`.
+Docker Hub (`SOURCE=hub`) is the default. Local source builds are an advanced
+startup mode for development or air-gapped installations: start the TUI with
+`--source local`. The source is fixed for that deployment and is not offered in
+the settings menu.
+
+```bash
+sudo bash -c "$(curl -fsSL https://getsealforge.com/install)" sealforge-install --source local
+```
 
 The TUI always uses `docker-compose.yml` and adds:
 
@@ -366,10 +371,9 @@ name under **Advanced settings** to start clean.
 ## Install flow
 
 1. Preflight: Linux, architecture, Docker, Compose, required commands.
-2. Image source (Docker Hub by default, local explicitly), TLS certificate
-   choice, public URL, PostgreSQL user, passwords and USB overlay. Docker Hub
-   mode verifies signed release metadata and fills the tag and image digests
-   automatically.
+2. TLS certificate choice, public URL, PostgreSQL user, passwords and USB
+   overlay. Docker Hub mode verifies signed release metadata and fills the tag
+   and image digests automatically.
 3. Optional **Advanced settings** review of all deployment settings.
 4. Confirmation and a review screen; secrets are never printed.
 5. Deployment files copied to the deployment directory; ownership fixed and
@@ -513,7 +517,7 @@ containers or volumes.
 - **Docker Hub 404 / pull denied** — the image may not be published yet, the
   tag may be prerelease-only, or the manifest may not include the host
   architecture. Verify the signed release metadata and published image indexes
-  first; otherwise use the local source build.
+  first; otherwise use a local-source deployment.
 - **Port in use** — Docker Compose reports the bind conflict; stop the
   conflicting service or choose another port. The TUI validates the port range
   (1–65535) but does not preflight host availability. Changing the port

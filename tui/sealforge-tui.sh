@@ -40,11 +40,8 @@ DISTRO_LIKE=""
 DISTRO_NAME="unknown"
 ARCH="$(uname -m)"
 PROJECT_NAME="sealforge"
-SOURCE="${SEALFORGE_TUI_SOURCE:-hub}"
-case "$SOURCE" in
-    hub|local) ;;
-    *) printf 'SealForge TUI: ERROR: SEALFORGE_TUI_SOURCE must be hub or local.\n' >&2; exit 2 ;;
-esac
+# Hub is the only default. Local source builds are opt-in with --source local.
+SOURCE="hub"
 USB=false
 HOTPLUG_INSTALLED=false
 HOST_PCSCD_STOPPED=false
@@ -107,7 +104,7 @@ Usage:
 
 Options:
   --dir PATH    Deployment directory (default: $DEFAULT_DEPLOY_DIR)
-  --source MODE Image source: hub (default) or local
+  --source MODE Image source: hub (default) or local (advanced build)
   --dry-run     Print planned actions without changing the host
   --self-test   Validate the script and its Compose/ENV coverage, then exit
   --version     Print the TUI release version and exit
@@ -824,7 +821,6 @@ settings_menu() {
         if [[ ! -f "$STATE_FILE" ]]; then
             choices+=("project" "Compose project name: $PROJECT_NAME")
         fi
-        choices+=("source" "Image source: $SOURCE")
         choices+=("usb" "USB token overlay: $USB")
         choices+=("review" "Review and apply")
 
@@ -845,8 +841,6 @@ increase it automatically." ;;
                 project=$(tui_input "Compose project" "Project name (lowercase)." "$PROJECT_NAME") || continue
                 [[ "$project" =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]] || { tui_msg "Invalid project" "Use lowercase letters, digits, underscore or hyphen."; continue; }
                 PROJECT_NAME="$project" ;;
-            source)
-                choose_source || continue ;;
             usb)
                 if [[ "$USB" == "true" ]]; then USB=false; else USB=true; fi ;;
             *)
@@ -962,22 +956,10 @@ then retry. Manual tag or digest entry is not supported."
 Image tag and digests were applied automatically from the signed metadata."
 }
 
-choose_source() {
-    local choice
-    choice=$(tui_menu "Image source" "How should the SealForge images be provided?" \
-        local "Build from this source tree (amd64 / arm64)" \
-        hub "Pull digest-pinned images from Docker Hub") || return 1
-    if [[ "$choice" == "hub" ]]; then
-        # The protected register must include the host platform; the preflight
-        # below fails closed if the selected tag does not publish it.
+first_run_wizard() {
+    if [[ "$SOURCE" == "hub" ]]; then
         prompt_hub_inputs || return 1
     fi
-    SOURCE="$choice"
-    return 0
-}
-
-first_run_wizard() {
-    choose_source || return 1
 
     local url
     url=$(tui_input "Public URL" "HTTPS URL users will open. The TLS certificate must match this host." "${VALUES[SEALFORGE_PUBLIC_URL]}") || return 1

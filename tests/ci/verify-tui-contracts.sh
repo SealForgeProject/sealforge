@@ -138,8 +138,8 @@ grep -Fq 'tls_runtime rollback' "$workdir/tls-rollback-dryrun.log" \
 
 # Local build flow: HTTPS is always on; no certificate is supplied, so the
 # first start generates exactly one self-signed certificate.
-printf 'install\nlocal\n\ngenerate\n\ny\nn\nn\ny\nquit\n' \
-    | run_flow local-flow bash tui/sealforge-tui.sh --dry-run --dir "$workdir/local-flow"
+printf 'install\n\ngenerate\n\ny\nn\nn\ny\nquit\n' \
+    | run_flow local-flow bash tui/sealforge-tui.sh --source local --dry-run --dir "$workdir/local-flow"
 [[ ! -e "$workdir/local-flow" ]] \
     || { echo "dry run created files: $workdir/local-flow" >&2; exit 1; }
 
@@ -161,9 +161,9 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=tls.test" \
     -out "$fixtures/cert.pem" >/dev/null 2>&1
 chmod 644 "$fixtures/cert.pem"
 chmod 600 "$fixtures/key.pem"
-printf 'install\nlocal\nhttps://tls.test\nprovide\n%s\n%s\n\n\ny\nn\nn\ny\nquit\n' \
+printf 'install\nhttps://tls.test\nprovide\n%s\n%s\n\n\ny\nn\nn\ny\nquit\n' \
     "$fixtures/cert.pem" "$fixtures/key.pem" \
-    | run_flow tls-provide bash tui/sealforge-tui.sh --dry-run --dir "$workdir/tls-provide"
+    | run_flow tls-provide bash tui/sealforge-tui.sh --source local --dry-run --dir "$workdir/tls-provide"
 grep -Fq 'TLS certificate validated; it is imported before the first start' "$workdir/tls-provide.log" \
     || { echo "FAIL: a supplied certificate was not validated" >&2; exit 1; }
 grep -Fq 'TLS candidate valid.' "$workdir/tls-provide.log" \
@@ -178,9 +178,9 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=other.test" \
     -out "$fixtures/other-cert.pem" >/dev/null 2>&1
 chmod 644 "$fixtures/other-cert.pem"
 chmod 600 "$fixtures/other-key.pem"
-printf 'install\nlocal\nhttps://tls.test\nprovide\n%s\n%s\n\nquit\n' \
+printf 'install\nhttps://tls.test\nprovide\n%s\n%s\n\nquit\n' \
     "$fixtures/other-cert.pem" "$fixtures/other-key.pem" \
-    | run_flow tls-reject bash tui/sealforge-tui.sh --dry-run --dir "$workdir/tls-reject"
+    | run_flow tls-reject bash tui/sealforge-tui.sh --source local --dry-run --dir "$workdir/tls-reject"
 grep -Fq 'TLS certificate rejected' "$workdir/tls-reject.log" \
     || { echo "FAIL: a certificate with the wrong SAN was not rejected" >&2; exit 1; }
 grep -Fq 'does not match the public host' "$workdir/tls-reject.log" \
@@ -194,7 +194,7 @@ grep -Fq 'does not match the public host' "$workdir/tls-reject.log" \
 (
     export SEALFORGE_RELEASE_TAG=v1.2.3
     export PATH="$workdir/stub:$PATH"
-    printf 'install\nhub\n\ngenerate\n\ny\nn\nn\ny\nquit\n' \
+    printf 'install\n\ngenerate\n\ny\nn\nn\ny\nquit\n' \
         | run_flow hub-flow bash tui/sealforge-tui.sh --dry-run --dir "$workdir/hub-flow"
 )
 if ! grep -Fq 'Signed release metadata verified: v1.2.3' "$workdir/hub-flow.log"; then
