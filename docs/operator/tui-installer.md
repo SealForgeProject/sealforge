@@ -223,8 +223,8 @@ managed at runtime in the Admin UI.
 | `WORKER_MEM_LIMIT` | `2g` | Signing service memory limit. The TUI derives it from `SEALFORGE_MAX_UPLOAD_SIZE` (upload + 1 GiB) and raises it when the upload limit grows; a larger manual value is preserved. Equal memory and swap limit means no swap. |
 | `PKCS11_DIR` | `./pkcs11` | Host directory mounted read-only at `/usr/lib/pkcs11`. |
 | `TRUST_DIR` | `./trust` | Host CA directory imported into the worker trust store. |
-| `SEALFORGE_HTTPS_PORT` | `443` | Host HTTPS port; TUI validates 1–65535. Container listens on `443`. |
-| `SEALFORGE_PUBLIC_URL` | `https://<hostname>` | Client-facing URL; the certificate must match this host. |
+| `SEALFORGE_HTTPS_PORT` | `443` | Host HTTPS port; asked after the public FQDN during first install and validated 1–65535. Container listens on `443`. |
+| `SEALFORGE_PUBLIC_URL` | `https://<hostname>` | Client-facing URL built from the public FQDN and HTTPS port; editable under Advanced settings. The certificate must match the host. |
 | `SEALFORGE_MAX_UPLOAD_SIZE` | `1024` | Upload limit in MiB, integer `1`–`4096`. The Web service receives the value with an `m` suffix. |
 | `SEALFORGE_IMAGE_VERSION` | empty | Strict SemVer release tag; Docker Hub mode only. Populated automatically from signed release metadata. |
 | `SEALFORGE_WEB_IMAGE_DIGEST` | empty | 64-character lowercase SHA-256 index digest; Docker Hub mode only. Populated automatically from signed release metadata. |
@@ -285,7 +285,8 @@ CI runners.
 
 ### Changing HTTPS port
 
-`SEALFORGE_HTTPS_PORT` is exposed under **Advanced settings** during first install,
+`SEALFORGE_HTTPS_PORT` is asked during first install, immediately after the
+public FQDN. It is also exposed under **Advanced settings** during first install
 and under **Update environment settings** on reconfigure. The TUI validates the
 port range (`1`–`65535`) but does not preflight the port — Docker Compose reports
 bind conflicts when the host port is already in use.
@@ -373,9 +374,11 @@ name under **Advanced settings** to start clean.
 ## Install flow
 
 1. Preflight: Linux, architecture, Docker, Compose, required commands.
-2. TLS certificate choice, public URL, PostgreSQL user, passwords and USB
-   overlay. Docker Hub mode verifies signed release metadata and fills the tag
-   and image digests automatically.
+2. Public FQDN, HTTPS port (default `443`), TLS certificate choice, PostgreSQL
+   user, passwords and USB overlay. The TUI builds `SEALFORGE_PUBLIC_URL` as
+   `https://<fqdn>` (or `https://<fqdn>:<port>` for a non-443 port). Docker Hub
+   mode verifies signed release metadata and fills the tag and image digests
+   automatically.
 3. Optional **Advanced settings** review of all deployment settings.
 4. Confirmation and a review screen; secrets are never printed.
 5. Deployment files copied to the deployment directory; ownership fixed and

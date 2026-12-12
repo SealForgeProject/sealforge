@@ -957,15 +957,49 @@ then retry. Manual tag or digest entry is not supported."
 Image tag and digests were applied automatically from the signed metadata."
 }
 
+validate_public_host() {
+    local host="${1%.}"
+    [[ -n "$host" && ${#host} -le 253 ]] || return 1
+    [[ "$host" != *..* ]] || return 1
+    local -a labels=()
+    IFS=. read -r -a labels <<<"$host"
+    ((${#labels[@]} > 0)) || return 1
+    local label
+    for label in "${labels[@]}"; do
+        [[ ${#label} -ge 1 && ${#label} -le 63 ]] || return 1
+        [[ "$label" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$ ]] || return 1
+    done
+}
+
 first_run_wizard() {
     if [[ "$SOURCE" == "hub" ]]; then
         prompt_hub_inputs || return 1
     fi
 
-    local url
-    url=$(tui_input "Public URL" "HTTPS URL users will open. The TLS certificate must match this host." "${VALUES[SEALFORGE_PUBLIC_URL]}") || return 1
-    validate_setting SEALFORGE_PUBLIC_URL "$url" || return 1
-    VALUES[SEALFORGE_PUBLIC_URL]="$url"
+    local current_url="${VALUES[SEALFORGE_PUBLIC_URL]}"
+    local public_host="" public_port="443"
+    if [[ "$current_url" =~ ^https://([^/:]+)(:([0-9]+))?/?$ ]]; then
+        public_host="${BASH_REMATCH[1]}"
+        public_port="${BASH_REMATCH[3]:-443}"
+    fi
+    [[ -n "$public_host" ]] || public_host="$(hostname -f 2>/dev/null || hostname 2>/dev/null || printf 'sealforge.local')"
+
+    public_host=$(tui_input "Public hostname" "FQDN clients will use. Do not include https://, a path, or a port." "$public_host") || return 1
+    public_host="${public_host%.}"
+    if ! validate_public_host "$public_host"; then
+        tui_msg "Invalid hostname" "Use a hostname or IPv4 address without a scheme, path, port or spaces."
+        return 1
+    fi
+
+    public_port=$(tui_input "HTTPS port" "Host port for HTTPS. Use 443 unless a reverse proxy or custom port requires otherwise." "$public_port") || return 1
+    validate_setting SEALFORGE_HTTPS_PORT "$public_port" || return 1
+    public_port=$((10#$public_port))
+
+    VALUES[SEALFORGE_PUBLIC_URL]="https://$public_host"
+    if [[ "$public_port" != "443" ]]; then
+        VALUES[SEALFORGE_PUBLIC_URL]+=":$public_port"
+    fi
+    VALUES[SEALFORGE_HTTPS_PORT]="$public_port"
 
     TLS_IMPORT_CERT=""
     TLS_IMPORT_KEY=""
@@ -2899,6 +2933,23 @@ self_test() {
     version_ge v5.7.1 2.24.4 || { err "version_ge rejected a newer major version"; failures=$((failures + 1)); }
     if version_ge 2.24.3 2.24.4; then
         err "version_ge accepted an older patch version"
+        failures=$((failures + 1))
+    fi
+
+    # Public hostname validation.
+    validate_public_host "sealforge.example.com" || { err "valid FQDN rejected"; failures=$((failures + 1)); }
+    validate_public_host "localhost" || { err "single-label host rejected"; failures=$((failures + 1)); }
+    validate_public_host "192.168.1.10" || { err "IPv4 host rejected"; failures=$((failures + 1)); }
+    if validate_public_host "https://sealforge.example.com"; then
+        err "hostname with scheme accepted"
+        failures=$((failures + 1))
+    fi
+    if validate_public_host "sealforge.example.com:8443"; then
+        err "hostname with port accepted"
+        failures=$((failures + 1))
+    fi
+    if validate_public_host "bad..example.com"; then
+        err "empty label accepted"
         failures=$((failures + 1))
     fi
 
