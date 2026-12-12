@@ -98,9 +98,9 @@ public sealed class ReleaseUpdateService : IReleaseUpdateService
         {
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex)
         {
-            // Update checks are advisory; never surface a network failure.
+            // Update checks are advisory; never surface a failure.
             _logger.LogDebug(ex, "Release update check failed.");
         }
     }
