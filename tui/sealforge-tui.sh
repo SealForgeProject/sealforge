@@ -2806,9 +2806,9 @@ main_menu() {
         operations=(service "Service control (start / stop / restart)" usb "USB token / hotplug")
     fi
     local choice
-    choice=$(tui_menu "Main menu" "SealForge at $DEPLOY_DIR
+    choice=$(tui_menu "Main menu — $release_label" "SealForge at $DEPLOY_DIR — release $release_label
 
-Release: $release_label   Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB" \
+Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB" \
         install "$install_label" \
         "${backup_action[@]}" \
         settings "Update environment settings" \
