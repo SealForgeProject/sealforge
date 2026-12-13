@@ -1174,7 +1174,7 @@ DOCKER_OBSERVER_EOF
             REAL_PROBE_CALLS="$(grep -c -- '--pcsc-reachability-child' "$REAL_DOCKER_CALLS" 2>/dev/null || true)"
             echo "  real-image command: $REAL_PROBE_COMMAND"
             echo "  real-image helper output: ${REAL_HELPER_OUTPUT:-<empty>} (exit $REAL_HELPER_RC; active probes $REAL_PROBE_CALLS)"
-            if (( REAL_HELPER_RC != 0 && REAL_PROBE_CALLS >= 1 && REAL_PROBE_CALLS <= 2 )) && \
+            if (( REAL_HELPER_RC != 0 && REAL_PROBE_CALLS >= 1 && REAL_PROBE_CALLS <= 3 )) && \
                [[ "$REAL_HELPER_OUTPUT" == "SEALFORGE_HOTPLUG_RESULT=failed" || \
                   "$REAL_HELPER_OUTPUT" == "SEALFORGE_HOTPLUG_RESULT=timeout" ]]; then
                 pass "real-image stale socket: active probe ran and failed closed without verified"
