@@ -2187,11 +2187,25 @@ usb_show_failure() {
 
 hotplug_installer_path() {
     local source="$SCRIPT_DIR/deploy/scripts/sealforge-hotplug-install.sh"
-    if [[ -f "$source" && "$SCRIPT_DIR" != "$DEPLOY_DIR" ]]; then
-        printf '%s' "$source"
-    else
+    if [[ "$SCRIPT_DIR" == "$DEPLOY_DIR" ]]; then
         printf '%s' "$DEPLOY_DIR/deploy/scripts/sealforge-hotplug-install.sh"
+        return 0
     fi
+
+    # The release bundle is extracted under /tmp, whose world-writable parent
+    # is intentionally rejected by the installer's source trust check. Stage
+    # only the four hotplug artifacts inside the root-owned deployment.
+    local stage="$DEPLOY_DIR/.sealforge-hotplug-stage"
+    rm -rf "$stage"
+    install -d -o 0 -g 0 -m 0750 "$stage" "$stage/scripts" "$stage/udev" "$stage/systemd"
+    install -o 0 -g 0 -m 0750         "$SCRIPT_DIR/deploy/scripts/sealforge-hotplug-install.sh"         "$SCRIPT_DIR/deploy/scripts/pcscd-hotplug-rescan" "$stage/scripts/"
+    install -o 0 -g 0 -m 0644         "$SCRIPT_DIR/deploy/udev/99-sealforge-token.rules" "$stage/udev/"
+    install -o 0 -g 0 -m 0644         "$SCRIPT_DIR/deploy/systemd/sealforge-pcscd-hotplug.service" "$stage/systemd/"
+    printf '%s' "$stage/scripts/sealforge-hotplug-install.sh"
+}
+
+cleanup_hotplug_stage() {
+    rm -rf "$DEPLOY_DIR/.sealforge-hotplug-stage"
 }
 
 cmd_usb_repair() {
@@ -2218,9 +2232,11 @@ worker is not restarted by this action." || return 0
 
     local output
     if ! output="$(run bash "$script" install 2>&1)"; then
+        cleanup_hotplug_stage
         usb_show_failure "USB repair failed" "$output"
         return 1
     fi
+    cleanup_hotplug_stage
     if [[ "$DRY_RUN" != "true" ]]; then
         HOTPLUG_INSTALLED=true
         save_state
@@ -2260,9 +2276,11 @@ This writes root-owned files under /usr/local/libexec, /etc/udev and
 /etc/systemd. The USB overlay must already be enabled." || return 0
     local output
     if ! output="$(run bash "$script" install 2>&1)"; then
+        cleanup_hotplug_stage
         usb_show_failure "USB hotplug installation failed" "$output"
         return 1
     fi
+    cleanup_hotplug_stage
     if [[ "$DRY_RUN" != "true" ]]; then
         HOTPLUG_INSTALLED=true
         save_state
@@ -2289,9 +2307,11 @@ the pcscd sidecar must be restarted manually from this menu." || return 0
     [[ "$script" != "$DEPLOY_DIR"/* ]] || assert_deploy_file_trust "$script"
     local output
     if ! output="$(run bash "$script" uninstall 2>&1)"; then
+        cleanup_hotplug_stage
         usb_show_failure "USB hotplug removal failed" "$output"
         return 1
     fi
+    cleanup_hotplug_stage
     if [[ "$DRY_RUN" != "true" ]]; then
         HOTPLUG_INSTALLED=false
         save_state
@@ -3114,7 +3134,7 @@ self_test() {
         tls_prepare_check tls_prepare_effective \
         cmd_tls_status cmd_tls_import \
         cmd_tls_csr cmd_tls_install_response cmd_tls_menu \
-        cmd_service_control cmd_usb_menu cmd_usb_diagnostics cmd_usb_repair hotplug_installer_path \
+        cmd_service_control cmd_usb_menu cmd_usb_diagnostics cmd_usb_repair hotplug_installer_path cleanup_hotplug_stage \
         cmd_usb_install cmd_usb_remove \
         cmd_usb_rescan cmd_usb_restart_sidecar cmd_usb_logs hotplug_chain_present \
         cmd_usb_stop_host_pcscd cmd_usb_restore_host_pcscd \
