@@ -394,10 +394,10 @@ DOCKEREOF
     fi
     EXEC_CALLS_F="$(grep -c 'exec.*failure-container' "$LOG_F" || true)"
     RESTART_CALLS_F="$(grep -c 'restart.*failure-container' "$LOG_F" || true)"
-    if (( EXEC_CALLS_F == 3 )); then
-        pass "helper: ConnectionFailed probe → exactly three bounded attempts"
+    if (( EXEC_CALLS_F == 5 )); then
+        pass "helper: ConnectionFailed probe → exactly five bounded attempts"
     else
-        fail "helper: ConnectionFailed probe → $EXEC_CALLS_F verification attempts (expected 3)"
+        fail "helper: ConnectionFailed probe → $EXEC_CALLS_F verification attempts (expected 5)"
     fi
     if (( RESTART_CALLS_F == 1 )); then
         pass "helper: ConnectionFailed probe → restart was not retried"
@@ -423,10 +423,10 @@ DOCKEREOF
         fail "helper: hanging active PC/SC probe → unexpected result output"
     fi
     EXEC_CALLS_G="$(grep -c 'exec.*timeout-container' "$LOG_G" || true)"
-    if (( EXEC_CALLS_G == 3 )); then
-        pass "helper: hanging active PC/SC probe → exactly three bounded attempts"
+    if (( EXEC_CALLS_G == 5 )); then
+        pass "helper: hanging active PC/SC probe → exactly five bounded attempts"
     else
-        fail "helper: hanging active PC/SC probe → $EXEC_CALLS_G verification attempts (expected 3)"
+        fail "helper: hanging active PC/SC probe → $EXEC_CALLS_G verification attempts (expected 5)"
     fi
 
     # ── Scenario: deliberately broken active-probe mapping must be rejected ──
@@ -592,7 +592,7 @@ DOCKEREOF
     assert_const "list timeout" "readonly docker_list_timeout=2s"
     assert_const "action timeout" "readonly docker_action_timeout=15s"
     assert_const "verification timeout" "readonly docker_verify_timeout=5s"
-    assert_const "verification attempts" "readonly verification_attempts=3"
+    assert_const "verification attempts" "readonly verification_attempts=5"
     assert_const "worker binary" "readonly worker_binary=/app/SealForge.Worker.Jsign"
     assert_const "probe argument" "readonly pcsc_reachability_argument=--pcsc-reachability-child"
     assert_const "probe socket" "readonly pcsc_socket=/run/pcscd/pcscd.comm"
@@ -1174,7 +1174,7 @@ DOCKER_OBSERVER_EOF
             REAL_PROBE_CALLS="$(grep -c -- '--pcsc-reachability-child' "$REAL_DOCKER_CALLS" 2>/dev/null || true)"
             echo "  real-image command: $REAL_PROBE_COMMAND"
             echo "  real-image helper output: ${REAL_HELPER_OUTPUT:-<empty>} (exit $REAL_HELPER_RC; active probes $REAL_PROBE_CALLS)"
-            if (( REAL_HELPER_RC != 0 && REAL_PROBE_CALLS >= 1 && REAL_PROBE_CALLS <= 3 )) && \
+            if (( REAL_HELPER_RC != 0 && REAL_PROBE_CALLS >= 1 && REAL_PROBE_CALLS <= 5 )) && \
                [[ "$REAL_HELPER_OUTPUT" == "SEALFORGE_HOTPLUG_RESULT=failed" || \
                   "$REAL_HELPER_OUTPUT" == "SEALFORGE_HOTPLUG_RESULT=timeout" ]]; then
                 pass "real-image stale socket: active probe ran and failed closed without verified"

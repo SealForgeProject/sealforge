@@ -1933,6 +1933,12 @@ hotplug_service_state() {
     fi
 }
 
+hotplug_service_result() {
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl show --property=Result --value sealforge-pcscd-hotplug.service 2>/dev/null || true
+    fi
+}
+
 hotplug_configured_project() {
     if [[ -f "$HOTPLUG_PROJECT_FILE" ]]; then
         sed -n '1p' "$HOTPLUG_PROJECT_FILE" 2>/dev/null || true
@@ -2105,8 +2111,8 @@ usb_status_text() {
     service="$(hotplug_service_state)"
     [[ -n "$service" ]] || service="unknown"
     configured="$(hotplug_configured_project)"
-    printf 'TUI release: %s\nProject: %s\nUSB overlay: %s\nHotplug chain: %s\nService: %s\nConfigured project: %s\n' \
-        "${SEALFORGE_RELEASE_TAG:-development}" "$PROJECT_NAME" "$USB" "$chain" "$service" "$configured"
+    printf 'TUI release: %s\nProject: %s\nUSB overlay: %s\nHotplug chain: %s\nService: %s\nLast result: %s\nConfigured project: %s\n' \
+        "${SEALFORGE_RELEASE_TAG:-development}" "$PROJECT_NAME" "$USB" "$chain" "$service" "$(hotplug_service_result)" "$configured"
     if command -v systemctl >/dev/null 2>&1; then
         printf 'Host pcscd.service: %s\nHost pcscd.socket: %s\n' \
             "$(host_pcscd_unit_state pcscd.service)" \
@@ -2201,15 +2207,16 @@ cmd_usb_repair() {
         tui_msg "Hotplug unavailable" "systemd and udev are required for automatic hotplug. The stack can still use the USB overlay."
         return 0
     fi
-    local script="$DEPLOY_DIR/deploy/scripts/sealforge-hotplug-install.sh"
+    local script
+    script="$(hotplug_installer_path)"
     [[ -f "$script" ]] || { tui_msg "USB repair" "Hotplug installer is missing: $script"; return 0; }
-    assert_deploy_file_trust "$script"
+    [[ "$script" != "$DEPLOY_DIR"/* ]] || assert_deploy_file_trust "$script"
     tui_yesno "Repair USB stack" "Repair the host hotplug chain, restart the pcscd sidecar, and verify the reader?
 
 This writes root-owned udev/systemd files and briefly restarts pcscd. The signing
 worker is not restarted by this action." || return 0
 
-    local output sidecar_id
+    local output
     if ! output="$(run bash "$script" install 2>&1)"; then
         usb_show_failure "USB repair failed" "$output"
         return 1
@@ -2219,40 +2226,11 @@ worker is not restarted by this action." || return 0
         save_state
     fi
 
-    sidecar_id="$(compose ps -q sealforge-pcscd 2>/dev/null | head -n 1)"
-    if [[ -z "$sidecar_id" ]]; then
-        tui_msg "USB repair" "The pcscd sidecar is not running. Start the stack from Service control, then retry."
-        return 0
-    fi
-    if ! output="$(run docker_local restart "$sidecar_id" 2>&1)"; then
-        usb_show_failure "pcscd restart failed" "$output"
-        return 1
-    fi
     if [[ "$DRY_RUN" == "true" ]]; then
-        tui_msg "USB repair" "Dry run: the hotplug chain and pcscd restart were not applied."
+        tui_msg "USB repair" "Dry run: the hotplug chain and service restart were not applied."
         return 0
     fi
-
-    run systemctl reset-failed sealforge-pcscd-hotplug.service >/dev/null 2>&1 || true
-    output="$(usb_probe_worker)"
-    case "$output" in
-        "Reachable readers="*)
-            local readers="${output#Reachable readers=}"
-            if [[ "$readers" =~ ^[0-9]+$ ]] && ((readers > 0)); then
-                tui_msg "USB stack repaired" "Hotplug chain is installed and the pcscd sidecar was restarted.
-
-PC/SC is reachable with $readers reader(s). If the token is still missing, run
-USB token diagnostics and check the PKCS#11 module path and token objects."
-            else
-                tui_msg "USB stack repaired" "Hotplug chain is installed and pcscd restarted, but no reader is visible to the worker.
-
-Check the VM USB passthrough, host pcscd ownership, and USB token diagnostics."
-            fi ;;
-        *) tui_msg "USB repair incomplete" "Hotplug chain is installed, but PC/SC verification returned:
-$output
-
-Run USB token diagnostics and inspect the hotplug logs." ;;
-    esac
+    cmd_usb_rescan
 }
 
 cmd_usb_install() {
@@ -2323,33 +2301,33 @@ the pcscd sidecar must be restarted manually from this menu." || return 0
 
 cmd_usb_rescan() {
     if ! hotplug_chain_present; then
-        tui_msg "Hotplug rescan" "No USB hotplug chain is installed. Run Repair USB stack first."
+        tui_msg "Hotplug service" "No USB hotplug chain is installed. Run Repair USB stack first."
         return 0
     fi
     if ! command -v systemctl >/dev/null 2>&1; then
-        tui_msg "Hotplug rescan" "systemctl is unavailable."
+        tui_msg "Hotplug service" "systemctl is unavailable."
         return 0
     fi
-    local output journal
+    local output journal result
     run systemctl reset-failed sealforge-pcscd-hotplug.service >/dev/null 2>&1 || true
-    if ! output="$(run systemctl start sealforge-pcscd-hotplug.service 2>&1)"; then
+    if ! output="$(run systemctl restart sealforge-pcscd-hotplug.service 2>&1)"; then
         journal="$(journalctl -u sealforge-pcscd-hotplug.service --no-pager -n 25 2>&1 || true)"
-        usb_show_failure "Hotplug rescan failed" "$output"$'\n\n'"$journal"
+        usb_show_failure "Hotplug service failed" "$output"$'\n\n'"$journal"
         return 1
     fi
     if [[ "$DRY_RUN" == "true" ]]; then
-        tui_msg "USB rescan" "Dry run: the hotplug service was not started."
+        tui_msg "Hotplug service" "Dry run: the service was not restarted."
         return 0
     fi
+    result="$(hotplug_service_result)"
     output="$(usb_probe_worker)"
-    case "$output" in
-        "Reachable readers="*)
-            tui_msg "USB rescan" "Hotplug rescan completed.
+    journal="$(journalctl -u sealforge-pcscd-hotplug.service --no-pager -n 12 2>&1 || true)"
+    tui_text "Hotplug service restarted" "Service result: ${result:-unknown}
 
-$output" ;;
-        *) tui_msg "USB rescan" "Hotplug rescan completed, but PC/SC verification returned:
-$output" ;;
-    esac
+PC/SC: $output
+
+Recent service log:
+$journal"
 }
 
 cmd_usb_restart_sidecar() {
@@ -2419,7 +2397,7 @@ cmd_usb_menu() {
         local -a usb_choices=(
             diagnostics "Run token / reader diagnostics"
             repair "Repair USB stack (hotplug + pcscd)"
-            rescan "Trigger hotplug rescan"
+            rescan "Restart hotplug service"
             restart "Restart pcscd sidecar"
         )
         if [[ "$HOST_PCSCD_STOPPED" == "true" ]]; then

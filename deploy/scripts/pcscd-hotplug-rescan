@@ -14,7 +14,7 @@ readonly docker_timeout_grace=0.5s
 readonly docker_list_timeout=2s
 readonly docker_action_timeout=15s
 readonly docker_verify_timeout=5s
-readonly verification_attempts=3
+readonly verification_attempts=5
 readonly worker_binary=/app/SealForge.Worker.Jsign
 readonly pcsc_reachability_argument=--pcsc-reachability-child
 readonly pcsc_socket=/run/pcscd/pcscd.comm
@@ -91,7 +91,12 @@ if (( restart_rc != 0 )); then
     exit 1
 fi
 
-verification_timeouts=0
+# pcscd may still be starting when restart returns. Give it a short fixed
+# grace period; then retry exec failures instead of misclassifying them as
+# probe timeouts.
+sleep 2
+probe_timeouts=0
+probe_failures=0
 for ((attempt = 1; attempt <= verification_attempts; attempt++)); do
     probe_output=''
     probe_rc=0
@@ -107,14 +112,14 @@ for ((attempt = 1; attempt <= verification_attempts; attempt++)); do
     fi
 
     if (( probe_rc == 124 || probe_rc == 137 )); then
-        ((verification_timeouts += 1))
+        ((probe_timeouts += 1))
+        sleep 1
         continue
     fi
 
     if (( probe_rc != 0 )); then
-        if [[ -z "$probe_output" ]]; then
-            ((verification_timeouts += 1))
-        fi
+        ((probe_failures += 1))
+        sleep 1
         continue
     fi
 
@@ -124,17 +129,19 @@ for ((attempt = 1; attempt <= verification_attempts; attempt++)); do
             exit 0
             ;;
         ConnectionFailed|SocketMissing|NotApplicable|NotConfigured|Unknown)
+            ((probe_failures += 1))
             ;;
         '')
-            ((verification_timeouts += 1))
+            ((probe_failures += 1))
             ;;
         *)
-            ((verification_timeouts += 1))
+            ((probe_failures += 1))
             ;;
     esac
+    sleep 1
 done
 
-if (( verification_timeouts == verification_attempts )); then
+if (( probe_timeouts == verification_attempts )); then
     printf '%s\n' 'SEALFORGE_HOTPLUG_RESULT=timeout'
 else
     printf '%s\n' 'SEALFORGE_HOTPLUG_RESULT=failed'
