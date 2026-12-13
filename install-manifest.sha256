@@ -1,6 +1,6 @@
-# SealForge v0.9.12 release manifest
+# SealForge v0.9.13 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-ccf0904876b6430b7fb9fb94785489d82d0b9500a20b72f76d043f35b55b7616  0640  a  sealforge-v0.9.12.tar.gz
+50bef251d8112725b803eb8d2457e5b31faf1812571fc6cbc91528919cc1d919  0640  a  sealforge-v0.9.13.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -14,7 +14,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .gith
 72fd0e29137f888f0cf9f2a19c8c94cd5da08e47a89c8add31b0c15ded5026e8  0640  f  .github/workflows/release.yml
 327f18501973bf05dabf5a55b1c775a08e603facf5703b86e15e141c9849f689  0640  f  .gitignore
 5a29f0023791766ca40743a7c5d7a60cffee2ff12ff52cf2e05cf4c43fc6c7bd  0640  f  CONTRIBUTING.md
-d3ee1d43687551c6aa7855419b21bf11203557147873102d34e6a45333583244  0640  f  Directory.Build.props
+dabeda2c65cc4bd6d832ede130e99c0ab049b2ed7cb432ec0479cf51a71c803a  0640  f  Directory.Build.props
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICENSE
 530e015d451a9ac9394a818695a12cd5cf67e310c39065e1130622396ad003c4  0640  f  NOTICE
 4895c01d2e3e6c426d0f46b288f294ccdb5f3bcb9ec6e67c8a992ab36e305208  0640  f  README.md
@@ -39,7 +39,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deplo
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/nginx/conf.d
 e2c16a9487cdf424f84ac80e5bd15f25f1a1f6318a01782c3beb0eb402319df6  0640  f  deploy/nginx/conf.d/default.conf
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/scripts
-8835207387fad570910ac7f5adc12710557b432ec80e2a8625c26298caf7ff1e  0640  f  deploy/scripts/pcscd-hotplug-rescan
+2d26ec54e6ad7b44f7e32280378e7ac5ed14d4fbef5917a53b7ef9d4fe57dd11  0640  f  deploy/scripts/pcscd-hotplug-rescan
 1a9d23ec11fa75e4a343c72cafca0b27127f19277024005f330a35638425df3c  0750  f  deploy/scripts/resolve-opensc-module.sh
 32be87e6c9b5c4179b29c04d299a8e3f67791c9c3fa0944bb32c678dd958fb56  0750  f  deploy/scripts/sealforge-hotplug-install.sh
 10ac6a322edb9aa16cd4350f7381abe46154abfb1db03b43f161aae509916fff  0640  f  deploy/scripts/sealforge-tls.py
@@ -670,7 +670,7 @@ e88097de65b084bbda4bda558d06e7caad18cc640f94c7acc027d7903f27a51c  0640  f  tests
 d93062a078196de900f09e93b9e76385c3412b5851ba3522cd496f4752c8e826  0750  f  tests/ci/verify-bootstrap-contracts.sh
 3af1aa7d1cc7dc5f31453a69de9953a98a673076bbe34955c9f1dd9388ce7d4e  0750  f  tests/ci/verify-ca-import.sh
 d81b6286f51036868076c7803664c550f665396367d740a04c94224b23279fdf  0640  f  tests/ci/verify-compose-usb.py
-7b56eef76a82415d35fc186c5af278f2a48a43743a1412f0f55a3713985be456  0750  f  tests/ci/verify-hotplug-contracts.sh
+c60b9ee66858727eb04829925d69a6585359da98400e624b34bea65025ba38f4  0750  f  tests/ci/verify-hotplug-contracts.sh
 63ca6274919cba82f4b5278ce39e036e8b25cf792f094b6b0b4325e88174c262  0750  f  tests/ci/verify-nginx-runtime.sh
 5eca24b76558c34149d3f303d5e5a64cbf6a561d47fc6c77e99d396c667a26f9  0750  f  tests/ci/verify-pcscd-sidecar.sh
 11e894c7a4af5046215d07670ce746cdfa44a8dad2c0a247aeeb0d3c0ed7eca6  0750  f  tests/ci/verify-pcscd-version.sh
