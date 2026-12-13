@@ -2105,8 +2105,8 @@ usb_status_text() {
     service="$(hotplug_service_state)"
     [[ -n "$service" ]] || service="unknown"
     configured="$(hotplug_configured_project)"
-    printf 'Project: %s\nUSB overlay: %s\nHotplug chain: %s\nService: %s\nConfigured project: %s\n' \
-        "$PROJECT_NAME" "$USB" "$chain" "$service" "$configured"
+    printf 'TUI release: %s\nProject: %s\nUSB overlay: %s\nHotplug chain: %s\nService: %s\nConfigured project: %s\n' \
+        "${SEALFORGE_RELEASE_TAG:-development}" "$PROJECT_NAME" "$USB" "$chain" "$service" "$configured"
     if command -v systemctl >/dev/null 2>&1; then
         printf 'Host pcscd.service: %s\nHost pcscd.socket: %s\n' \
             "$(host_pcscd_unit_state pcscd.service)" \
@@ -2144,7 +2144,7 @@ cmd_usb_diagnostics() {
         sh -c 'ls -l /dev/bus/usb/*/* 2>/dev/null || echo "no USB nodes"' 2>&1 || true)"$'\n'
     output+=$'== PKCS#11 files visible to the worker ==\n'
     output+="$(compose exec -T sealforge-worker-jsign \
-        sh -c 'find /usr/lib/pkcs11 -maxdepth 1 \\( -type f -o -type l \\) -printf "%f\\n" | sort' 2>&1 || true)"$'\n'
+        sh -c 'ls -1A /usr/lib/pkcs11 | sort' 2>&1 || true)"$'\n'
     output+=$'== Worker PC/SC reachability ==\n'
     output+="$(usb_probe_worker)"$'\n'
     output+=$'== Last hotplug service lines ==\n'
@@ -2233,6 +2233,7 @@ worker is not restarted by this action." || return 0
         return 0
     fi
 
+    run systemctl reset-failed sealforge-pcscd-hotplug.service >/dev/null 2>&1 || true
     output="$(usb_probe_worker)"
     case "$output" in
         "Reachable readers="*)
@@ -2330,6 +2331,7 @@ cmd_usb_rescan() {
         return 0
     fi
     local output journal
+    run systemctl reset-failed sealforge-pcscd-hotplug.service >/dev/null 2>&1 || true
     if ! output="$(run systemctl start sealforge-pcscd-hotplug.service 2>&1)"; then
         journal="$(journalctl -u sealforge-pcscd-hotplug.service --no-pager -n 25 2>&1 || true)"
         usb_show_failure "Hotplug rescan failed" "$output"$'\n\n'"$journal"
@@ -2417,6 +2419,7 @@ cmd_usb_menu() {
         local -a usb_choices=(
             diagnostics "Run token / reader diagnostics"
             repair "Repair USB stack (hotplug + pcscd)"
+            rescan "Trigger hotplug rescan"
             restart "Restart pcscd sidecar"
         )
         if [[ "$HOST_PCSCD_STOPPED" == "true" ]]; then
@@ -2433,6 +2436,7 @@ cmd_usb_menu() {
         case "$choice" in
             diagnostics) cmd_usb_diagnostics ;;
             repair) cmd_usb_repair ;;
+            rescan) cmd_usb_rescan ;;
             restart) cmd_usb_restart_sidecar ;;
             stop-host) cmd_usb_stop_host_pcscd ;;
             restore-host) cmd_usb_restore_host_pcscd ;;

@@ -109,7 +109,10 @@ state, and whether `systemd`/`udev` are available.
   worker PC/SC reachability, and recent hotplug lines. It can optionally inspect
   PKCS#11 slots and token objects for a module path you provide.
 - **Repair USB stack** installs or repairs the helper, udev rule and systemd
-  unit, restarts only the pcscd sidecar, and verifies the visible reader count.
+  unit, resets a failed hotplug state, restarts only the pcscd sidecar, and
+  verifies the visible reader count.
+- **Trigger hotplug rescan** clears a previous failed service state, starts the
+  hotplug service, and reports the current PC/SC result.
 - **Restart pcscd sidecar** restarts only that container directly, without
   Compose dependency propagation, and reports the PC/SC result.
 - **Remove hotplug chain** deletes the host udev/systemd integration without
