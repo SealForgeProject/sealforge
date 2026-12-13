@@ -2179,6 +2179,15 @@ usb_show_failure() {
     tui_text "$title" "${output:-No command output was captured.}"
 }
 
+hotplug_installer_path() {
+    local source="$SCRIPT_DIR/deploy/scripts/sealforge-hotplug-install.sh"
+    if [[ -f "$source" && "$SCRIPT_DIR" != "$DEPLOY_DIR" ]]; then
+        printf '%s' "$source"
+    else
+        printf '%s' "$DEPLOY_DIR/deploy/scripts/sealforge-hotplug-install.sh"
+    fi
+}
+
 cmd_usb_repair() {
     if [[ "$USB" != "true" ]]; then
         tui_msg "USB overlay disabled" "Enable the USB token overlay under Update environment settings first."
@@ -2262,9 +2271,10 @@ The stack still runs with the USB overlay. After replugging the token, restart t
 After replugging the token, restart the pcscd sidecar from this menu."
         return 0
     fi
-    local script="$DEPLOY_DIR/deploy/scripts/sealforge-hotplug-install.sh"
+    local script
+    script="$(hotplug_installer_path)"
     [[ -f "$script" ]] || { tui_msg "Hotplug" "Hotplug installer not found: $script"; return 0; }
-    assert_deploy_file_trust "$script"
+    [[ "$script" != "$DEPLOY_DIR"/* ]] || assert_deploy_file_trust "$script"
     tui_yesno "Install USB hotplug" "Install or repair the host udev/systemd chain for project '$PROJECT_NAME'?
 
 This writes root-owned files under /usr/local/libexec, /etc/udev and
@@ -2294,9 +2304,10 @@ cmd_usb_remove() {
 
 Containers and the USB overlay are not changed. After replugging the token,
 the pcscd sidecar must be restarted manually from this menu." || return 0
-    local script="$DEPLOY_DIR/deploy/scripts/sealforge-hotplug-install.sh"
+    local script
+    script="$(hotplug_installer_path)"
     [[ -f "$script" ]] || { tui_msg "Hotplug" "Hotplug installer not found: $script"; return 0; }
-    assert_deploy_file_trust "$script"
+    [[ "$script" != "$DEPLOY_DIR"/* ]] || assert_deploy_file_trust "$script"
     local output
     if ! output="$(run bash "$script" uninstall 2>&1)"; then
         usb_show_failure "USB hotplug removal failed" "$output"
@@ -3116,7 +3127,7 @@ self_test() {
         tls_prepare_check tls_prepare_effective \
         cmd_tls_status cmd_tls_import \
         cmd_tls_csr cmd_tls_install_response cmd_tls_menu \
-        cmd_service_control cmd_usb_menu cmd_usb_diagnostics cmd_usb_repair \
+        cmd_service_control cmd_usb_menu cmd_usb_diagnostics cmd_usb_repair hotplug_installer_path \
         cmd_usb_install cmd_usb_remove \
         cmd_usb_rescan cmd_usb_restart_sidecar cmd_usb_logs hotplug_chain_present \
         cmd_usb_stop_host_pcscd cmd_usb_restore_host_pcscd \
