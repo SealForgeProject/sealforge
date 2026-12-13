@@ -1,6 +1,6 @@
 # SealForge v0.9.7 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-6f99a953e9ab0b52b553c4b2be2c78139788e4b6914248b4c2ff0e5a2f425bc8  0640  a  sealforge-v0.9.7.tar.gz
+db7990eff8ed74ac776f5ce5d74e424c3858d33052e28fc54df938b700b08124  0640  a  sealforge-v0.9.7.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -39,14 +39,14 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deplo
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/nginx/conf.d
 e2c16a9487cdf424f84ac80e5bd15f25f1a1f6318a01782c3beb0eb402319df6  0640  f  deploy/nginx/conf.d/default.conf
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/scripts
-81ff7b6612eddbd0a9d453489a2e3326dff115f995c2eb127484c2b8754f78d1  0640  f  deploy/scripts/pcscd-hotplug-rescan
+66d86c9f3d183d1f9f328984f8907270663660b8911e763db9c3e6753c8f3190  0640  f  deploy/scripts/pcscd-hotplug-rescan
 1a9d23ec11fa75e4a343c72cafca0b27127f19277024005f330a35638425df3c  0750  f  deploy/scripts/resolve-opensc-module.sh
 32be87e6c9b5c4179b29c04d299a8e3f67791c9c3fa0944bb32c678dd958fb56  0750  f  deploy/scripts/sealforge-hotplug-install.sh
 10ac6a322edb9aa16cd4350f7381abe46154abfb1db03b43f161aae509916fff  0640  f  deploy/scripts/sealforge-tls.py
 cc1d317a267a01cc59735280fdf7dc028283b8d53f87bb59df8f67c513b15f20  0750  f  deploy/scripts/verify-production-images.sh
 b21b532e83d1c99f1358beab459c8ddf7669e85f4766f53909028ade677d8e32  0750  f  deploy/scripts/version-grammar.sh
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/systemd
-33e960c5a905c5fe989e10cd7944a97f330ca37a946eebd371a9b0c752b8bb9f  0640  f  deploy/systemd/sealforge-pcscd-hotplug.service
+f428e025253074fc2c7eda94500fb96b19ddaa25ef50de2400190d18dcefec29  0640  f  deploy/systemd/sealforge-pcscd-hotplug.service
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/udev
 f9a0e97758a95cdde1f1e3262fdd7c8c3ce4386274e1330b94e8dac49eccce4b  0640  f  deploy/udev/99-sealforge-token.rules
 33b5493a87c10e3523341796e6e4d9e1d1ce35eaf3f663d912d3d4ffe50ddf33  0640  f  docker-compose.prod.yml
@@ -68,7 +68,7 @@ b4817a102e179c65442d429707e401142d9afc6c52274f9d1629c5020049063f  0640  f  docs/
 3e593c719cfa5292d93eb572635979706bb7b7d05abb3e0fde0b54b8e94c0df7  0640  f  docs/operator/physical-token-smoke-test.md
 64ef063e931eca09b44dbe56ae7d093e664660c32f5a04c54a6dc1c9d146f999  0640  f  docs/operator/pin-protection.md
 fca31dbf82237709869ca0514d6f86e0f4f0459606fecf53dd2a3a072ea37505  0640  f  docs/operator/trust-store.md
-0b15248ea681b8838eb83ea3d89dbadb035659e452a4e166d44f41f35aa27eb3  0640  f  docs/operator/tui-installer.md
+211b51b83f37e656ff7587e791cf17846cd5fb2dfc97b72f4c71053bc7820e28  0640  f  docs/operator/tui-installer.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts
 210b5da1d4ac591394fc6475538c529950357e3778d9fea7fa0b7c77c386ae7e  0750  f  scripts/bootstrap.sh
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src
@@ -670,7 +670,7 @@ e88097de65b084bbda4bda558d06e7caad18cc640f94c7acc027d7903f27a51c  0640  f  tests
 d93062a078196de900f09e93b9e76385c3412b5851ba3522cd496f4752c8e826  0750  f  tests/ci/verify-bootstrap-contracts.sh
 3af1aa7d1cc7dc5f31453a69de9953a98a673076bbe34955c9f1dd9388ce7d4e  0750  f  tests/ci/verify-ca-import.sh
 d81b6286f51036868076c7803664c550f665396367d740a04c94224b23279fdf  0640  f  tests/ci/verify-compose-usb.py
-95d93ab11b0dbcf56ffd02fd56966375e74f104be6a95348d618ce0ba617635a  0750  f  tests/ci/verify-hotplug-contracts.sh
+60587a90a237ccbce25d10c7c82171fc25fea4a8aba3b59106132bd193f83d9d  0750  f  tests/ci/verify-hotplug-contracts.sh
 63ca6274919cba82f4b5278ce39e036e8b25cf792f094b6b0b4325e88174c262  0750  f  tests/ci/verify-nginx-runtime.sh
 5eca24b76558c34149d3f303d5e5a64cbf6a561d47fc6c77e99d396c667a26f9  0750  f  tests/ci/verify-pcscd-sidecar.sh
 11e894c7a4af5046215d07670ce746cdfa44a8dad2c0a247aeeb0d3c0ed7eca6  0750  f  tests/ci/verify-pcscd-version.sh
@@ -681,4 +681,4 @@ b78523b9f3469b516f58814a2c72c8cead218c1bcd43c41f28ca7c7d152d7a0c  0750  f  tests
 6438bde58cc924d6cf3546e6a304fc7a7d66c8d8cfb32209fc1fd5e718267f52  0640  f  tests/ci/verify_nginx_runtime.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tui
 4e20c70b8a6d407071f8cf9aed18559f7b1e9dcb0e915e56728a3b565c9fca06  0640  f  tui/sealforge-backup.py
-cd61d687e270b30b64dbc0e408917cf5a5a1a7fe8237900a1ab63ae6bf9b0593  0750  f  tui/sealforge-tui.sh
+25fd98007af5350f753a7d2583e869b9a30407944c4a3fc53ea19f10f8995184  0750  f  tui/sealforge-tui.sh
