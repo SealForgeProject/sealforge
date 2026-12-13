@@ -77,7 +77,7 @@ deployments show **Upgrade from Docker Hub**; local-source deployments show
 | Update environment settings | Edit any deployment value and redeploy. |
 | Status and health | Compose service state and the `/health` response. |
 | Service control | Start, stop or restart all services without removing containers, volumes or images. |
-| USB token / hotplug | Show host hotplug and host pcscd status, install or repair the udev/systemd chain, remove it, rescan readers, restart the pcscd sidecar, stop/restore host pcscd with explicit confirmation, and show hotplug logs. |
+| USB token / hotplug | Show host hotplug and host pcscd status, run token/reader diagnostics, repair the USB stack, restart the pcscd sidecar, remove the hotplug chain, stop/restore host pcscd with explicit confirmation, and show hotplug logs. |
 | Show logs | Tail 120 lines for one service or all services. |
 | Set up first administrator | Create the first Local administrator (password read without echo). |
 | TLS certificate | Show the active certificate, import a PEM pair (optionally with its CA), generate a CSR, install a signed response, roll back, or run a verified probe. |
@@ -100,13 +100,24 @@ data** for teardown.
 
 ### USB token / hotplug
 
-The USB menu manages only the shared host chain. It shows the USB overlay,
-chain and service state, the configured project, host `pcscd.service` and
-`pcscd.socket` state, and whether `systemd`/`udev` are available. **Install /
-repair** writes the helper, udev rule and systemd unit; **Remove** deletes them;
-**Rescan** starts the hotplug service; **Restart pcscd sidecar** restarts only
-that container directly, without Compose dependency propagation and reports the
-visible PC/SC reader count; **Show hotplug logs** reads the systemd journal.
+The USB menu manages the shared host chain. It shows the USB overlay, chain and
+service state, the configured project, host `pcscd.service` and `pcscd.socket`
+state, and whether `systemd`/`udev` are available.
+
+- **Run token / reader diagnostics** collects host USB devices, PC/SC reader
+  and ATR data, sidecar device nodes, the module files visible to the worker,
+  worker PC/SC reachability, and recent hotplug lines. It can optionally inspect
+  PKCS#11 slots and token objects for a module path you provide.
+- **Repair USB stack** installs or repairs the helper, udev rule and systemd
+  unit, restarts only the pcscd sidecar, and verifies the visible reader count.
+- **Restart pcscd sidecar** restarts only that container directly, without
+  Compose dependency propagation, and reports the PC/SC result.
+- **Remove hotplug chain** deletes the host udev/systemd integration without
+  changing containers or the USB overlay.
+- **Show hotplug logs** reads the systemd journal.
+
+Long command output and failures are shown in a TUI dialog instead of being
+left in the terminal behind the menu.
 
 The host `pcscd` service can hold the USB reader, so the sidecar may see no
 reader. **Stop host pcscd** stops both units only after explicit confirmation;

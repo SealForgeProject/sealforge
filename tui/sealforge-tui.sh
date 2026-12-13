@@ -157,12 +157,31 @@ plain_read_line() {
     printf '%s' "$value"
 }
 
+# Estimate how many rows a message needs at the standard 78-column dialog
+# width. Keeps short confirmations compact instead of showing a scrollbar.
+tui_message_lines() {
+    local text="$1" max="$2" min="$3"
+    local lines=0 line
+    while IFS= read -r line; do
+        lines=$((lines + ((${#line} + 71) / 72)))
+    done <<<"$text"
+    ((lines < min)) && lines="$min"
+    ((lines > max)) && lines="$max"
+    printf '%d' "$lines"
+}
+
 tui_msg() {
     local title="$1"; shift
     local text="$*"
+    local lines height
+    local -a scroll_args=()
+    lines="$(tui_message_lines "$text" 18 1)"
+    height=$((lines + 4))
+    ((height < 8)) && height=8
+    ((lines >= 18)) && scroll_args+=(--scrolltext)
     case "$TUI" in
-        whiptail) whiptail --title "SealForge — $title" --scrolltext --msgbox "$text" 22 78 ;;
-        dialog) dialog --title "SealForge — $title" --scrolltext --msgbox "$text" 22 78 ;;
+        whiptail) whiptail --title "SealForge — $title" "${scroll_args[@]}" --msgbox "$text" "$height" 78 ;;
+        dialog) dialog --title "SealForge — $title" "${scroll_args[@]}" --msgbox "$text" "$height" 78 ;;
         *) printf '\n== SealForge — %s ==\n%s\n\n' "$title" "$text" >&2 ;;
     esac
 }
@@ -170,9 +189,13 @@ tui_msg() {
 tui_yesno() {
     local title="$1"; shift
     local text="$*"
+    local lines height
+    lines="$(tui_message_lines "$text" 14 1)"
+    height=$((lines + 6))
+    ((height < 10)) && height=10
     case "$TUI" in
-        whiptail) whiptail --title "SealForge — $title" --yesno "$text" 18 76 ;;
-        dialog) dialog --title "SealForge — $title" --yesno "$text" 18 76 ;;
+        whiptail) whiptail --title "SealForge — $title" --yesno "$text" "$height" 76 ;;
+        dialog) dialog --title "SealForge — $title" --yesno "$text" "$height" 76 ;;
         *) local answer=""
            printf '\n== SealForge — %s ==\n%s\n[y/N]: ' "$title" "$text" >&2
            answer="$(plain_read_line)" || return 1
@@ -1656,7 +1679,7 @@ install_hotplug() {
         warn "USB hotplug helper needs systemd/udev; skipping its installation."
         return 0
     fi
-    [[ -f "$script" ]] || { warn "Hotplug installer not found: $script"; return 0; }
+    [[ -f "$script" ]] || { tui_msg "Hotplug" "Hotplug installer not found: $script"; return 0; }
     assert_deploy_file_trust "$script"
     info "Installing the USB hotplug chain ..."
     if [[ "$DRY_RUN" == "true" ]]; then
@@ -1962,7 +1985,7 @@ restore_host_pcscd_impl() {
         fi
     done
     if ((failed)); then
-        warn "Host pcscd restore did not complete. Inspect systemctl status pcscd.service pcscd.socket and retry."
+        tui_msg "Host pcscd" "Host pcscd restore did not complete. Inspect the host unit state and retry."
         return 1
     fi
     if [[ "$DRY_RUN" != "true" ]]; then
@@ -1990,7 +2013,7 @@ Restore their original active/enabled state now?" || return 0
 
 cmd_usb_stop_host_pcscd() {
     if ! command -v systemctl >/dev/null 2>&1; then
-        warn "systemctl is unavailable; host pcscd state cannot be changed."
+        tui_msg "Host pcscd" "systemctl is unavailable; host pcscd state cannot be changed."
         return 0
     fi
     if [[ "$HOST_PCSCD_STOPPED" == "true" ]]; then
@@ -2054,7 +2077,7 @@ holds the USB reader and the worker sees no reader." || return 0
         fi
     done
     if ((failed)); then
-        warn "Host pcscd stop/disable did not complete. Inspect systemctl status pcscd.service pcscd.socket and use Restore host pcscd to return to the recorded state."
+        tui_msg "Host pcscd" "Host pcscd stop/disable did not complete. Use Restore host pcscd to return to the recorded state."
         return 1
     fi
     ok "Host pcscd stopped; disableable units were disabled. Restart the pcscd sidecar, then use Restore host pcscd when finished."
@@ -2062,7 +2085,7 @@ holds the USB reader and the worker sees no reader." || return 0
 
 cmd_usb_restore_host_pcscd() {
     if ! command -v systemctl >/dev/null 2>&1; then
-        warn "systemctl is unavailable; host pcscd state cannot be changed."
+        tui_msg "Host pcscd" "systemctl is unavailable; host pcscd state cannot be changed."
         return 0
     fi
     if [[ "$HOST_PCSCD_STOPPED" != "true" ]]; then
@@ -2105,6 +2128,123 @@ usb_status_text() {
     fi
 }
 
+cmd_usb_diagnostics() {
+    if [[ "$USB" != "true" ]]; then
+        tui_msg "USB diagnostics" "The USB token overlay is disabled. Enable it under Update environment settings first."
+        return 0
+    fi
+    local output="" module
+    output+=$'== Host USB ==\n'
+    output+="$(lsusb 2>&1 || printf 'lsusb is unavailable.\n')"$'\n'
+    output+=$'== PC/SC readers ==\n'
+    output+="$(compose exec -T sealforge-worker-jsign \
+        sh -c 'opensc-tool --list-readers; opensc-tool -a' 2>&1 || true)"$'\n'
+    output+=$'== USB device nodes in the pcscd sidecar ==\n'
+    output+="$(compose exec -T sealforge-pcscd \
+        sh -c 'ls -l /dev/bus/usb/*/* 2>/dev/null || echo "no USB nodes"' 2>&1 || true)"$'\n'
+    output+=$'== PKCS#11 files visible to the worker ==\n'
+    output+="$(compose exec -T sealforge-worker-jsign \
+        sh -c 'find /usr/lib/pkcs11 -maxdepth 1 \\( -type f -o -type l \\) -printf "%f\\n" | sort' 2>&1 || true)"$'\n'
+    output+=$'== Worker PC/SC reachability ==\n'
+    output+="$(usb_probe_worker)"$'\n'
+    output+=$'== Last hotplug service lines ==\n'
+    output+="$(journalctl -u sealforge-pcscd-hotplug.service --no-pager -n 20 2>&1 || true)"
+
+    module="$(tui_input "PKCS#11 module" "Absolute module path inside the worker. Leave empty to skip slot/object inspection." "")" || return 0
+    if [[ -n "$module" ]]; then
+        output+=$'\n== PKCS#11 slots ==\n'
+        output+="$(compose exec -T sealforge-worker-jsign \
+            pkcs11-tool --module "$module" -L 2>&1 || true)"$'\n'
+        output+=$'== Token objects ==\n'
+        output+="$(compose exec -T sealforge-worker-jsign \
+            pkcs11-tool --module "$module" -O 2>&1 || true)"
+    fi
+    tui_text "USB token diagnostics" "$output"
+}
+
+usb_probe_worker() {
+    local output="" attempt
+    for attempt in 1 2 3 4 5; do
+        output="$(compose exec -T sealforge-worker-jsign \
+            /app/SealForge.Worker.Jsign --pcsc-reachability-child /run/pcscd/pcscd.comm 2>&1 || true)"
+        [[ "$output" == "Reachable readers="* ]] && break
+        [[ "$DRY_RUN" == "true" ]] && break
+        sleep 1
+    done
+    printf '%s' "${output:-no response}"
+}
+
+usb_show_failure() {
+    local title="$1" output="$2"
+    tui_text "$title" "${output:-No command output was captured.}"
+}
+
+cmd_usb_repair() {
+    if [[ "$USB" != "true" ]]; then
+        tui_msg "USB overlay disabled" "Enable the USB token overlay under Update environment settings first."
+        return 0
+    fi
+    if [[ "$PROJECT_NAME" != "sealforge" ]]; then
+        tui_msg "Hotplug unavailable" "The shared hotplug chain supports only the default Compose project name 'sealforge'. The stack can still use the USB overlay."
+        return 0
+    fi
+    if ! command -v systemctl >/dev/null 2>&1 || ! command -v udevadm >/dev/null 2>&1; then
+        tui_msg "Hotplug unavailable" "systemd and udev are required for automatic hotplug. The stack can still use the USB overlay."
+        return 0
+    fi
+    local script="$DEPLOY_DIR/deploy/scripts/sealforge-hotplug-install.sh"
+    [[ -f "$script" ]] || { tui_msg "USB repair" "Hotplug installer is missing: $script"; return 0; }
+    assert_deploy_file_trust "$script"
+    tui_yesno "Repair USB stack" "Repair the host hotplug chain, restart the pcscd sidecar, and verify the reader?
+
+This writes root-owned udev/systemd files and briefly restarts pcscd. The signing
+worker is not restarted by this action." || return 0
+
+    local output sidecar_id
+    if ! output="$(run bash "$script" install 2>&1)"; then
+        usb_show_failure "USB repair failed" "$output"
+        return 1
+    fi
+    if [[ "$DRY_RUN" != "true" ]]; then
+        HOTPLUG_INSTALLED=true
+        save_state
+    fi
+
+    sidecar_id="$(compose ps -q sealforge-pcscd 2>/dev/null | head -n 1)"
+    if [[ -z "$sidecar_id" ]]; then
+        tui_msg "USB repair" "The pcscd sidecar is not running. Start the stack from Service control, then retry."
+        return 0
+    fi
+    if ! output="$(run docker_local restart "$sidecar_id" 2>&1)"; then
+        usb_show_failure "pcscd restart failed" "$output"
+        return 1
+    fi
+    if [[ "$DRY_RUN" == "true" ]]; then
+        tui_msg "USB repair" "Dry run: the hotplug chain and pcscd restart were not applied."
+        return 0
+    fi
+
+    output="$(usb_probe_worker)"
+    case "$output" in
+        "Reachable readers="*)
+            local readers="${output#Reachable readers=}"
+            if [[ "$readers" =~ ^[0-9]+$ ]] && ((readers > 0)); then
+                tui_msg "USB stack repaired" "Hotplug chain is installed and the pcscd sidecar was restarted.
+
+PC/SC is reachable with $readers reader(s). If the token is still missing, run
+USB token diagnostics and check the PKCS#11 module path and token objects."
+            else
+                tui_msg "USB stack repaired" "Hotplug chain is installed and pcscd restarted, but no reader is visible to the worker.
+
+Check the VM USB passthrough, host pcscd ownership, and USB token diagnostics."
+            fi ;;
+        *) tui_msg "USB repair incomplete" "Hotplug chain is installed, but PC/SC verification returned:
+$output
+
+Run USB token diagnostics and inspect the hotplug logs." ;;
+    esac
+}
+
 cmd_usb_install() {
     if [[ "$USB" != "true" ]]; then
         tui_msg "USB overlay disabled" "Enable the USB token overlay under Update environment settings first."
@@ -2123,21 +2263,22 @@ After replugging the token, restart the pcscd sidecar from this menu."
         return 0
     fi
     local script="$DEPLOY_DIR/deploy/scripts/sealforge-hotplug-install.sh"
-    [[ -f "$script" ]] || { warn "Hotplug installer not found: $script"; return 0; }
+    [[ -f "$script" ]] || { tui_msg "Hotplug" "Hotplug installer not found: $script"; return 0; }
     assert_deploy_file_trust "$script"
     tui_yesno "Install USB hotplug" "Install or repair the host udev/systemd chain for project '$PROJECT_NAME'?
 
 This writes root-owned files under /usr/local/libexec, /etc/udev and
 /etc/systemd. The USB overlay must already be enabled." || return 0
-    if ! run bash "$script" install; then
-        warn "Hotplug installation failed. Inspect the helper output and retry."
+    local output
+    if ! output="$(run bash "$script" install 2>&1)"; then
+        usb_show_failure "USB hotplug installation failed" "$output"
         return 1
     fi
     if [[ "$DRY_RUN" != "true" ]]; then
         HOTPLUG_INSTALLED=true
         save_state
     fi
-    ok "USB hotplug chain installed or repaired."
+    tui_msg "USB hotplug" "The host udev/systemd chain was installed or repaired."
 }
 
 cmd_usb_remove() {
@@ -2146,7 +2287,7 @@ cmd_usb_remove() {
             HOTPLUG_INSTALLED=false
             save_state
         fi
-        info "No USB hotplug chain is installed."
+        tui_msg "Hotplug" "No USB hotplug chain is installed."
         return 0
     fi
     tui_yesno "Remove USB hotplug" "Remove the host udev/systemd hotplug chain?
@@ -2154,44 +2295,59 @@ cmd_usb_remove() {
 Containers and the USB overlay are not changed. After replugging the token,
 the pcscd sidecar must be restarted manually from this menu." || return 0
     local script="$DEPLOY_DIR/deploy/scripts/sealforge-hotplug-install.sh"
-    [[ -f "$script" ]] || { warn "Hotplug installer not found: $script"; return 0; }
+    [[ -f "$script" ]] || { tui_msg "Hotplug" "Hotplug installer not found: $script"; return 0; }
     assert_deploy_file_trust "$script"
-    if ! run bash "$script" uninstall; then
-        warn "Hotplug removal failed. Inspect the helper output and retry."
+    local output
+    if ! output="$(run bash "$script" uninstall 2>&1)"; then
+        usb_show_failure "USB hotplug removal failed" "$output"
         return 1
     fi
     if [[ "$DRY_RUN" != "true" ]]; then
         HOTPLUG_INSTALLED=false
         save_state
     fi
-    ok "USB hotplug chain removed."
+    tui_msg "USB hotplug" "The host udev/systemd chain was removed."
 }
 
 cmd_usb_rescan() {
     if ! hotplug_chain_present; then
-        warn "No USB hotplug chain is installed."
+        tui_msg "Hotplug rescan" "No USB hotplug chain is installed. Run Repair USB stack first."
         return 0
     fi
     if ! command -v systemctl >/dev/null 2>&1; then
-        warn "systemctl is unavailable."
+        tui_msg "Hotplug rescan" "systemctl is unavailable."
         return 0
     fi
-    if ! run systemctl start sealforge-pcscd-hotplug.service; then
-        warn "Hotplug rescan failed. Check the hotplug logs from this menu."
+    local output journal
+    if ! output="$(run systemctl start sealforge-pcscd-hotplug.service 2>&1)"; then
+        journal="$(journalctl -u sealforge-pcscd-hotplug.service --no-pager -n 25 2>&1 || true)"
+        usb_show_failure "Hotplug rescan failed" "$output"$'\n\n'"$journal"
         return 1
     fi
-    ok "USB reader rescan requested."
+    if [[ "$DRY_RUN" == "true" ]]; then
+        tui_msg "USB rescan" "Dry run: the hotplug service was not started."
+        return 0
+    fi
+    output="$(usb_probe_worker)"
+    case "$output" in
+        "Reachable readers="*)
+            tui_msg "USB rescan" "Hotplug rescan completed.
+
+$output" ;;
+        *) tui_msg "USB rescan" "Hotplug rescan completed, but PC/SC verification returned:
+$output" ;;
+    esac
 }
 
 cmd_usb_restart_sidecar() {
     if [[ "$USB" != "true" ]]; then
-        warn "The USB overlay is disabled."
+        tui_msg "pcscd restart" "The USB overlay is disabled."
         return 0
     fi
     local sidecar_id
     sidecar_id="$(compose ps -q sealforge-pcscd 2>/dev/null | head -n 1)"
     if [[ -z "$sidecar_id" ]]; then
-        warn "The pcscd sidecar is not running. Use Service control to start the stack."
+        tui_msg "pcscd restart" "The pcscd sidecar is not running. Use Service control to start the stack."
         return 0
     fi
     tui_yesno "Restart pcscd sidecar" "Restart only the pcscd sidecar to re-enumerate USB readers?
@@ -2199,31 +2355,36 @@ cmd_usb_restart_sidecar() {
 Compose dependency restart would also restart the signing worker; this action
 restarts the sidecar container directly. The signing worker may need the PIN
 again after the reader is re-enumerated." || return 0
-    if ! run docker_local restart "$sidecar_id"; then
-        warn "pcscd restart failed. Check the service logs from this menu."
+    local output reachability readers
+    if ! output="$(run docker_local restart "$sidecar_id" 2>&1)"; then
+        usb_show_failure "pcscd restart failed" "$output"
         return 1
     fi
     if [[ "$DRY_RUN" != "true" ]]; then
-        local reachability readers
-        reachability="$(compose exec -T sealforge-worker-jsign \
-            /app/SealForge.Worker.Jsign --pcsc-reachability-child /run/pcscd/pcscd.comm 2>/dev/null || true)"
+        reachability="$(usb_probe_worker)"
         case "$reachability" in
             "Reachable readers="*)
                 readers="${reachability#Reachable readers=}"
                 if [[ "$readers" =~ ^[0-9]+$ ]]; then
                     if ((readers == 0)); then
-                        warn "pcscd is reachable but no reader is visible to the worker. Check USB passthrough; the host pcscd service may hold the reader."
+                        tui_msg "pcscd restarted" "pcscd is reachable, but no reader is visible to the worker.
+
+Check VM USB passthrough; the host pcscd service may hold the reader."
                     else
-                        ok "PC/SC reachable with $readers reader(s) visible."
+                        tui_msg "pcscd restarted" "PC/SC is reachable with $readers reader(s) visible."
                     fi
                 else
-                    warn "pcscd restarted, but the reader count was not understood: ${reachability}."
+                    tui_msg "pcscd restarted" "The reader count was not understood: $reachability"
                 fi ;;
-            Reachable) ;;
-            *) warn "pcscd restarted, but PC/SC reachability was not confirmed: ${reachability:-no response}." ;;
+            Reachable)
+                tui_msg "pcscd restarted" "pcscd is reachable." ;;
+            *)
+                tui_msg "pcscd restarted" "PC/SC reachability was not confirmed:
+$reachability" ;;
         esac
+    else
+        tui_msg "pcscd restart" "Dry run: the sidecar was not restarted."
     fi
-    ok "pcscd sidecar restarted without restarting the worker."
 }
 
 cmd_usb_logs() {
@@ -2243,30 +2404,29 @@ cmd_usb_menu() {
     local choice
     while :; do
         local -a usb_choices=(
-            install "Install / repair hotplug chain"
-            remove "Remove hotplug chain"
-            rescan "Rescan USB reader"
+            diagnostics "Run token / reader diagnostics"
+            repair "Repair USB stack (hotplug + pcscd)"
             restart "Restart pcscd sidecar"
-            stop-host "Stop host pcscd (frees the reader)"
         )
         if [[ "$HOST_PCSCD_STOPPED" == "true" ]]; then
             usb_choices+=(restore-host "Restore host pcscd")
+        else
+            usb_choices+=(stop-host "Stop host pcscd (frees the reader)")
         fi
         usb_choices+=(
             logs "Show hotplug logs"
-            refresh "Refresh status"
+            remove "Remove hotplug chain"
             back "Back to main menu"
         )
         choice=$(tui_menu "USB token / hotplug" "$(usb_status_text)" "${usb_choices[@]}") || return 0
         case "$choice" in
-            install) cmd_usb_install ;;
-            remove) cmd_usb_remove ;;
-            rescan) cmd_usb_rescan ;;
+            diagnostics) cmd_usb_diagnostics ;;
+            repair) cmd_usb_repair ;;
             restart) cmd_usb_restart_sidecar ;;
             stop-host) cmd_usb_stop_host_pcscd ;;
             restore-host) cmd_usb_restore_host_pcscd ;;
             logs) cmd_usb_logs ;;
-            refresh) ;;
+            remove) cmd_usb_remove ;;
             back) return 0 ;;
         esac
     done
@@ -2956,7 +3116,8 @@ self_test() {
         tls_prepare_check tls_prepare_effective \
         cmd_tls_status cmd_tls_import \
         cmd_tls_csr cmd_tls_install_response cmd_tls_menu \
-        cmd_service_control cmd_usb_menu cmd_usb_install cmd_usb_remove \
+        cmd_service_control cmd_usb_menu cmd_usb_diagnostics cmd_usb_repair \
+        cmd_usb_install cmd_usb_remove \
         cmd_usb_rescan cmd_usb_restart_sidecar cmd_usb_logs hotplug_chain_present \
         cmd_usb_stop_host_pcscd cmd_usb_restore_host_pcscd \
         maybe_restore_host_pcscd restore_host_pcscd_impl \

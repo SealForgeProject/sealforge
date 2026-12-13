@@ -394,10 +394,10 @@ DOCKEREOF
     fi
     EXEC_CALLS_F="$(grep -c 'exec.*failure-container' "$LOG_F" || true)"
     RESTART_CALLS_F="$(grep -c 'restart.*failure-container' "$LOG_F" || true)"
-    if (( EXEC_CALLS_F == 2 )); then
-        pass "helper: ConnectionFailed probe → exactly two bounded attempts"
+    if (( EXEC_CALLS_F == 3 )); then
+        pass "helper: ConnectionFailed probe → exactly three bounded attempts"
     else
-        fail "helper: ConnectionFailed probe → $EXEC_CALLS_F verification attempts (expected 2)"
+        fail "helper: ConnectionFailed probe → $EXEC_CALLS_F verification attempts (expected 3)"
     fi
     if (( RESTART_CALLS_F == 1 )); then
         pass "helper: ConnectionFailed probe → restart was not retried"
@@ -423,10 +423,10 @@ DOCKEREOF
         fail "helper: hanging active PC/SC probe → unexpected result output"
     fi
     EXEC_CALLS_G="$(grep -c 'exec.*timeout-container' "$LOG_G" || true)"
-    if (( EXEC_CALLS_G == 2 )); then
-        pass "helper: hanging active PC/SC probe → exactly two bounded attempts"
+    if (( EXEC_CALLS_G == 3 )); then
+        pass "helper: hanging active PC/SC probe → exactly three bounded attempts"
     else
-        fail "helper: hanging active PC/SC probe → $EXEC_CALLS_G verification attempts (expected 2)"
+        fail "helper: hanging active PC/SC probe → $EXEC_CALLS_G verification attempts (expected 3)"
     fi
 
     # ── Scenario: deliberately broken active-probe mapping must be rejected ──
@@ -590,9 +590,9 @@ DOCKEREOF
     assert_const "project file" "readonly project_file=/etc/sealforge/pcscd-project"
     assert_const "docker socket" "readonly docker_socket=unix:///run/docker.sock"
     assert_const "list timeout" "readonly docker_list_timeout=2s"
-    assert_const "action timeout" "readonly docker_action_timeout=5s"
-    assert_const "verification timeout" "readonly docker_verify_timeout=2s"
-    assert_const "verification attempts" "readonly verification_attempts=2"
+    assert_const "action timeout" "readonly docker_action_timeout=15s"
+    assert_const "verification timeout" "readonly docker_verify_timeout=5s"
+    assert_const "verification attempts" "readonly verification_attempts=3"
     assert_const "worker binary" "readonly worker_binary=/app/SealForge.Worker.Jsign"
     assert_const "probe argument" "readonly pcsc_reachability_argument=--pcsc-reachability-child"
     assert_const "probe socket" "readonly pcsc_socket=/run/pcscd/pcscd.comm"
