@@ -345,6 +345,26 @@ DOCKEREOF
         fail "helper: successful verification → unexpected result output"
     fi
 
+    # ── Scenario: reader-count probe output → verified only with a reader ──
+    echo ""
+    echo "--- Scenario: reader-count probe output ---"
+    LOG_RC="$TEST_TMP/calls-rc"
+    rm -f "$LOG_RC"
+    OUTPUT_RC="$(run_helper "$LOG_RC" "reader-container" "" "" "" "0" "Reachable readers=1")" && rc=0 || rc=$?
+    if (( rc == 0 )) && [[ "$OUTPUT_RC" == "SEALFORGE_HOTPLUG_RESULT=verified" ]]; then
+        pass "helper: Reachable readers=1 → verified"
+    else
+        fail "helper: Reachable readers=1 → rc=$rc output=$OUTPUT_RC"
+    fi
+    LOG_RC0="$TEST_TMP/calls-rc0"
+    rm -f "$LOG_RC0"
+    OUTPUT_RC0="$(run_helper "$LOG_RC0" "reader-container" "" "" "" "0" "Reachable readers=0")" && rc=0 || rc=$?
+    if (( rc != 0 )) && [[ "$OUTPUT_RC0" == "SEALFORGE_HOTPLUG_RESULT=failed" ]]; then
+        pass "helper: Reachable readers=0 → failed"
+    else
+        fail "helper: Reachable readers=0 → rc=$rc output=$OUTPUT_RC0"
+    fi
+
     # ── Scenario: restart fails → stable failed result, no probe ──
     echo ""
     echo "--- Scenario: container restart failure → stable failed result ---"

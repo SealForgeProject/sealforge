@@ -128,6 +128,14 @@ for ((attempt = 1; attempt <= verification_attempts; attempt++)); do
             printf '%s\n' 'SEALFORGE_HOTPLUG_RESULT=verified'
             exit 0
             ;;
+        "Reachable readers="*)
+            readers="${probe_output#Reachable readers=}"
+            if [[ "$readers" =~ ^[0-9]+$ ]] && ((readers > 0)); then
+                printf '%s\n' 'SEALFORGE_HOTPLUG_RESULT=verified'
+                exit 0
+            fi
+            ((probe_failures += 1))
+            ;;
         ConnectionFailed|SocketMissing|NotApplicable|NotConfigured|Unknown)
             ((probe_failures += 1))
             ;;
