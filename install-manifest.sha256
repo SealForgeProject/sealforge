@@ -1,6 +1,6 @@
 # SealForge v0.9.10 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-b9b85b872d61d0a3b69ba97be503100868f7cfa811bdcc6147d3c08a586107cd  0640  a  sealforge-v0.9.10.tar.gz
+b66f0fa0e6aa5651a0bec9a98a77bfdf63ff0ef0257e37b3600a872c53d56feb  0640  a  sealforge-v0.9.10.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -681,4 +681,4 @@ b78523b9f3469b516f58814a2c72c8cead218c1bcd43c41f28ca7c7d152d7a0c  0750  f  tests
 6438bde58cc924d6cf3546e6a304fc7a7d66c8d8cfb32209fc1fd5e718267f52  0640  f  tests/ci/verify_nginx_runtime.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tui
 4e20c70b8a6d407071f8cf9aed18559f7b1e9dcb0e915e56728a3b565c9fca06  0640  f  tui/sealforge-backup.py
-4429331683a8f4519e70584285f813093615d7108357394e48241ba5d11bec20  0750  f  tui/sealforge-tui.sh
+73718570d3372600c510d78bb73c577a5ad1e70d8ba99b944c08b131ec8a84d7  0750  f  tui/sealforge-tui.sh
