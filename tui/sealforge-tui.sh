@@ -2961,9 +2961,14 @@ No changes were made to your deployment. Check the digests and retry."
     fi
     diff_lines+="
 
-This will pull new images and redeploy the stack. Your .env credentials,
-certificates, PKCS#11 modules, CA trust files, project name and volumes
-are preserved. Containers will be briefly interrupted."
+New images will be pulled and the stack redeployed.
+
+Preserved:
+  - .env credentials and project name
+  - TLS certificates and CA trust files
+  - PKCS#11 modules and volumes
+
+Containers will be briefly interrupted."
 
     if ! tui_yesno "Confirm upgrade" "$diff_lines" ; then
         tui_msg "Upgrade cancelled" "No changes were made."
