@@ -1522,19 +1522,20 @@ show_pending_csr() {
         dim "[DRY-RUN] Would generate a pending key and CSR in the host TLS store."
         return 0
     fi
-    local csr
-    if ! csr="$(tls_runtime csr)"; then
+    local csr_path="$DEPLOY_DIR/tls/pending/request.csr"
+    if ! tls_runtime csr >/dev/null; then
         TLS_PREPARE_CSR=false
         warn "Pending CSR generation failed. After installation, retry from TLS certificate → Generate a CSR for a new private key."
         return 0
     fi
     tui_text "Certificate signing request" "The stack will start with the self-signed certificate.
 
-Send this CSR to your CA. After installation, open TLS certificate → Install a signed certificate and provide the returned chain.
+The certificate signing request (CSR) was saved to:
+  $csr_path
 
-The pending private key stays in $DEPLOY_DIR/tls/pending.
+Send this file to your CA. After installation, open TLS certificate → Install a signed certificate and provide the returned chain.
 
-$csr"
+The pending private key stays in $DEPLOY_DIR/tls/pending."
 }
 
 # Non-fresh changes validate the prospective settings before the .env is saved.
@@ -1695,7 +1696,7 @@ install_hotplug() {
 }
 
 first_run_summary() {
-    local text="Installation complete.
+    local text="Installation succeeded.
 
 URL:          ${VALUES[SEALFORGE_PUBLIC_URL]}
 Project:      $PROJECT_NAME
@@ -1721,7 +1722,7 @@ A pending CSR is ready:
 Send it to your CA, then install the response from TLS certificate →
 Install a signed certificate."
     fi
-    tui_text "Installed" "$text"
+    tui_text "Installation succeeded" "$text"
 }
 
 # --- commands ----------------------------------------------------------
@@ -1753,7 +1754,12 @@ The worker role password is reconciled by the Web service on startup."
         first_run_wizard || return 0
         check_project_collision || return 0
         prepare_deploy_dir
-        tls_init_if_needed || return 1
+        if ! tls_init_if_needed; then
+            tui_msg "Installation failed" "The managed TLS store could not be initialized.
+
+Fix the certificate input or TLS store and retry."
+            return 1
+        fi
         if [[ "$TLS_PREPARE_CSR" == "true" ]]; then
             show_pending_csr
         fi
@@ -1768,7 +1774,12 @@ The worker role password is reconciled by the Web service on startup."
             cmd_setup_admin
         fi
         first_run_summary
+        return 0
     fi
+    tui_msg "Installation failed" "Installation did not complete. The stack was not started or did not pass health checks.
+
+Review the messages above and the service logs, fix the reported problem, then retry."
+    return 1
 }
 
 cmd_settings() {
@@ -2496,20 +2507,21 @@ The Web and signing Worker containers were not restarted. Install the issuing CA
 cmd_tls_csr() {
     [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
     init_values
-    local csr
+    local csr_path="$DEPLOY_DIR/tls/pending/request.csr"
     if [[ "$DRY_RUN" == "true" ]]; then
         dim "[DRY-RUN] Would generate a pending key and CSR in the host TLS store."
         return 0
     fi
-    if ! csr="$(tls_runtime csr)"; then
+    if ! tls_runtime csr >/dev/null; then
         tui_msg "CSR generation failed" "The pending key and CSR could not be created. Inspect the terminal log."
         return 1
     fi
-    tui_text "Certificate signing request" "Send this CSR to your CA, then use 'Install signed certificate' with the returned chain.
+    tui_text "Certificate signing request" "The CSR was saved to:
+  $csr_path
 
-The pending private key stays in the host TLS store.
+Send this file to your CA, then use 'Install signed certificate' with the returned chain.
 
-$csr"
+The pending private key stays in the host TLS store."
 }
 
 cmd_tls_install_response() {
@@ -2828,7 +2840,7 @@ sys.exit(1)
     fi
     # Abort on API failure — no target_tag=unknown.
     if [[ -z "$github_release_tag" ]]; then
-        tui_msg "GitHub API error" "Could not query GitHub Releases API.
+        tui_msg "Upgrade failed" "Could not query GitHub Releases API.
 Check network connectivity and retry.
 No changes were made to your deployment."
         return 1
@@ -2858,7 +2870,7 @@ No update is available."
     fi
     if [[ -n "$github_release_tag" ]] && declare -F is_strict_semver >/dev/null 2>&1; then
         if ! is_strict_semver "$github_release_tag"; then
-            tui_msg "Invalid release tag" "GitHub returned an invalid tag: $github_release_tag
+            tui_msg "Upgrade failed" "GitHub returned an invalid release tag: $github_release_tag
 Expected format: v<MAJOR>.<MINOR>.<PATCH>
 No changes were made."
             return 1
@@ -2866,7 +2878,7 @@ No changes were made."
     elif [[ -n "$github_release_tag" ]]; then
         local semver_pattern='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
         if [[ ! "$github_release_tag" =~ $semver_pattern ]]; then
-            tui_msg "Invalid release tag" "GitHub returned an invalid tag: $github_release_tag
+            tui_msg "Upgrade failed" "GitHub returned an invalid release tag: $github_release_tag
 Expected format: v<MAJOR>.<MINOR>.<PATCH>
 No changes were made."
             return 1
@@ -2926,7 +2938,7 @@ Continue?"; then
 
     local target_tag="${github_release_tag}"
     if ! load_release_metadata "$target_tag"; then
-        tui_msg "Release metadata unavailable" "The signed release metadata for $target_tag could not be downloaded or verified.
+        tui_msg "Upgrade failed" "The signed release metadata for $target_tag could not be downloaded or verified.
 
 No changes were made. Check network connectivity and retry."
         return 1
@@ -2934,14 +2946,14 @@ No changes were made. Check network connectivity and retry."
 
     # 7. Validate via verify_hub_images() before deploying.
     if ! verify_hub_images; then
-        tui_msg "Digest validation failed" "The provided digests did not pass the production preflight.
+        tui_msg "Upgrade failed" "The provided digests did not pass the production preflight.
 
 No changes were made to your deployment. Check the digests and retry."
         # Restore original values on failure.
         VALUES[SEALFORGE_IMAGE_VERSION]="$orig_version"
         VALUES[SEALFORGE_WEB_IMAGE_DIGEST]="$orig_web_digest"
         VALUES[SEALFORGE_WORKER_IMAGE_DIGEST]="$orig_worker_digest"
-        return 0
+        return 1
     fi
 
     # 8. Show what will change and require confirmation.
@@ -2996,7 +3008,9 @@ Containers will be briefly interrupted."
         VALUES[SEALFORGE_WORKER_IMAGE_DIGEST]="$orig_worker_digest"
         write_env_file
         save_state
-        warn "Check Docker Hub access and credentials, then retry."
+        tui_msg "Upgrade failed" "Image pull failed. The previous image version was restored.
+
+Check Docker Hub access and credentials, then retry."
         return 1
     fi
 
@@ -3007,6 +3021,9 @@ Containers will be briefly interrupted."
         VALUES[SEALFORGE_WORKER_IMAGE_DIGEST]="$orig_worker_digest"
         write_env_file
         save_state
+        tui_msg "Upgrade failed" "TLS configuration preparation failed. The previous image version was restored.
+
+Inspect the TLS settings and retry."
         return 1
     fi
 
@@ -3018,16 +3035,22 @@ Containers will be briefly interrupted."
         VALUES[SEALFORGE_WORKER_IMAGE_DIGEST]="$orig_worker_digest"
         write_env_file
         save_state
-        warn "Check the logs and retry."
+        tui_msg "Upgrade failed" "Compose redeploy failed. The previous image version was restored.
+
+Check the logs and retry."
         return 1
     fi
 
     if wait_health; then
         ok "Upgrade complete. Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
+        tui_msg "Upgrade succeeded" "Upgrade complete. Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
     else
         warn "Health check did not pass after upgrade. Recent service status:"
         compose ps || true
         warn "Inspect logs from the main menu. The deployment was kept for troubleshooting."
+        tui_msg "Upgrade failed" "The stack did not pass its health check after the upgrade.
+
+The deployment was kept for troubleshooting. Inspect the service logs and retry or roll back."
         return 1
     fi
 }

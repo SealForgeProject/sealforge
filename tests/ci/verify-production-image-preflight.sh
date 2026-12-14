@@ -7,9 +7,52 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/sealforge-image-preflight.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 
 fake_bin="$work/bin"
-mkdir -p "$fake_bin"
-register_digest="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+fixtures="$work/fixtures"
+mkdir -p "$fake_bin" "$fixtures"
 other_digest="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+
+python3 - "$fixtures" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+
+def index(platforms: list[tuple[str, str]], label: str) -> bytes:
+    manifests = []
+    for i, (os_name, arch) in enumerate(platforms):
+        manifests.append({
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "size": 100 + i,
+            "digest": "sha256:" + format(i + 1, "064x"),
+            "platform": {"os": os_name, "architecture": arch},
+        })
+    return json.dumps({
+        "schemaVersion": 2,
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "manifests": manifests,
+        "annotations": {"fixture": label},
+    }, separators=(",", ":")).encode()
+
+for component in ("web", "worker"):
+    for name, platforms in {
+        "match": [("linux", "amd64"), ("linux", "arm64"), ("unknown", "unknown")],
+        "arm64-only": [("linux", "arm64")],
+        "amd64-only": [("linux", "amd64")],
+        "both": [("linux", "arm64"), ("linux", "amd64")],
+        "unsupported-platform": [("linux", "ppc64le")],
+    }.items():
+        (root / f"{component}-{name}.json").write_bytes(index(platforms, f"{component}-{name}"))
+
+for name, platforms in {
+    "match": [("linux", "amd64"), ("linux", "arm64")],
+    "missing-host-platform": [("linux", "amd64")],
+}.items():
+    data = index(platforms, f"nginx-{name}")
+    (root / f"nginx-{name}.json").write_bytes(data)
+    (root / f"nginx-{name}.pin").write_text(hashlib.sha256(data).hexdigest())
+PY
 
 cat > "$fake_bin/docker" <<'DOCKER'
 #!/usr/bin/env bash
@@ -19,105 +62,81 @@ if [[ "${1:-}" == info ]]; then
     exit 0
 fi
 
-# docker compose config --format json — used by verify_official_nginx.
 if [[ "$1" == compose && "$2" == --project-directory && "$4" == -f && "$6" == config && "$7" == --format && "$8" == json && "$9" == nginx ]]; then
     if [[ "${FAKE_DOCKER_MODE:-match}" == malformed-official-pin ]]; then
         printf '{"services":{"nginx":{"image":"docker.io/library/nginx:latest"}}}\n'
     else
-        printf '{"services":{"nginx":{"image":"docker.io/library/nginx:1.30.8-alpine@sha256:%s"}}}\n' "${FAKE_REGISTER_DIGEST}"
+        printf '{"services":{"nginx":{"image":"docker.io/library/nginx:1.30.8-alpine@sha256:%s"}}}\n' "${FAKE_NGINX_DIGEST}"
     fi
     exit 0
 fi
 
-# --raw: buildx imagetools inspect --raw for official nginx index.
-if [[ "$1" == buildx && "$2" == imagetools && "$3" == inspect && "$4" == --raw ]]; then
-    [[ "$5" == "docker.io/library/nginx@sha256:${FAKE_REGISTER_DIGEST}" ]] || {
-        printf 'preflight --raw digest reference mismatch\n' >&2
-        exit 1
-    }
-    case "${FAKE_DOCKER_MODE:-match}" in
-        missing-host-platform)
-            printf '{"schemaVersion":2,"mediaType":"application/vnd.docker.distribution.manifest.list.v2+json","manifests":[{"mediaType":"application/vnd.docker.distribution.manifest.v2+json","size":1234,"digest":"sha256:%s","platform":{"architecture":"amd64","os":"linux"}}]}\n' "${FAKE_REGISTER_DIGEST}"; exit 0 ;;
-        *)
-            printf '{"schemaVersion":2,"mediaType":"application/vnd.docker.distribution.manifest.list.v2+json","manifests":[{"mediaType":"application/vnd.docker.distribution.manifest.v2+json","size":1234,"digest":"sha256:%s","platform":{"architecture":"amd64","os":"linux"}},{"mediaType":"application/vnd.docker.distribution.manifest.v2+json","size":1234,"digest":"sha256:%s","platform":{"architecture":"arm64","os":"linux","variant":"v8"}},{"mediaType":"application/vnd.docker.distribution.manifest.v2+json","size":1234,"digest":"sha256:%s","platform":{"architecture":"ppc64le","os":"linux"}}]}\n' "${FAKE_REGISTER_DIGEST}" "${FAKE_REGISTER_DIGEST}" "${FAKE_REGISTER_DIGEST}"; exit 0 ;;
-    esac
-fi
-
-if [[ "${1:-}" != buildx || "${2:-}" != imagetools || "${3:-}" != inspect ]]; then
-    printf 'unexpected fake docker call: %s\n' "$*" >&2
-    exit 1
-fi
-
-format_requested=false
-if [[ "${4:-}" == --format ]]; then
-    [[ "${5:-}" == "{{.Manifest.Digest}}" ]] || {
-        printf 'unexpected fake docker format: %s\n' "${5:-}" >&2
-        exit 1
-    }
-    reference="${6:-}"
-    format_requested=true
-else
-    reference="${4:-}"
-fi
-[[ -n "$reference" && "$reference" != *@* ]] || {
-    printf 'preflight must inspect a tag-only reference, got: %s\n' "$reference" >&2
-    exit 1
-}
-
-case "${FAKE_DOCKER_MODE:-match}" in
-    match|amd64-only|both|unsupported-platform|format-fallback-match|no-prefix|nested-only|duplicate-mismatch|malformed-official-pin|missing-host-platform)
-        digest="$FAKE_REGISTER_DIGEST" ;;
-    digest-mismatch|format-digest-mismatch)
-        digest="$FAKE_REGISTER_OTHER_DIGEST" ;;
-    *) printf 'unknown fake docker mode: %s\n' "${FAKE_DOCKER_MODE}" >&2; exit 1 ;;
-esac
-
-# --format-digest-mismatch: --format returns register digest, plain returns other.
-# This exercises the cross-check that both --format and plain inspect must agree.
-format_digest_val="$FAKE_REGISTER_DIGEST"
-if [[ "${FAKE_DOCKER_MODE:-match}" == format-digest-mismatch ]]; then
-    format_digest_val="$FAKE_REGISTER_DIGEST"
-    digest="$FAKE_REGISTER_OTHER_DIGEST"
-fi
-
-if [[ "$format_requested" == true ]]; then
-    case "${FAKE_DOCKER_MODE:-match}" in
-        no-prefix|nested-only|duplicate-mismatch|format-fallback-match)
-            printf 'fake docker does not support structured digest output\n' >&2
-            exit 2 ;;
-        format-digest-mismatch)
-            printf 'sha256:%s\n' "$format_digest_val"; exit 0 ;;
-        *) printf 'sha256:%s\n' "$digest"; exit 0 ;;
-    esac
-fi
-
-printf 'Name: %s\n' "$reference"
-case "${FAKE_DOCKER_MODE:-match}" in
-    no-prefix)
-        printf 'Digest: %s\n' "$digest" ;;
-    nested-only)
-        printf '  Digest: sha256:%s\n' "$digest" ;;
-    duplicate-mismatch)
-        printf 'Digest: sha256:%s\n' "$digest"
-        printf 'Digest: sha256:%s\n' "$FAKE_REGISTER_OTHER_DIGEST" ;;
-    *)
-        printf 'Digest: sha256:%s\n' "$digest" ;;
-esac
-printf '\nManifests:\n'
-case "${FAKE_DOCKER_MODE:-match}" in
-    amd64-only)
-        printf '  Platform: linux/amd64\n' ;;
-    both)
-        printf '  Platform: linux/arm64\n'
-        printf '  Platform: linux/amd64\n' ;;
-    unsupported-platform)
-        printf '  Platform: linux/ppc64le\n' ;;
-    *)
-        printf '  Platform: linux/arm64\n' ;;
-esac
-
+printf 'unexpected fake docker call: %s\n' "$*" >&2
+exit 1
 DOCKER
 chmod 0755 "$fake_bin/docker"
+
+cat > "$fake_bin/curl" <<'CURL'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+out=""
+headers=""
+url=""
+while (($#)); do
+    case "$1" in
+        -o) out="$2"; shift 2 ;;
+        -D) headers="$2"; shift 2 ;;
+        -H|--retry) shift 2 ;;
+        -*) shift ;;
+        *) url="$1"; shift ;;
+    esac
+done
+
+if [[ "$url" == https://auth.docker.io/token* ]]; then
+    payload='{"token":"fixture-token"}'
+    if [[ -n "$out" ]]; then printf '%s\n' "$payload" >"$out"; else printf '%s\n' "$payload"; fi
+    exit 0
+fi
+
+mode="${FAKE_DOCKER_MODE:-match}"
+fixture_mode="$mode"
+case "$mode" in
+    digest-mismatch|header-mismatch|missing-digest-header|single-manifest) fixture_mode=match ;;
+esac
+body_file=""
+if [[ "$url" == https://registry-1.docker.io/v2/library/nginx/manifests/sha256:* ]]; then
+    if [[ "$mode" == missing-host-platform ]]; then
+        body_file="$FAKE_FIXTURES/nginx-missing-host-platform.json"
+    else
+        body_file="$FAKE_FIXTURES/nginx-match.json"
+    fi
+elif [[ "$url" == https://registry-1.docker.io/v2/sealforge/web/manifests/* ]]; then
+    body_file="$FAKE_FIXTURES/web-${fixture_mode}.json"
+elif [[ "$url" == https://registry-1.docker.io/v2/sealforge/worker-jsign/manifests/* ]]; then
+    body_file="$FAKE_FIXTURES/worker-${fixture_mode}.json"
+else
+    printf 'unexpected fake curl URL: %s\n' "$url" >&2
+    exit 22
+fi
+
+if [[ "$mode" == single-manifest ]]; then
+    printf '{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json"}' >"$out"
+else
+    cp -- "$body_file" "$out"
+fi
+
+digest="$(sha256sum "$out" | awk '{print $1}')"
+if [[ "$mode" == header-mismatch ]]; then
+    digest="0000000000000000000000000000000000000000000000000000000000000000"
+fi
+if [[ "$mode" != missing-digest-header ]]; then
+    printf 'Docker-Content-Digest: sha256:%s\r\n' "$digest" >"$headers"
+else
+    printf 'Content-Type: application/json\r\n' >"$headers"
+fi
+CURL
+chmod 0755 "$fake_bin/curl"
 
 cat > "$fake_bin/uname" <<'UNAME'
 #!/usr/bin/env bash
@@ -134,16 +153,30 @@ run_preflight() {
     local version="$1"
     local docker_mode="$2"
     local host_arch="${3:-aarch64}"
+    local fixture_mode="$docker_mode"
+    case "$fixture_mode" in
+        digest-mismatch|header-mismatch|missing-digest-header|single-manifest) fixture_mode=match ;;
+    esac
+    local web_digest worker_digest nginx_mode nginx_digest
+    web_digest="$(sha256sum "$fixtures/web-${fixture_mode}.json" | awk '{print $1}')"
+    worker_digest="$(sha256sum "$fixtures/worker-${fixture_mode}.json" | awk '{print $1}')"
+    if [[ "$docker_mode" == digest-mismatch ]]; then
+        web_digest="$other_digest"
+        worker_digest="$other_digest"
+    fi
+    nginx_mode=match
+    [[ "$docker_mode" == missing-host-platform ]] && nginx_mode=missing-host-platform
+    nginx_digest="$(cat "$fixtures/nginx-${nginx_mode}.pin")"
 
     env \
         PATH="$fake_bin:$PATH" \
         SEALFORGE_IMAGE_VERSION="$version" \
-        SEALFORGE_WEB_IMAGE_DIGEST="$register_digest" \
-        SEALFORGE_WORKER_IMAGE_DIGEST="$register_digest" \
-        FAKE_REGISTER_DIGEST="$register_digest" \
-        FAKE_REGISTER_OTHER_DIGEST="$other_digest" \
+        SEALFORGE_WEB_IMAGE_DIGEST="$web_digest" \
+        SEALFORGE_WORKER_IMAGE_DIGEST="$worker_digest" \
+        FAKE_FIXTURES="$fixtures" \
         FAKE_DOCKER_MODE="$docker_mode" \
         FAKE_HOST_ARCH="$host_arch" \
+        FAKE_NGINX_DIGEST="$nginx_digest" \
         bash "$ROOT/deploy/scripts/verify-production-images.sh"
 }
 
@@ -252,7 +285,7 @@ done
 printf 'Builder-path version grammar: %s accept / %s reject (matches preflight matrix)\n' "$builder_accept_count" "$builder_reject_count"
 
 # ---------------------------------------------------------------------------
-# Preflight regression matrix
+# Preflight regression matrix (registry API path; fake docker rejects buildx)
 # ---------------------------------------------------------------------------
 
 for version in \
@@ -274,32 +307,24 @@ for version in \
     run_expect_rc 1 "invalid SemVer/Docker tag rejected: $version" run_preflight "$version" match
 done
 
-run_expect_rc 0 \
-    "strict fallback accepts one canonical top-level digest" \
-    run_preflight v1.2.3 format-fallback-match
-
-for digest_mode in no-prefix nested-only duplicate-mismatch; do
+for bad_mode in header-mismatch missing-digest-header single-manifest; do
     run_expect_rc 1 \
-        "ambiguous or non-canonical digest rejected: $digest_mode" \
-        run_preflight v1.2.3 "$digest_mode"
+        "malformed or unverifiable registry manifest rejected: $bad_mode" \
+        run_preflight v1.2.3 "$bad_mode"
 done
+run_expect_rc 1 \
+    "digest header/body mismatch rejected" \
+    run_preflight v1.2.3 header-mismatch
+[[ "$LAST_OUTPUT" == *"digest header does not match the response body"* ]] || {
+    printf 'FAIL: digest header/body mismatch did not report the response-body check\n%s\n' "$LAST_OUTPUT" >&2
+    exit 1
+}
 
 run_expect_rc 1 \
     "mismatched tag-to-register digest rejected" \
     run_preflight v1.2.3 digest-mismatch
 [[ "$LAST_OUTPUT" == *"does not match the protected release register"* ]] || {
     printf 'FAIL: digest mismatch did not report the register comparison failure\n%s\n' "$LAST_OUTPUT" >&2
-    exit 1
-}
-
-# R9-F2: format-digest-A / plain-digest-B cross-check.
-# --format returns register digest; plain inspect returns a different digest.
-# The cross-check in verify-production-images.sh must hard-fail.
-run_expect_rc 1 \
-    "format digest A / plain digest B cross-check rejected" \
-    run_preflight v1.2.3 format-digest-mismatch
-[[ "$LAST_OUTPUT" == *"immutable tag resolution violated"* ]] || {
-    printf 'FAIL: format-digest-mismatch did not report the cross-check violation\n%s\n' "$LAST_OUTPUT" >&2
     exit 1
 }
 
@@ -321,7 +346,7 @@ run_expect_rc 0 \
 
 run_expect_rc 1 \
     "amd64 host rejects an arm64-only manifest" \
-    run_preflight v1.2.3 match x86_64
+    run_preflight v1.2.3 arm64-only x86_64
 [[ "$LAST_OUTPUT" == *"does not publish the host platform linux/amd64"* ]] || {
     printf 'FAIL: arm64-only manifest did not report the missing host platform\n%s\n' "$LAST_OUTPUT" >&2
     exit 1
@@ -339,7 +364,7 @@ run_expect_rc 1 \
     "unsupported platform rejected" \
     run_preflight v1.2.3 unsupported-platform aarch64
 [[ "$LAST_OUTPUT" == *"unsupported platform"* ]] || {
-    printf 'FAIL: unsupported platform did not report the platform-set failure\n%s\n' "$LAST_OUTPUT" >&2
+    printf 'FAIL: platform-set failure did not report the unsupported platform\n%s\n' "$LAST_OUTPUT" >&2
     exit 1
 }
 
@@ -347,7 +372,7 @@ run_expect_rc 1 \
     "unsupported host architecture rejected" \
     run_preflight v1.2.3 match riscv64
 [[ "$LAST_OUTPUT" == *"unsupported host architecture"* ]] || {
-    printf 'FAIL: unsupported host architecture did not report the host failure\n%s\n' "$LAST_OUTPUT" >&2
+    printf 'FAIL: host failure did not report the unsupported host architecture\n%s\n' "$LAST_OUTPUT" >&2
     exit 1
 }
 

@@ -29,6 +29,28 @@ grep -q 'tls_runtime probe --health' tui/sealforge-tui.sh \
 grep -q 'assert_hotplug_deploy_trust' tui/sealforge-tui.sh \
     || { echo "FAIL: TUI does not verify hotplug deployment files before chown" >&2; exit 1; }
 
+# Install and upgrade must end with an explicit success or failure result; the
+# CSR must be saved to the pending store and reported by path instead of being
+# rendered in a full-screen dialog.
+grep -Fq 'tui_text "Installation succeeded"' tui/sealforge-tui.sh \
+    || { echo "FAIL: install has no explicit success dialog" >&2; exit 1; }
+grep -Fq 'tui_msg "Installation failed"' tui/sealforge-tui.sh \
+    || { echo "FAIL: install has no explicit failure dialog" >&2; exit 1; }
+grep -Fq 'tui_msg "Upgrade succeeded"' tui/sealforge-tui.sh \
+    || { echo "FAIL: upgrade has no explicit success dialog" >&2; exit 1; }
+grep -Fq 'tui_msg "Upgrade failed"' tui/sealforge-tui.sh \
+    || { echo "FAIL: upgrade has no explicit failure dialog" >&2; exit 1; }
+grep -Fq 'csr_path="$DEPLOY_DIR/tls/pending/request.csr"' tui/sealforge-tui.sh \
+    || { echo "FAIL: CSR path is not derived from the pending TLS store" >&2; exit 1; }
+! grep -q '^\$csr"$' tui/sealforge-tui.sh \
+    || { echo "FAIL: TUI still renders the CSR body in a dialog" >&2; exit 1; }
+grep -Fq 'tls_runtime csr >/dev/null' tui/sealforge-tui.sh \
+    || { echo "FAIL: CSR generation still captures the CSR body for display" >&2; exit 1; }
+
+# The Docker Hub preflight must not require the optional buildx plugin.
+! grep -q 'docker buildx' deploy/scripts/verify-production-images.sh \
+    || { echo "FAIL: production preflight still requires docker buildx" >&2; exit 1; }
+
 # TLS is mandatory and certificate input is optional; the removed install mode
 # must not come back through Compose or the installer.
 if grep -q 'SEALFORGE_TLS_MODE' docker-compose.yml docker-compose.prod.yml \
@@ -441,13 +463,15 @@ make_upgrade_deploy "$upgrade_deploy7" "v1.2.3"
     export GITHUB_RELEASE_TAG=""
     export PATH="$workdir/stub:$PATH"
     export TUI=text
-    # No inputs needed — script aborts before prompts.
-    printf 'quit\n' \
+    # Upgrade aborts at the GitHub API step, then the menu loop exits.
+    printf 'upgrade\nquit\n' \
         | run_flow upgrade-no-github bash tui/sealforge-tui.sh --dry-run --dir "$upgrade_deploy7"
 )
 # .env must be unchanged after abort.
 grep -q "^SEALFORGE_IMAGE_VERSION=v1.2.3$" "$upgrade_deploy7/.env" \
     || { echo "FAIL: .env was modified after no-github abort" >&2; exit 1; }
+grep -Fq 'SealForge — Upgrade failed' "$workdir/upgrade-no-github.log" \
+    || { echo "FAIL: failed upgrade did not end with an explicit failure dialog" >&2; exit 1; }
 
 # Host pcscd state is recorded per unit before the TUI stops it, and restore
 # only starts/enables a unit that was active/enabled before. Commands and state

@@ -198,6 +198,9 @@ without asking for digest values.
    compose failure, the TUI also restores the original values in `.env` from
    memory (rollback). On health-check failure, the stack is left in place for
    troubleshooting but `.env` is not rolled back.
+10. The TUI ends with an explicit **Upgrade succeeded** or **Upgrade failed**
+    dialog; installation likewise ends with **Installation succeeded** or
+    **Installation failed**.
 
 ### What is preserved
 
@@ -281,8 +284,9 @@ after the public URL:
 - **Generate a self-signed certificate.** One certificate is generated for the
   public URL host and reused on every restart. Clients do not trust it by
   default; replace it for production. The TUI then asks whether to generate a
-  pending private key and CSR as well. If accepted, the CSR is displayed before
-  the stack starts and the CA response is installed later from **TLS
+  pending private key and CSR as well. If accepted, the CSR is written to
+  `<deployment>/tls/pending/request.csr` and the TUI shows that path before the
+  stack starts; the CA response is installed later from **TLS
   certificate → Install a signed certificate**.
 
 The active pair lives in the host-managed `<deployment>/tls/` store and is
