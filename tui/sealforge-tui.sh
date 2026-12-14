@@ -408,6 +408,28 @@ compose_version() {
     printf '%s' "$version"
 }
 
+ensure_age() {
+    if command -v age >/dev/null 2>&1; then
+        return 0
+    fi
+    if [[ "$DRY_RUN" == "true" ]]; then
+        dim "[DRY-RUN] age is not installed; a real backup or restore would install it from the host package manager."
+        return 0
+    fi
+    if ! tui_yesno "age missing" "Encrypted system backup and restore require age.
+
+Install age from the $DISTRO_NAME package manager now?"; then
+        tui_msg "System backup unavailable" "age is required for encrypted backups and restores. Install age from the host package manager, then retry."
+        return 1
+    fi
+    pkg_install age || true
+    if ! command -v age >/dev/null 2>&1; then
+        tui_msg "age installation failed" "Could not install age from the host package manager. Install age manually, then retry."
+        return 1
+    fi
+    return 0
+}
+
 ensure_docker() {
     if ! command -v docker >/dev/null 2>&1; then
         warn "Docker Engine is not installed."
@@ -2599,6 +2621,7 @@ cmd_tls_menu() {
 cmd_restore_system_backup() {
     local archive target
     local -a replacement=()
+    ensure_age || return 1
     archive=$(tui_input "Restore system backup" "Enter the absolute path to the encrypted backup.") || return 0
     [[ -n "$archive" ]] || return 0
     target="$DEPLOY_DIR"
@@ -2624,12 +2647,19 @@ cmd_restore_system_backup() {
             warn "Reconnect the token and check the host's PC/SC hotplug setup for project $PROJECT_NAME."
         fi
         ok "Use --dir $DEPLOY_DIR to manage the restored installation."
+        tui_msg "System restore complete" "The encrypted backup was restored to:
+$DEPLOY_DIR"
+        return 0
     fi
-    return 0
+    tui_msg "System restore failed" "The encrypted backup was not restored. The existing deployment was not changed.
+
+Review the error above and retry."
+    return 1
 }
 
 cmd_system_backup() {
     local choice archive
+    ensure_age || return 1
     choice=$(tui_menu "System backup / restore" "Backups contain deployment credentials. Store the encrypted file and passphrase separately." \
         create "Create encrypted backup" verify "Verify backup" restore "Restore to a new deployment") || return 0
     case "$choice" in
@@ -2639,12 +2669,22 @@ cmd_system_backup() {
             tui_yesno "Pause the deployment" "This stops Web, nginx and the signing worker while capturing the backup.
 Let signing work finish first. The worker may need the PIN again after it starts.
 The backup includes the PKCS#11 files you supplied. Proceed only if you may copy them." || return 0
-            run python3 -I "$BACKUP_HELPER" create "$archive" --directory "$DEPLOY_DIR" || return 0
+            if run python3 -I "$BACKUP_HELPER" create "$archive" --directory "$DEPLOY_DIR"; then
+                tui_msg "System backup complete" "The encrypted backup was created:
+$archive"
+                return 0
+            fi
+            tui_msg "System backup failed" "The encrypted backup was not created. Review the error above and retry."
+            return 1
             ;;
         verify)
             archive=$(tui_input "Verify system backup" "Enter the absolute path to the encrypted backup.") || return 0
             [[ -n "$archive" ]] || return 0
-            run python3 -I "$BACKUP_HELPER" verify "$archive" || return 0
+            if run python3 -I "$BACKUP_HELPER" verify "$archive"; then
+                return 0
+            fi
+            tui_msg "Backup verification failed" "The encrypted backup was not accepted. Review the error above and retry."
+            return 1
             ;;
         restore) cmd_restore_system_backup ;;
     esac
@@ -3149,7 +3189,7 @@ self_test() {
     for fn in tui_msg tui_yesno tui_input tui_password tui_menu tui_text \
         preflight init_values settings_menu write_env_file deploy_stack \
         prompt_hub_inputs assert_separate_dirs check_project_collision \
-        assert_deploy_trust sync_deploy_files cmd_uninstall cmd_upgrade cmd_setup_admin \
+        ensure_age assert_deploy_trust sync_deploy_files cmd_uninstall cmd_upgrade cmd_setup_admin \
         cmd_system_backup cmd_restore_system_backup \
         tls_helper_path tls_helper tls_runtime tls_validate_settings \
         tls_validate_supplied tls_check_path_overlap tls_validate_final_settings \

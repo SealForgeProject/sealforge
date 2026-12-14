@@ -608,12 +608,11 @@ chain:
   systemd start-rate limit. It calls `docker restart` directly; Compose
   dependency restart propagation cannot restart the signing worker.
 - **Timeout and fail-closed:** the helper uses a bounded timeout
-  (`TimeoutStartSec=15`); 2 seconds for target discovery, 5 seconds for the
-  direct restart, and two 2-second active PC/SC probe attempts plus a
-  0.5-second command timeout allowance (approximately 11.5 seconds total).
-  Docker output is suppressed, post-operation verification is retried at
-  most twice, and the helper rejects zero or more than one matching
-  container (exit 75).
+  (`TimeoutStartSec=60`); 2 seconds for target discovery, 15 seconds for the
+  direct restart, and up to five 5-second active PC/SC probe attempts after a
+  2-second grace period. Docker output is suppressed, failed or timed-out
+  probes are retried a bounded number of times, and the helper rejects zero or
+  more than one matching container (exit 75).
 - **Installation:** all artifacts live in root-owned, world-non-writable
   directories (`/usr/local/libexec/sealforge/`, `/etc/udev/rules.d/`,
   `/etc/systemd/system/`). The installer rejects symlink targets,

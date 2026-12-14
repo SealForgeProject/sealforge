@@ -47,6 +47,23 @@ grep -Fq 'csr_path="$DEPLOY_DIR/tls/pending/request.csr"' tui/sealforge-tui.sh \
 grep -Fq 'tls_runtime csr >/dev/null' tui/sealforge-tui.sh \
     || { echo "FAIL: CSR generation still captures the CSR body for display" >&2; exit 1; }
 
+# System backup/restore must offer to install age through the existing package
+# helper instead of failing before any prompt, and report helper outcomes.
+grep -Fq 'ensure_age()' tui/sealforge-tui.sh \
+    || { echo "FAIL: TUI has no age dependency helper" >&2; exit 1; }
+grep -Fq 'pkg_install age' tui/sealforge-tui.sh \
+    || { echo "FAIL: TUI does not install age through the package manager" >&2; exit 1; }
+[[ "$(grep -Fc 'ensure_age || return 1' tui/sealforge-tui.sh)" -ge 2 ]] \
+    || { echo "FAIL: backup and restore do not check/install age" >&2; exit 1; }
+grep -Fq 'tui_msg "System backup failed"' tui/sealforge-tui.sh \
+    || { echo "FAIL: failed backup has no explicit result dialog" >&2; exit 1; }
+grep -Fq 'tui_msg "System backup complete"' tui/sealforge-tui.sh \
+    || { echo "FAIL: completed backup has no explicit result dialog" >&2; exit 1; }
+grep -Fq 'tui_msg "System restore failed"' tui/sealforge-tui.sh \
+    || { echo "FAIL: failed restore has no explicit result dialog" >&2; exit 1; }
+grep -Fq 'tui_msg "System restore complete"' tui/sealforge-tui.sh \
+    || { echo "FAIL: completed restore has no explicit result dialog" >&2; exit 1; }
+
 # The Docker Hub preflight must not require the optional buildx plugin.
 ! grep -q 'docker buildx' deploy/scripts/verify-production-images.sh \
     || { echo "FAIL: production preflight still requires docker buildx" >&2; exit 1; }

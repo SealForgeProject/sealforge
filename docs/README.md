@@ -19,7 +19,7 @@ reference for operators, integrators, and developers.
 - [Operations](operator/operations.md) — Health checks, backup/restore,
   uninstall, admin recovery, and troubleshooting.
 - [Release integrity](developer/security-model.md#release-integrity) — Signed
-  TUI bundle, offline publication, key rotation, and digest pinning.
+  TUI bundle, tag-triggered release workflow, key rotation, and digest pinning.
 - [Physical token end-to-end test](operator/physical-token-smoke-test.md) — Real
   API/Worker flow; not counted as passing without physical hardware.
 - [CA trust store](operator/trust-store.md) — Providing and importing CA

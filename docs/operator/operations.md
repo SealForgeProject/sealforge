@@ -172,7 +172,7 @@ key). A stand-alone database dump does not include signing files, the TLS store,
 or the keys that protect stored credentials. `down -v` is not a backup or
 maintenance operation.
 
-Manage retention/session thresholds in Admin → Settings. "Disable automatic artifact deletion" (runtime key `artifacts.debug_retention`) stops automatic artifact cleanup. Worker source builds are for development only; production updates require the protected release register, exact image digests, and [image preflight](../developer/security-model.md#release-integrity).
+Manage retention/session thresholds in Admin → Settings. "Disable automatic artifact deletion" (runtime key `artifacts.debug_retention`) stops automatic artifact cleanup. Worker source builds are for development only; production updates require the signed release metadata, exact image digests, and [image preflight](../developer/security-model.md#release-integrity).
 
 Update Web and Worker together when the schema changes. Back up the database and volumes first; there is no supported schema downgrade path.
 

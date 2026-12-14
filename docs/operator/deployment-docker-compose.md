@@ -45,8 +45,8 @@ read the release tag and the two SealForge image index digests from the
 protected release register, run the preflight, pull the exact digests, start
 the stack, create the first administrator from the
 [host TUI](tui-installer.md#first-administrator-and-mfa), then enroll MFA,
-enroll the token and grant a Signing Permission. Trust anchors, offline
-publication, and digest recording are described in
+enroll the token and grant a Signing Permission. Trust anchors, the
+tag-triggered release workflow, and signed digest metadata are described in
 [release integrity](../developer/security-model.md#release-integrity).
 
 ## Services
@@ -68,7 +68,7 @@ Nginx replaces `X-Forwarded-For` with the socket peer address (`$remote_addr`) i
 
 ## Prerequisites
 
-1. **Linux Docker Engine** 24+ and **Docker Compose** 2.24.4+ (`!reset` merge tags are used by the production and USB overrides). Release images are published for **linux/amd64 (primary)** and **linux/arm64 (alternative)**; deploy the platform that the protected release register records for the selected tag. A locally built image is not a signed-release artifact. Physical USB-token hotplug requires a Linux host with systemd and udev.
+1. **Linux Docker Engine** 24+ and **Docker Compose** 2.24.4+ (`!reset` merge tags are used by the production and USB overrides). Release images are published for **linux/amd64 (primary)** and **linux/arm64 (alternative)**; deploy the platform that the signed release metadata records for the selected tag. A locally built image is not a signed-release artifact. Physical USB-token hotplug requires a Linux host with systemd and udev.
 2. **Physical USB security token** — required for production signing.
 3. **PKCS#11 middleware** (operator-provided `.so` file) — not packaged.
 4. **No `.env` secrets** — `INTERNAL_API_SECRET` and the SecretProtector key
@@ -147,7 +147,7 @@ POSTGRES_PASSWORD=change-me
 # TRUST_DIR=./trust
 
 # Immutable Docker Hub production image contract (values come from the
-# protected release register; the preflight rejects missing or malformed values)
+# signed release metadata; the preflight rejects missing or malformed values)
 # SEALFORGE_IMAGE_VERSION=<current-release-tag>
 # SEALFORGE_WEB_IMAGE_DIGEST=<64 lowercase hex characters>
 # SEALFORGE_WORKER_IMAGE_DIGEST=<64 lowercase hex characters>
@@ -309,12 +309,12 @@ sudo python3 -I deploy/scripts/sealforge-tls.py --dir "$PWD" probe --health
 > Admin → Tokens. See [Local Development & Debugging](../developer/development.md)
 > for the SoftHSM token setup steps.
 
-### Production with a Physical USB Token (operator-published immutable images)
+### Production with a Physical USB Token (immutable release images)
 
-The repository intentionally does not publish Docker Hub images from GitHub
-Actions. The release operator builds and pushes images from a separately
-controlled machine, records each image index digest in the protected release
-register, and distributes the digest values with the deployment bundle.
+The tag-triggered release workflow builds and publishes the Docker Hub images
+using credentials kept in the protected `release` environment. It records each
+image index digest in the signed `release-metadata.json` attached to the
+GitHub Release; use that metadata as the source of the tag and digests.
 
 ```bash
 # 1. Clone deployment files
@@ -326,10 +326,10 @@ cd sealforge
 
 # 3. Authenticate to Docker Hub on the operator host only when needed to avoid
 #    anonymous pull rate limits. Public image pulls do not require credentials;
-#    never store a registry credential in GitHub Actions or a command argument.
+#    never store a registry credential in a command argument.
 docker login docker.io
 
-# 4. Load the exact values from the protected release register.
+# 4. Load the tag and digests from the release's signed release-metadata.json.
 export SEALFORGE_IMAGE_VERSION='<current-release-tag>'
 export SEALFORGE_WEB_IMAGE_DIGEST='<web index digest>'
 export SEALFORGE_WORKER_IMAGE_DIGEST='<worker index digest>'
@@ -898,5 +898,5 @@ whose SAN matches the new hostname.
 - Upload size is configured via `SEALFORGE_MAX_UPLOAD_SIZE` as a bare MiB integer (default `1024`, upper bound `4096`). Compose passes the value to the Web service with an `m` suffix. The host TLS helper adds a 5 MiB margin for multipart headers and writes `client_max_body_size` into `tls/active/instance.conf`. Invalid values, suffixes, or values above the upper bound cause the web container to exit on startup.
 - No vendor PKCS#11 middleware is packaged — the deployment mounts it itself.
 - Jsign is packaged in the worker image with version pinning.
-- Production Docker Hub images are published only by the separately controlled offline operator process; the GitHub workflow is a secret-free notice. See [release integrity](../developer/security-model.md#release-integrity) for the buildx publication boundary.
-- Production consumers must supply the Web and Worker image index digests from the protected release register and run `deploy/scripts/verify-production-images.sh`; the public images can be pulled anonymously, but mutable tag-only references are not supported. The official Nginx pin comes from the base Compose file.
+- Production Docker Hub images are published by the tag-triggered release workflow after the full test suite passes, with credentials kept in the protected `release` environment. See [release integrity](../developer/security-model.md#release-integrity) for the publication boundary.
+- Production consumers must supply the Web and Worker image index digests from the signed release metadata and run `deploy/scripts/verify-production-images.sh`; the public images can be pulled anonymously, but mutable tag-only references are not supported. The official Nginx pin comes from the base Compose file.

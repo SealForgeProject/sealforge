@@ -811,5 +811,22 @@ class MountContractTests(unittest.TestCase):
         self.assertNotIn("Unhealthy", backup.HEALTHY)
 
 
+class MainDependencyTests(unittest.TestCase):
+    def test_main_requires_age_before_creating_target(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "backup.tar.age"
+            with (
+                patch.object(backup.os, "geteuid", return_value=0),
+                patch.object(backup.platform, "system", return_value="Linux"),
+                patch.object(backup.shutil, "which", return_value=None),
+                patch.object(backup.sys, "argv", [
+                    "sealforge-backup.py", "create", str(target), "--directory", temp,
+                ]),
+            ):
+                with self.assertRaisesRegex(backup.BackupError, "Install age"):
+                    backup.main()
+            self.assertFalse(target.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

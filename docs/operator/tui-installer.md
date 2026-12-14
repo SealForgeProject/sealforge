@@ -24,7 +24,7 @@ release bundle, then launches this TUI.
   non-root user.
 - Optional: `whiptail` or `dialog` for full-screen menus. Without either, the
   same flow runs as plain line prompts.
-- Python 3.9+ and `age` from the host package manager for system backup and recovery.
+- Python 3.9+ and `age` for system backup and recovery. The TUI offers to install `age` from the host package manager when it is missing.
 
 The script detects Debian/Ubuntu/Mint/Pop, Fedora/RHEL/CentOS/Rocky/Alma,
 Arch/Manjaro/EndeavourOS, openSUSE/SLES and Alpine. It can install Docker and

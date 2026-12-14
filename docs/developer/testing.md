@@ -134,18 +134,20 @@ They are excluded by `.graphifyignore` and are not treated as test/CI alarms.
 
 ## Docker Hub image publication
 
-Docker Hub publication is intentionally **offline and operator-controlled**.
-No repository workflow receives registry credentials or pushes images. CI only
-runs tests and image/build contracts; it cannot reach Docker Hub.
+The tag-triggered release workflow publishes the Docker Hub images after the
+full test suite passes. Registry credentials and the release signing keys exist
+only in the protected `release` environment; branch and pull-request workflows
+never receive them.
 
-After local verification, the operator builds/pushes images on a separately
-controlled machine, records exact image index digests and platforms in the
-protected release register, and runs
-`deploy/scripts/verify-production-images.sh` before production Compose.
-The preflight accepts linux/amd64 (primary) and linux/arm64 (alternative) hosts
-and rejects manifests that do not publish the host platform. GitHub Actions
-billing/quota state is not local verification evidence; remote run failures
-must be reported honestly while service remains unavailable.
+The workflow pushes multi-architecture (`linux/amd64`, `linux/arm64`) Web and
+Worker images, records their image index digests in the signed
+`release-metadata.json`, and creates the GitHub Release with the signed source
+bundle. Production consumers run
+`deploy/scripts/verify-production-images.sh` before Compose; the preflight
+accepts linux/amd64 (primary) and linux/arm64 (alternative) hosts and rejects
+manifests that do not publish the host platform. Read the tag and digests from
+the signed release metadata rather than entering them manually. Local results
+are not CI results: report the exact-head CI run separately.
 
 ## CI and release status
 
