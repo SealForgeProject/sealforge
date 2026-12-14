@@ -269,6 +269,39 @@ class ArchiveTests(ArchiveFixture, unittest.TestCase):
         with self.assertRaisesRegex(backup.BackupError, "Unsupported deployment settings"):
             backup.settings(b"SEALFORGE_CERT_MAGIC=1\n", backup.ENV_KEYS)
 
+    def test_tui_state_with_host_pcscd_tracking_is_accepted(self):
+        data = (
+            b"PROJECT_NAME=sealforge\n"
+            b"SOURCE=hub\n"
+            b"USB=true\n"
+            b"HOTPLUG_INSTALLED=true\n"
+            b"HOST_PCSCD_STOPPED=false\n"
+            b"HOST_PCSCD_SOCKET_WAS_ACTIVE=true\n"
+            b"HOST_PCSCD_SOCKET_ENABLED_STATE=enabled\n"
+            b"HOST_PCSCD_SERVICE_WAS_ACTIVE=false\n"
+            b"HOST_PCSCD_SERVICE_ENABLED_STATE=unknown\n"
+        )
+        state = backup.settings(data, backup.STATE_KEYS)
+        self.assertEqual("sealforge", state["PROJECT_NAME"])
+        self.assertEqual("true", state["USB"])
+        self.assertEqual("enabled", state["HOST_PCSCD_SOCKET_ENABLED_STATE"])
+
+    def test_default_backup_parent_is_created_inside_installation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            stack = Mock(directory=Path(temp))
+            target = Path(temp) / "backups" / "fixture.tar.age"
+            with patch.object(backup, "checked_directory", side_effect=Path):
+                backup.prepare_backup_parent(stack, target)
+            self.assertTrue(target.parent.is_dir())
+            self.assertEqual(0o700, target.parent.stat().st_mode & 0o777)
+
+    def test_other_path_inside_installation_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            stack = Mock(directory=Path(temp))
+            with patch.object(backup, "checked_directory", side_effect=Path):
+                with self.assertRaisesRegex(backup.BackupError, "installation backups directory"):
+                    backup.prepare_backup_parent(stack, Path(temp) / "pkcs11" / "backup.tar.age")
+
     def test_recovery_relocates_host_mounts_and_keeps_secret_literals(self):
         with tempfile.TemporaryDirectory() as temp:
             stage = Path(temp)

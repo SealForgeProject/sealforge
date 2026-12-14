@@ -466,13 +466,15 @@ Docker host. This feature supports an installer-managed deployment, the
 standard Compose profiles and local named volumes. Use the original host
 architecture and a trusted installer with the matching Compose recipe.
 
-**Create** asks for a new output file in a root-controlled directory outside
-the installation. Let signing work finish first. The TUI pauses Web, nginx
-and the Worker, dumps PostgreSQL 18 and captures the files while application
-writes are stopped. It restarts the previously running writers after the
-operation. The `age` passphrase is entered in the terminal and never stored.
-The resulting archive is mode `600`. Copy it off the host and store the
-passphrase separately; there is no passphrase reset.
+**Create** defaults to `<deployment>/backups/sealforge-<UTC timestamp>.tar.age`
+(for example `/opt/sealforge/backups/sealforge-20261215T120000Z.tar.age`). You
+may enter another root-controlled path outside the installation. Let signing
+work finish first. The TUI pauses Web, nginx and the Worker, dumps PostgreSQL
+18 and captures the files while application writes are stopped. It restarts
+the previously running writers after the operation. The `age` passphrase is
+entered in the terminal and never stored. The resulting archive is mode `600`.
+Copy it off the host and store the passphrase separately; there is no
+passphrase reset.
 
 The archive contains:
 
@@ -551,7 +553,9 @@ Data removal requires typing `DESTROY`. Create an encrypted system backup
 first if needed. The TUI verifies that no container with the
 project label remains before removing volumes, optionally removes the
 udev/systemd USB hotplug chain, and optionally deletes the deployment
-directory after typing `DELETE`.
+directory after typing `DELETE`. If the deployment directory contains a real
+`backups/` directory, uninstall removes the deployment files but keeps
+`backups/` so encrypted backups are not deleted accidentally.
 
 Uninstall does not remove Docker images. The TUI manages the selected Compose
 project and its own deployment directory; it does not remove unrelated

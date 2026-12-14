@@ -1256,7 +1256,7 @@ prepare_deploy_dir() {
             for entry in "$DEPLOY_DIR"/*; do
                 base="${entry##*/}"
                 case "$base" in
-                    certs|pkcs11|trust|tls|.env|.env.example) ;;
+                    backups|certs|pkcs11|trust|tls|.env|.env.example) ;;
                     *) unexpected+=("$base") ;;
                 esac
             done
@@ -2676,8 +2676,8 @@ cmd_system_backup() {
         create "Create encrypted backup" verify "Verify backup" restore "Restore to a new deployment") || return 0
     case "$choice" in
         create)
-            archive=$(tui_input "Create system backup" "Enter an absolute output path outside the installation." \
-                "$DEPLOY_DIR-$(date -u +%Y%m%dT%H%M%SZ).tar.age") || return 0
+            archive=$(tui_input "Create system backup" "Enter an absolute output path. The default is under the installation backups directory; a root-controlled path outside the installation is also allowed." \
+                "$DEPLOY_DIR/backups/sealforge-$(date -u +%Y%m%dT%H%M%SZ).tar.age") || return 0
             tui_yesno "Pause the deployment" "This stops Web, nginx and the signing worker while capturing the backup.
 Let signing work finish first. The worker may need the PIN again after it starts.
 The backup includes the PKCS#11 files you supplied. Proceed only if you may copy them." || return 0
@@ -2785,21 +2785,42 @@ Inspect: docker ps -a --filter label=com.docker.compose.project=$PROJECT_NAME"
 
     if [[ "$(realpath -e "$SCRIPT_DIR" 2>/dev/null || true)" == "$(realpath -m "$DEPLOY_DIR" 2>/dev/null || true)" ]]; then
         info "Deployment directory kept: the TUI is running from it. Run from the checkout to remove it."
-    elif tui_yesno "Deployment files" "Remove the deployment directory $DEPLOY_DIR?
+    elif
+        local removal_text="Remove the deployment directory $DEPLOY_DIR?
 
 This deletes .env, the managed tls/ certificate store, certs/, and any PKCS#11
 modules and trust files in that directory. Persistent Docker volumes follow the
-data-removal choice above."; then
+data-removal choice above."
+        if [[ -d "$DEPLOY_DIR/backups" && ! -L "$DEPLOY_DIR/backups" ]]; then
+            removal_text+=$'\n\nThe backups/ directory is kept.'
+        fi
+        tui_yesno "Deployment files" "$removal_text"
+    then
         local confirmation
         confirmation=$(tui_input "Delete directory" "Type DELETE to remove $DEPLOY_DIR." "") || return 0
         if [[ "$confirmation" == "DELETE" ]]; then
-            local depth
+            local depth keep_backups=false entry
             assert_separate_dirs
             depth="$(awk -F/ '{print NF-1}' <<<"$DEPLOY_REAL")"
             ((depth >= 2)) || die "Refusing to remove a top-level directory: $DEPLOY_REAL"
             [[ ! -L "$DEPLOY_DIR" ]] || die "Refusing to remove a symlinked deployment directory: $DEPLOY_DIR"
+            if [[ -d "$DEPLOY_REAL/backups" && ! -L "$DEPLOY_REAL/backups" ]]; then
+                keep_backups=true
+            fi
             if [[ "$DRY_RUN" == "true" ]]; then
-                dim "[DRY-RUN] Would remove $DEPLOY_REAL"
+                if [[ "$keep_backups" == "true" ]]; then
+                    dim "[DRY-RUN] Would remove deployment files in $DEPLOY_REAL and keep backups/"
+                else
+                    dim "[DRY-RUN] Would remove $DEPLOY_REAL"
+                fi
+            elif [[ "$keep_backups" == "true" ]]; then
+                shopt -s nullglob dotglob
+                for entry in "$DEPLOY_REAL"/*; do
+                    [[ "${entry##*/}" == "backups" ]] && continue
+                    rm -rf -- "$entry"
+                done
+                shopt -u nullglob dotglob
+                ok "Deployment directory removed; backups kept in $DEPLOY_REAL/backups."
             else
                 rm -rf -- "$DEPLOY_REAL"
                 ok "Deployment directory removed."

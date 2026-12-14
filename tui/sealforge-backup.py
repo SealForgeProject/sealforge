@@ -52,6 +52,12 @@ ENV_KEYS = (
     "SEALFORGE_IMAGE_VERSION", "SEALFORGE_WEB_IMAGE_DIGEST", "SEALFORGE_WORKER_IMAGE_DIGEST",
     "SEALFORGE_HTTPS_PORT",
 )
+STATE_KEYS = (
+    "PROJECT_NAME", "SOURCE", "USB", "HOTPLUG_INSTALLED",
+    "HOST_PCSCD_STOPPED", "HOST_PCSCD_SOCKET_WAS_ACTIVE",
+    "HOST_PCSCD_SOCKET_ENABLED_STATE", "HOST_PCSCD_SERVICE_WAS_ACTIVE",
+    "HOST_PCSCD_SERVICE_ENABLED_STATE",
+)
 PROJECT = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
 LITERAL = re.compile(r"[A-Za-z0-9_./:@%+=,-]*")
 METADATA_LIMIT = 64 * 1024
@@ -406,7 +412,7 @@ class Stack:
     def installed(cls, directory):
         directory = checked_directory(directory)
         with open_regular(directory / STATE, trusted=True) as state_file:
-            state = settings(read_small(state_file), ("PROJECT_NAME", "SOURCE", "USB", "HOTPLUG_INSTALLED"))
+            state = settings(read_small(state_file), STATE_KEYS)
         require(state.get("USB") in ("true", "false"), "Invalid TUI state.")
         stack = cls(directory, state.get("PROJECT_NAME", ""), state.get("SOURCE"), state["USB"] == "true")
         for name in (*stack.files, ".env"):
@@ -544,11 +550,35 @@ def verify_mounts(containers, paths):
     require(set(WRITERS) <= matched, "The deployment is missing a managed application container.")
 
 
+def prepare_backup_parent(stack, target):
+    target = Path(target)
+    parent = target.parent
+    backups = stack.directory / "backups"
+    if target.is_relative_to(stack.directory):
+        require(parent == backups,
+                "Write the backup in the installation backups directory or outside the installation directory.")
+        require(not backups.is_symlink(),
+                "The installation backups directory must not be a symbolic link.")
+        if not backups.exists():
+            try:
+                os.mkdir(backups, 0o700)
+            except FileExistsError:
+                pass
+            except OSError:
+                raise BackupError("Could not create the installation backups directory.") from None
+        require(backups.is_dir() and not backups.is_symlink(),
+                "The installation backups directory must be a real directory.")
+        checked_directory(backups)
+        checked_directory(parent)
+        return parent
+    checked_directory(parent)
+    return parent
+
+
 def create(source, target, installer):
     stack = Stack.installed(source)
     target = Path(target)
-    checked_directory(target.parent)
-    require(not target.is_relative_to(stack.directory), "Write the backup outside the installation directory.")
+    prepare_backup_parent(stack, target)
     require(not target.exists() and not target.is_symlink(), "Backup output already exists.")
     containers = stack.validate_container_scope()
     with open_regular(stack.directory / ".env") as source_env:

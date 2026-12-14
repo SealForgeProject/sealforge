@@ -67,6 +67,12 @@ grep -Fq 'tui_msg "System restore failed"' tui/sealforge-tui.sh \
     || { echo "FAIL: failed restore has no explicit result dialog" >&2; exit 1; }
 grep -Fq 'tui_msg "System restore complete"' tui/sealforge-tui.sh \
     || { echo "FAIL: completed restore has no explicit result dialog" >&2; exit 1; }
+grep -Fq 'backups/sealforge-$(date -u +%Y%m%dT%H%M%SZ).tar.age' tui/sealforge-tui.sh \
+    || { echo "FAIL: backup default path is not under <deployment>/backups" >&2; exit 1; }
+grep -Fq 'backups kept in' tui/sealforge-tui.sh \
+    || { echo "FAIL: uninstall does not preserve the backups directory" >&2; exit 1; }
+grep -Fq 'HOST_PCSCD_STOPPED' tui/sealforge-backup.py \
+    || { echo "FAIL: backup helper does not accept the current TUI state keys" >&2; exit 1; }
 
 # The Docker Hub preflight must not require the optional buildx plugin.
 ! grep -q 'docker buildx' deploy/scripts/verify-production-images.sh \
