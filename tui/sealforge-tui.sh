@@ -36,6 +36,8 @@ DIR_EXPLICIT=false
 DRY_RUN=false
 SELF_TEST=false
 TUI="plain"
+TUI_ACTIVE=false
+ACTIVE_OPERATION=""
 DISTRO_ID="unknown"
 DISTRO_LIKE=""
 DISTRO_NAME="unknown"
@@ -96,7 +98,16 @@ warn() { printf '%sWARN:%s  %s\n' "$C_YELLOW" "$C_RESET" "$*" >&2; }
 info() { printf '%sINFO:%s  %s\n' "$C_CYAN" "$C_RESET" "$*"; }
 ok() { printf '%sOK:%s    %s\n' "$C_GREEN" "$C_RESET" "$*"; }
 dim() { printf '%s%s%s\n' "$C_DIM" "$*" "$C_RESET"; }
-die() { err "$*"; exit 1; }
+die() {
+    local message="$*"
+    if [[ "$TUI_ACTIVE" == "true" && "$DRY_RUN" != "true" ]]; then
+        local title="SealForge TUI — error"
+        [[ -z "$ACTIVE_OPERATION" ]] || title="$ACTIVE_OPERATION failed"
+        tui_msg "$title" "$message" || true
+    fi
+    err "$message"
+    exit 1
+}
 
 usage() {
     cat <<EOF
@@ -3136,21 +3147,22 @@ main_menu() {
 Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB" \
         "${actions[@]}") || return 1
     case "$choice" in
-        install) cmd_install ;;
-        system_backup) cmd_system_backup ;;
-        restore_install) cmd_restore_system_backup ;;
-        settings) cmd_settings ;;
-        upgrade) cmd_upgrade ;;
-        status) cmd_status ;;
-        service) cmd_service_control ;;
-        usb) cmd_usb_menu ;;
-        logs) cmd_logs ;;
-        setupadmin) cmd_setup_admin ;;
-        tls) cmd_tls_menu ;;
-        sync) sync_deploy_files ;;
-        uninstall) cmd_uninstall ;;
+        install) ACTIVE_OPERATION="Installation"; cmd_install || true ;;
+        system_backup) ACTIVE_OPERATION="System backup"; cmd_system_backup || true ;;
+        restore_install) ACTIVE_OPERATION="System restore"; cmd_restore_system_backup || true ;;
+        settings) ACTIVE_OPERATION="Settings update"; cmd_settings || true ;;
+        upgrade) ACTIVE_OPERATION="Upgrade"; cmd_upgrade || true ;;
+        status) ACTIVE_OPERATION="Status check"; cmd_status || true ;;
+        service) ACTIVE_OPERATION="Service control"; cmd_service_control || true ;;
+        usb) ACTIVE_OPERATION="USB operation"; cmd_usb_menu || true ;;
+        logs) ACTIVE_OPERATION="Log view"; cmd_logs || true ;;
+        setupadmin) ACTIVE_OPERATION="First administrator setup"; cmd_setup_admin || true ;;
+        tls) ACTIVE_OPERATION="TLS operation"; cmd_tls_menu || true ;;
+        sync) ACTIVE_OPERATION="Deployment sync"; sync_deploy_files || true ;;
+        uninstall) ACTIVE_OPERATION="Uninstall"; cmd_uninstall || true ;;
         quit) return 1 ;;
     esac
+    ACTIVE_OPERATION=""
     return 0
 }
 
@@ -3325,6 +3337,7 @@ detect_tui
 if [[ -t 0 ]]; then
     stty sane 2>/dev/null || true
 fi
+TUI_ACTIVE=true
 
 if [[ -f "$STATE_FILE" ]]; then
     load_state

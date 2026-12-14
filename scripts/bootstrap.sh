@@ -78,11 +78,20 @@ fi
 # A cached release is trusted only when the version directory and its path up
 # to the cache root are root-owned and not writable by group or other.
 cache_trusted() {
-    local dir="$1" current="$1" mode
+    local dir="$1" current="$1" mode path
     [[ -d "$dir" && ! -L "$dir" ]] || return 1
+    [[ -d "$dir/tui" && ! -L "$dir/tui" ]] || return 1
     [[ -f "$dir/tui/sealforge-tui.sh" && ! -L "$dir/tui/sealforge-tui.sh" ]] \
         || return 1
     (( EUID == 0 )) || return 0
+    # The launcher entry point and its directory must carry the same root-only
+    # ownership rule as the version directory and cache parents.
+    for path in "$dir/tui" "$dir/tui/sealforge-tui.sh"; do
+        [[ "$(stat -c '%u:%g' "$path" 2>/dev/null)" == "0:0" ]] || return 1
+        mode="$(stat -c '%a' "$path" 2>/dev/null)" || return 1
+        [[ "$mode" =~ ^[0-7]+$ ]] || return 1
+        ((( 8#$mode & 0022 ) == 0)) || return 1
+    done
     while [[ "$current" == "$CACHE_ROOT" || "$current" == "$CACHE_ROOT"/* ]]; do
         [[ -d "$current" && ! -L "$current" ]] || return 1
         [[ "$(stat -c '%u:%g' "$current" 2>/dev/null)" == "0:0" ]] || return 1
@@ -93,6 +102,16 @@ cache_trusted() {
         current="$(dirname -- "$current")"
     done
     return 1
+}
+
+cleanup_stale_staging() {
+    local entry
+    shopt -s nullglob
+    for entry in "$CACHE_ROOT"/.staging.*; do
+        [[ -e "$entry" || -L "$entry" ]] || continue
+        rm -rf -- "$entry" || true
+    done
+    shopt -u nullglob
 }
 
 newest_cached() {
@@ -182,6 +201,7 @@ mkdir -p -- "$CACHE_ROOT" || fail "Could not create the launcher cache."
     || fail "Could not secure the launcher cache."
 exec 9>"$CACHE_ROOT/.lock" || fail "Could not open the launcher cache lock."
 flock -w 300 9 || fail "Another SealForge TUI launcher is holding the cache lock."
+cleanup_stale_staging
 
 release_json="$(mktemp)"
 release_dir="$(mktemp -d "${TMPDIR:-/tmp}/sealforge-release.XXXXXX")"

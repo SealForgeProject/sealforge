@@ -129,6 +129,11 @@ fail_test() {
     exit 1
 }
 
+# A staging directory left behind by an interrupted launcher run must be
+# removed once the next launcher takes the cache lock.
+mkdir -p "$cache/.staging.stale-release"
+printf 'stale\n' >"$cache/.staging.stale-release/payload"
+
 : >"$download_log"
 output="$(run_tty "${common_env[@]}" bash "$test_bootstrap" --dry-run)"
 grep -q 'Verified SealForge v9.8.7 release' <<<"$output" \
@@ -142,6 +147,8 @@ grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
     || fail_test "verified release was not seeded into the cache"
 grep -q 'sealforge-v9.8.7.tar.gz' "$download_log" \
     || fail_test "first run did not download the release archive"
+[[ ! -e "$cache/.staging.stale-release" ]] \
+    || fail_test "launcher did not clean a stale staging directory"
 
 : >"$download_log"
 output="$(run_tty "${common_env[@]}" "PATH=$test_root/install/bin:$test_root/bin:$PATH" \
@@ -211,6 +218,48 @@ grep -qi 'WARNING:.*cached v9.8.7' <<<"$output" \
     || fail_test "offline launcher did not warn about the cached release"
 grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
     || fail_test "offline launcher did not execute the cached TUI"
+
+# A symlinked cached TUI script must be rejected, whatever its target is.
+cached_tui="$cache/v9.8.7/tui/sealforge-tui.sh"
+mv "$cached_tui" "$test_root/cached-tui-real.sh"
+ln -s "$test_root/cached-tui-real.sh" "$cached_tui"
+if run_tty "${common_env[@]}" SEALFORGE_TEST_OFFLINE=1 \
+    "$launcher" --dry-run >/dev/null 2>&1; then
+    fail_test "launcher executed a symlinked cached TUI script"
+fi
+rm -f "$cached_tui"
+mv "$test_root/cached-tui-real.sh" "$cached_tui"
+
+if (( EUID == 0 )); then
+    root_cache="$test_root/root-cache"
+    mkdir -p "$root_cache"
+    cp -a "$cache/v9.8.7" "$root_cache/v9.8.7"
+    chown -R 0:0 "$root_cache"
+
+    chown 65534:65534 "$root_cache/v9.8.7/tui/sealforge-tui.sh"
+    if run_tty "${common_env[@]}" SEALFORGE_TEST_OFFLINE=1 \
+        "SEALFORGE_TUI_CACHE_DIR=$root_cache" "$launcher" --dry-run >/dev/null 2>&1; then
+        fail_test "launcher accepted a cached TUI script not owned by root"
+    fi
+    chown 0:0 "$root_cache/v9.8.7/tui/sealforge-tui.sh"
+
+    chown 65534:65534 "$root_cache/v9.8.7/tui"
+    if run_tty "${common_env[@]}" SEALFORGE_TEST_OFFLINE=1 \
+        "SEALFORGE_TUI_CACHE_DIR=$root_cache" "$launcher" --dry-run >/dev/null 2>&1; then
+        fail_test "launcher accepted a cached tui directory not owned by root"
+    fi
+    chown 0:0 "$root_cache/v9.8.7/tui"
+
+    bad_launcher="$test_root/non-root-launcher"
+    install -m 0755 "$launcher" "$bad_launcher"
+    chown 65534:65534 "$bad_launcher"
+    if run_tty "${common_env[@]}" "SEALFORGE_TUI_LAUNCHER_PATH=$bad_launcher" \
+        bash "$test_bootstrap" --dry-run >/dev/null 2>&1; then
+        fail_test "bootstrap replaced a launcher not owned by root"
+    fi
+else
+    printf 'SKIP: root-only launcher ownership checks require root\n'
+fi
 
 if SEALFORGE_RELEASE_REPOSITORY='not-a-repository' bash scripts/bootstrap.sh --dry-run >/dev/null 2>&1; then
     echo 'FAIL: invalid release repository was accepted' >&2

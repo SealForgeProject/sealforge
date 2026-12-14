@@ -40,6 +40,10 @@ grep -Fq 'tui_msg "Upgrade succeeded"' tui/sealforge-tui.sh \
     || { echo "FAIL: upgrade has no explicit success dialog" >&2; exit 1; }
 grep -Fq 'tui_msg "Upgrade failed"' tui/sealforge-tui.sh \
     || { echo "FAIL: upgrade has no explicit failure dialog" >&2; exit 1; }
+grep -Fq 'ACTIVE_OPERATION="Installation"' tui/sealforge-tui.sh \
+    || { echo "FAIL: early install errors have no operation-specific dialog title" >&2; exit 1; }
+grep -Fq 'TUI_ACTIVE=true' tui/sealforge-tui.sh \
+    || { echo "FAIL: TUI does not enable dialog errors after startup" >&2; exit 1; }
 grep -Fq 'csr_path="$DEPLOY_DIR/tls/pending/request.csr"' tui/sealforge-tui.sh \
     || { echo "FAIL: CSR path is not derived from the pending TLS store" >&2; exit 1; }
 ! grep -q '^\$csr"$' tui/sealforge-tui.sh \

@@ -277,7 +277,7 @@ jobs:
         run: bash tests/ci/verify-tui-contracts.sh
 
       - name: One-command TUI bootstrap contract
-        run: bash tests/ci/verify-bootstrap-contracts.sh
+        run: sudo env "PATH=$PATH" bash tests/ci/verify-bootstrap-contracts.sh
 
       - name: Production image preflight regression matrix
         run: bash tests/ci/verify-production-image-preflight.sh
