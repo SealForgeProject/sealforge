@@ -373,9 +373,10 @@ Prerelease versions (`vMAJOR.MINOR.PATCH-<prerelease>`) never receive the
 override never uses it: production runs only the immutable tag + digest
 reference above.
 
-The default installer path is intentionally unchanged: it uses the signed
-base Compose source and performs a local build. The production override is a
-separate, explicit operator path.
+The default installer path uses the signed release metadata and digest-pinned
+Docker Hub images. Local source builds are the explicit advanced mode
+(`--source local`). The production override is a separate, explicit path for
+manual Compose deployments.
 
 Current immutable SealForge image components:
 
