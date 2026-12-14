@@ -7,6 +7,7 @@
 @using SealForge.Application.Interfaces
 @using SealForge.Infrastructure.Persistence
 @using SealForge.Infrastructure.Security
+@using SealForge.Infrastructure.Services
 @using SealForge.Domain.Entities
 @using SealForge.Web.Auth
 @inject SealForgeDbContext Db
@@ -207,11 +208,27 @@
             if (verification.Outcome != TotpVerificationOutcome.Accepted)
             {
                 SetMessage(Localizer["Mfa.Reenroll.Errors.InvalidCode"].Value, true);
+                Guid? failureUserId = null;
+                try
+                {
+                    var failurePrincipal = await RequestContext.GetUserAsync();
+                    if (Guid.TryParse(
+                        failurePrincipal.FindFirst(AuthConstants.AdminUserIdClaim)?.Value,
+                        out var parsedUserId))
+                    {
+                        failureUserId = parsedUserId;
+                    }
+                }
+                catch
+                {
+                    // Keep the failure audit even if the circuit identity is unavailable.
+                }
                 await AuditService.RecordAuditAsync(new AuditRecord(
                     "MfaEnrollment",
                     AuditEventTypes.MfaEnrollmentFailure,
                     AuditOutcomes.Failure,
-                    "User",
+                    failureUserId.HasValue ? AuditActorTypes.User : AuditActorTypes.Anonymous,
+                    ActorUserId: failureUserId,
                     Metadata: new Dictionary<string, object?>
                     {
                         ["Reason"] = "InvalidTotpVerification"
@@ -271,24 +288,18 @@
             }
             Db.RecoveryCodes.AddRange(codeEntities);
 
-            var auditEvent = new AuditEvent(
-                "MfaReenroll",
-                $"User {userId} completed MFA re-enrollment with new TOTP and recovery code");
-            Db.AuditEvents.Add(auditEvent);
-
-            await Db.SaveChangesAsync();
-
-            await AuditService.RecordAuditAsync(new AuditRecord(
+            Db.AuditEvents.Add(AuditEventFactory.Create(new AuditRecord(
                 "MfaEnrollment",
                 AuditEventTypes.MfaEnrollmentSuccess,
                 AuditOutcomes.Success,
-                "User",
+                AuditActorTypes.User,
                 ActorUserId: userId,
                 Metadata: new Dictionary<string, object?>
                 {
                     ["RecoveryCodesGenerated"] = newCodes.Count
-                }),
-                CancellationToken.None);
+                })));
+
+            await Db.SaveChangesAsync();
 
             recoveryCodesDisplay = string.Join(Environment.NewLine, newCodes);
             state = ReenrollState.SetupComplete;

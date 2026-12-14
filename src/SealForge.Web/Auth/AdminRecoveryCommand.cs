@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using SealForge.Application.Interfaces;
 using SealForge.Domain.Entities;
 using SealForge.Domain.Enums;
 using SealForge.Infrastructure.Persistence;
@@ -203,7 +204,10 @@ public static class AdminRecoveryCommand
             // ── Audit event (no plaintext code) ──────────────────────
             var auditEvent = new AuditEvent(
                 "AdminRecovery",
-                $"Admin recovery initiated for user {targetAdmin.Id} ({localIdentity.Username})");
+                eventType: AuditEventTypes.AdminRecoveryInitiated,
+                outcome: AuditOutcomes.Success,
+                actorType: AuditActorTypes.System,
+                data: $"Admin recovery initiated for user {targetAdmin.Id} ({localIdentity.Username})");
             db.AuditEvents.Add(auditEvent);
 
             await db.SaveChangesAsync();

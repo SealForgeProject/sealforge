@@ -277,6 +277,23 @@ public sealed class MigrationSafetyTests
     }
 
     [Fact]
+    public void IncompleteAuditCleanupMigration_TargetsOnlyLegacyRowsAndHandlesAppendOnlyTrigger()
+    {
+        var repoRoot = FindRepositoryRoot();
+        var migrationsDir = Path.Combine(repoRoot, MigrationDirectory);
+        var migrationFile = Directory.GetFiles(migrationsDir, "*CleanupIncompleteAuditEvents.cs")
+            .SingleOrDefault(f => !f.EndsWith(".Designer.cs"));
+        Assert.NotNull(migrationFile);
+        var migrationText = File.ReadAllText(migrationFile);
+
+        Assert.Contains("DISABLE TRIGGER trg_audit_events_append_only", migrationText);
+        Assert.Contains("ENABLE TRIGGER trg_audit_events_append_only", migrationText);
+        Assert.Contains("\"Category\" = 'MfaReenroll'", migrationText);
+        Assert.Contains("\"Category\" = 'AdminRecovery'", migrationText);
+        Assert.Contains("\"Outcome\" IS NULL AND \"ActorType\" IS NULL", migrationText);
+    }
+
+    [Fact]
     public void InitialMigration_ContainsAppendOnlyTriggersAndRuntimeDefaults()
     {
         var migrationText = GetMigrationFileContent();

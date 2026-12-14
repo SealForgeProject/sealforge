@@ -65,6 +65,7 @@ public static class AuditEventTypes
     public const string PinZeroized = "PinZeroized";
     public const string PasswordResetCodeGenerated = "PasswordResetCodeGenerated";
     public const string PasswordResetCodeGeneratedDenied = "PasswordResetCodeGeneratedDenied";
+    public const string AdminRecoveryInitiated = "AdminRecoveryInitiated";
     public const string PasswordResetCodeConsumed = "PasswordResetCodeConsumed";
     public const string PasswordResetCodeConsumeFailed = "PasswordResetCodeConsumeFailed";
     public const string PasswordChanged = "PasswordChanged";

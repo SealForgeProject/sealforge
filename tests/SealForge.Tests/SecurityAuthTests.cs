@@ -3012,7 +3012,10 @@ public class AdminRecoveryCommandTests
         var auditEvents = await db.AuditEvents
             .Where(a => a.Category == "AdminRecovery")
             .ToListAsync();
-        Assert.NotEmpty(auditEvents);
+        var auditEvent = Assert.Single(auditEvents);
+        Assert.Equal(AuditEventTypes.AdminRecoveryInitiated, auditEvent.EventType);
+        Assert.Equal(AuditOutcomes.Success, auditEvent.Outcome);
+        Assert.Equal(AuditActorTypes.System, auditEvent.ActorType);
     }
 
     [Fact]

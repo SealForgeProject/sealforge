@@ -47,6 +47,26 @@ public sealed class EnrollmentTransitionLockTests
     }
 
     [Fact]
+    public async Task Reenroll_WritesOneCompleteAuditEventWithActorAndOutcome()
+    {
+        await using var context = CreateContext();
+        var cut = context.Render<MfaReenroll>();
+        await Update(cut, "verificationCode", "123456");
+        await Click(cut, FindButton(cut, "sf-mfa-verify"));
+
+        var db = context.Services.GetRequiredService<SealForgeDbContext>();
+        var userId = (await db.Users.SingleAsync()).Id;
+        var auditEvent = Assert.Single(await db.AuditEvents.ToListAsync());
+        Assert.Equal("MfaEnrollment", auditEvent.Category);
+        Assert.Equal(AuditEventTypes.MfaEnrollmentSuccess, auditEvent.EventType);
+        Assert.Equal(AuditOutcomes.Success, auditEvent.Outcome);
+        Assert.Equal(AuditActorTypes.User, auditEvent.ActorType);
+        Assert.Equal(userId, auditEvent.ActorUserId);
+        Assert.DoesNotContain(await db.AuditEvents.ToListAsync(),
+            entry => entry.Category == "MfaReenroll");
+    }
+
+    [Fact]
     public async Task Reenroll_DoesNotReplaceAnEnrollmentCommittedByAnotherRequest()
     {
         await using var context = CreateContext();
