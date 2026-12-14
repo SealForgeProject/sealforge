@@ -1,6 +1,6 @@
-# SealForge v0.9.16 release manifest
+# SealForge v0.9.17 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-d7fbbf7f89948f0fe64fd617a8ddbd4a0c857d5c153ae330acc118457e2a1932  0640  a  sealforge-v0.9.16.tar.gz
+c6c248c19f1692e79ed5d7c04a73805de22606b7eab57ca50aacad6b078e65f8  0640  a  sealforge-v0.9.17.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -14,7 +14,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .gith
 72fd0e29137f888f0cf9f2a19c8c94cd5da08e47a89c8add31b0c15ded5026e8  0640  f  .github/workflows/release.yml
 327f18501973bf05dabf5a55b1c775a08e603facf5703b86e15e141c9849f689  0640  f  .gitignore
 5a29f0023791766ca40743a7c5d7a60cffee2ff12ff52cf2e05cf4c43fc6c7bd  0640  f  CONTRIBUTING.md
-81ef4692b591ae977b72bc6c79eed9efc92436b6cfc9837a111a4de4eb0f11cf  0640  f  Directory.Build.props
+049808f434387e0998ceee6a766db4ed7079f0b164fed8035aab8daa043f7535  0640  f  Directory.Build.props
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICENSE
 530e015d451a9ac9394a818695a12cd5cf67e310c39065e1130622396ad003c4  0640  f  NOTICE
 4895c01d2e3e6c426d0f46b288f294ccdb5f3bcb9ec6e67c8a992ab36e305208  0640  f  README.md
@@ -25,7 +25,7 @@ bd0d3c55ba289ea8c189d0092ad31c10b4b57b212a11fe76bc70eb956cafe114  0640  f  SECUR
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/docker
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/docker-hub
-3a8822c1e8dad1dc261806def3e1233a289dedc441379c7117039dd90213fb83  0640  f  deploy/docker-hub/README.md
+b9046470daf8b71e1986ba61bc384801247414d5a4988be978d837447e6cdd6d  0640  f  deploy/docker-hub/README.md
 31f72d90eb6daa485817ebf875c326ab3664fa4946ffd84e96498d6f86a9961d  0640  f  deploy/docker-hub/web.md
 d4c3245779c614a26f7db4338eb609bac370e6ed7f5f5e060d298dad91073265  0640  f  deploy/docker-hub/worker-jsign.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/docker/web
@@ -53,22 +53,22 @@ f9a0e97758a95cdde1f1e3262fdd7c8c3ce4386274e1330b94e8dac49eccce4b  0640  f  deplo
 2da546a2a1c7b137354efb7f37f78976a9167b375cbb6806d68154fbe2678164  0640  f  docker-compose.usb.yml
 4afa2cabdc0d561e2b9a8c12561c955cbdf38e77510834e53a1380f10226dba3  0640  f  docker-compose.yml
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs
-4f297f33748572dac21812a9022f530d016a96de221c78f395a73c16ab17fc1a  0640  f  docs/README.md
+2dece29d60067b194cec7d43856510c5b4bfab41f2890a54f7bcb9a1b14766f2  0640  f  docs/README.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs/developer
 184850bbd3163d2211a84aece7c75d0d291055aedc31e2aa52c9725eb154f0d6  0640  f  docs/developer/api.md
 0ef723d158a4e601fda6500bc634e6e9ddd634cce35717e65a9f082af92cfcf3  0640  f  docs/developer/architecture.md
 650991f1f255ec548e80ab27078e608a36b3e12ac5c961668001ab38acd776aa  0640  f  docs/developer/development.md
 430046a77a890c93a6eba4f6f41719ec8b2e40470914863ff44f72252000eb7d  0640  f  docs/developer/localization.md
-c33a86c9c9288e66f05f1654a9b1f83dae85bd276ec21ed67ea6fceb21db1145  0640  f  docs/developer/security-model.md
-281571c0cd45602f08b372223b5033aad7ca176c55ffcff87886efc1c330f2f7  0640  f  docs/developer/testing.md
+e30ee7db4d0d6f3fd7124b94c46d5f3b8844f918409df0736a7a676fd1a9b0db  0640  f  docs/developer/security-model.md
+4669c1e2e52d682a1e94de013628bca85bec200b447d25a3d1e9b9d79ca05514  0640  f  docs/developer/testing.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs/operator
-84ca40a73f0c736670fc861b7954b3f0cc2d2d8f5c226a2dd9a920a5a5312b8c  0640  f  docs/operator/deployment-docker-compose.md
+4c93bd169c76f766fa335f4a6f1c257d1e8d4944a073e51c4f7aeb7c45d22f80  0640  f  docs/operator/deployment-docker-compose.md
 8bb2ac5ba52b13951f0ee0afe9e2d356778e9d3fc3218ddaa488f3101166c0ea  0640  f  docs/operator/installation.md
-b4817a102e179c65442d429707e401142d9afc6c52274f9d1629c5020049063f  0640  f  docs/operator/operations.md
+5b661720183e9804597bdaafd212a5473b7f0cbadf2c4ddb42b01a631d222574  0640  f  docs/operator/operations.md
 3e593c719cfa5292d93eb572635979706bb7b7d05abb3e0fde0b54b8e94c0df7  0640  f  docs/operator/physical-token-smoke-test.md
 64ef063e931eca09b44dbe56ae7d093e664660c32f5a04c54a6dc1c9d146f999  0640  f  docs/operator/pin-protection.md
 fca31dbf82237709869ca0514d6f86e0f4f0459606fecf53dd2a3a072ea37505  0640  f  docs/operator/trust-store.md
-05e9e04fe9dda378c5e5e72a6c2b87104afc6c77f2a2cfcfe19dce447e975399  0640  f  docs/operator/tui-installer.md
+343cd42a337d981e36a1780cf4fa8039a48af411205e34e3f86a28f1668d86e9  0640  f  docs/operator/tui-installer.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts
 86acf77fac7cc9960d8ab760d26c5cec95b3a408e68db3b464c902501082b52e  0750  f  scripts/bootstrap.sh
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src
@@ -605,7 +605,7 @@ c7efd22aeebc15aecdfb9ba87b8dad1ec426c48f29976edf97194c1fcc2ffe8c  0640  f  tests
 a18b62300e8bc9bf8fb3ca0137990e43a9623dfcc5d575a55468435409503b3a  0640  f  tests/SealForge.Tests/ReleaseUpdateServiceTests.cs
 85b7f4f99d897fe1ea364f6795af7b8b77f6153d9b8e3c639537e91cf1e2d763  0640  f  tests/SealForge.Tests/RuntimeConfigurationTests.cs
 d0b65a0aa72ea814f5107ac8a002b7dd3fafdd243f971db26ef1a4a2bd874ec6  0640  f  tests/SealForge.Tests/SafeLocalRedirectTests.cs
-721d7dadced391899f786fb98e54fbe18907e2962c6ccab8c86f361550c05e39  0640  f  tests/SealForge.Tests/SealForge.Tests.csproj
+bf2a62d929a3736316fa9a776c4ebb38a838a394df505c43aea200413dba8afa  0640  f  tests/SealForge.Tests/SealForge.Tests.csproj
 f75bddbce2c5b9895f2f7899a2d65de52fe0919a060cd06056adce573c096b67  0640  f  tests/SealForge.Tests/SealForgeJsonConsoleFormatterTests.cs
 06c51274286a2ce190d9b79e5d508a62acd46e1ca41239cda69129034b8fe7cb  0640  f  tests/SealForge.Tests/SecretFileMaterializerTests.cs
 27bed403d5e46a7f22542e7dd0602aef256360d8c535d54b894d8a9eb1f751f7  0640  f  tests/SealForge.Tests/SecretProtectorTests.cs
@@ -667,7 +667,7 @@ c181bcf44a3ca6ac35a7e67078ace2b8981832f4e6c815ee13daede5e9ba3172  0750  f  tests
 54ba8f088db8fecef39b0828cab9be046e2f174a9e14e663be65a7672f15c48b  0750  f  tests/ci/smoke-test-physical-token.sh
 52aaf29eb8e480e2bee8af8f2e7abe9fc02c32c8bf5fe0d8c39442d4a6726bd6  0750  f  tests/ci/smoke-test-softhsm.sh
 c293ae884a4606b681593839581fd22b4ac275fc1a9c20ce7756dd23b63f8f7f  0750  f  tests/ci/smoke-test-usb-token.sh
-e88097de65b084bbda4bda558d06e7caad18cc640f94c7acc027d7903f27a51c  0640  f  tests/ci/test-system-backup.py
+14067bacf1e64748c97a61b54aec304393c735bce0373a2a688536eaddcea6b6  0640  f  tests/ci/test-system-backup.py
 66ec3575940ab70f58fe42bfaafaa67f876cb23936c3cb6415b66ad5438e9a22  0640  f  tests/ci/test-tls-store.py
 5bd93ab08cd2aa06528e720b41b11c424459aadadfc35727399beff7a20229a4  0750  f  tests/ci/verify-bootstrap-contracts.sh
 3af1aa7d1cc7dc5f31453a69de9953a98a673076bbe34955c9f1dd9388ce7d4e  0750  f  tests/ci/verify-ca-import.sh
@@ -678,9 +678,9 @@ c60b9ee66858727eb04829925d69a6585359da98400e624b34bea65025ba38f4  0750  f  tests
 11e894c7a4af5046215d07670ce746cdfa44a8dad2c0a247aeeb0d3c0ed7eca6  0750  f  tests/ci/verify-pcscd-version.sh
 6bf8ad24f61841c016955dba9fd51d4da150c011cdc52891450f7258fb192ac7  0750  f  tests/ci/verify-production-image-preflight.sh
 2511e04092949f8f58ff52363c6cc805a95af24693dec6fee6effd0c59278a94  0750  f  tests/ci/verify-tls-store.sh
-14ce55fd3780ddae0deeacce3026f164c98bba900cc48e4f828a585177354037  0750  f  tests/ci/verify-tui-contracts.sh
+9b112a3e37027433196ca46914f1a448510cbac34eff70b6a640e25ebab7a18a  0750  f  tests/ci/verify-tui-contracts.sh
 5175c1d17ee81b019e53f4e4e15670db7a1e0f0baee42ada7ce053a3d8dcb3de  0750  f  tests/ci/verify-usb-contracts.sh
 6438bde58cc924d6cf3546e6a304fc7a7d66c8d8cfb32209fc1fd5e718267f52  0640  f  tests/ci/verify_nginx_runtime.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tui
 4e20c70b8a6d407071f8cf9aed18559f7b1e9dcb0e915e56728a3b565c9fca06  0640  f  tui/sealforge-backup.py
-dd6d6cd6d60e5398c5604dbd2fe58e7a3305d1149a6dba09a8c63657573706f4  0750  f  tui/sealforge-tui.sh
+a2404cac339bd87655a295775440a61c26f02e0d64a462cb136641caaf249ff1  0750  f  tui/sealforge-tui.sh
