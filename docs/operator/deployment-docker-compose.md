@@ -41,8 +41,8 @@ overlay selection, see the [terminal TUI installer](tui-installer.md).
 The release publishes versioned web and worker images in the public
 `sealforge` Docker Hub namespace. The reverse proxy is the unmodified Docker
 Official Nginx image pinned in the base Compose file. For this manual path:
-read the release tag and the two SealForge image index digests from the
-protected release register, run the preflight, pull the exact digests, start
+read the release tag and the two SealForge image index digests from the signed
+release metadata, run the preflight, pull the exact digests, start
 the stack, create the first administrator from the
 [host TUI](tui-installer.md#first-administrator-and-mfa), then enroll MFA,
 enroll the token and grant a Signing Permission. Trust anchors, the
