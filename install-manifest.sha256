@@ -1,6 +1,6 @@
-# SealForge v0.9.13 release manifest
+# SealForge v0.9.14 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-50bef251d8112725b803eb8d2457e5b31faf1812571fc6cbc91528919cc1d919  0640  a  sealforge-v0.9.13.tar.gz
+9f9de8d1e4a4771b95b1f69512544c1005ab4a5d46de1f896bdc3b04d3ef0a20  0640  a  sealforge-v0.9.14.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 11e95f4dc3a8d0bd7b22d085237c388269ed58b7b3b7fec2fc1fd8f33bd5adf0  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -14,7 +14,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .gith
 72fd0e29137f888f0cf9f2a19c8c94cd5da08e47a89c8add31b0c15ded5026e8  0640  f  .github/workflows/release.yml
 327f18501973bf05dabf5a55b1c775a08e603facf5703b86e15e141c9849f689  0640  f  .gitignore
 5a29f0023791766ca40743a7c5d7a60cffee2ff12ff52cf2e05cf4c43fc6c7bd  0640  f  CONTRIBUTING.md
-dabeda2c65cc4bd6d832ede130e99c0ab049b2ed7cb432ec0479cf51a71c803a  0640  f  Directory.Build.props
+469af6426a4a628e497b9d252d5f7d74d8b97e72ad53d78bd65a2a43390d4e43  0640  f  Directory.Build.props
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICENSE
 530e015d451a9ac9394a818695a12cd5cf67e310c39065e1130622396ad003c4  0640  f  NOTICE
 4895c01d2e3e6c426d0f46b288f294ccdb5f3bcb9ec6e67c8a992ab36e305208  0640  f  README.md
@@ -63,14 +63,14 @@ c33a86c9c9288e66f05f1654a9b1f83dae85bd276ec21ed67ea6fceb21db1145  0640  f  docs/
 281571c0cd45602f08b372223b5033aad7ca176c55ffcff87886efc1c330f2f7  0640  f  docs/developer/testing.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs/operator
 84ca40a73f0c736670fc861b7954b3f0cc2d2d8f5c226a2dd9a920a5a5312b8c  0640  f  docs/operator/deployment-docker-compose.md
-38056cbe206b8e51c7873797543c300865824c50bdc291d55d214ad36af452ed  0640  f  docs/operator/installation.md
+8bb2ac5ba52b13951f0ee0afe9e2d356778e9d3fc3218ddaa488f3101166c0ea  0640  f  docs/operator/installation.md
 b4817a102e179c65442d429707e401142d9afc6c52274f9d1629c5020049063f  0640  f  docs/operator/operations.md
 3e593c719cfa5292d93eb572635979706bb7b7d05abb3e0fde0b54b8e94c0df7  0640  f  docs/operator/physical-token-smoke-test.md
 64ef063e931eca09b44dbe56ae7d093e664660c32f5a04c54a6dc1c9d146f999  0640  f  docs/operator/pin-protection.md
 fca31dbf82237709869ca0514d6f86e0f4f0459606fecf53dd2a3a072ea37505  0640  f  docs/operator/trust-store.md
-4f46a4b43fd423d1f6368c23d3da4b0d6ce1f4635d1e0901b7b7f54fa06fba92  0640  f  docs/operator/tui-installer.md
+12df41f9373e56a55667e16121dcd42f5d775eee7e7c6ac886b8566f1a626677  0640  f  docs/operator/tui-installer.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts
-210b5da1d4ac591394fc6475538c529950357e3778d9fea7fa0b7c77c386ae7e  0750  f  scripts/bootstrap.sh
+86acf77fac7cc9960d8ab760d26c5cec95b3a408e68db3b464c902501082b52e  0750  f  scripts/bootstrap.sh
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Application
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Application/Dtos
@@ -667,7 +667,7 @@ c181bcf44a3ca6ac35a7e67078ace2b8981832f4e6c815ee13daede5e9ba3172  0750  f  tests
 c293ae884a4606b681593839581fd22b4ac275fc1a9c20ce7756dd23b63f8f7f  0750  f  tests/ci/smoke-test-usb-token.sh
 e88097de65b084bbda4bda558d06e7caad18cc640f94c7acc027d7903f27a51c  0640  f  tests/ci/test-system-backup.py
 66ec3575940ab70f58fe42bfaafaa67f876cb23936c3cb6415b66ad5438e9a22  0640  f  tests/ci/test-tls-store.py
-d93062a078196de900f09e93b9e76385c3412b5851ba3522cd496f4752c8e826  0750  f  tests/ci/verify-bootstrap-contracts.sh
+5bd93ab08cd2aa06528e720b41b11c424459aadadfc35727399beff7a20229a4  0750  f  tests/ci/verify-bootstrap-contracts.sh
 3af1aa7d1cc7dc5f31453a69de9953a98a673076bbe34955c9f1dd9388ce7d4e  0750  f  tests/ci/verify-ca-import.sh
 d81b6286f51036868076c7803664c550f665396367d740a04c94224b23279fdf  0640  f  tests/ci/verify-compose-usb.py
 c60b9ee66858727eb04829925d69a6585359da98400e624b34bea65025ba38f4  0750  f  tests/ci/verify-hotplug-contracts.sh
