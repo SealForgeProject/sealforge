@@ -31,9 +31,22 @@ working. The command above passes the script as an argument instead.
 
 `getsealforge.com/install` downloads the latest stable release's `bootstrap.sh`
 from GitHub. The bootstrap then downloads the same release's source bundle,
-verifies its minisign-signed manifest and every bundled file, and opens the TUI.
-It does not clone or execute the moving `main` branch. The TUI needs an
-interactive Linux terminal (SSH must use `-t`).
+verifies its minisign-signed manifest and every bundled file, installs the
+persistent launcher, and opens the TUI. It does not clone or execute the moving
+`main` branch. The TUI needs an interactive Linux terminal (SSH must use `-t`).
+
+The first run installs `/usr/local/bin/sealforge-tui`. Later runs need no curl
+command:
+
+```bash
+sudo sealforge-tui
+```
+
+Every run checks the latest stable release. Verified releases are cached under
+`/var/cache/sealforge/tui/`, and the newest two are kept. If GitHub cannot be
+reached, the newest verified cached release runs with a warning; with no cache
+the launcher stops. Removing a deployment does not remove the command; delete
+`/usr/local/bin/sealforge-tui` manually to remove it.
 
 ### Recommended bootstrap hash check
 

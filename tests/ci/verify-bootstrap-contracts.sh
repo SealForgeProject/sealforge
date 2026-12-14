@@ -1,28 +1,46 @@
 #!/usr/bin/env bash
-# Offline release-selection, signature-call and TTY handoff contract.
+# Offline release-selection, signature-call, cache and TTY handoff contract.
 set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 bash -n scripts/bootstrap.sh
 bash scripts/bootstrap.sh --help | grep -q 'getsealforge.com/install'
+bash scripts/bootstrap.sh --help | grep -q 'sealforge-tui'
 
 command -v script >/dev/null 2>&1 || { echo 'SKIP: util-linux script(1) required'; exit 0; }
 
 test_root="$(mktemp -d)"
 trap 'rm -rf -- "$test_root"' EXIT
 mkdir -p "$test_root/bin" "$test_root/release"
+launcher="$test_root/install/bin/sealforge-tui"
+cache="$test_root/cache"
+download_log="$test_root/downloads.log"
 
 cat >"$test_root/release/release.json" <<'JSON'
 {"tag_name":"v9.8.7","draft":false,"prerelease":false,"published_at":"2026-11-18T12:00:00Z"}
 JSON
 
-python3 - "$test_root/release" <<'PY'
+test_bootstrap="$PWD/scripts/bootstrap.sh"
+if (( EUID != 0 )); then
+    # The fixture performs no privileged operation; bypass only the production
+    # root guard so the download/verification/TTY contract runs unprivileged.
+    test_bootstrap="$test_root/bootstrap.sh"
+    sed 's/(( EUID == 0 )) || fail "Run with sudo."/true # contract-test root bypass/' \
+        "$PWD/scripts/bootstrap.sh" >"$test_bootstrap"
+fi
+
+python3 - "$test_root/release" "$test_bootstrap" <<'PY'
 import gzip, hashlib, io, sys, tarfile
 from pathlib import Path
 
 root = Path(sys.argv[1])
-files = {"tui/sealforge-tui.sh":
-         b'#!/usr/bin/env bash\n[[ -t 0 ]] || exit 8\nprintf "TUI_TTY_OK args=%s tag=%s\\n" "$*" "${SEALFORGE_RELEASE_TAG:-}"\n'}
+launcher = Path(sys.argv[2]).read_bytes()
+files = {
+    "tui/sealforge-tui.sh":
+        b'#!/usr/bin/env bash\n[[ -t 0 ]] || exit 8\n'
+        b'printf "TUI_TTY_OK args=%s tag=%s\\n" "$*" "${SEALFORGE_RELEASE_TAG:-}"\n',
+    "scripts/bootstrap.sh": launcher,
+}
 dirs = {"scripts", "tui"}
 empty = hashlib.sha256(b"").hexdigest()
 records = {}
@@ -69,6 +87,10 @@ while (($#)); do
         *) url="$1"; shift ;;
     esac
 done
+if [[ -n "${SEALFORGE_TEST_DOWNLOAD_LOG:-}" ]]; then
+    printf '%s\n' "$url" >>"$SEALFORGE_TEST_DOWNLOAD_LOG"
+fi
+[[ "${SEALFORGE_TEST_OFFLINE:-}" != 1 ]] || exit 22
 case "$url" in
     */releases/latest) source="$SEALFORGE_TEST_RELEASE_DIR/release.json" ;;
     */releases/download/v9.8.7/install-manifest.sha256) source="$SEALFORGE_TEST_RELEASE_DIR/install-manifest.sha256" ;;
@@ -87,18 +109,108 @@ set -Eeuo pipefail
 MINISIGN
 chmod +x "$test_root/bin/"*
 
-test_bootstrap="$PWD/scripts/bootstrap.sh"
-if (( EUID != 0 )); then
-    # The fixture performs no privileged operation; bypass only the production
-    # root guard so the download/verification/TTY contract runs unprivileged.
-    test_bootstrap="$test_root/bootstrap.sh"
-    sed 's/(( EUID == 0 )) || fail "Run with sudo."/true # contract-test root bypass/' \
-        "$PWD/scripts/bootstrap.sh" >"$test_bootstrap"
+common_env=(
+    env
+    "PATH=$test_root/bin:$PATH"
+    "SEALFORGE_TEST_RELEASE_DIR=$test_root/release"
+    "SEALFORGE_TUI_LAUNCHER_PATH=$launcher"
+    "SEALFORGE_TUI_CACHE_DIR=$cache"
+    "SEALFORGE_TEST_DOWNLOAD_LOG=$download_log"
+)
+
+run_tty() {
+    local rendered
+    printf -v rendered '%q ' "$@"
+    script -q -e -c "$rendered" /dev/null
+}
+
+fail_test() {
+    printf 'FAIL: %s\n' "$*" >&2
+    exit 1
+}
+
+: >"$download_log"
+output="$(run_tty "${common_env[@]}" bash "$test_bootstrap" --dry-run)"
+grep -q 'Verified SealForge v9.8.7 release' <<<"$output" \
+    || fail_test "first run did not verify the release"
+grep -q "Installed launcher: $launcher" <<<"$output" \
+    || fail_test "first run did not install the launcher"
+grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
+    || fail_test "first run did not execute the verified TUI"
+[[ -x "$launcher" ]] || fail_test "installed launcher is not executable"
+[[ -f "$cache/v9.8.7/tui/sealforge-tui.sh" ]] \
+    || fail_test "verified release was not seeded into the cache"
+grep -q 'sealforge-v9.8.7.tar.gz' "$download_log" \
+    || fail_test "first run did not download the release archive"
+
+: >"$download_log"
+output="$(run_tty "${common_env[@]}" "PATH=$test_root/install/bin:$test_root/bin:$PATH" \
+    sealforge-tui --dry-run)"
+grep -q 'Using verified cached SealForge v9.8.7 release' <<<"$output" \
+    || fail_test "PATH-invoked launcher did not use the cached release"
+grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
+    || fail_test "PATH-invoked launcher did not execute the cached TUI"
+
+# Offline with no verified cache must fail closed, never execute a guess.
+if run_tty "${common_env[@]}" SEALFORGE_TEST_OFFLINE=1 \
+    "SEALFORGE_TUI_CACHE_DIR=$test_root/empty-cache" \
+    "$launcher" --dry-run >/dev/null 2>&1; then
+    fail_test "offline launcher ran without a verified cache"
 fi
-cmd="env PATH='$test_root/bin:$PATH' SEALFORGE_TEST_RELEASE_DIR='$test_root/release' bash '$test_bootstrap' --dry-run"
-output="$(script -q -e -c "$cmd" /dev/null)"
-grep -q 'Verified SealForge v9.8.7 release' <<<"$output"
-grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output"
+
+# A withdrawn latest release must not delete the version selected for this run.
+cp -a "$cache/v9.8.7" "$cache/v9.8.8"
+cp -a "$cache/v9.8.7" "$cache/v9.8.9"
+rm -rf "$cache/v9.8.7"
+: >"$download_log"
+output="$(run_tty "${common_env[@]}" "$launcher" --dry-run)"
+grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
+    || fail_test "pruning removed the selected older release"
+[[ -d "$cache/v9.8.7" ]] \
+    || fail_test "pruning deleted the selected older release"
+rm -rf "$cache/v9.8.8" "$cache/v9.8.9"
+
+# The documented `bash -c "$(curl ...)"` entry point has no BASH_SOURCE. A
+# rerun after installation must not abort on an unbound variable.
+bootstrap_source="$(<"$test_bootstrap")"
+: >"$download_log"
+output="$(run_tty "${common_env[@]}" \
+    bash -c "$bootstrap_source" sealforge-tui --dry-run)"
+grep -q 'Using verified cached SealForge v9.8.7 release' <<<"$output" \
+    || fail_test "bash -c rerun did not use the cached release"
+grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
+    || fail_test "bash -c rerun did not execute the cached TUI"
+
+# A symlink at the launcher path must never be replaced, even on a cache hit.
+symlink_launcher="$test_root/symlink-launcher"
+symlink_target="$test_root/symlink-target"
+ln -s "$symlink_target" "$symlink_launcher"
+if run_tty "${common_env[@]}" \
+    "SEALFORGE_TUI_LAUNCHER_PATH=$symlink_launcher" \
+    bash "$test_bootstrap" --dry-run >/dev/null 2>&1; then
+    fail_test "bootstrap replaced a symlinked launcher path"
+fi
+[[ ! -e "$symlink_target" ]] \
+    || fail_test "bootstrap wrote through a symlinked launcher path"
+
+: >"$download_log"
+output="$(run_tty "${common_env[@]}" "$launcher" --dry-run)"
+grep -q 'Using verified cached SealForge v9.8.7 release' <<<"$output" \
+    || fail_test "launcher did not report the cached release"
+grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
+    || fail_test "launcher did not execute the cached TUI"
+grep -q 'sealforge-v9.8.7.tar.gz' "$download_log" \
+    && fail_test "cached launcher run downloaded the release archive again"
+grep -q 'releases/latest' "$download_log" \
+    || fail_test "launcher run did not check the latest release"
+
+: >"$download_log"
+output="$(run_tty "${common_env[@]}" SEALFORGE_TEST_OFFLINE=1 \
+    "$launcher" --dry-run)"
+grep -qi 'WARNING:.*cached v9.8.7' <<<"$output" \
+    || fail_test "offline launcher did not warn about the cached release"
+grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
+    || fail_test "offline launcher did not execute the cached TUI"
 
 if SEALFORGE_RELEASE_REPOSITORY='not-a-repository' bash scripts/bootstrap.sh --dry-run >/dev/null 2>&1; then
     echo 'FAIL: invalid release repository was accepted' >&2
