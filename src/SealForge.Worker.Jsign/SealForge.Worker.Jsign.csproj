@@ -14,13 +14,13 @@
   <ItemGroup>
     <PackageReference Include="Pkcs11Interop" Version="5.3.0" />
     <!-- RFC 3161 timestamp unsigned-attribute inspection for NUPKG signatures. -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Force consistent EF Core version to resolve MSB3277 conflicts -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

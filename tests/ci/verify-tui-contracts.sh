@@ -53,8 +53,8 @@ grep -Fq 'ensure_age()' tui/sealforge-tui.sh \
     || { echo "FAIL: TUI has no age dependency helper" >&2; exit 1; }
 grep -Fq 'pkg_install age' tui/sealforge-tui.sh \
     || { echo "FAIL: TUI does not install age through the package manager" >&2; exit 1; }
-[[ "$(grep -Fc 'ensure_age || return 1' tui/sealforge-tui.sh)" -ge 2 ]] \
-    || { echo "FAIL: backup and restore do not check/install age" >&2; exit 1; }
+[[ "$(grep -Fc 'ensure_age || return 1' tui/sealforge-tui.sh)" -ge 3 ]] \
+    || { echo "FAIL: first install, backup and restore do not check/install age" >&2; exit 1; }
 grep -Fq 'tui_msg "System backup failed"' tui/sealforge-tui.sh \
     || { echo "FAIL: failed backup has no explicit result dialog" >&2; exit 1; }
 grep -Fq 'tui_msg "System backup complete"' tui/sealforge-tui.sh \

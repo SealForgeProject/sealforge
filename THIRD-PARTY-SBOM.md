@@ -60,7 +60,7 @@ copied into every image under /usr/share/doc/sealforge/.
    - Source: https://github.com/dotnet/runtime
    - Copyright: .NET Foundation and contributors
 
-7. Entity Framework Core 10.0.15
+7. Entity Framework Core 10.0.16
    - Purpose: ORM for PostgreSQL data access (worker DB role)
    - License: MIT
    - Source: https://github.com/dotnet/efcore
@@ -85,7 +85,7 @@ copied into every image under /usr/share/doc/sealforge/.
     - Source: https://github.com/Pkcs11Interop/Pkcs11Interop
     - Copyright: The Pkcs11Interop Project
 
-11. System.Security.Cryptography.Pkcs 10.0.15
+11. System.Security.Cryptography.Pkcs 10.0.16
     - Purpose: CMS signature and timestamp verification for NuGet packages
     - License: MIT
     - Source: https://github.com/dotnet/runtime
@@ -94,7 +94,7 @@ copied into every image under /usr/share/doc/sealforge/.
 === Shared application libraries (distributed in both images) ===
 
 12. Microsoft.Extensions.Diagnostics.HealthChecks, Hosting.Abstractions,
-    Logging.Console 10.0.15
+    Logging.Console 10.0.16
     - Purpose: Health-check contracts, host abstractions and console logging
     - License: MIT
     - Source: https://github.com/dotnet/runtime
@@ -106,7 +106,7 @@ copied into every image under /usr/share/doc/sealforge/.
     - Source: https://github.com/Xabaril/AspNetCore.Diagnostics.HealthChecks
     - Copyright: Xabaril contributors
 
-14. System.DirectoryServices.Protocols 10.0.15
+14. System.DirectoryServices.Protocols 10.0.16
     - Purpose: LDAP bind, search and TLS transport
     - License: MIT
     - Source: https://github.com/dotnet/runtime
@@ -120,7 +120,7 @@ copied into every image under /usr/share/doc/sealforge/.
     - Source: https://github.com/dotnet/aspnetcore
     - Copyright: .NET Foundation and contributors
 
-16. Entity Framework Core 10.0.15
+16. Entity Framework Core 10.0.16
     - Purpose: ORM for PostgreSQL data access
     - License: MIT
     - Source: https://github.com/dotnet/efcore
@@ -131,7 +131,7 @@ copied into every image under /usr/share/doc/sealforge/.
     - License: PostgreSQL License
     - Source: https://github.com/npgsql/npgsql, https://github.com/npgsql/efcore.pg
 
-18. MudBlazor 9.14.0
+18. MudBlazor 9.15.0
     - Purpose: Admin UI component library (Blazor)
     - License: MIT
     - Source: https://github.com/MudBlazor/MudBlazor
@@ -179,13 +179,13 @@ copied into every image under /usr/share/doc/sealforge/.
 25. xUnit.net 2.9.3
     - License: Apache 2.0
 
-26. Microsoft.NET.Test.Sdk 18.12.0
+26. Microsoft.NET.Test.Sdk 18.13.0
     - License: MIT
 
 27. coverlet.collector 10.1.1
     - License: MIT
 
-28. Microsoft.EntityFrameworkCore.InMemory 10.0.15
+28. Microsoft.EntityFrameworkCore.InMemory 10.0.16
     - License: MIT
 
 29. bUnit 2.15.2
@@ -198,7 +198,7 @@ copied into every image under /usr/share/doc/sealforge/.
     - License: MIT
 
 31. Microsoft.AspNetCore.Mvc.Testing / TestHost /
-    Microsoft.AspNetCore.Components.Authorization 10.0.15
+    Microsoft.AspNetCore.Components.Authorization 10.0.16
     - License: MIT (test-only)
 
 === Notes ===

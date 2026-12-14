@@ -1772,6 +1772,7 @@ The worker role password is reconciled by the Web service on startup."
         fi
     else
         fresh_install=true
+        ensure_age || return 1
         init_values
         first_run_wizard || return 0
         check_project_collision || return 0

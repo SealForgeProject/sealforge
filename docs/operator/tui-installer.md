@@ -411,7 +411,9 @@ name under **Advanced settings** to start clean.
 
 ## Install flow
 
-1. Preflight: Linux, architecture, Docker, Compose, required commands.
+1. Preflight: Linux, architecture, Docker, Compose, required commands. When
+   `age` is missing, the TUI offers to install it from the host package manager
+   because encrypted system backup and restore require it.
 2. Public FQDN, HTTPS port (default `443`), TLS certificate choice, PostgreSQL
    user, passwords and USB overlay. The TUI builds `SEALFORGE_PUBLIC_URL` as
    `https://<fqdn>` (or `https://<fqdn>:<port>` for a non-443 port). Docker Hub

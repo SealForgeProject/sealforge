@@ -29,15 +29,15 @@ complete license text is shipped inside the image by the distribution under
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.x | PostgreSQL License | EF Core provider | [npgsql/efcore.pg](https://github.com/npgsql/efcore.pg) |
 | Entity Framework Core | 10.0.x | MIT | ORM | [dotnet/efcore](https://github.com/dotnet/efcore) |
 | Pkcs11Interop | 5.3.0 | Apache-2.0 | PKCS#11 managed wrapper (token session open/auth) | NuGet package `LICENSE.txt` |
-| System.Security.Cryptography.Pkcs | 10.0.15 | MIT | CMS signature/timestamp verification for NuGet packages | [dotnet/runtime](https://github.com/dotnet/runtime) |
+| System.Security.Cryptography.Pkcs | 10.0.16 | MIT | CMS signature/timestamp verification for NuGet packages | [dotnet/runtime](https://github.com/dotnet/runtime) |
 
 ## Shared application libraries (both images)
 
 | Component | Version | License | Distributed as | License/notice location |
 |---|---|---|---|---|
-| Microsoft.Extensions.Diagnostics.HealthChecks / Hosting.Abstractions / Logging.Console | 10.0.15 | MIT | Health-check, hosting and logging libraries | [dotnet/runtime](https://github.com/dotnet/runtime) |
+| Microsoft.Extensions.Diagnostics.HealthChecks / Hosting.Abstractions / Logging.Console | 10.0.16 | MIT | Health-check, hosting and logging libraries | [dotnet/runtime](https://github.com/dotnet/runtime) |
 | AspNetCore.HealthChecks.Npgsql | 9.0.0 | Apache-2.0 | PostgreSQL readiness probe | NuGet package `LICENSE` (Apache-2.0) |
-| System.DirectoryServices.Protocols | 10.0.15 | MIT | LDAP bind/search/TLS | [dotnet/runtime](https://github.com/dotnet/runtime) |
+| System.DirectoryServices.Protocols | 10.0.16 | MIT | LDAP bind/search/TLS | [dotnet/runtime](https://github.com/dotnet/runtime) |
 
 ## Web image (`sealforge-web`)
 
