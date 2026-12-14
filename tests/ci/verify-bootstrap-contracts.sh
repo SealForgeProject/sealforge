@@ -143,6 +143,44 @@ grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
 grep -q 'sealforge-v9.8.7.tar.gz' "$download_log" \
     || fail_test "first run did not download the release archive"
 
+: >"$download_log"
+output="$(run_tty "${common_env[@]}" "PATH=$test_root/install/bin:$test_root/bin:$PATH" \
+    sealforge-tui --dry-run)"
+grep -q 'Using verified cached SealForge v9.8.7 release' <<<"$output" \
+    || fail_test "PATH-invoked launcher did not use the cached release"
+grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
+    || fail_test "PATH-invoked launcher did not execute the cached TUI"
+
+# Offline with no verified cache must fail closed, never execute a guess.
+if run_tty "${common_env[@]}" SEALFORGE_TEST_OFFLINE=1 \
+    "SEALFORGE_TUI_CACHE_DIR=$test_root/empty-cache" \
+    "$launcher" --dry-run >/dev/null 2>&1; then
+    fail_test "offline launcher ran without a verified cache"
+fi
+
+# A withdrawn latest release must not delete the version selected for this run.
+cp -a "$cache/v9.8.7" "$cache/v9.8.8"
+cp -a "$cache/v9.8.7" "$cache/v9.8.9"
+rm -rf "$cache/v9.8.7"
+: >"$download_log"
+output="$(run_tty "${common_env[@]}" "$launcher" --dry-run)"
+grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
+    || fail_test "pruning removed the selected older release"
+[[ -d "$cache/v9.8.7" ]] \
+    || fail_test "pruning deleted the selected older release"
+rm -rf "$cache/v9.8.8" "$cache/v9.8.9"
+
+# The documented `bash -c "$(curl ...)"` entry point has no BASH_SOURCE. A
+# rerun after installation must not abort on an unbound variable.
+bootstrap_source="$(<"$test_bootstrap")"
+: >"$download_log"
+output="$(run_tty "${common_env[@]}" \
+    bash -c "$bootstrap_source" sealforge-tui --dry-run)"
+grep -q 'Using verified cached SealForge v9.8.7 release' <<<"$output" \
+    || fail_test "bash -c rerun did not use the cached release"
+grep -q 'TUI_TTY_OK args=--dry-run tag=v9.8.7' <<<"$output" \
+    || fail_test "bash -c rerun did not execute the cached TUI"
+
 # A symlink at the launcher path must never be replaced, even on a cache hit.
 symlink_launcher="$test_root/symlink-launcher"
 symlink_target="$test_root/symlink-target"

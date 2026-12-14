@@ -19,8 +19,9 @@ release bundle, then launches this TUI.
   `grep`, `sed`, `awk`, `sort`, `mktemp`.
 - `minisign` for signed Docker Hub release metadata; the release bootstrap installs it when missing.
 - `python3` (required for both the bootstrap and direct TUI runs).
-- Root access. The first bootstrap and the installed `sealforge-tui` launcher
-  run with `sudo`.
+- Root access. The bootstrap and installed `sealforge-tui` launcher require
+  `sudo`; the TUI re-executes itself with `sudo` when run directly as a
+  non-root user.
 - Optional: `whiptail` or `dialog` for full-screen menus. Without either, the
   same flow runs as plain line prompts.
 - Python 3.9+ and `age` from the host package manager for system backup and recovery.

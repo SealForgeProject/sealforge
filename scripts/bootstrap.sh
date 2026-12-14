@@ -37,11 +37,12 @@ EOF
 }
 
 LAUNCHER_MODE=false
+script_path="${BASH_SOURCE[0]:-}"
 if [[ "${1:-}" == "--launcher" ]]; then
     LAUNCHER_MODE=true
     shift
-elif [[ -f "$LAUNCHER_PATH" && ! -L "$LAUNCHER_PATH" ]] \
-    && [[ "$(readlink -f -- "${BASH_SOURCE[0]}")" == \
+elif [[ -n "$script_path" && -f "$LAUNCHER_PATH" && ! -L "$LAUNCHER_PATH" ]] \
+    && [[ "$(readlink -f -- "$script_path")" == \
           "$(readlink -f -- "$LAUNCHER_PATH")" ]]; then
     LAUNCHER_MODE=true
 fi
@@ -111,8 +112,9 @@ newest_cached() {
 }
 
 prune_cache() {
-    local entry tag
+    local entry tag i
     local -a versions=()
+    local -A keep=()
     local pattern='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
     shopt -s nullglob
     for entry in "$CACHE_ROOT"/v*; do
@@ -124,8 +126,14 @@ prune_cache() {
     shopt -u nullglob
     ((${#versions[@]} > CACHE_KEEP)) || return 0
     mapfile -t versions < <(printf '%s\n' "${versions[@]}" | sort -V)
-    for tag in "${versions[@]:0:${#versions[@]}-CACHE_KEEP}"; do
-        rm -rf -- "$CACHE_ROOT/$tag" || true
+    # Keep the release selected for this run even when a withdrawn latest tag
+    # is older than the cache, then fill the remaining slots with newer tags.
+    keep["$version"]=1
+    for ((i = ${#versions[@]} - 1; i >= 0 && ${#keep[@]} < CACHE_KEEP; i--)); do
+        keep["${versions[i]}"]=1
+    done
+    for tag in "${versions[@]}"; do
+        [[ -n "${keep[$tag]:-}" ]] || rm -rf -- "$CACHE_ROOT/$tag" || true
     done
 }
 
@@ -142,7 +150,11 @@ install_launcher() {
             [[ "$(stat -c '%u:%g' "$LAUNCHER_PATH" 2>/dev/null)" == "0:0" ]] \
                 || fail "Refusing to replace launcher not owned by root:root: $LAUNCHER_PATH"
         fi
-        cmp -s -- "$source" "$LAUNCHER_PATH" && return 0
+        if cmp -s -- "$source" "$LAUNCHER_PATH" \
+            && { (( EUID != 0 )) \
+                 || [[ "$(stat -c '%a' "$LAUNCHER_PATH" 2>/dev/null)" == "755" ]]; }; then
+            return 0
+        fi
     fi
     mkdir -p -- "$(dirname -- "$LAUNCHER_PATH")" \
         || fail "Could not create the launcher directory."
