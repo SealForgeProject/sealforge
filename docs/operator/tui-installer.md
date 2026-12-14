@@ -15,10 +15,12 @@ release bundle, then launches this TUI.
 - Host RAM and upload sizing: see [system requirements](installation.md#system-requirements).
   The signing service does not swap.
 - `bash` 4+, Docker Engine, Docker Compose 2.24.4+, and `flock`.
-- `curl`, `openssl`, `tar`, `grep`, `sed`, `awk`, `sort`, `mktemp`.
+- `curl`, `openssl`, `tar`, `sha256sum`, `install`, `cmp`, `readlink`,
+  `grep`, `sed`, `awk`, `sort`, `mktemp`.
 - `minisign` for signed Docker Hub release metadata; the release bootstrap installs it when missing.
 - `python3` (required for both the bootstrap and direct TUI runs).
-- Root access (the script re-executes itself with `sudo` when needed).
+- Root access. The first bootstrap and the installed `sealforge-tui` launcher
+  run with `sudo`.
 - Optional: `whiptail` or `dialog` for full-screen menus. Without either, the
   same flow runs as plain line prompts.
 - Python 3.9+ and `age` from the host package manager for system backup and recovery.
@@ -31,14 +33,27 @@ from the official Docker repository and run the TUI again.
 
 ## Start from the latest release
 
+The first command selects the latest stable GitHub Release, never a
+prerelease, verifies its signed bundle, caches it and opens its TUI:
+
 ```bash
 sudo bash -c "$(curl -fsSL https://getsealforge.com/install)"
 ```
 
-The command selects the latest stable GitHub Release, never a prerelease. The
-bootstrap verifies that release's signed bundle, extracts it to a temporary
-directory, and launches its TUI; it does not clone `main`.
-Optional independent bootstrap-hash verification is documented in
+The same run installs `/usr/local/bin/sealforge-tui`. Later runs use that
+command:
+
+```bash
+sudo sealforge-tui
+sudo sealforge-tui --dir /opt/sealforge
+```
+
+Each run checks the latest stable release and reuses the verified cache under
+`/var/cache/sealforge/tui/`; only a cache miss downloads the release. If GitHub
+cannot be reached, the newest cached release runs with a warning, and no cache
+means nothing runs. Removing the deployment keeps the command; remove
+`/usr/local/bin/sealforge-tui` manually to delete it. Neither path clones
+`main`. Optional independent bootstrap-hash verification is documented in
 [installation](installation.md).
 
 ## Running from an existing checkout
@@ -215,12 +230,12 @@ without asking for digest values.
 ### Local source update
 
 For a `SOURCE=local` deployment, update from a newer verified release bundle
-in two menu actions: run the new release bootstrap, choose **Sync deployment
-files**, then choose **Reconfigure deployment**. The sync copies the current
-Compose files, Dockerfiles, scripts and source into the deployment directory;
-it preserves `.env`, `certs/`, `pkcs11/`, `tls/` and `trust/`. Reconfigure
-rebuilds the images, redeploys and verifies health. No manual source or
-`.env` editing is required.
+in two menu actions: run `sudo sealforge-tui` to open the latest release, choose
+**Sync deployment files**, then choose **Reconfigure deployment**. The sync
+copies the current Compose files, Dockerfiles, scripts and source into the
+deployment directory; it preserves `.env`, `certs/`, `pkcs11/`, `tls/` and
+`trust/`. Reconfigure rebuilds the images, redeploys and verifies health. No
+manual source or `.env` editing is required.
 
 ## Deployment inputs
 
