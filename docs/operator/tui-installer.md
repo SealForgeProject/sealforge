@@ -473,9 +473,9 @@ may enter another root-controlled path outside the installation. Let signing
 work finish first. The TUI pauses Web, nginx and the Worker, dumps PostgreSQL
 18 and captures the files while application writes are stopped. It restarts
 the previously running writers after the operation. The TUI offers to
-auto-generate the `age` passphrase or lets you enter your own in the terminal.
-An auto-generated passphrase is shown once with the backup path. The passphrase
-is never stored. The resulting archive is mode `600`. Copy it off the host and
+auto-generate the `age` passphrase or lets you enter your own twice. An
+auto-generated passphrase is shown once with the backup path. The passphrase is
+never stored. The resulting archive is mode `600`. Copy it off the host and
 store the passphrase separately; there is no passphrase reset.
 
 The archive contains:

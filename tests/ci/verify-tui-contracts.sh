@@ -77,6 +77,10 @@ grep -Fq -- '--passphrase-fd 3' tui/sealforge-tui.sh \
     || { echo "FAIL: auto-generated passphrase is not passed to the helper" >&2; exit 1; }
 grep -Fq 'Auto-generated passphrase:' tui/sealforge-tui.sh \
     || { echo "FAIL: generated passphrase is not shown with the backup path" >&2; exit 1; }
+grep -Fq 'tui_password "Backup passphrase"' tui/sealforge-tui.sh \
+    || { echo "FAIL: manual backup passphrase is not entered in the TUI" >&2; exit 1; }
+grep -Fq 'The passphrases do not match' tui/sealforge-tui.sh \
+    || { echo "FAIL: manual backup passphrase is not confirmed" >&2; exit 1; }
 grep -Fq 'Dumping the PostgreSQL database' tui/sealforge-backup.py \
     || { echo "FAIL: backup has no visible dump progress" >&2; exit 1; }
 grep -Fq 'restoring the database' tui/sealforge-backup.py \

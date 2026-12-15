@@ -2675,15 +2675,31 @@ cmd_system_backup() {
         create "Create encrypted backup" verify "Verify backup" restore "Restore to a new deployment") || return 0
     case "$choice" in
         create)
-            local passphrase_mode passphrase="" backup_status=0
+            local passphrase_mode passphrase="" passphrase_confirm="" backup_status=0
             archive=$(tui_input "Create system backup" "Enter an absolute output path. The default is under the installation backups directory; a root-controlled path outside the installation is also allowed." \
                 "$DEPLOY_DIR/backups/sealforge-$(date -u +%Y%m%dT%H%M%SZ).tar.age") || return 0
             passphrase_mode=$(tui_menu "Backup passphrase" "How should the backup encryption passphrase be provided?" \
                 auto "Auto-generate a strong passphrase and show it once" \
-                manual "Enter my own passphrase when age prompts") || return 0
+                manual "Enter my own passphrase") || return 0
             if [[ "$passphrase_mode" == "auto" ]]; then
                 passphrase="$(openssl rand -hex 24)" || die "Could not generate a backup passphrase."
                 [[ -n "$passphrase" ]] || die "Could not generate a backup passphrase."
+            else
+                passphrase=$(tui_password "Backup passphrase" "Enter the encryption passphrase for this backup.") || return 0
+                if [[ -z "$passphrase" ]]; then
+                    tui_msg "Backup passphrase" "The passphrase cannot be empty. The backup was not created."
+                    return 0
+                fi
+                passphrase_confirm=$(tui_password "Backup passphrase" "Enter the same passphrase again.") || {
+                    unset passphrase
+                    return 0
+                }
+                if [[ "$passphrase_confirm" != "$passphrase" ]]; then
+                    unset passphrase passphrase_confirm
+                    tui_msg "Backup passphrase" "The passphrases do not match. The backup was not created."
+                    return 0
+                fi
+                unset passphrase_confirm
             fi
             tui_yesno "Pause the deployment" "This stops Web, nginx and the signing worker while capturing the backup.
 Let signing work finish first. The worker may need the PIN again after it starts.
@@ -2691,13 +2707,9 @@ The backup includes the PKCS#11 files you supplied. Proceed only if you may copy
                 unset passphrase
                 return 0
             }
-            if [[ "$passphrase_mode" == "auto" ]]; then
-                exec 3<<<"$passphrase"
-                run python3 -I "$BACKUP_HELPER" create "$archive" --directory "$DEPLOY_DIR" --passphrase-fd 3 || backup_status=$?
-                exec 3<&-
-            else
-                run python3 -I "$BACKUP_HELPER" create "$archive" --directory "$DEPLOY_DIR" || backup_status=$?
-            fi
+            exec 3<<<"$passphrase"
+            run python3 -I "$BACKUP_HELPER" create "$archive" --directory "$DEPLOY_DIR" --passphrase-fd 3 || backup_status=$?
+            exec 3<&-
             if ((backup_status == 0)); then
                 if [[ "$passphrase_mode" == "auto" ]]; then
                     tui_text "System backup complete" "Encrypted backup created:
