@@ -134,11 +134,9 @@
             </div>
         </MudTd>
         <MudTd DataLabel="@Localizer["Notifications.Column.Audience"]">
-            <MudChip T="string"
-                     Color="@(notification.Source is NotificationSource.Health or NotificationSource.AdminJob ? Color.Warning : Color.Default)"
-                     Size="Size.Small">
+            <span class="sf-role-badge @(notification.Source is NotificationSource.Health or NotificationSource.AdminJob ? string.Empty : "sf-role-badge--neutral")">
                 @(notification.Source is NotificationSource.Health or NotificationSource.AdminJob ? Localizer["Common.Admin"] : Localizer["Common.User"])
-            </MudChip>
+            </span>
         </MudTd>
         <MudTd DataLabel="@Localizer["Notifications.Column.Time"]">@DisplayTimeZone.Format(notification.Timestamp)</MudTd>
         <MudTd DataLabel="@Localizer["Common.Status"]">

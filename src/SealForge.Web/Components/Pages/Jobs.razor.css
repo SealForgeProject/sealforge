@@ -75,7 +75,9 @@
     height: 1.4rem;
     border-radius: 50%;
     background: var(--mud-palette-lines-default);
+    font-family: var(--sf-font-mono);
     font-size: 0.75rem;
+    font-weight: 500;
 }
 
 .sf-nupkg-wizard-step--active .sf-nupkg-wizard-step__number {

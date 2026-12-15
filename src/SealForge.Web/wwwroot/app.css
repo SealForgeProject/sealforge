@@ -15,6 +15,22 @@
     src: url("brand/manrope.woff2") format("woff2");
 }
 
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("brand/plex-mono-regular.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("brand/plex-mono-medium.woff2") format("woff2");
+}
+
 :root {
     --sf-bg: #f7f8f5;
     --sf-surface: #ffffff;
@@ -23,6 +39,7 @@
     --sf-muted: #56666a;
     --sf-accent: #316b73;
     --sf-accent-hover: #28626a;
+    --sf-copper: #9f542e;
     --sf-soft: #ebf2ef;
     --sf-on-accent: #ffffff;
     --sf-input-border: #7a8a8c;
@@ -31,6 +48,8 @@
     --sf-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
     --sf-shadow-md: 0 4px 6px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04);
     --sf-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    --sf-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --mud-typography-monospace-family: var(--sf-font-mono);
 }
 
 .sf-setting-hint {
@@ -46,6 +65,38 @@ html, body {
     background: var(--sf-bg);
     color: var(--sf-text);
     line-height: 1.6;
+}
+
+code, pre, kbd, samp {
+    font-family: var(--sf-font-mono);
+}
+
+.sf-role-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border: 1px solid var(--sf-copper);
+    border-radius: 4px;
+    background: var(--sf-surface);
+    color: var(--sf-text);
+    font-family: var(--sf-font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.sf-role-badge--neutral {
+    border-color: var(--sf-border);
+    background: var(--sf-soft);
+    color: var(--sf-muted);
+}
+
+html[data-theme-mode="dark"] .sf-role-badge {
+    background: var(--sf-soft);
 }
 
 a, .btn-link {
@@ -318,6 +369,7 @@ html[data-theme-mode="dark"] {
     --sf-muted: #a7bcbb;
     --sf-accent: #87c2c6;
     --sf-accent-hover: #a6d5d6;
+    --sf-copper: #e5ad7d;
     --sf-soft: #243033;
     --sf-on-accent: #151b1d;
     --sf-input-border: #7e8f94;
@@ -893,7 +945,7 @@ html[data-theme-mode="light"] {
     margin-top: 0.15rem;
     overflow: hidden;
     color: var(--sf-text);
-    font-family: var(--mud-typography-monospace-family, ui-monospace, "Cascadia Mono", "Consolas", monospace);
+    font-family: var(--sf-font-mono);
     font-size: 0.78rem;
     line-height: 1.35;
     text-overflow: ellipsis;
@@ -1062,14 +1114,14 @@ html[data-theme-mode="light"] {
 
 .sf-health-locked-list__id {
     color: var(--sf-muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-family: var(--sf-font-mono);
     font-size: 0.66rem;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .sf-health-fingerprint {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-family: var(--sf-font-mono);
     font-size: 0.68rem !important;
 }
 
@@ -2385,7 +2437,7 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
 
     .sf-api-hero-meta code,
     .sf-endpoint-path {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-family: var(--sf-font-mono);
     }
 
     .sf-api-version,
@@ -2533,16 +2585,16 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
 
     .sf-api-flow-number {
         align-items: center;
-        background: var(--mud-palette-primary-hover);
-        border-radius: 50%;
-        color: var(--mud-palette-primary);
-        display: flex;
-        flex: 0 0 2rem;
+        border-bottom: 1px solid var(--sf-copper);
+        color: var(--sf-copper);
+        display: inline-flex;
+        flex: 0 0 auto;
+        font-family: var(--sf-font-mono);
         font-size: .8rem;
-        font-weight: 700;
-        height: 2rem;
+        font-weight: 500;
         justify-content: center;
-        width: 2rem;
+        letter-spacing: .04em;
+        padding-bottom: 2px;
     }
 
     .sf-api-flow-arrow {
@@ -2726,7 +2778,7 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
         background: var(--sf-api-code-bg);
         border-radius: 8px;
         color: #e5e7eb;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-family: var(--sf-font-mono);
         font-size: .72rem;
         line-height: 1.65;
         margin: .65rem 0 0;
