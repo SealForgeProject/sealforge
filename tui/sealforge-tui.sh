@@ -1596,12 +1596,11 @@ wait_health() {
         dim "[DRY-RUN] Would verify the TLS endpoint and application health with the host helper."
         return 0
     fi
-    printf 'Waiting for the verified TLS health endpoint'
+    info "Waiting for the verified TLS health endpoint ..."
     if tls_runtime probe --health; then
-        printf ' OK\n'
         return 0
     fi
-    printf ' FAILED\n'
+    warn "TLS endpoint or application health verification failed."
     return 1
 }
 

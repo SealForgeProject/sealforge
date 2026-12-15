@@ -241,7 +241,7 @@ def write_archive(stream, manifest, env, compose_files, dump, entries):
                     archive.addfile(member, data)
 
 
-def read_archive(stream, destination=None, dump=None, restore_mode=False, dump_limit=None, manifest_validator=None, restore_reserve=0, dump_free_bytes=None):
+def read_archive(stream, destination=None, dump=None, restore_mode=False, dump_limit=None, manifest_validator=None, restore_reserve=0, dump_free_bytes=None, compose_out=None):
     """Validate every entry without using tar's pathname, owner or link extraction."""
     with tarfile.open(fileobj=stream, mode="r|") as archive:
         first = archive.next()
@@ -292,6 +292,8 @@ def read_archive(stream, destination=None, dump=None, restore_mode=False, dump_l
                 else:
                     require(hashlib.sha256(data).hexdigest() == compose_files[name],
                             "Compose file does not match the backup manifest.")
+                    if compose_out is not None:
+                        compose_out[name.removeprefix("host/")] = data
                 continue
             if name == "database.dump":
                 require(member.isreg() and member.size > 5, "Missing PostgreSQL archive.")
@@ -506,12 +508,13 @@ def volume_path(project, suffix):
     return expected
 
 
-def verify_recipe(manifest, directory):
-    contents = compose_contents(directory, tuple(manifest["compose"]))
-    require(all(hashlib.sha256(data).hexdigest() == manifest["compose"][name]
-                for name, data in contents.items()),
-            "Compose files differ from the backup. Supply a trusted installer with the matching recipe.")
-    return contents
+def install_recipe(stage, compose_files):
+    # Keep the Compose recipe of the release that produced the backup. This
+    # lets a newer TUI restore a deployment created by an older release.
+    for name, data in compose_files.items():
+        path = stage / name
+        path.write_bytes(data)
+        path.chmod(0o644)
 
 
 def verify_mounts(containers, paths):
@@ -575,7 +578,7 @@ def prepare_backup_parent(stack, target):
     return parent
 
 
-def create(source, target, installer):
+def create(source, target):
     stack = Stack.installed(source)
     target = Path(target)
     prepare_backup_parent(stack, target)
@@ -585,8 +588,6 @@ def create(source, target, installer):
         env = read_small(source_env)
     values = settings(env, ENV_KEYS)
     compose_files = compose_contents(stack.directory, stack.files)
-    require(compose_files == compose_contents(installer, stack.files),
-            "This deployment uses a different Compose recipe than the installer.")
     manifest = {
         "format": FORMAT, "postgres": 18, "arch": platform.machine(), "project": stack.project,
         "source": stack.source, "usb": stack.usb,
@@ -804,8 +805,8 @@ def restore(backup, destination, installer, replace):
         def validate_manifest(manifest):
             require(manifest["arch"] == platform.machine(),
                     "Restore requires the original host architecture.")
-            verify_recipe(manifest, installer)
 
+        compose = {}
         with tempfile.TemporaryFile(dir=parent) as dump:
             dump_limit = max(0, shutil.disk_usage(parent).free - (64 * 1024 * 1024))
             with decrypted(backup) as archive:
@@ -813,7 +814,12 @@ def restore(backup, destination, installer, replace):
                     archive, allocate, dump, restore_mode=True,
                     dump_limit=dump_limit, manifest_validator=validate_manifest,
                     restore_reserve=64 * 1024 * 1024,
-                    dump_free_bytes=lambda: shutil.disk_usage(parent).free)
+                    dump_free_bytes=lambda: shutil.disk_usage(parent).free,
+                    compose_out=compose)
+            require(set(compose) == set(manifest["compose"]), "Backup Compose recipe is incomplete.")
+            if compose != compose_contents(installer, tuple(compose)):
+                print("This backup uses a different Compose recipe than this installer.")
+                print("Restore uses the recipe stored in the backup. Restore only backups you trust.")
             require(values.get("POSTGRES_USER") and values.get("POSTGRES_PASSWORD") and values.get("WORKER_DB_PASSWORD"),
                     "Database credentials are missing from the backup.")
             port = values.get("SEALFORGE_HTTPS_PORT", "443")
@@ -829,6 +835,7 @@ def restore(backup, destination, installer, replace):
                 print("Type RESTORE to continue: ", end="", flush=True)
                 require(tty.readline().strip() == "RESTORE", "Restore cancelled.")
             copy_installer(installer, staging)
+            install_recipe(staging, compose)
             write_deployment(staging, candidate, values)
             # Prepare TLS boundary on staging before rename.
             tls_prepare = subprocess.run(
@@ -890,7 +897,7 @@ def main():
                 and subprocess.check_output(["docker", "context", "show"], timeout=10).strip() == b"default",
                 "System backup requires local Docker Engine.")
         if args.action == "create":
-            create(args.directory, args.archive, installer)
+            create(args.directory, args.archive)
         else:
             restore(args.archive, args.directory, installer, args.replace)
 

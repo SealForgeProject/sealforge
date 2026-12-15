@@ -464,7 +464,8 @@ second "first" administrator.
 Run the manager from a trusted checkout or verified release on the Linux
 Docker host. This feature supports an installer-managed deployment, the
 standard Compose profiles and local named volumes. Use the original host
-architecture and a trusted installer with the matching Compose recipe.
+architecture. The backup keeps the deployment's installed Compose recipe, so a
+newer TUI can still back up and restore an older deployment.
 
 **Create** defaults to `<deployment>/backups/sealforge-<UTC timestamp>.tar.age`
 (for example `/opt/sealforge/backups/sealforge-20261215T120000Z.tar.age`). You
@@ -482,10 +483,11 @@ The archive contains:
   `processing`,
   and the host `tls/` store (active pair, optional CA, previous pair, optional
   pending CSR and key). The TLS store is encrypted with the rest of the archive.
-- `.env`, Compose project and profile metadata, and copies of the selected
-  Compose files for verification. Host inputs come from `PKCS11_DIR` and
-  `TRUST_DIR`. File symlinks are copied only if the target stays inside
-  the selected directory. Copy vendor libraries only if permitted.
+- `.env`, Compose project and profile metadata, and the selected Compose
+  files. Restore installs this archived recipe. Host inputs come from
+  `PKCS11_DIR` and `TRUST_DIR`. File symlinks are copied only if the target
+  stays inside the selected directory. Copy vendor libraries only if
+  permitted.
 
 `verify` accepts historical format 1 and 2 backups (both format-2 layouts:
 protector key in `app-secrets` or already in `web-secrets`). `restore` accepts
@@ -497,8 +499,8 @@ Compose files that do not mount `web-secrets`; a key file that is not exactly
 It does not contain Docker images, the Docker/OS installation, hardware tokens
 or their keys, USB passthrough, the PC/SC socket, the derived worker trust store,
 or RAM-only PIN material. A session or single-job PIN must be entered again
-when the Worker restarts. Preserve the matching installer and access to any
-required images. Stand-alone `.dump` or SQL files are not system backups.
+when the Worker restarts. Preserve access to the release images pinned in the
+backup. Stand-alone `.dump` or SQL files are not system backups.
 
 **Verify** authenticates the archive and checks its structure and required
 files without launching the application. A separate recovery rehearsal is
@@ -508,10 +510,12 @@ still needed to validate the restored environment.
 directory before Web starts. For a running installation, select **System
 backup / restore → Restore to a new deployment** and choose a separate empty
 directory. The restore stages new volumes and requires typing `RESTORE`. It
-checks the database archive and builds or pulls images from the trusted
-installer before stopping the old deployment. It never executes archived
-Compose files or overwrites existing volumes. External trust and module
-directories are restored under the new deployment.
+checks the database archive and installs the Compose recipe stored in the
+backup. It builds or pulls the required images before stopping the old
+deployment. It never overwrites existing volumes. If the archived recipe
+differs from the current installer, the TUI prints a warning before the
+`RESTORE` confirmation. External trust and module directories are restored
+under the new deployment.
 
 At cutover it releases the old Compose network, restores the database before
 starting Web, and checks internal health before publishing nginx. The restored

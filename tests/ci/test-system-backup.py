@@ -248,6 +248,12 @@ class ArchiveTests(ArchiveFixture, unittest.TestCase):
             with self.assertRaisesRegex(backup.BackupError, "Invalid PostgreSQL archive"):
                 backup.read_archive(data)
 
+    def test_compose_recipe_is_available_for_restore(self):
+        with tempfile.TemporaryDirectory() as temp:
+            compose = {}
+            backup.read_archive(self.archive(Path(temp)), compose_out=compose)
+            self.assertEqual(self.compose, compose)
+
     def test_compose_digest_must_match(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
@@ -335,7 +341,6 @@ class ArchiveTests(ArchiveFixture, unittest.TestCase):
                   patch.object(backup, "docker_text", return_value=""),
                   patch.object(backup, "docker", return_value=Mock(returncode=0)) as docker,
                   patch.object(backup, "volume_path", side_effect=volume_path),
-                  patch.object(backup, "verify_recipe"),
                   patch.object(backup, "subprocess") as mock_subprocess,
                   patch.object(backup, "activate") as activate):
                 with self.assertRaisesRegex(backup.BackupError, "Authentication failed"):
@@ -385,12 +390,14 @@ class CreateInventoryTests(ArchiveFixture, unittest.TestCase):
                                side_effect=lambda path, trusted=False: original_open_regular(path)),
                   patch.object(backup.subprocess, "Popen", return_value=contextlib.nullcontext(age)),
                   patch.object(stream, "close")):
-                backup.create(stack_directory, target, stack_directory)
+                backup.create(stack_directory, target)
                 data = stream.getvalue()
             self.assertTrue(target.is_file())
             manifest, settings = backup.read_archive(io.BytesIO(data))
             self.assertEqual("fixture", manifest["project"])
             self.assertEqual("fixture", settings["POSTGRES_USER"])
+            self.assertEqual(hashlib.sha256(b"services: {}\n").hexdigest(),
+                             manifest["compose"][backup.COMPOSE])
             with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as members:
                 tls_names = {name for name in members.getnames()
                              if name == "host/tls" or name.startswith("host/tls/")}
@@ -624,12 +631,6 @@ class TLSCollectorTests(ArchiveFixture, unittest.TestCase):
 
 
 class RestoreOrderTLSTests(ArchiveFixture, unittest.TestCase):
-    def setUp(self):
-        super().setUp()
-        # verify_recipe reads the installer's real Compose file, so make the fixture match it.
-        self.compose = {backup.COMPOSE: (ROOT / backup.COMPOSE).read_bytes()}
-        self.manifest = make_manifest(self.compose)
-
     def test_tls_probe_runs_after_nginx_starts(self):
         candidate = Mock(project="candidate")
         target = Path(tempfile.mkdtemp())
@@ -701,6 +702,24 @@ class RestoreOrderTLSTests(ArchiveFixture, unittest.TestCase):
             patch.object(backup.subprocess, "run", side_effect=tls_run),
             patch.object(builtins, "open", side_effect=fake_open),
         ]
+
+    def test_restore_installs_the_recipe_stored_in_the_backup(self):
+        archived = b"services:\n  fixture:\n    image: fixture\n"
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            target = directory / "destination"
+            self.compose = {backup.COMPOSE: archived}
+            self.manifest = make_manifest(self.compose)
+
+            def tls_run(command, **kwargs):
+                return Mock(returncode=0)
+
+            _, patches = self._restore_patches(directory, tls_run)
+            with contextlib.ExitStack() as stack:
+                [stack.enter_context(p) for p in patches]
+                backup.restore("fixture.tar.age", target, ROOT, replace=None)
+            self.assertEqual(archived, (target / backup.COMPOSE).read_bytes())
+            self.assertEqual(0o644, (target / backup.COMPOSE).stat().st_mode & 0o777)
 
     def test_restore_rejects_pre_1_0_0_backup_layouts(self):
         with tempfile.TemporaryDirectory() as temp:
