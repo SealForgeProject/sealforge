@@ -9,10 +9,12 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import platform
+import pty
 import re
 import secrets
 import shutil
 import fcntl
+import termios
 import signal
 import stat
 import subprocess
@@ -578,11 +580,43 @@ def prepare_backup_parent(stack, target):
     return parent
 
 
-def create(source, target):
+def read_passphrase(fd):
+    try:
+        with os.fdopen(fd, "r", encoding="utf-8") as stream:
+            value = stream.readline().rstrip("\n")
+    except OSError:
+        raise BackupError("Could not read the generated backup passphrase.") from None
+    require(value and len(value) <= 1024, "Invalid backup passphrase.")
+    return value
+
+
+def start_age(encrypted, passphrase=None):
+    if passphrase is None:
+        return subprocess.Popen(["age", "--passphrase"], stdin=subprocess.PIPE, stdout=encrypted), None
+    master, slave = pty.openpty()
+    try:
+        def acquire_terminal():
+            os.setsid()
+            fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+        process = subprocess.Popen(
+            ["age", "--passphrase"], stdin=subprocess.PIPE, stdout=encrypted,
+            stderr=slave, preexec_fn=acquire_terminal, pass_fds=(slave,))
+    finally:
+        os.close(slave)
+    try:
+        os.write(master, ((passphrase + "\n") * 2).encode())
+    except OSError:
+        pass
+    return process, master
+
+
+def create(source, target, passphrase_fd=None):
     stack = Stack.installed(source)
     target = Path(target)
     prepare_backup_parent(stack, target)
     require(not target.exists() and not target.is_symlink(), "Backup output already exists.")
+    passphrase = read_passphrase(passphrase_fd) if passphrase_fd is not None else None
+    print("Checking the deployment and container scope ...", flush=True)
     containers = stack.validate_container_scope()
     with open_regular(stack.directory / ".env") as source_env:
         env = read_small(source_env)
@@ -615,6 +649,7 @@ def create(source, target):
                 "Select dedicated certificate, trust, and PKCS#11 directories.")
         require(not target.is_relative_to(path), "Write the backup outside the selected host directories.")
         paths[f"host/{name}"] = path
+    print("Validating host mounts and volume storage ...", flush=True)
     for name in VOLUMES:
         paths[f"volumes/{name}"] = volume_path(stack.project, name)
     verify_mounts(containers, paths)
@@ -630,41 +665,51 @@ def create(source, target):
     with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".sealforge-", delete=False) as encrypted:
         partial = Path(encrypted.name)
         try:
-            with subprocess.Popen(["age", "--passphrase"], stdin=subprocess.PIPE, stdout=encrypted) as age:
-                try:
-                    stack.quiesce(running)
-                    with tempfile.TemporaryFile(dir=target.parent) as dump:
-                        stack.pg("pg_dump", "--format=custom", "--no-owner", "--no-acl", stdout=dump)
-                        tls_lock = tls_path / ".lock"
-                        # Shared lock must encompass actual encrypted archive WRITE, not just inventory.
-                        with open_regular(tls_lock, trusted=True) as tls_lock_file:
-                            fcntl.flock(tls_lock_file.fileno(), fcntl.LOCK_SH)
-                            try:
-                                tls_entries = [e for e in _collect_tls(tls_path, "host/tls")]
-                                # host/tls uses _collect_tls above so .lock and instance.conf stay out.
-                                entries = [entry for root, path in paths.items() if root != "host/tls"
-                                           for entry in collect_tree(path, root, root.startswith("volumes/"))]
-                                entries.extend(tls_entries)
-                                require(len(entries) + len(compose_files) + 3 <= 200_000,
-                                        "The selected files exceed the supported archive member count.")
-                                require(shutil.disk_usage(target.parent).free >= dump.seek(0, os.SEEK_END)
-                                        + sum(member.size + 1024 for member, _ in entries) + 64 * 1024,
-                                        "Not enough free space for the backup.")
-                                write_archive(age.stdin, manifest, env, compose_files, dump, entries)
-                            finally:
-                                fcntl.flock(tls_lock_file.fileno(), fcntl.LOCK_UN)
-                        age.stdin.close()
-                    require(age.wait() == 0, "Backup encryption failed.")
-                    encrypted.flush()
-                    os.fsync(encrypted.fileno())
-                    os.link(partial, target)
-                    print(f"Encrypted backup written to {target}.", flush=True)
-                finally:
-                    if age.poll() is None:
-                        age.terminate()
-                    resume = [name for name in running if name in WRITERS]
-                    if resume:
-                        stack.compose("start", *resume, timeout=120)
+            age_process, age_master = start_age(encrypted, passphrase)
+            try:
+                with age_process as age:
+                    try:
+                        print("Pausing application writers ...", flush=True)
+                        stack.quiesce(running)
+                        with tempfile.TemporaryFile(dir=target.parent) as dump:
+                            print("Dumping the PostgreSQL database ...", flush=True)
+                            stack.pg("pg_dump", "--format=custom", "--no-owner", "--no-acl", stdout=dump)
+                            print("Collecting deployment files, volumes and TLS store ...", flush=True)
+                            tls_lock = tls_path / ".lock"
+                            # Shared lock must encompass actual encrypted archive WRITE, not just inventory.
+                            with open_regular(tls_lock, trusted=True) as tls_lock_file:
+                                fcntl.flock(tls_lock_file.fileno(), fcntl.LOCK_SH)
+                                try:
+                                    tls_entries = [e for e in _collect_tls(tls_path, "host/tls")]
+                                    # host/tls uses _collect_tls above so .lock and instance.conf stay out.
+                                    entries = [entry for root, path in paths.items() if root != "host/tls"
+                                               for entry in collect_tree(path, root, root.startswith("volumes/"))]
+                                    entries.extend(tls_entries)
+                                    require(len(entries) + len(compose_files) + 3 <= 200_000,
+                                            "The selected files exceed the supported archive member count.")
+                                    require(shutil.disk_usage(target.parent).free >= dump.seek(0, os.SEEK_END)
+                                            + sum(member.size + 1024 for member, _ in entries) + 64 * 1024,
+                                            "Not enough free space for the backup.")
+                                    print("Encrypting the backup ...", flush=True)
+                                    write_archive(age.stdin, manifest, env, compose_files, dump, entries)
+                                finally:
+                                    fcntl.flock(tls_lock_file.fileno(), fcntl.LOCK_UN)
+                            age.stdin.close()
+                        require(age.wait() == 0, "Backup encryption failed.")
+                        encrypted.flush()
+                        os.fsync(encrypted.fileno())
+                        os.link(partial, target)
+                        print(f"Encrypted backup written to {target}.", flush=True)
+                    finally:
+                        if age.poll() is None:
+                            age.terminate()
+                        resume = [name for name in running if name in WRITERS]
+                        if resume:
+                            print("Restarting application writers ...", flush=True)
+                            stack.compose("start", *resume, timeout=120)
+            finally:
+                if age_master is not None:
+                    os.close(age_master)
         finally:
             partial.unlink(missing_ok=True)
 
@@ -691,18 +736,22 @@ def copy_installer(installer, stage):
 
 
 def prepare_images(stack, values):
+    print("Validating the Compose model ...", flush=True)
     stack.compose("config", "--quiet", timeout=30)
     if stack.source == "hub":
         # Keep the same protected-register validation used by the installer.
         image_keys = [key for key in ENV_KEYS if key == "SEALFORGE_IMAGE_VERSION" or key.endswith("_DIGEST")]
         require(all(values.get(key) for key in image_keys), "Pinned image inputs are missing from the backup.")
         env = {**os.environ, **{key: values[key] for key in image_keys}}
+        print("Verifying release image metadata ...", flush=True)
         result = subprocess.run(["bash", str(stack.directory / "deploy/scripts/verify-production-images.sh")],
                                 env=env, cwd=stack.directory, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, timeout=120)
         require(result.returncode == 0, "Image version, digests or platform did not pass release preflight.")
+        print("Pulling application images ...", flush=True)
         stack.compose("pull")
     else:
+        print("Pulling base images and building the application (this can take a while) ...", flush=True)
         stack.compose("pull", "postgres", "nginx")
         stack.compose("build", "--pull")
 
@@ -728,20 +777,25 @@ def activate(candidate, previous, dump, values, target):
     up = ("up", "-d", "--no-build", "--pull", "never")
     try:
         if previous:
+            print("Stopping the previous deployment ...", flush=True)
             previous.quiesce(running)
             old_removed = True
             # Compose uses a fixed subnet and port. Release them, but keep every old volume.
             previous.compose("down", "--timeout", "60", timeout=180)
         candidate_started = True
+        print("Starting PostgreSQL and restoring the database ...", flush=True)
         candidate.compose(*up, "--wait", "--wait-timeout", "60", "postgres", timeout=100)
         candidate.postgres_current()
         dump.seek(0)
         candidate.pg("pg_restore", "--single-transaction", "--exit-on-error", "--no-owner", "--no-acl",
                      stdin=dump)
         public = urlsplit(values.get("SEALFORGE_PUBLIC_URL", "https://localhost"))
+        print("Starting Web and checking health ...", flush=True)
         candidate.compose(*up, "--wait", "--wait-timeout", "60", "sealforge-web", timeout=150)
         wait_health("http://172.30.0.3:8080/health", public.hostname)
+        print("Starting the signing worker ...", flush=True)
         candidate.compose(*up, "--wait", "--wait-timeout", "60", "sealforge-worker-jsign", timeout=150)
+        print("Starting nginx and verifying TLS ...", flush=True)
         candidate.compose(*up, "nginx", timeout=120)
         tls_probe = subprocess.run(
             ["python3", "-I", str(target / "deploy" / "scripts" / "sealforge-tls.py"),
@@ -807,6 +861,7 @@ def restore(backup, destination, installer, replace):
                     "Restore requires the original host architecture.")
 
         compose = {}
+        print("Verifying and decrypting the backup ...", flush=True)
         with tempfile.TemporaryFile(dir=parent) as dump:
             dump_limit = max(0, shutil.disk_usage(parent).free - (64 * 1024 * 1024))
             with decrypted(backup) as archive:
@@ -834,10 +889,12 @@ def restore(backup, destination, installer, replace):
             with open("/dev/tty", "r", encoding="utf-8") as tty:
                 print("Type RESTORE to continue: ", end="", flush=True)
                 require(tty.readline().strip() == "RESTORE", "Restore cancelled.")
+            print("Staging the restored deployment ...", flush=True)
             copy_installer(installer, staging)
             install_recipe(staging, compose)
             write_deployment(staging, candidate, values)
             # Prepare TLS boundary on staging before rename.
+            print("Preparing the TLS store ...", flush=True)
             tls_prepare = subprocess.run(
                 ["python3", "-I", str(staging / "deploy" / "scripts" / "sealforge-tls.py"),
                  "--dir", str(staging), "prepare"],
@@ -847,7 +904,9 @@ def restore(backup, destination, installer, replace):
             # rename refuses a non-empty destination. Do not replace deployment files one by one.
             staging.rename(target)
             kept = True
+            print("Preparing application images ...", flush=True)
             prepare_images(candidate, values)
+            print("Validating the PostgreSQL archive ...", flush=True)
             dump.seek(0)
             dump.flush()
             result = docker("run", "--rm", "--network", "none", "--pull", "never", "-i",
@@ -881,6 +940,7 @@ def main():
     parser.add_argument("archive")
     parser.add_argument("--directory")
     parser.add_argument("--replace")
+    parser.add_argument("--passphrase-fd", type=int)
     args = parser.parse_args()
     os.umask(0o077)
     require(os.geteuid() == 0 and platform.system() == "Linux", "Run the TUI as root on Linux.")
@@ -897,7 +957,7 @@ def main():
                 and subprocess.check_output(["docker", "context", "show"], timeout=10).strip() == b"default",
                 "System backup requires local Docker Engine.")
         if args.action == "create":
-            create(args.directory, args.archive)
+            create(args.directory, args.archive, args.passphrase_fd)
         else:
             restore(args.archive, args.directory, installer, args.replace)
 

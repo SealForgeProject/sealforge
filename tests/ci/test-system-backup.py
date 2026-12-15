@@ -406,6 +406,48 @@ class CreateInventoryTests(ArchiveFixture, unittest.TestCase):
             self.assertNotIn("host/tls/.stage-x", tls_names)
 
 
+class PassphraseTests(unittest.TestCase):
+    def test_passphrase_is_read_from_the_supplied_descriptor(self):
+        read_fd, write_fd = os.pipe()
+        os.write(write_fd, b"fixture-passphrase\n")
+        os.close(write_fd)
+        self.assertEqual("fixture-passphrase", backup.read_passphrase(read_fd))
+
+    def test_empty_passphrase_is_rejected(self):
+        read_fd, write_fd = os.pipe()
+        os.close(write_fd)
+        with self.assertRaisesRegex(backup.BackupError, "Invalid backup passphrase"):
+            backup.read_passphrase(read_fd)
+
+    def test_generated_passphrase_reaches_age_through_its_terminal(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            fake = directory / "age"
+            fake.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "with open('/dev/tty', 'r') as tty:\n"
+                "    first = tty.readline().strip()\n"
+                "    second = tty.readline().strip()\n"
+                "if not first or first != second:\n"
+                "    sys.exit(2)\n"
+                "sys.stdout.write('encrypted:')\n"
+                "sys.stdout.write(sys.stdin.read())\n")
+            fake.chmod(0o755)
+            output = directory / "backup.age"
+            with patch.dict(os.environ, {"PATH": f"{directory}:{os.environ['PATH']}"}), \
+                    output.open("wb") as encrypted:
+                process, master = backup.start_age(encrypted, "fixture-passphrase")
+                try:
+                    process.stdin.write(b"plaintext")
+                    process.stdin.close()
+                    self.assertEqual(0, process.wait(timeout=10))
+                finally:
+                    if master is not None:
+                        os.close(master)
+            self.assertEqual(b"encrypted:plaintext", output.read_bytes())
+
+
 class RestoreOrderTests(unittest.TestCase):
     def test_failed_candidate_is_stopped_before_old_deployment_is_restarted(self):
         old = Mock(project="old")

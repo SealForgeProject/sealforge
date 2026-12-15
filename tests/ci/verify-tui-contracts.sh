@@ -71,6 +71,16 @@ grep -Fq 'tui_msg "Backup verified"' tui/sealforge-tui.sh \
     || { echo "FAIL: successful verification has no explicit result dialog" >&2; exit 1; }
 grep -Fq 'tui_msg "Backup verification failed"' tui/sealforge-tui.sh \
     || { echo "FAIL: failed verification has no explicit result dialog" >&2; exit 1; }
+grep -Fq 'passphrase_mode=$(tui_menu "Backup passphrase"' tui/sealforge-tui.sh \
+    || { echo "FAIL: backup does not offer an auto-generated passphrase" >&2; exit 1; }
+grep -Fq -- '--passphrase-fd 3' tui/sealforge-tui.sh \
+    || { echo "FAIL: auto-generated passphrase is not passed to the helper" >&2; exit 1; }
+grep -Fq 'Auto-generated passphrase:' tui/sealforge-tui.sh \
+    || { echo "FAIL: generated passphrase is not shown with the backup path" >&2; exit 1; }
+grep -Fq 'Dumping the PostgreSQL database' tui/sealforge-backup.py \
+    || { echo "FAIL: backup has no visible dump progress" >&2; exit 1; }
+grep -Fq 'restoring the database' tui/sealforge-backup.py \
+    || { echo "FAIL: restore has no visible database progress" >&2; exit 1; }
 grep -Fq 'backups/sealforge-$(date -u +%Y%m%dT%H%M%SZ).tar.age' tui/sealforge-tui.sh \
     || { echo "FAIL: backup default path is not under <deployment>/backups" >&2; exit 1; }
 grep -Fq 'backups kept in' tui/sealforge-tui.sh \
@@ -272,11 +282,12 @@ grep -Fq "restore to $workdir/restore-install" "$workdir/restore-install.log"
 mkdir -p "$workdir/backup-source"
 printf 'PROJECT_NAME=sealforge-backup-fixture\nSOURCE=local\nUSB=false\nHOTPLUG_INSTALLED=false\n' \
     >"$workdir/backup-source/.sealforge-tui-state"
-printf 'system_backup\ncreate\n/fixture/new.tar.age\ny\nsystem_backup\nverify\n/fixture/new.tar.age\nsystem_backup\nrestore\n/fixture/new.tar.age\n%s\nquit\n' \
+printf 'system_backup\ncreate\n/fixture/new.tar.age\nauto\ny\nsystem_backup\nverify\n/fixture/new.tar.age\nsystem_backup\nrestore\n/fixture/new.tar.age\n%s\nquit\n' \
     "$workdir/backup-target" \
     | run_flow backup-existing bash tui/sealforge-tui.sh --dry-run --dir "$workdir/backup-source"
-grep -Fq 'sealforge-backup.py create /fixture/new.tar.age' "$workdir/backup-existing.log"
+grep -Fq 'sealforge-backup.py create /fixture/new.tar.age --directory' "$workdir/backup-existing.log"
 grep -Fq 'sealforge-backup.py verify /fixture/new.tar.age' "$workdir/backup-existing.log"
+grep -Fq 'Auto-generated passphrase:' "$workdir/backup-existing.log"
 grep -Fq "restore to $workdir/backup-target" "$workdir/backup-existing.log"
 [[ ! -e "$workdir/backup-target" ]]
 
