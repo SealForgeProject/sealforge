@@ -503,8 +503,9 @@ when the Worker restarts. Preserve access to the release images pinned in the
 backup. Stand-alone `.dump` or SQL files are not system backups.
 
 **Verify** authenticates the archive and checks its structure and required
-files without launching the application. A separate recovery rehearsal is
-still needed to validate the restored environment.
+files without launching the application. The result is shown in a dialog. A
+separate recovery rehearsal is still needed to validate the restored
+environment.
 
 **Install from system backup** restores directly to the empty deployment
 directory before Web starts. For a running installation, select **System

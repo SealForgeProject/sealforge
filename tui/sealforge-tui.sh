@@ -2692,6 +2692,10 @@ $archive"
             archive=$(tui_input "Verify system backup" "Enter the absolute path to the encrypted backup.") || return 0
             [[ -n "$archive" ]] || return 0
             if run python3 -I "$BACKUP_HELPER" verify "$archive"; then
+                tui_msg "Backup verified" "The encrypted backup passed authentication and structural checks:
+$archive
+
+A restore rehearsal is still required to validate the restored environment."
                 return 0
             fi
             tui_msg "Backup verification failed" "The encrypted backup was not accepted. Review the error above and retry."

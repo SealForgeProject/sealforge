@@ -67,6 +67,10 @@ grep -Fq 'tui_msg "System restore failed"' tui/sealforge-tui.sh \
     || { echo "FAIL: failed restore has no explicit result dialog" >&2; exit 1; }
 grep -Fq 'tui_msg "System restore complete"' tui/sealforge-tui.sh \
     || { echo "FAIL: completed restore has no explicit result dialog" >&2; exit 1; }
+grep -Fq 'tui_msg "Backup verified"' tui/sealforge-tui.sh \
+    || { echo "FAIL: successful verification has no explicit result dialog" >&2; exit 1; }
+grep -Fq 'tui_msg "Backup verification failed"' tui/sealforge-tui.sh \
+    || { echo "FAIL: failed verification has no explicit result dialog" >&2; exit 1; }
 grep -Fq 'backups/sealforge-$(date -u +%Y%m%dT%H%M%SZ).tar.age' tui/sealforge-tui.sh \
     || { echo "FAIL: backup default path is not under <deployment>/backups" >&2; exit 1; }
 grep -Fq 'backups kept in' tui/sealforge-tui.sh \
