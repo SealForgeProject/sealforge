@@ -46,6 +46,5 @@ reference for operators, integrators, and developers.
 - [Main README](../README.md)
 - [Contributing](../CONTRIBUTING.md)
 - [Security policy](../SECURITY.md)
-- [Docker Hub repository descriptions](../deploy/docker-hub/README.md)
 - [Main Compose file](../docker-compose.yml)
 - [Nginx configuration](../deploy/nginx/conf.d/default.conf)
