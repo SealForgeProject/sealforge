@@ -239,11 +239,18 @@ exists.
   reauthorizes the current permission, survives pending approval, and returns
   only immutable first-submission fields (`200`, `Idempotency-Replayed: true`).
   Conflicting requests return `422 IDEMPOTENCY_KEY_REUSED`; a bounded wait on
-  an in-flight insert returns `409 IDEMPOTENCY_IN_PROGRESS` with short
-  `Retry-After`. Ambiguous commit cleanup checks for a durable input reference
-  in a fresh context and leaves an uncertain file to the orphan sweep.
-  Supported web deployments advertise `SealForge-Job-Idempotency: v1`; clients
-  must not assume support on older or mixed deployments.
+  a PostgreSQL transaction advisory lock scoped to the exact client/key pair
+  returns `409 IDEMPOTENCY_IN_PROGRESS` with short `Retry-After`. Only that
+  key-specific lock timeout maps to `409`; unrelated database or connection
+  errors follow normal failure handling. Definite losers clean up their input;
+  an ambiguous commit (for example a dropped connection during `COMMIT`) keeps
+  the input for the durable reference check and orphan sweep instead of
+  deleting it from a negative read. Supported single-Web deployments advertise
+  `SealForge-Job-Idempotency: v1`; operators suppress the header with
+  `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=off` during a mixed rollout and enable it
+  only after every Web instance that can receive `POST /api/v1/jobs` enforces
+  the same unique-index and replay contract. Clients must not assume support on
+  older or mixed deployments.
 - `SigningJob.OutputSha256` stores the lowercase SHA-256 of the exact published
   output bytes. Normal completion and stale recovery compute it from the same
   verified file they store and persist it with the output reference,
@@ -305,14 +312,21 @@ exists.
   the job at enqueue; numeric threshold edits do not bump the permission
   authorization revision and apply only to new jobs. The worker clamps to the
   hard ceilings, uses legacy runtime fallback for old rows with missing fields,
-  and re-authorizes every inner-file signing step. The wizard may list more
-  candidates than the selectable target threshold (bounded by the hard
-  ceiling); selection and the draft picker enforce the effective threshold.
+  and re-authorizes every inner-file signing step. The wizard lists candidates
+  up to the hard inspection ceiling and applies the policy distinction: Reject
+  limits selection to the effective threshold and shows the omitted count,
+  while RequireAdminApproval/Allow permit selection up to the hard ceiling and
+  the submit-time recheck records approval or rejection against the current
+  permission row. Per-file and package-total checks use the same policy
+  distinction.
 - The NUPKG wizard uploads and inspects selected packages before the final
-  Sign action, but does not create a job until that action. Cancelling deletes
-  the prepared inputs. A lost circuit leaves unreferenced input artifacts that
-  the retention sweep removes after 24 hours; job-referenced inputs are never
-  removed by that sweep.
+  Sign action, but does not create a job until that action. At submit it
+  re-reads the current permission and evaluates the current thresholds/policy
+  even when a numeric threshold edit kept the authorization revision unchanged;
+  the resulting decision and thresholds are written to the new job. Cancelling
+  deletes the prepared inputs. A lost circuit leaves unreferenced input
+  artifacts that the retention sweep removes after 24 hours; job-referenced
+  inputs are never removed by that sweep.
 - Revocation checking is weak. `dotnet nuget verify` uses its default
   `allowUnknownRevocation` policy, so a revoked certificate can pass when no
   CRL/OCSP response is available; `osslsigncode` is not configured for

@@ -4219,7 +4219,7 @@
     <value>Hazır</value>
   </data>
   <data name="Jobs.Errors.InnerLimit" xml:space="preserve">
-    <value>İç dosya seçimi 64 giriş sınırını aşıyor.</value>
+    <value>İç dosya seçimi 256 girişlik kesin sınırı aşıyor.</value>
   </data>
   <data name="Jobs.Summary.CancelledAfterCommit" xml:space="preserve">
     <value>Toplu iş zaten tamamlanmıştı; işler kuyruğa alındı.</value>
@@ -4435,12 +4435,18 @@
     <value>Her API istemcisinin 60 saniyelik kayan pencerede istek sınırı vardır (varsayılan dakikada 100 istek). Yönetici → İstemciler bölümündeki istemci özel değeri, sistem değeriyle aynı olsa dahi geçerlidir. Yönetici → Ayarlar → Limitler bölümü ayrıca izin başına NuGet iç imzalama eşiklerini yapılandırır; sayısal değişiklikler yalnızca yeni gönderilen işlere uygulanır.</value>
   </data>
   <data name="ApiDocs.IdempotencyDescription" xml:space="preserve">
-    <value>İsteğe bağlı istek başlığı: Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6". Çift tırnak içinde tek bir kanonik küçük harfli UUID gönderin. Aynı istek tekrarlandığında 200 ve Idempotency-Replayed: true döner; anahtar farklı dosya, izin veya seçim için kullanılırsa 422 ve IDEMPOTENCY_KEY_REUSED döner; henüz işlenen gönderim için 409, IDEMPOTENCY_IN_PROGRESS ve Retry-After dönebilir. Ham API anahtarları ve tekrar anahtarları asla günlüğe yazılmaz.</value>
+    <value>İsteğe bağlı istek başlığı: Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6". Her yeni artefakt/derleme için yeni bir anahtar üretin; yalnızca aynı HTTP gönderimini tekrarlarken kullanın. Çift tırnak içinde tek bir kanonik küçük harfli boş olmayan UUID gönderin. Aynı istek tekrarlandığında 200 ve Idempotency-Replayed: true döner; anahtar farklı dosya, izin veya seçim için kullanılırsa 422 ve IDEMPOTENCY_KEY_REUSED döner; henüz işlenen gönderim için 409, IDEMPOTENCY_IN_PROGRESS ve Retry-After dönebilir. Otomatik anahtarlı tekrar denemeleri etkinleştirmeden önce GET /api/v1/signing-permissions yanıtında SealForge-Job-Idempotency: v1 başlığını zorunlu tutun; karma sürüm geçişlerinde veya eski sunucularda bu başlık bulunmaz. Ham API anahtarları ve tekrar anahtarları asla günlüğe yazılmaz.</value>
   </data>
   <data name="ApiDocs.OutputDigestNote" xml:space="preserve">
     <value>outputSha256 yalnızca sahibi olunan, çıktı referansı sona ermemiş ve geçerli kayıtlı özeti bulunan ReadyForDownload işinde bulunur. Özeti olmayan eski işlerde alan bulunmaz. Durum sorgusu artefaktı okumaz ve saklama süresini değiştirmez; özet indirme izni vermez. Gönderim, iptal ve tekrar gönderim yanıtlarında bu alan bulunmaz.</value>
   </data>
   <data name="ApiDocs.DownloadVerification" xml:space="preserve">
     <value>Yanıt gövdesi imzalı ikili dosyadır; özgün dosya adı Content-Disposition başlığında döner. Yerel dosyayı değiştirmeden önce iş durumundan outputSha256 değerini okuyun, indirmeyi aynı dizindeki benzersiz bir geçici dosyaya akıtın, baytların SHA-256 değerini hesaplayın ve yalnızca tam eşleşmede dosyayı hedefin üzerine atomik olarak taşıyın. Eksik veya geçersiz özet, HTTP hatası, kesik aktarım ya da uyuşmazlıkta geçici dosyayı silin, asıl dosyayı koruyun ve hata koduyla çıkın. Başarısız doğrulamayı kurtarmak için yeni iş açmayın.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerSelectionLimited" xml:space="preserve">
+    <value>{0} imzalanabilir iç dosya bulundu. Bu izin en fazla {1} hedef seçimine izin verir; {2} dosya seçilmeden kalır ve eklenemez.</value>
+  </data>
+  <data name="AdminClients.SettingsConflict" xml:space="preserve">
+    <value>İstemci ayarları başka bir yönetici tarafından değiştirildi. Güncel değerler yüklendi; gözden geçirip tekrar kaydedin.</value>
   </data>
 </root>

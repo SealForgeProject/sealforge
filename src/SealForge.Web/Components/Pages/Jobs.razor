@@ -197,6 +197,15 @@ else
                                         @Localizer["Jobs.NewJob.InnerSelectNone"]
                                     </MudButton>
                                 </div>
+                                @if (item.OmittedCandidateCount > 0)
+                                {
+                                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">
+                                        @Localizer["Jobs.NewJob.InnerSelectionLimited",
+                                            item.SignableCandidateCount,
+                                            item.SelectionLimit,
+                                            item.OmittedCandidateCount]
+                                    </MudAlert>
+                                }
                                 <div class="sf-nupkg-wizard-candidates">
                                     @foreach (var candidate in item.Candidates)
                                     {
@@ -1060,11 +1069,18 @@ else
                     var packagePath = await ArtifactStorage.PrepareForProcessingAsync(
                         job.InputArtifactReference!, cancellationToken);
                     var runtime = await RuntimeConfiguration.RefreshAsync(cancellationToken);
-                    var resolution = NupkgInnerLimitResolution.Resolve(
-                        runtime, preparedFile.Permission.Assignment);
+                    var assignment = preparedFile.Permission.Assignment!;
+                    var resolution = NupkgInnerLimitResolution.Resolve(runtime, assignment);
                     item.EffectiveLimits = resolution;
+                    item.Policy = assignment.NupkgInnerLimitPolicy;
+                    item.SelectionLimit = assignment.NupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Reject
+                        ? resolution.MaxTargets.Value
+                        : RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMaximum;
+                    var inspectionResolution = assignment.NupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Reject
+                        ? resolution
+                        : NupkgInnerLimitResolution.HardCeilings();
                     var inspection = await NupkgPreflight.InspectCandidatesAsync(
-                        packagePath, resolution.Limits, cancellationToken);
+                        packagePath, inspectionResolution.Limits, cancellationToken);
                     if (!inspection.Success)
                     {
                         item.InspectionError = inspection.Message ??
@@ -1076,9 +1092,13 @@ else
                     else
                     {
                         item.Candidates = inspection.Candidates;
-                        item.SelectedEntries = inspection.Candidates
+                        var signable = inspection.Candidates
                             .Where(candidate => candidate.Status == NupkgInnerCandidateStatus.Signable)
-                            .Take(resolution.MaxTargets.Value)
+                            .ToList();
+                        item.SignableCandidateCount = signable.Count;
+                        item.OmittedCandidateCount = Math.Max(0, signable.Count - item.SelectionLimit);
+                        item.SelectedEntries = signable
+                            .Take(item.SelectionLimit)
                             .Select(candidate => candidate.EntryName)
                             .ToHashSet(StringComparer.Ordinal);
                     }
@@ -1179,11 +1199,12 @@ else
                     throw new InvalidOperationException(Localizer["Jobs.Errors.PermissionChanged"].Value);
                 }
 
+                var currentAssignment = permission.Assignment!;
                 var selected = item.Candidates
                     .Where(candidate => item.SelectedEntries.Contains(candidate.EntryName))
                     .Select(candidate => candidate.EntryName)
                     .ToArray();
-                if (selected.Length > item.EffectiveLimits.MaxTargets.Value)
+                if (selected.Length > SigningJob.MaxNupkgInnerEntries)
                     throw new InvalidOperationException(Localizer["Jobs.Errors.InnerLimit"].Value);
 
                 NupkgInnerLimitDecision? limit = null;
@@ -1194,17 +1215,19 @@ else
                     limit = await NupkgLimitPolicy.EvaluateAsync(
                         packagePath,
                         0,
-                        item.Upload.InnerLimitPolicy ?? NupkgInnerLimitPolicy.Reject,
+                        currentAssignment.NupkgInnerLimitPolicy,
                         cancellationToken,
                         selected,
-                        item.Permission.Assignment);
+                        currentAssignment);
                     if (limit.Error is not null)
                         throw new InvalidOperationException(limit.Error);
                 }
 
                 // Fresh jobs on every attempt keep a failed save from leaking
-                // enqueued state into the retry.
-                planned.Add((item, item.CreateJob(), selected, limit));
+                // enqueued state into the retry. Bind the fresh permission and
+                // use its current policy/thresholds; numeric edits keep the
+                // revision unchanged but still apply to this new job.
+                planned.Add((item, item.CreateJob(permission), selected, limit));
             }
 
             batchStarted = true;
@@ -1345,7 +1368,7 @@ else
     {
         item.SelectedEntries = item.Candidates
             .Where(candidate => candidate.Status == NupkgInnerCandidateStatus.Signable)
-            .Take(item.EffectiveLimits.MaxTargets.Value)
+            .Take(item.SelectionLimit)
             .Select(candidate => candidate.EntryName)
             .ToHashSet(StringComparer.Ordinal);
     }
@@ -1358,7 +1381,7 @@ else
     {
         if (selected)
         {
-            if (item.SelectedEntries.Count < item.EffectiveLimits.MaxTargets.Value)
+            if (item.SelectedEntries.Count < item.SelectionLimit)
                 item.SelectedEntries.Add(entryName);
         }
         else
@@ -1958,17 +1981,21 @@ else
         public IReadOnlyList<NupkgInnerCandidate> Candidates { get; set; } = [];
         public NupkgInnerLimitResolution EffectiveLimits { get; set; } =
             NupkgInnerLimitResolution.Resolve(RuntimeConfigurationDefaults.DefaultSnapshot, permission.Assignment);
+        public NupkgInnerLimitPolicy Policy { get; set; } = NupkgInnerLimitPolicy.Reject;
+        public int SelectionLimit { get; set; } = RuntimeConfigurationDefaults.NupkgInnerMaxTargetsDefault;
+        public int SignableCandidateCount { get; set; }
+        public int OmittedCandidateCount { get; set; }
         public HashSet<string> SelectedEntries { get; set; } = new(StringComparer.Ordinal);
         public string? InspectionError { get; set; }
         public bool FatalInspectionError { get; set; }
 
-        public SigningJob CreateJob()
+        public SigningJob CreateJob(SigningPermissionDecision permission)
         {
             var fresh = new SigningJob(Job.FileName, Job.ArtifactType, Job.ClientCorrelationId);
             fresh.BindPermission(
-                Permission.Assignment!,
-                Permission.Certificate!,
-                Permission.Certificate!.RegisteredToken);
+                permission.Assignment!,
+                permission.Certificate!,
+                permission.Certificate!.RegisteredToken);
             fresh.SetInputArtifactReference(
                 Job.InputArtifactReference ??
                 throw new InvalidOperationException("The prepared upload has no input reference."));

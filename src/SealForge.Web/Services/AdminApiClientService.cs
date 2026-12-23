@@ -7,12 +7,40 @@ using SealForge.Web.Auth;
 
 namespace SealForge.Web.Services;
 
-public sealed record ApiClientSettingsUpdateResult(bool Succeeded, bool Changed, string? Error)
+public sealed record ApiClientSettingsUpdateResult(
+    bool Succeeded,
+    bool Changed,
+    string? Error,
+    bool Conflict = false)
 {
     public static ApiClientSettingsUpdateResult Success(bool changed) => new(true, changed, null);
 
-    public static ApiClientSettingsUpdateResult Failure(string error) => new(false, false, error);
+    public static ApiClientSettingsUpdateResult Failure(string error, bool conflict = false) =>
+        new(false, false, error, conflict);
 }
+
+/// <summary>
+/// Partial client settings update. Only changed fields are sent; expected
+/// values are the form's loaded values and guard against overwriting another
+/// administrator's edit in the same field. Null values on changed fields mean
+/// an intentional clear/inherit.
+/// </summary>
+public sealed record ApiClientSettingsPatch(
+    bool NameChanged = false,
+    string? Name = null,
+    bool ScopesChanged = false,
+    string? Scopes = null,
+    bool ExpiryChanged = false,
+    DateTimeOffset? ExpiresAt = null,
+    bool IpAllowlistChanged = false,
+    string? IpAllowlist = null,
+    bool RateLimitChanged = false,
+    int? RequestsPerMinuteOverride = null,
+    string? ExpectedName = null,
+    string? ExpectedScopes = null,
+    DateTimeOffset? ExpectedExpiresAt = null,
+    string? ExpectedIpAllowlist = null,
+    int? ExpectedRequestsPerMinuteOverride = null);
 
 /// <summary>
 /// Admin service for managing API clients — create, disable/enable, rotate keys.
@@ -322,6 +350,122 @@ public sealed class AdminApiClientService
             updateRateLimit: true,
             requestsPerMinuteOverride,
             cancellationToken);
+
+    public async Task<ApiClientSettingsUpdateResult> UpdateSettingsAsync(
+        Guid clientId,
+        ApiClientSettingsPatch patch,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(patch);
+
+        var guardResult = await _sessionGuard.AuthorizeAsync(
+            "ApiClientManagement", requireAdmin: true, requireMfaFresh: true, cancellationToken);
+        if (!guardResult.IsAuthorized)
+            return ApiClientSettingsUpdateResult.Failure(AuthorizationError);
+
+        var authFailure = await AuthorizeAsync(cancellationToken);
+        if (authFailure != null)
+            return ApiClientSettingsUpdateResult.Failure(authFailure);
+
+        string? normalizedName = null;
+        if (patch.NameChanged)
+        {
+            normalizedName = patch.Name?.Trim();
+            if (string.IsNullOrWhiteSpace(normalizedName) || normalizedName.Length > 255)
+                return ApiClientSettingsUpdateResult.Failure(
+                    "Client name is required and must not exceed 255 characters.");
+        }
+
+        string? normalizedScopes = null;
+        if (patch.ScopesChanged &&
+            !TryNormalizeScopes(patch.Scopes, out normalizedScopes, out var scopeError))
+            return ApiClientSettingsUpdateResult.Failure(scopeError!);
+
+        string? normalizedIpAllowlist = null;
+        if (patch.IpAllowlistChanged &&
+            !TryNormalizeIpAllowlist(patch.IpAllowlist, out normalizedIpAllowlist, out var ipError))
+            return ApiClientSettingsUpdateResult.Failure(ipError!);
+
+        if (patch.RateLimitChanged &&
+            !TryValidateRateLimitOverride(patch.RequestsPerMinuteOverride, out _, out var rateLimitError))
+            return ApiClientSettingsUpdateResult.Failure(rateLimitError!);
+
+        var current = await _db.ApiClients.AsNoTracking()
+            .SingleOrDefaultAsync(c => c.Id == clientId && c.DeletedAt == null, cancellationToken);
+        if (current == null)
+            return ApiClientSettingsUpdateResult.Failure("Client not found.");
+
+        var conflict =
+            (patch.NameChanged && !string.Equals(current.Name, patch.ExpectedName, StringComparison.Ordinal)) ||
+            (patch.ScopesChanged && !string.Equals(current.Scopes, patch.ExpectedScopes, StringComparison.Ordinal)) ||
+            (patch.ExpiryChanged && current.ExpiresAt != patch.ExpectedExpiresAt) ||
+            (patch.IpAllowlistChanged && !string.Equals(current.IpAllowlist, patch.ExpectedIpAllowlist, StringComparison.Ordinal)) ||
+            (patch.RateLimitChanged && current.RequestsPerMinuteOverride != patch.ExpectedRequestsPerMinuteOverride);
+        if (conflict)
+        {
+            return ApiClientSettingsUpdateResult.Failure(
+                "Client settings changed by another administrator. Reload and try again.",
+                conflict: true);
+        }
+
+        var nameChanged = patch.NameChanged &&
+            !string.Equals(current.Name, normalizedName, StringComparison.Ordinal);
+        var scopesChanged = patch.ScopesChanged &&
+            !string.Equals(current.Scopes, normalizedScopes, StringComparison.Ordinal);
+        var expiryChanged = patch.ExpiryChanged && current.ExpiresAt != patch.ExpiresAt;
+        var ipChanged = patch.IpAllowlistChanged &&
+            !string.Equals(current.IpAllowlist, normalizedIpAllowlist, StringComparison.Ordinal);
+        var rateLimitChanged = patch.RateLimitChanged &&
+            current.RequestsPerMinuteOverride != patch.RequestsPerMinuteOverride;
+        var changed = nameChanged || scopesChanged || expiryChanged || ipChanged || rateLimitChanged;
+        if (!changed)
+            return ApiClientSettingsUpdateResult.Success(false);
+
+        // The UI circuit shares one DbContext; refresh any previously tracked
+        // row before mutating so only this patch's changed fields are written.
+        var client = await _db.ApiClients
+            .SingleAsync(c => c.Id == clientId && c.DeletedAt == null, cancellationToken);
+        await _db.Entry(client).ReloadAsync(cancellationToken);
+        var oldName = client.Name;
+        if (nameChanged)
+            client.Rename(normalizedName!);
+        if (scopesChanged)
+            client.SetScopes(normalizedScopes);
+        if (expiryChanged)
+            client.SetExpiry(patch.ExpiresAt);
+        if (ipChanged)
+            client.SetIpAllowlist(normalizedIpAllowlist);
+        if (rateLimitChanged)
+            client.SetRequestsPerMinuteOverride(patch.RequestsPerMinuteOverride);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var adminUserId = await GetAdminUserIdAsync();
+        await _auditService.RecordAuditAsync(new AuditRecord(
+            "ApiClientManagement",
+            AuditEventTypes.ApiClientSettingsUpdated,
+            AuditOutcomes.Success,
+            AuditActorTypes.AdminUser,
+            ActorUserId: adminUserId,
+            Metadata: new Dictionary<string, object?>
+            {
+                ["ApiClientId"] = clientId,
+                ["ApiClientName"] = client.Name,
+                ["OldName"] = oldName,
+                ["NewName"] = client.Name,
+                ["NameChanged"] = nameChanged,
+                ["ScopesChanged"] = scopesChanged,
+                ["ExpiryChanged"] = expiryChanged,
+                ["IpAllowlistChanged"] = ipChanged,
+                ["HasScopes"] = !string.IsNullOrWhiteSpace(client.Scopes),
+                ["HasExpiry"] = client.ExpiresAt.HasValue,
+                ["HasIpAllowlist"] = !string.IsNullOrWhiteSpace(client.IpAllowlist),
+                ["RequestsPerMinuteOverride"] = client.RequestsPerMinuteOverride,
+                ["RateLimitOverrideChanged"] = rateLimitChanged
+            }),
+            cancellationToken);
+
+        return ApiClientSettingsUpdateResult.Success(true);
+    }
 
     private async Task<ApiClientSettingsUpdateResult> UpdateSettingsCoreAsync(
         Guid clientId,

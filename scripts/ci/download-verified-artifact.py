@@ -10,6 +10,7 @@ on success. Any failure removes the temporary file and leaves the target intact.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import hmac
 import http.client
@@ -17,6 +18,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import sys
 import tempfile
 import time
@@ -33,6 +35,7 @@ EXIT_DIGEST_MISSING = 5
 EXIT_HTTP_OR_TRANSFER = 6
 EXIT_DIGEST_MISMATCH = 7
 EXIT_TEMP_CHANGED = 8
+EXIT_TARGET_CHANGED = 9
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 TERMINAL_FAILURE_STATUSES = {"Failed", "Cancelled", "Rejected", "Expired"}
@@ -60,7 +63,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--job-id", required=True, help="Existing job UUID; no new job is created")
     parser.add_argument("--output", required=True, help="Final target path (preserved unless verification succeeds)")
     parser.add_argument("--poll-interval", type=float, default=5.0, help="Seconds between status polls (default: 5)")
-    parser.add_argument("--timeout", type=float, default=1800.0, help="Maximum total wait in seconds (default: 1800)")
+    parser.add_argument("--timeout", type=float, default=1800.0, help="Maximum total wait in seconds, including verification and download (default: 1800)")
+    parser.add_argument("--input-sha256", help="Optional lowercase SHA-256 of the submitted input; required to match the existing target before waiting and replacement (for in-place signing)")
     parser.add_argument("--api-key-env", default="SEALFORGE_API_KEY", help="Environment variable holding the API key")
     return parser.parse_args(argv)
 
@@ -94,8 +98,22 @@ def read_json_response(response) -> dict:
     return payload
 
 
-def fetch_status(base_url: str, job_id: str, api_key: str, timeout: float, poll_interval: float) -> dict:
-    deadline = time.monotonic() + timeout
+def validate_job_identity(payload: dict, job_id: str) -> None:
+    value = payload.get("jobId")
+    if not isinstance(value, str):
+        raise VerificationError(EXIT_HTTP_OR_TRANSFER, "INVALID_STATUS_JOB_ID",
+                                "Status response did not contain a jobId string")
+    try:
+        returned = uuid.UUID(value)
+    except ValueError as error:
+        raise VerificationError(EXIT_HTTP_OR_TRANSFER, "INVALID_STATUS_JOB_ID",
+                                "Status response jobId was not a UUID") from error
+    if returned != uuid.UUID(job_id):
+        raise VerificationError(EXIT_HTTP_OR_TRANSFER, "JOB_ID_MISMATCH",
+                                "Status response jobId did not match the requested job ID")
+
+
+def fetch_status(base_url: str, job_id: str, api_key: str, deadline: float, poll_interval: float) -> dict:
     url = f"{base_url.rstrip('/')}/api/v1/jobs/{urllib.parse.quote(job_id)}"
     consecutive_5xx = 0
     while True:
@@ -105,9 +123,10 @@ def fetch_status(base_url: str, job_id: str, api_key: str, timeout: float, poll_
         request = urllib.request.Request(url, headers=auth_headers(api_key), method="GET")
         wait = poll_interval
         try:
-            with urllib.request.urlopen(request, timeout=min(30.0, max(1.0, remaining))) as response:
+            with urllib.request.urlopen(request, timeout=min(30.0, max(0.05, remaining))) as response:
                 status_code = response.status
                 payload = read_json_response(response)
+                validate_job_identity(payload, job_id)
                 consecutive_5xx = 0
         except urllib.error.HTTPError as error:
             code = error.code
@@ -124,7 +143,7 @@ def fetch_status(base_url: str, job_id: str, api_key: str, timeout: float, poll_
                 wait = min(2.0 ** (consecutive_5xx - 1), max(0.0, deadline - time.monotonic()))
             else:
                 raise VerificationError(EXIT_HTTP_OR_TRANSFER, f"HTTP_{code}", "Status request failed") from error
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as error:
             consecutive_5xx += 1
             if consecutive_5xx >= 5:
                 raise VerificationError(EXIT_HTTP_OR_TRANSFER, "NETWORK_ERROR", "Network error persisted during polling") from error
@@ -156,9 +175,19 @@ def expected_digest(payload: dict) -> str:
     return value
 
 
+def set_response_timeout(response, timeout: float) -> None:
+    try:
+        sock = response.fp.raw._sock
+    except AttributeError:
+        return
+    try:
+        sock.settimeout(timeout)
+    except OSError:
+        pass
+
+
 def download_to_temp(base_url: str, job_id: str, api_key: str, destination: Path,
-                     timeout: float, poll_interval: float) -> tuple[Path, str, os.stat_result]:
-    deadline = time.monotonic() + timeout
+                     deadline: float) -> tuple[Path, str, os.stat_result]:
     url = f"{base_url.rstrip('/')}/api/v1/jobs/{urllib.parse.quote(job_id)}/download"
     while True:
         remaining = deadline - time.monotonic()
@@ -168,7 +197,7 @@ def download_to_temp(base_url: str, job_id: str, api_key: str, destination: Path
         fd = -1
         temp_path: Path | None = None
         try:
-            with urllib.request.urlopen(request, timeout=min(60.0, max(1.0, remaining))) as response:
+            with urllib.request.urlopen(request, timeout=min(30.0, max(0.05, remaining))) as response:
                 if response.status != 200:
                     raise VerificationError(EXIT_HTTP_OR_TRANSFER, f"HTTP_{response.status}",
                                             "Download endpoint did not return 200")
@@ -187,7 +216,13 @@ def download_to_temp(base_url: str, job_id: str, api_key: str, destination: Path
                 with os.fdopen(fd, "wb") as output:
                     fd = -1
                     while True:
-                        chunk = response.read(64 * 1024)
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            raise VerificationError(EXIT_HTTP_OR_TRANSFER, "DOWNLOAD_TIMEOUT",
+                                                    "Timed out downloading the artifact")
+                        set_response_timeout(response, min(30.0, max(0.05, remaining)))
+                        read_chunk = getattr(response, "read1", response.read)
+                        chunk = read_chunk(64 * 1024)
                         if not chunk:
                             break
                         output.write(chunk)
@@ -198,6 +233,9 @@ def download_to_temp(base_url: str, job_id: str, api_key: str, destination: Path
                                                     "Download exceeded the declared Content-Length")
                     output.flush()
                     os.fsync(output.fileno())
+                if time.monotonic() > deadline:
+                    raise VerificationError(EXIT_HTTP_OR_TRANSFER, "DOWNLOAD_TIMEOUT",
+                                            "Timed out downloading the artifact")
                 if expected_length is not None and received != expected_length:
                     raise VerificationError(EXIT_HTTP_OR_TRANSFER, "INCOMPLETE_TRANSFER",
                                             "Download ended before the declared Content-Length")
@@ -228,13 +266,83 @@ def download_to_temp(base_url: str, job_id: str, api_key: str, destination: Path
                 os.close(fd)
             if temp_path is not None:
                 temp_path.unlink(missing_ok=True)
+            if time.monotonic() >= deadline:
+                raise VerificationError(EXIT_HTTP_OR_TRANSFER, "DOWNLOAD_TIMEOUT",
+                                        "Timed out downloading the artifact") from error
             if isinstance(error, (OSError, TimeoutError, http.client.HTTPException)):
                 raise VerificationError(EXIT_HTTP_OR_TRANSFER, "DOWNLOAD_FAILED", "Download failed before completion") from error
             raise
 
 
+def target_identity(path: Path):
+    try:
+        current = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_STAT_FAILED",
+                                "Could not inspect the output target") from error
+    return (current.st_dev, current.st_ino, current.st_mode, current.st_size,
+            current.st_mtime_ns, current.st_ctime_ns)
+
+
+def acquire_target_lock(destination: Path, deadline: float) -> int:
+    identity = hashlib.sha256(
+        str(destination.resolve(strict=False)).encode("utf-8")).hexdigest()
+    lock_directory = Path(tempfile.gettempdir()) / "sealforge-verify-locks"
+    try:
+        lock_directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        lock_path = lock_directory / f"{identity}.lock"
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    except OSError as error:
+        raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_LOCK_FAILED",
+                                "Could not open the shared output-target lock") from error
+    try:
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return fd
+            except BlockingIOError as error:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_LOCK_TIMEOUT",
+                                            "Timed out waiting for another verifier targeting the same output path") from error
+                time.sleep(min(0.05, remaining))
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def sha256_file(path: Path) -> str:
+    hasher = hashlib.sha256()
+    with open(path, "rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
+def verify_target_unchanged(destination: Path, baseline, input_sha256: str | None) -> None:
+    current = target_identity(destination)
+    if current != baseline:
+        raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_CHANGED",
+                                "Output target was created, deleted or changed while waiting; refusing to overwrite it")
+    if input_sha256 is not None:
+        if current is None or not stat.S_ISREG(current[2]):
+            raise VerificationError(EXIT_TARGET_CHANGED, "INPUT_DIGEST_MISMATCH",
+                                    "Existing output target is not the submitted input file")
+        try:
+            matches = hmac.compare_digest(sha256_file(destination), input_sha256)
+        except OSError as error:
+            raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_STAT_FAILED",
+                                    "Could not read the existing output target") from error
+        if not matches:
+            raise VerificationError(EXIT_TARGET_CHANGED, "INPUT_DIGEST_MISMATCH",
+                                    "Existing output target no longer matches the submitted input SHA-256")
+
+
 def verify_unchanged_and_replace(temp_path: Path, captured: os.stat_result,
-                                 expected_sha256: str, destination: Path) -> None:
+                                 expected_sha256: str, destination: Path,
+                                 target_baseline, input_sha256: str | None) -> None:
     current = os.stat(temp_path)
     if (current.st_dev, current.st_ino) != (captured.st_dev, captured.st_ino):
         temp_path.unlink(missing_ok=True)
@@ -260,17 +368,21 @@ def verify_unchanged_and_replace(temp_path: Path, captured: os.stat_result,
         temp_path.unlink(missing_ok=True)
         raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
                                 "Temporary download changed before publication")
+    verify_target_unchanged(destination, target_baseline, input_sha256)
     os.replace(temp_path, destination)
 
 
 def run(argv: list[str]) -> int:
     args = parse_args(argv)
+    deadline = time.monotonic() + args.timeout
     try:
         uuid.UUID(args.job_id)
     except ValueError:
         fail(EXIT_USAGE, "INVALID_JOB_ID", "--job-id must be a UUID")
     if args.poll_interval < 0 or args.timeout <= 0:
         fail(EXIT_USAGE, "INVALID_ARGUMENT", "Poll interval must be non-negative and timeout must be positive")
+    if args.input_sha256 is not None and not SHA256_RE.fullmatch(args.input_sha256):
+        fail(EXIT_USAGE, "INVALID_INPUT_SHA256", "--input-sha256 must be 64 lowercase hexadecimal characters")
     api_key = os.environ.get(args.api_key_env)
     if not api_key:
         fail(EXIT_USAGE, "MISSING_API_KEY", f"Environment variable {args.api_key_env} is not set")
@@ -280,22 +392,34 @@ def run(argv: list[str]) -> int:
     except OSError as error:
         fail(EXIT_HTTP_OR_TRANSFER, "OUTPUT_DIRECTORY", f"Cannot create output directory: {error}")
 
+    lock_fd = None
     try:
-        payload = fetch_status(args.base_url, args.job_id, api_key, args.timeout, args.poll_interval)
+        lock_fd = acquire_target_lock(destination, deadline)
+        target_baseline = target_identity(destination)
+        if args.input_sha256 is not None:
+            verify_target_unchanged(destination, target_baseline, args.input_sha256)
+        payload = fetch_status(args.base_url, args.job_id, api_key, deadline, args.poll_interval)
         digest = expected_digest(payload)
         temp_path, downloaded_digest, stat_result = download_to_temp(
-            args.base_url, args.job_id, api_key, destination, args.timeout, args.poll_interval)
+            args.base_url, args.job_id, api_key, destination, deadline)
         try:
             if not hmac.compare_digest(downloaded_digest, digest):
                 temp_path.unlink(missing_ok=True)
                 raise VerificationError(EXIT_DIGEST_MISMATCH, "SHA256_MISMATCH",
                                         "Downloaded artifact SHA-256 did not match outputSha256")
-            verify_unchanged_and_replace(temp_path, stat_result, digest, destination)
+            verify_unchanged_and_replace(temp_path, stat_result, digest, destination,
+                                         target_baseline, args.input_sha256)
         except Exception:
             temp_path.unlink(missing_ok=True)
             raise
     except VerificationError as error:
         fail(error.exit_code, error.token, str(error))
+    finally:
+        if lock_fd is not None:
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_UN)
+            finally:
+                os.close(lock_fd)
     print(f"Verified SHA-256 {digest} and saved {destination}")
     return EXIT_OK
 

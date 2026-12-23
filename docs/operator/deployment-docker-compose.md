@@ -158,6 +158,34 @@ POSTGRES_PASSWORD=change-me
 > (WebCrypto → worker's RSA public key → encrypted envelope on the
 > `pin-store` volume). No plaintext PIN file or `secrets/` mount is used.
 
+### API idempotency rollout
+
+`GET /api/v1/signing-permissions` advertises optional job idempotency with
+`SealForge-Job-Idempotency: v1`, controlled by
+`SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE` (default `on`; Compose forwards it to the
+Web service). The guarantee requires every Web instance that can receive
+`POST /api/v1/jobs` to enforce the same request binding, partial unique index,
+and replay contract. The stock single-Web Compose deployment meets this after
+its normal upgrade and database migration.
+
+For a rolling or multi-Web deployment, follow this order:
+
+1. Set `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=off` in `.env` before starting any
+   new Web instance while an older Web instance can still receive requests.
+2. Upgrade every Web instance and apply the database migration. Confirm no old
+   Web instance remains reachable through Nginx or any other ingress.
+3. Set `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=on` (or remove the override to use
+   the default) and restart the Web service(s).
+4. Only then tell clients to require the header before enabling automatic
+   keyed retries.
+
+Never enable the header while any older Web writer remains in the request path:
+a retry routed to an old instance ignores `Idempotency-Key` and can create a
+second job. Do not silently rely on sticky sessions as a substitute for
+upgrading every writer. Rate-limit counters remain per Web process; the
+idempotency guarantee itself is shared through PostgreSQL when all writers run
+the same version.
+
 ## Production Deployment Checklist
 
 The production override (`docker-compose.prod.yml`) is **fail-closed on

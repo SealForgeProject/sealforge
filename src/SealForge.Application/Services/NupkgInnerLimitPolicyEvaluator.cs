@@ -43,6 +43,23 @@ public sealed class NupkgInnerLimitPolicyEvaluator(
         var hardLimits = hardResolution.Limits;
         if (policy == NupkgInnerLimitPolicy.Allow)
         {
+            if (assignment?.RequiresAdminApproval == true)
+            {
+                // An override job that would wait for administrator approval
+                // must be rejected before queueing when it already exceeds the
+                // hard technical ceilings; otherwise it can never succeed.
+                var allowHardResult = innerEntries is { Count: > 0 }
+                    ? await preflight.InspectEntriesAsync(packagePath, innerEntries, hardLimits, cancellationToken)
+                    : await preflight.InspectAsync(packagePath, innerTypes, hardLimits, cancellationToken);
+                if (!allowHardResult.Success && allowHardResult.Error == NupkgInnerSigningError.LimitExceeded)
+                {
+                    return new NupkgInnerLimitDecision(
+                        AllowHardMaximums: false,
+                        RequireAdminApproval: false,
+                        Error: allowHardResult.Message ?? "The package exceeds the hard inner-signing ceilings.");
+                }
+            }
+
             return new NupkgInnerLimitDecision(
                 AllowHardMaximums: true,
                 RequireAdminApproval: false,
@@ -93,4 +110,5 @@ public sealed class NupkgInnerLimitPolicyEvaluator(
             RequireAdminApproval: false,
             Error: null,
             AppliedLimits: limits);
-    }}
+    }
+}

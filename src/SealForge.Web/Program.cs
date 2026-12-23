@@ -89,6 +89,15 @@ builder.Services.AddDbContext<SealForgeDbContext>((serviceProvider, options) =>
 builder.Services.AddSingleton<IRuntimeConfigurationService, RuntimeConfigurationService>();
 builder.Services.AddSingleton<DisplayTimeZoneFormatter>();
 
+// Advertise optional job idempotency on the permissions endpoint unless the
+// operator sets SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=off during a mixed rollout.
+var jobIdempotencyAdvertiseValue =
+    builder.Configuration["SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE"] ?? "on";
+var advertiseJobIdempotency =
+    !string.Equals(jobIdempotencyAdvertiseValue, "off", StringComparison.OrdinalIgnoreCase) &&
+    !string.Equals(jobIdempotencyAdvertiseValue, "false", StringComparison.OrdinalIgnoreCase) &&
+    jobIdempotencyAdvertiseValue != "0";
+
 // Advisory release check; enabled unless the operator sets
 // SEALFORGE_UPDATE_CHECK=off. Network failures leave the previous snapshot.
 var updateCheckValue = builder.Configuration["SEALFORGE_UPDATE_CHECK"] ?? "on";
@@ -827,6 +836,7 @@ static bool TryParseIdempotencyKey(HttpRequest request, out Guid? key, out strin
     var raw = values[0];
     if (string.IsNullOrEmpty(raw) || raw.Length != 38 || raw[0] != '"' || raw[^1] != '"' ||
         !Guid.TryParseExact(raw[1..^1], "D", out var parsed) ||
+        parsed == Guid.Empty ||
         !string.Equals(raw[1..^1], parsed.ToString("D"), StringComparison.Ordinal))
     {
         error = "Idempotency-Key must be a single canonical quoted lowercase UUID, for example \"ea33b744-f128-4a99-bdab-53ac302610b6\".";
@@ -855,18 +865,6 @@ static bool IsIdempotencyUniqueViolation(DbUpdateException exception) =>
         SqlState: PostgresErrorCodes.UniqueViolation,
         ConstraintName: "IX_signing_jobs_ApiClientId_IdempotencyKey"
     };
-
-static bool IsStatementTimeout(Exception exception)
-{
-    if (FindPostgresException(exception) is { SqlState: "57014" })
-        return true;
-    for (var current = exception; current is not null; current = current.InnerException)
-    {
-        if (current is TimeoutException or OperationCanceledException)
-            return true;
-    }
-    return false;
-}
 
 static async Task<SigningJob?> LoadJobByKeyFreshAsync(
     IServiceScopeFactory scopeFactory,
@@ -1248,7 +1246,8 @@ v1Api.MapGet("/signing-permissions", async (HttpContext context, SealForgeDbCont
 {
     if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var clientId))
         return Results.Json(new { error = "API client identity is required." }, statusCode: StatusCodes.Status403Forbidden);
-    context.Response.Headers["SealForge-Job-Idempotency"] = "v1";
+    if (advertiseJobIdempotency)
+        context.Response.Headers["SealForge-Job-Idempotency"] = "v1";
     var ids = await db.SigningAssignments.AsNoTracking().Where(p => p.ApiClientId == clientId && p.Enabled)
         .Select(p => p.Id).ToListAsync(ct);
     var allowed = new List<object>();
@@ -1413,6 +1412,7 @@ v1Api.MapPost("/jobs", async (
     await using var uploadStream = file.OpenReadStream();
     var inputArtifactReference = await storage.StoreInputAsync(uploadStream, file.FileName, ct);
     var inputCommitted = false;
+    var commitAmbiguityPossible = false;
 
     try
     {
@@ -1570,19 +1570,67 @@ v1Api.MapPost("/jobs", async (
 
     try
     {
-        if (idempotencyKey.HasValue && db.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
+        if (idempotencyKey.HasValue && apiClientId.HasValue &&
+            db.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
         {
             await using var insertTransaction = await db.Database.BeginTransactionAsync(ct);
-            // Bound the wait for an in-flight insert with the same key instead
-            // of hanging the request on the unique index.
-            await db.Database.ExecuteSqlRawAsync(
-                "SET LOCAL statement_timeout = '2000ms'", ct);
+            var lockKey = $"{apiClientId!.Value:N}:{idempotencyKey.Value:N}";
+            try
+            {
+                // Serialize submissions for this exact client/key pair and
+                // bound only that key-specific lock wait.
+                await db.Database.ExecuteSqlRawAsync(
+                    "SET LOCAL lock_timeout = '2000ms'", ct);
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+                await db.Database.ExecuteSqlRawAsync(
+                    "SET LOCAL lock_timeout = '0'", ct);
+            }
+            catch (Exception ex) when (
+                FindPostgresException(ex) is { SqlState: PostgresErrorCodes.LockNotAvailable })
+            {
+                await insertTransaction.RollbackAsync(CancellationToken.None);
+                db.ChangeTracker.Clear();
+                var winner = await TryLoadJobByKeyFreshAsync(
+                    scopeFactory, apiClientId.Value, idempotencyKey.Value);
+                if (winner is not null)
+                {
+                    var replayResult = await BuildIdempotentReplayResultAsync(
+                        httpContext, winner, requestDigest!, apiClientId.Value, permissions,
+                        auditService, ct);
+                    if (replayResult is not null)
+                        return replayResult;
+                }
+
+                httpContext.Response.Headers.RetryAfter = "1";
+                await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Conflict, 409,
+                    clientCorrelationId: clientCorrelationId,
+                    metadata: new Dictionary<string, object?>
+                    {
+                        ["reason"] = "Idempotent submission still in progress",
+                        ["errorCode"] = "IDEMPOTENCY_IN_PROGRESS"
+                    }, cancellationToken: ct);
+                return Results.Json(
+                    new
+                    {
+                        error = "A submission with this Idempotency-Key is still in progress. Retry after the indicated delay.",
+                        errorCode = "IDEMPOTENCY_IN_PROGRESS"
+                    },
+                    statusCode: StatusCodes.Status409Conflict);
+            }
+
             await db.SaveChangesAsync(ct);
+            commitAmbiguityPossible = true;
             await insertTransaction.CommitAsync(ct);
+            commitAmbiguityPossible = false;
         }
         else
         {
+            // Outside an explicit transaction the commit result itself can be
+            // ambiguous when the connection drops.
+            commitAmbiguityPossible = true;
             await db.SaveChangesAsync(ct);
+            commitAmbiguityPossible = false;
         }
         inputCommitted = true;
     }
@@ -1591,6 +1639,7 @@ v1Api.MapPost("/jobs", async (
         apiClientId is Guid racedClientId &&
         IsIdempotencyUniqueViolation(ex))
     {
+        commitAmbiguityPossible = false;
         db.ChangeTracker.Clear();
         var winner = await LoadJobByKeyFreshAsync(scopeFactory, racedClientId, racedKey, ct);
         if (winner is not null)
@@ -1603,39 +1652,6 @@ v1Api.MapPost("/jobs", async (
         }
         throw;
     }
-    catch (Exception ex) when (
-        idempotencyKey is Guid timedOutKey &&
-        apiClientId is Guid timedOutClientId &&
-        !(ex is OperationCanceledException && ct.IsCancellationRequested) &&
-        IsStatementTimeout(ex))
-    {
-        db.ChangeTracker.Clear();
-        var winner = await TryLoadJobByKeyFreshAsync(scopeFactory, timedOutClientId, timedOutKey);
-        if (winner is not null)
-        {
-            var replayResult = await BuildIdempotentReplayResultAsync(
-                httpContext, winner, requestDigest!, timedOutClientId, permissions,
-                auditService, ct);
-            if (replayResult is not null)
-                return replayResult;
-        }
-
-        httpContext.Response.Headers.RetryAfter = "1";
-        await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Conflict, 409,
-            clientCorrelationId: clientCorrelationId,
-            metadata: new Dictionary<string, object?>
-            {
-                ["reason"] = "Idempotent submission still in progress",
-                ["errorCode"] = "IDEMPOTENCY_IN_PROGRESS"
-            }, cancellationToken: ct);
-        return Results.Json(
-            new
-            {
-                error = "A submission with this Idempotency-Key is still in progress. Retry after the indicated delay.",
-                errorCode = "IDEMPOTENCY_IN_PROGRESS"
-            },
-            statusCode: StatusCodes.Status409Conflict);
-    }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
         // A dropped connection during commit can leave the result ambiguous.
@@ -1646,6 +1662,7 @@ v1Api.MapPost("/jobs", async (
             throw;
 
         inputCommitted = true;
+        commitAmbiguityPossible = false;
         if (idempotencyKey is Guid ambiguousKey &&
             apiClientId is Guid ambiguousClientId &&
             persisted.IdempotencyKey == ambiguousKey &&
@@ -1684,11 +1701,11 @@ v1Api.MapPost("/jobs", async (
     }
     finally
     {
-        // Any failure after storage but before the job row is committed must
-        // not leave an unreferenced input artifact behind. An ambiguous result
-        // is only safe to delete after a fresh context proves no durable job
-        // references the file; otherwise leave it to the orphan sweep.
-        if (!inputCommitted && await IsInputUnreferencedInFreshContextAsync(scopeFactory, inputArtifactReference))
+        // Only a definite non-commit can prove this input is a loser. When
+        // the commit result is ambiguous, preserve the file for the durable
+        // reference check/orphan sweep instead of deleting on a negative read.
+        if (!inputCommitted && !commitAmbiguityPossible &&
+            await IsInputUnreferencedInFreshContextAsync(scopeFactory, inputArtifactReference))
         {
             try
             {

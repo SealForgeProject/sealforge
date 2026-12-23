@@ -4222,7 +4222,7 @@
     <value>Prepared</value>
   </data>
   <data name="Jobs.Errors.InnerLimit" xml:space="preserve">
-    <value>The inner-file selection exceeds the 64-entry limit.</value>
+    <value>The inner-file selection exceeds the 256-entry hard limit.</value>
   </data>
   <data name="Jobs.Summary.CancelledAfterCommit" xml:space="preserve">
     <value>The batch was already committed; the jobs are queued.</value>
@@ -4438,12 +4438,18 @@
     <value>Each API client has a 60-second sliding-window request limit (default 100 requests per minute). A client override in Admin → Clients stays authoritative even when it equals the system value. Admin → Settings → Limits also configures per-permission NuGet inner-signing thresholds; numeric changes apply only to newly submitted jobs.</value>
   </data>
   <data name="ApiDocs.IdempotencyDescription" xml:space="preserve">
-    <value>Optional request header: Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6". Supply exactly one canonical quoted lowercase UUID. Replaying the same request returns 200 with Idempotency-Replayed: true; reusing the key for a different file, permission, or selection returns 422 with IDEMPOTENCY_KEY_REUSED; a submission still being processed may return 409 with IDEMPOTENCY_IN_PROGRESS and Retry-After. Raw API keys and idempotency keys are never logged.</value>
+    <value>Optional request header: Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6". Generate a fresh key for every new artifact/build and reuse it only when retrying the same HTTP submission. Supply exactly one canonical quoted lowercase non-empty UUID. Replaying the same request returns 200 with Idempotency-Replayed: true; reusing the key for a different file, permission, or selection returns 422 with IDEMPOTENCY_KEY_REUSED; a submission still being processed may return 409 with IDEMPOTENCY_IN_PROGRESS and Retry-After. Before enabling automatic keyed retries, require SealForge-Job-Idempotency: v1 on GET /api/v1/signing-permissions; absent during mixed-version rollouts or on older servers. Raw API keys and idempotency keys are never logged.</value>
   </data>
   <data name="ApiDocs.OutputDigestNote" xml:space="preserve">
     <value>outputSha256 is present only for an owned ReadyForDownload job whose output reference has not expired and has a valid recorded digest. Older jobs without a digest omit the field. A status query never reads the artifact or changes retention, and the digest does not grant download permission. Submit, cancel, and idempotent replay responses never include it.</value>
   </data>
   <data name="ApiDocs.DownloadVerification" xml:space="preserve">
     <value>The response body is the signed binary; the original file name is returned in the Content-Disposition header. Before replacing a local file, read outputSha256 from the job status, stream the download into a unique temporary file in the same directory, compute SHA-256 over the bytes, and move it over the target atomically only on an exact match. On a missing or invalid digest, HTTP error, truncated transfer, or mismatch, delete the temporary file, keep the original file, and exit with an error. Never open a new job to recover a failed verification.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerSelectionLimited" xml:space="preserve">
+    <value>{0} signable inner files found. This permission allows at most {1} selected targets; {2} files remain unselected and cannot be added.</value>
+  </data>
+  <data name="AdminClients.SettingsConflict" xml:space="preserve">
+    <value>Client settings changed by another administrator. Reloaded the current values; review and save again.</value>
   </data>
 </root>

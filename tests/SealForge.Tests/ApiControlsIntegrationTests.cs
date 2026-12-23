@@ -204,6 +204,14 @@ public sealed class ApiControlsIntegrationTests : IAsyncLifetime
             Assert.Equal(64, job.IdempotencyRequestDigest!.Length);
             Assert.Single(await db.SigningJobs.AsNoTracking()
                 .Where(item => item.ApiClientId == clientId).ToListAsync());
+            var queued = Assert.Single(await db.JobEvents.AsNoTracking()
+                .Where(item => item.SigningJobId == job.Id).ToListAsync());
+            Assert.Equal("Enqueued", queued.EventType);
+            var storage = _factory.Services.GetRequiredService<IArtifactStorage>();
+            await using var input = await storage.RetrieveAsync(job.InputArtifactReference!);
+            using var reader = new MemoryStream();
+            await input.CopyToAsync(reader);
+            Assert.Equal(firstBytes, reader.ToArray());
         }
     }
 
@@ -219,6 +227,7 @@ public sealed class ApiControlsIntegrationTests : IAsyncLifetime
             $"\"{Guid.NewGuid():D}\"".ToUpperInvariant(),
             "\"not-a-uuid\"",
             "\"\"",
+            "\"00000000-0000-0000-0000-000000000000\"",
             validKey + "," + validKey,
             " "
         };
@@ -363,10 +372,14 @@ public sealed class ApiControlsIntegrationTests : IAsyncLifetime
             var permission = await blockerDb.SigningAssignments
                 .Include(item => item.TokenCertificate).ThenInclude(certificate => certificate.RegisteredToken)
                 .SingleAsync(item => item.Id == assignmentId);
+            var keyGuid = Guid.Parse(idempotencyKey.Trim('"'));
+            await blockerDb.Database.ExecuteSqlRawAsync(
+                "SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))",
+                $"{clientId:N}:{keyGuid:N}");
             var blocker = new SigningJob("in-progress.exe", ArtifactType.Exe);
             blocker.BindPermission(permission, permission.TokenCertificate, permission.TokenCertificate.RegisteredToken);
             blocker.SetInputArtifactReference("blocker-input");
-            blocker.BindIdempotency(Guid.Parse(idempotencyKey.Trim('"')), new string('a', 64));
+            blocker.BindIdempotency(keyGuid, new string('a', 64));
             blocker.Enqueue();
             blockerDb.SigningJobs.Add(blocker);
             await blockerDb.SaveChangesAsync();
@@ -440,6 +453,159 @@ public sealed class ApiControlsIntegrationTests : IAsyncLifetime
         var (_, otherKey, _) = await CreateAuthorizedClientAsync("digest-foreign");
         using var foreignHttp = CreateClient(otherKey);
         Assert.Equal(HttpStatusCode.NotFound, (await foreignHttp.GetAsync($"/api/v1/jobs/{readyId}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task SigningPermissions_CanSuppressIdempotencyAdvertisementDuringMixedRollout()
+    {
+        var (_, key, _) = await CreateAuthorizedClientAsync("idem-header-off");
+        using var restrictedFactory = _factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE", "off"));
+        using var http = restrictedFactory.CreateClient();
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+
+        using var response = await http.GetAsync("/api/v1/signing-permissions");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(response.Headers.Contains("SealForge-Job-Idempotency"));
+    }
+
+    [Fact]
+    public async Task Idempotency_UnrelatedDatabaseErrorIsNotReportedAsInProgress()
+    {
+        var (clientId, key, assignmentId) = await CreateAuthorizedClientAsync("idem-sql-timeout");
+        var idempotencyKey = $"\"{Guid.NewGuid():D}\"";
+        using var http = CreateClient(key);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            await db.Database.ExecuteSqlRawAsync("""
+                CREATE OR REPLACE FUNCTION reject_unrelated_timeout() RETURNS trigger AS $$
+                BEGIN
+                    RAISE EXCEPTION 'simulated unrelated query cancellation' USING ERRCODE = '57014';
+                END;
+                $$ LANGUAGE plpgsql;
+                CREATE TRIGGER trg_reject_unrelated_timeout
+                    BEFORE INSERT ON signing_jobs
+                    FOR EACH ROW EXECUTE FUNCTION reject_unrelated_timeout();
+                """);
+        }
+
+        try
+        {
+            using var form = CreateForm(assignmentId, [0x4D, 0x5A, 0x51], "sql-timeout.exe");
+            using var request = NewJobRequest(form, idempotencyKey);
+            HttpResponseMessage? response = null;
+            try
+            {
+                response = await http.SendAsync(request);
+            }
+            catch (Exception)
+            {
+                // An unhandled database failure is normal failure flow, not 409.
+            }
+            if (response is not null)
+            {
+                using (response)
+                {
+                    Assert.NotEqual(HttpStatusCode.Conflict, response.StatusCode);
+                    Assert.DoesNotContain("IDEMPOTENCY_IN_PROGRESS",
+                        await response.Content.ReadAsStringAsync());
+                }
+            }
+        }
+        finally
+        {
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            await db.Database.ExecuteSqlRawAsync("""
+                DROP TRIGGER IF EXISTS trg_reject_unrelated_timeout ON signing_jobs;
+                DROP FUNCTION IF EXISTS reject_unrelated_timeout();
+                """);
+        }
+
+        using var checkScope = _factory.Services.CreateScope();
+        var checkDb = checkScope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        Assert.Empty(await checkDb.SigningJobs.AsNoTracking()
+            .Where(job => job.ApiClientId == clientId).ToListAsync());
+        Assert.Empty(Directory.GetFiles(Path.Combine(_tempDir, "input")));
+    }
+
+    [Fact]
+    public async Task Idempotency_AmbiguousCommitPreservesInputAndRetryCreatesOneJobAndQueueEvent()
+    {
+        var (clientId, key, assignmentId) = await CreateAuthorizedClientAsync("idem-ambiguous-commit");
+        var idempotencyKey = $"\"{Guid.NewGuid():D}\"";
+        var bytes = new byte[] { 0x4D, 0x5A, 0x52, 0x53 };
+        using var http = CreateClient(key);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            await db.Database.ExecuteSqlRawAsync("""
+                CREATE OR REPLACE FUNCTION reject_ambiguous_commit() RETURNS trigger AS $$
+                BEGIN
+                    RAISE EXCEPTION 'simulated connection loss at commit' USING ERRCODE = '08006';
+                END;
+                $$ LANGUAGE plpgsql;
+                CREATE CONSTRAINT TRIGGER trg_reject_ambiguous_commit
+                    AFTER INSERT ON signing_jobs
+                    DEFERRABLE INITIALLY DEFERRED
+                    FOR EACH ROW EXECUTE FUNCTION reject_ambiguous_commit();
+                """);
+        }
+
+        try
+        {
+            using var firstForm = CreateForm(assignmentId, bytes, "ambiguous.exe");
+            using var firstRequest = NewJobRequest(firstForm, idempotencyKey);
+            try
+            {
+                using var firstResponse = await http.SendAsync(firstRequest);
+                Assert.NotEqual(HttpStatusCode.Created, firstResponse.StatusCode);
+            }
+            catch (Exception)
+            {
+                // The connection-loss simulation can surface as a test-server exception.
+            }
+        }
+        finally
+        {
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            await db.Database.ExecuteSqlRawAsync("""
+                DROP TRIGGER IF EXISTS trg_reject_ambiguous_commit ON signing_jobs;
+                DROP FUNCTION IF EXISTS reject_ambiguous_commit();
+                """);
+        }
+
+        var inputDirectory = Path.Combine(_tempDir, "input");
+        var preservedInputs = Directory.GetFiles(inputDirectory);
+        var preserved = Assert.Single(preservedInputs);
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(preserved));
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            Assert.Empty(await db.SigningJobs.AsNoTracking()
+                .Where(job => job.ApiClientId == clientId).ToListAsync());
+        }
+
+        using var retryForm = CreateForm(assignmentId, bytes, "ambiguous.exe");
+        using var retryRequest = NewJobRequest(retryForm, idempotencyKey);
+        using var retryResponse = await http.SendAsync(retryRequest);
+        Assert.Equal(HttpStatusCode.Created, retryResponse.StatusCode);
+
+        using var checkScope = _factory.Services.CreateScope();
+        var checkDb = checkScope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        var job = Assert.Single(await checkDb.SigningJobs.AsNoTracking()
+            .Where(item => item.ApiClientId == clientId).ToListAsync());
+        var queued = Assert.Single(await checkDb.JobEvents.AsNoTracking()
+            .Where(item => item.SigningJobId == job.Id).ToListAsync());
+        Assert.Equal("Enqueued", queued.EventType);
+        var storage = _factory.Services.GetRequiredService<IArtifactStorage>();
+        await using var savedInput = await storage.RetrieveAsync(job.InputArtifactReference!);
+        using var reader = new MemoryStream();
+        await savedInput.CopyToAsync(reader);
+        Assert.Equal(bytes, reader.ToArray());
     }
 
     [Fact]

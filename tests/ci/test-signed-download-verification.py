@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 
@@ -26,6 +27,10 @@ class FakeSealForge:
         self.requests: list[tuple[str, str]] = []
         self.status_responses: list[tuple[int, dict, dict]] = []
         self.download_responses: list[tuple[int, bytes, dict, int | None]] = []
+        self.status_delay = 0.0
+        self.status_callback = None
+        self.download_chunk_delay = 0.0
+        self.download_chunk_size = 64 * 1024
         self.lock = threading.Lock()
         owner = self
 
@@ -33,17 +38,28 @@ class FakeSealForge:
             protocol_version = "HTTP/1.1"
 
             def do_GET(self):  # noqa: N802
+                status_request = False
+                response = None
+                download_response = None
                 with owner.lock:
                     owner.requests.append(("GET", self.path))
                     if self.path == f"/api/v1/jobs/{JOB_ID}":
+                        status_request = True
                         response = owner.status_responses.pop(0) if len(owner.status_responses) > 1 else owner.status_responses[0]
-                        status, body, headers = response
-                        self._send_json(status, body, headers)
                     elif self.path == f"/api/v1/jobs/{JOB_ID}/download":
-                        status, body, headers, length = owner.download_responses.pop(0) if len(owner.download_responses) > 1 else owner.download_responses[0]
-                        self._send_download(status, body, headers, length)
-                    else:
-                        self._send_json(404, {"error": "not found"}, {})
+                        download_response = owner.download_responses.pop(0) if len(owner.download_responses) > 1 else owner.download_responses[0]
+                if status_request:
+                    if owner.status_callback is not None:
+                        owner.status_callback()
+                    if owner.status_delay > 0:
+                        time.sleep(owner.status_delay)
+                    status, body, headers = response
+                    self._send_json(status, body, headers)
+                elif download_response is not None:
+                    status, body, headers, length = download_response
+                    self._send_download(status, body, headers, length)
+                else:
+                    self._send_json(404, {"error": "not found"}, {})
                 return
 
             def do_POST(self):  # noqa: N802
@@ -56,29 +72,41 @@ class FakeSealForge:
 
             def _send_json(self, status: int, body: dict, headers: dict):
                 data = json.dumps(body).encode("utf-8")
-                self.send_response(status)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(data)))
-                for key, value in headers.items():
-                    self.send_header(key, value)
-                self.end_headers()
-                self.wfile.write(data)
+                try:
+                    self.send_response(status)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(data)))
+                    for key, value in headers.items():
+                        self.send_header(key, value)
+                    self.end_headers()
+                    self.wfile.write(data)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
 
             def _send_download(self, status: int, body: bytes, headers: dict, content_length: int | None):
-                self.send_response(status)
-                self.send_header("Content-Type", "application/octet-stream")
                 declared = len(body) if content_length is None else content_length
-                self.send_header("Content-Length", str(declared))
-                for key, value in headers.items():
-                    self.send_header(key, value)
-                self.end_headers()
-                self.wfile.write(body)
-                if content_length is not None and content_length > len(body):
-                    self.close_connection = True
-                    try:
-                        self.connection.close()
-                    except OSError:
-                        pass
+                try:
+                    self.send_response(status)
+                    self.send_header("Content-Type", "application/octet-stream")
+                    self.send_header("Content-Length", str(declared))
+                    for key, value in headers.items():
+                        self.send_header(key, value)
+                    self.end_headers()
+                    if status == 200 and owner.download_chunk_delay > 0:
+                        for offset in range(0, len(body), owner.download_chunk_size):
+                            self.wfile.write(body[offset:offset + owner.download_chunk_size])
+                            self.wfile.flush()
+                            time.sleep(owner.download_chunk_delay)
+                    else:
+                        self.wfile.write(body)
+                    if content_length is not None and content_length > len(body):
+                        self.close_connection = True
+                        try:
+                            self.connection.close()
+                        except OSError:
+                            pass
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -118,7 +146,8 @@ class SignedDownloadVerificationTests(unittest.TestCase):
         server.download_responses = [(200, body, {}, None)]
         return server
 
-    def run_script(self, server: FakeSealForge, *extra: str, poll_interval: str = "0.01"):
+    def script_command(self, server: FakeSealForge, *extra: str, poll_interval: str = "0.01",
+                       timeout: str = "5"):
         env = os.environ.copy()
         env["SEALFORGE_TEST_API_KEY"] = FIXTURE_KEY
         command = [
@@ -129,9 +158,14 @@ class SignedDownloadVerificationTests(unittest.TestCase):
             "--output", str(self.target),
             "--api-key-env", "SEALFORGE_TEST_API_KEY",
             "--poll-interval", poll_interval,
-            "--timeout", "5",
+            "--timeout", timeout,
             *extra,
         ]
+        return command, env
+
+    def run_script(self, server: FakeSealForge, *extra: str, poll_interval: str = "0.01",
+                   timeout: str = "5"):
+        command, env = self.script_command(server, *extra, poll_interval=poll_interval, timeout=timeout)
         return subprocess.run(command, capture_output=True, text=True, env=env, timeout=20)
 
     def temp_files(self):
@@ -228,6 +262,117 @@ class SignedDownloadVerificationTests(unittest.TestCase):
         self.assertIn("administrator", result.stderr.lower())
         self.assertIn("BLOCKED_BY_TOKEN_STATE", result.stderr)
         self.assertEqual([("GET", f"/api/v1/jobs/{JOB_ID}")], server.requests)
+
+    def test_single_overall_deadline_covers_polling_and_download_retry(self):
+        server = self.make_server()
+        digest = hashlib.sha256(self.payload).hexdigest()
+        server.status_responses = [
+            (429, {"error": "limited"}, {"Retry-After": "1"}),
+            (200, {"jobId": JOB_ID, "status": "ReadyForDownload", "outputSha256": digest}, {}),
+        ]
+        server.download_responses = [
+            (429, b'{"error":"limited"}', {"Retry-After": "1"}, None),
+            (200, self.payload, {}, None),
+        ]
+        started = time.monotonic()
+        result = self.run_script(server, timeout="1.5")
+        elapsed = time.monotonic() - started
+        self.assert_failed_preserving_target(result, 6)
+        self.assertIn("DOWNLOAD_TIMEOUT", result.stderr)
+        self.assertLess(elapsed, 1.9)
+
+    def test_download_read_loop_is_bounded_by_single_deadline(self):
+        server = self.make_server(payload=b"x" * 1024)
+        server.download_chunk_delay = 0.12
+        server.download_chunk_size = 64
+        started = time.monotonic()
+        result = self.run_script(server, timeout="0.5")
+        elapsed = time.monotonic() - started
+        self.assert_failed_preserving_target(result, 6)
+        self.assertIn("DOWNLOAD_TIMEOUT", result.stderr)
+        self.assertLess(elapsed, 1.0)
+
+    def test_target_created_deleted_or_changed_while_waiting_aborts(self):
+        cases = ("created", "deleted", "modified")
+        for case in cases:
+            with self.subTest(case=case):
+                self.target.write_bytes(self.original_target)
+                server = self.make_server()
+                replacement = b"concurrent-writer-bytes"
+
+                def mutate(case=case, replacement=replacement):
+                    if case == "created":
+                        self.target.write_bytes(replacement)
+                    elif case == "deleted":
+                        self.target.unlink(missing_ok=True)
+                    else:
+                        self.target.write_bytes(replacement)
+
+                if case == "created":
+                    self.target.unlink()
+                server.status_callback = mutate
+                result = self.run_script(server)
+                self.assertEqual(9, result.returncode, result.stderr)
+                self.assertIn("TARGET_CHANGED", result.stderr)
+                if case == "deleted":
+                    self.assertFalse(self.target.exists())
+                elif case == "created":
+                    self.assertEqual(replacement, self.target.read_bytes())
+                else:
+                    self.assertEqual(replacement, self.target.read_bytes())
+                self.assertEqual([], self.temp_files())
+
+    def test_in_place_input_digest_must_match_before_waiting_and_replacement(self):
+        digest = hashlib.sha256(self.original_target).hexdigest()
+        mismatch = "0" * 64 if digest != "0" * 64 else "1" * 64
+        server = self.make_server()
+        result = self.run_script(server, "--input-sha256", mismatch)
+        self.assert_failed_preserving_target(result, 9)
+        self.assertIn("INPUT_DIGEST_MISMATCH", result.stderr)
+        self.assertEqual([], server.requests)
+
+        server = self.make_server()
+        server.status_callback = lambda: self.target.write_bytes(b"changed-in-place")
+        result = self.run_script(server, "--input-sha256", digest)
+        self.assertEqual(9, result.returncode, result.stderr)
+        self.assertIn("TARGET_CHANGED", result.stderr)
+        self.assertEqual(b"changed-in-place", self.target.read_bytes())
+        self.assertEqual([], self.temp_files())
+
+        self.target.write_bytes(self.original_target)
+        server = self.make_server()
+        result = self.run_script(server, "--input-sha256", digest)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(self.payload, self.target.read_bytes())
+        self.assertEqual([], self.temp_files())
+
+    def test_concurrent_verifier_for_same_target_uses_shared_lock(self):
+        held_server = self.make_server(payload=b"held-payload")
+        entered = threading.Event()
+        release = threading.Event()
+
+        def hold_status():
+            entered.set()
+            release.wait(timeout=5)
+
+        held_server.status_callback = hold_status
+        command, env = self.script_command(held_server, timeout="5")
+        first = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 text=True, env=env)
+        self.addCleanup(lambda: first.poll() is None and first.kill())
+        self.assertTrue(entered.wait(timeout=3))
+        second_server = self.make_server(payload=b"second-payload")
+        second = self.run_script(second_server, timeout="0.2")
+        self.assertEqual(9, second.returncode, second.stderr)
+        self.assertIn("TARGET_LOCK_TIMEOUT", second.stderr)
+        self.assertEqual(self.original_target, self.target.read_bytes())
+        self.assertEqual([], self.temp_files())
+        release.set()
+        stdout, stderr = first.communicate(timeout=10)
+        self.assertEqual(0, first.returncode, stderr)
+        self.assertIn("Verified SHA-256", stdout)
+        self.assertEqual(b"held-payload", self.target.read_bytes())
+        self.assertEqual([], second_server.requests)
 
     def test_terminal_failed_status_does_not_submit_new_job(self):
         server = FakeSealForge()

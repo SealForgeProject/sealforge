@@ -139,8 +139,11 @@ SealForge-Job-Idempotency: v1
 
 Clients should require this header (or an equivalent deployment check) before
 advertising or automatically relying on idempotent retries. A mixed deployment
-is not advertised as supporting the guarantee until every web writer enforces
-the same unique index and replay contract.
+is not supported: the header must be hidden until every Web instance that can
+receive `POST /api/v1/jobs` runs the same idempotency contract. Operators can
+suppress the header with `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=off` during a
+rolling upgrade, then enable it only after all old Web instances are gone. The
+default single-Web deployment may leave it enabled (`on`).
 
 ## Submit Signing Job
 
@@ -166,7 +169,10 @@ the request also returns `403 Forbidden`.
 
 `POST /api/v1/jobs` accepts an optional `Idempotency-Key` request header. When
 supplied it must be exactly one header value containing a single canonical
-lowercase UUID inside double quotes:
+quoted lowercase non-empty UUID. Generate a fresh key for every new artifact,
+build, or selection; reuse a key only when retrying the same HTTP submission.
+Empty UUIDs (all zeros) and malformed values return `400 Bad Request`. For
+example:
 
 ```http
 Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6"
@@ -195,6 +201,14 @@ logged.
 | Same key and same request, existing job | `200 OK`, same `jobId` and `Location`, immutable first-submission fields/status, `Idempotency-Replayed: true` |
 | Same key, different bytes, permission, or selection | `422 Unprocessable Entity` with `errorCode: "IDEMPOTENCY_KEY_REUSED"` |
 | Same key while another submission is still executing beyond the short wait limit | `409 Conflict` with `errorCode: "IDEMPOTENCY_IN_PROGRESS"` and `Retry-After` (short delay) |
+
+The short wait is a PostgreSQL transaction advisory lock scoped to the exact
+`(ApiClientId, IdempotencyKey)` pair. Only that key-specific lock timeout maps to
+`409 IDEMPOTENCY_IN_PROGRESS`; unrelated database or connection errors keep the
+normal server error flow. The partial unique index remains the cross-version
+safety net. An ambiguous commit (for example a dropped connection during
+`COMMIT`) preserves the submitted input instead of deleting it on a negative
+read; the retention sweep removes truly unreferenced input later.
 
 A replay returns only the original submission snapshot (initial `Queued` or
 `PendingApproval` status and immutable fields), never live status, failure
@@ -238,12 +252,14 @@ curl -X POST https://sealforge.example.com/api/v1/jobs \
   -F "clientCorrelationId=build-123"
 ```
 
-With idempotency (keep this key when retrying this exact submission):
+With idempotency (generate a fresh key for each new file/build and keep this
+key when retrying this exact submission):
 
 ```bash
+IDEMPOTENCY_KEY="\"$(python3 -c 'import uuid; print(uuid.uuid4())')\""
 curl -X POST https://sealforge.example.com/api/v1/jobs \
   -H "Authorization: Bearer ${SEALFORGE_API_KEY}" \
-  -H 'Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6"' \
+  -H "Idempotency-Key: ${IDEMPOTENCY_KEY}" \
   -F "artifact=@my-app.exe" \
   -F "assignmentId=b7c1e0f2-9a34-4c1d-8e56-1f0a2b3c4d5e" \
   -F "clientCorrelationId=build-123"
@@ -266,9 +282,10 @@ Invoke-RestMethod -Uri "https://sealforge.example.com/api/v1/jobs" `
   -Form $form
 ```
 
-Add `Idempotency-Key = '"ea33b744-f128-4a99-bdab-53ac302610b6"'` to `$headers`
-for a keyed request. The optional header is not added to `.NET` or Jenkins
-integrations until that client is tested against a server advertising
+For a keyed request, generate a fresh UUID per new file/build and add
+`Idempotency-Key = '"<fresh-canonical-uuid>"'` to `$headers`; reuse that key
+only when retrying this exact submission. The optional header is not added to
+`.NET` or Jenkins integrations until that client is tested against a server advertising
 `SealForge-Job-Idempotency: v1`; never automatically re-POST an ambiguous
 response against an older server that may ignore the header.
 
@@ -607,10 +624,17 @@ Verification order for CI or scripts:
 4. Only on an exact match, verify the temporary source has not changed and
    atomically move it over the target (`rename`/`os.replace` on the same
    filesystem). Check the source was not replaced by another process during
-   replacement.
-5. On mismatch, truncated transfer, missing/invalid digest, or HTTP error:
-   delete the temporary file, preserve the existing target, never submit a new
-   job, and exit non-zero with a stable error code.
+   replacement. Capture the target's existence and identity before waiting and
+   use a shared per-path lock so concurrent verifier runs serialize; abort
+   without replacing if the target was created, deleted, or changed while
+   waiting. For in-place signing, pass `--input-sha256` with the submitted
+   input's SHA-256 so the existing target must still match that input before
+   waiting and immediately before replacement.
+5. On mismatch, truncated transfer, missing/invalid digest, changed target,
+   timeout, or HTTP error: delete the temporary file, preserve the existing
+   target, never submit a new job, and exit non-zero with a stable error code.
+   One absolute `--timeout` deadline covers status polling, download retries,
+   and the streaming read loop.
 
 The runnable sample in this repository implements this flow:
 
@@ -622,10 +646,15 @@ python3 scripts/ci/download-verified-artifact.py \
   --output "./my-app-signed.exe"
 ```
 
-It polls the existing job ID, honors `Retry-After` on `429`, fails fast on
+It polls the existing job ID, validates that each status response's `jobId`
+matches the requested job, honors `Retry-After` on `429`, fails fast on
 `401`/`403`, treats terminal job failures and `BlockedByTokenState` as
 operator-action failures, rejects missing/invalid digests, verifies a second
-time before atomic replacement, and cleans its temporary file on every failure.
+time before atomic replacement, protects the target with a shared per-path lock
+and identity check, bounds the whole operation with one absolute timeout, and
+cleans its temporary file on every failure. For in-place signing, add
+`--input-sha256 "<submitted-input-sha256>"` so the existing output path must
+still be the submitted input before waiting and before replacement.
 The test suite for this sample uses a fake HTTP server
 (`python3 -B tests/ci/test-signed-download-verification.py`).
 
@@ -976,16 +1005,40 @@ Jenkins, and never auto-retry an ambiguous POST against a server that may ignore
 the key.
 
 ```bash
-# Step 1: submit the artifact (run once per artifact/build)
-# Save the response and JOB_ID; if the response is lost, retry this exact
-# submission with the same Idempotency-Key. Generate a new key for a new file.
-RESPONSE=$(curl -sS -X POST "${SEALFORGE_URL}/api/v1/jobs" \
-  -H "Authorization: Bearer ${SEALFORGE_API_KEY}" \
-  -H 'Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6"' \
-  -F "artifact=@${ARTIFACT_PATH}" \
-  -F "assignmentId=${SEALFORGE_ASSIGNMENT_ID}" \
-  -F "clientCorrelationId=${CI_PIPELINE_ID}")
-JOB_ID=$(printf '%s' "${RESPONSE}" | jq -r '.jobId')
+# Step 1: submit the artifact once per new file/build.
+# Generate one key for this exact POST and persist it for retries. Reuse the
+# same key only when retrying this exact HTTP submission; delete the key file
+# before a new file or build so it gets a new key.
+KEY_FILE="${IDEMPOTENCY_KEY_FILE:-${ARTIFACT_PATH}.idempotency-key}"
+if [[ ! -s "${KEY_FILE}" ]]; then
+  python3 -c 'import uuid; print(f"\"{uuid.uuid4()}\"")' > "${KEY_FILE}"
+fi
+IDEMPOTENCY_KEY="$(cat "${KEY_FILE}")"
+BODY_FILE="$(mktemp)"
+HEADERS_FILE="$(mktemp)"
+trap 'rm -f "${BODY_FILE}" "${HEADERS_FILE}"' EXIT
+
+while true; do
+  STATUS=$(curl -sS -D "${HEADERS_FILE}" -o "${BODY_FILE}" -w '%{http_code}' \
+    -X POST "${SEALFORGE_URL}/api/v1/jobs" \
+    -H "Authorization: Bearer ${SEALFORGE_API_KEY}" \
+    -H "Idempotency-Key: ${IDEMPOTENCY_KEY}" \
+    -F "artifact=@${ARTIFACT_PATH}" \
+    -F "assignmentId=${SEALFORGE_ASSIGNMENT_ID}" \
+    -F "clientCorrelationId=${CI_PIPELINE_ID}") || STATUS="000"
+  if [[ "${STATUS}" == "429" ]]; then
+    RETRY_AFTER=$(awk 'tolower($1)=="retry-after:" {gsub("\r","",$2); print $2}' "${HEADERS_FILE}" | tail -n1)
+    sleep "${RETRY_AFTER:-1}"
+    continue
+  fi
+  break
+done
+if [[ "${STATUS}" != "201" && "${STATUS}" != "200" ]]; then
+  cat "${BODY_FILE}" >&2
+  exit 1
+fi
+JOB_ID=$(jq -er '.jobId | select(type == "string" and test("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))' "${BODY_FILE}") \
+  || { echo "Response did not contain a valid jobId" >&2; exit 1; }
 
 # Step 2: poll, download, verify SHA-256 and atomically publish the artifact
 python3 scripts/ci/download-verified-artifact.py \
@@ -995,8 +1048,13 @@ python3 scripts/ci/download-verified-artifact.py \
 ```
 
 `SEALFORGE_ASSIGNMENT_ID` is the permission ID from
-`GET /api/v1/signing-permissions`. The verification script never submits a new
-job. It preserves an existing target on every failure, deletes its temporary
+`GET /api/v1/signing-permissions`. Check for its
+`SealForge-Job-Idempotency: v1` response header before enabling automatic
+keyed retries; if the header is absent, do not auto-retry an ambiguous POST.
+The loop above retries `429` with the same saved key and checks the POST status
+plus the returned `jobId`; rerun it with that saved key to retry a lost
+response and never auto-retry against a server that may ignore it. The
+verification script never submits a new job. It preserves an existing target on every failure, deletes its temporary
 file, fails on a missing/invalid digest (including an older server), honors
 `Retry-After` on `429`, fails fast on `401`/`403`, and reports
 `BlockedByTokenState` as requiring an administrator (do not convert it to a new

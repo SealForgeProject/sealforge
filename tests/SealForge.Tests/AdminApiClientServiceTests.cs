@@ -415,6 +415,76 @@ public sealed class AdminApiClientServiceTests
             Equals(record.Metadata!["RateLimitOverrideChanged"], true));
     }
 
+    [Fact]
+    public async Task UpdateSettingsAsync_PartialPatchKeepsOtherAdminChangesAndDetectsSameFieldConflict()
+    {
+        var options = new DbContextOptionsBuilder<SealForgeDbContext>()
+            .UseInMemoryDatabase($"AdminApiClientPatch-{Guid.NewGuid()}")
+            .Options;
+        Guid clientId;
+        Guid adminId;
+        var auditA = new StubAuditService();
+        await using (var seed = new SealForgeDbContext(options))
+        {
+            var admin = new User("Admin", isAdmin: true);
+            var client = new ApiClient("CI Pipeline", "sf_prefix1", "hash", "submit");
+            seed.AddRange(admin, client);
+            await seed.SaveChangesAsync();
+            clientId = client.Id;
+            adminId = admin.Id;
+        }
+
+        await using var dbA = new SealForgeDbContext(options);
+        await using var dbB = new SealForgeDbContext(options);
+        var serviceA = CreateService(dbA, FreshAdmin(adminId), auditA);
+        var serviceB = CreateService(dbB, FreshAdmin(adminId), new StubAuditService());
+
+        var quota = await serviceB.UpdateSettingsAsync(clientId, "submit", null, null, 50);
+        Assert.True(quota.Succeeded);
+
+        var renamed = await serviceA.UpdateSettingsAsync(clientId, new ApiClientSettingsPatch(
+            NameChanged: true,
+            Name: "Renamed Pipeline",
+            ExpectedName: "CI Pipeline"));
+
+        Assert.True(renamed.Succeeded);
+        Assert.True(renamed.Changed);
+        await using (var check = new SealForgeDbContext(options))
+        {
+            var stored = await check.ApiClients.SingleAsync(item => item.Id == clientId);
+            Assert.Equal("Renamed Pipeline", stored.Name);
+            Assert.Equal(50, stored.RequestsPerMinuteOverride);
+        }
+
+        var staleQuota = await serviceA.UpdateSettingsAsync(clientId, new ApiClientSettingsPatch(
+            RateLimitChanged: true,
+            RequestsPerMinuteOverride: 25,
+            ExpectedRequestsPerMinuteOverride: null));
+
+        Assert.False(staleQuota.Succeeded);
+        Assert.True(staleQuota.Conflict);
+        Assert.Single(auditA.Records);
+        await using (var check = new SealForgeDbContext(options))
+        {
+            var stored = await check.ApiClients.SingleAsync(item => item.Id == clientId);
+            Assert.Equal(50, stored.RequestsPerMinuteOverride);
+        }
+
+        var reset = await serviceA.UpdateSettingsAsync(clientId, new ApiClientSettingsPatch(
+            RateLimitChanged: true,
+            RequestsPerMinuteOverride: null,
+            ExpectedRequestsPerMinuteOverride: 50));
+
+        Assert.True(reset.Succeeded);
+        Assert.True(reset.Changed);
+        await using (var check = new SealForgeDbContext(options))
+        {
+            var stored = await check.ApiClients.SingleAsync(item => item.Id == clientId);
+            Assert.Null(stored.RequestsPerMinuteOverride);
+            Assert.Equal("Renamed Pipeline", stored.Name);
+        }
+    }
+
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
