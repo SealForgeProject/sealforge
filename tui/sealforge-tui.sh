@@ -78,6 +78,7 @@ readonly ENV_KEYS=(
     SEALFORGE_PUBLIC_URL
     SEALFORGE_MAX_UPLOAD_SIZE
     SEALFORGE_UPDATE_CHECK
+    SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE
     SEALFORGE_IMAGE_VERSION
     SEALFORGE_WEB_IMAGE_DIGEST
     SEALFORGE_WORKER_IMAGE_DIGEST
@@ -645,6 +646,7 @@ default_value() {
             printf 'https://%s' "$(hostname -f 2>/dev/null || hostname 2>/dev/null || printf 'sealforge.local')" ;;
         SEALFORGE_MAX_UPLOAD_SIZE) printf '1024' ;;
         SEALFORGE_UPDATE_CHECK) printf 'on' ;;
+        SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE) printf 'on' ;;
         SEALFORGE_IMAGE_VERSION) printf '' ;;
         SEALFORGE_WEB_IMAGE_DIGEST|SEALFORGE_WORKER_IMAGE_DIGEST) printf '' ;;
         SEALFORGE_HTTPS_PORT) printf '443' ;;
@@ -735,6 +737,7 @@ setting_label() {
         SEALFORGE_PUBLIC_URL) printf 'Public URL' ;;
         SEALFORGE_MAX_UPLOAD_SIZE) printf 'Max upload size (MiB)' ;;
         SEALFORGE_UPDATE_CHECK) printf 'Release update check' ;;
+        SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE) printf 'Job idempotency advertisement' ;;
         SEALFORGE_IMAGE_VERSION) printf 'Docker Hub release tag' ;;
         SEALFORGE_WEB_IMAGE_DIGEST) printf 'Web image digest' ;;
         SEALFORGE_WORKER_IMAGE_DIGEST) printf 'Worker image digest' ;;
@@ -755,6 +758,7 @@ setting_help() {
         SEALFORGE_PUBLIC_URL) printf 'HTTPS URL used for SAN validation and generated links.' ;;
         SEALFORGE_MAX_UPLOAD_SIZE) printf 'Upload limit in MiB (1-4096).' ;;
         SEALFORGE_UPDATE_CHECK) printf 'Advisory GitHub release check: on or off.' ;;
+        SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE) printf 'Advertise job idempotency on the API permissions endpoint: on or off. Use off while any older Web instance can receive job submissions.' ;;
         SEALFORGE_IMAGE_VERSION) printf 'Signed release tag from the protected register.' ;;
         SEALFORGE_WEB_IMAGE_DIGEST) printf 'Web image index digest (64 lowercase hex).' ;;
         SEALFORGE_WORKER_IMAGE_DIGEST) printf 'Worker image index digest (64 lowercase hex).' ;;
@@ -800,7 +804,7 @@ validate_setting() {
             [[ "$value" =~ ^https://[^/[:space:]]+(/[^[:space:]]*)?$ ]] || { err "Use an https:// URL without spaces."; return 1; } ;;
         SEALFORGE_MAX_UPLOAD_SIZE)
             [[ "$value" =~ ^[0-9]+$ ]] && (( value >= 1 && value <= 4096 )) || { err "Use an integer from 1 to 4096."; return 1; } ;;
-        SEALFORGE_UPDATE_CHECK)
+        SEALFORGE_UPDATE_CHECK|SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE)
             [[ "$value" == "on" || "$value" == "off" ]] || { err "Use on or off."; return 1; } ;;
         SEALFORGE_IMAGE_VERSION)
             [[ -n "$value" ]] || { err "Release tag is required for Docker Hub mode."; return 1; }
