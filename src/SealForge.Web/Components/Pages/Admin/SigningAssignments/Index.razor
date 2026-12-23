@@ -14,6 +14,7 @@
 @inject SealForgeDbContext Db
 @inject ISigningAssignmentManagementService AssignmentManagement
 @inject IAdminActionAuthorizationService AdminAuth
+@inject IRuntimeConfigurationService RuntimeConfiguration
 @inject IStringLocalizer<SharedResource> Localizer
 
 <MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Nav.SigningPermissions"]</MudText>
@@ -168,6 +169,102 @@
                         <MudSelectItem T="NupkgInnerLimitPolicy" Value="@NupkgInnerLimitPolicy.RequireAdminApproval">@Localizer["AdminPermissions.RequireApproval"]</MudSelectItem>
                         <MudSelectItem T="NupkgInnerLimitPolicy" Value="@NupkgInnerLimitPolicy.Allow">@Localizer["AdminPermissions.AllowCeilings"]</MudSelectItem>
                     </MudSelect>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.Tune"
+                               aria-expanded="@_showLimitSettings.ToString().ToLowerInvariant()"
+                               OnClick="@(() => _showLimitSettings = !_showLimitSettings)">
+                        @LimitSectionLabel()
+                    </MudButton>
+                    @if (_showLimitSettings)
+                    {
+                        <MudPaper Outlined="true" Elevation="0" Class="pa-3 mt-2">
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-3">
+                                @Localizer["AdminPermissions.Limits.Hint"]
+                            </MudText>
+                            @if (formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow)
+                            {
+                                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                                    @Localizer["AdminPermissions.Limits.AllowPassive"]
+                                </MudAlert>
+                            }
+                            <MudGrid>
+                                <MudItem xs="12" md="6">
+                                    <MudNumericField T="int?" @bind-Value="formMaxEntries"
+                                                     Label="@Localizer["AdminSettings.Field.NupkgInnerMaxEntries"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@NupkgInnerLimitOverrides.MaxEntriesMinimum"
+                                                     Max="@NupkgInnerLimitOverrides.MaxEntriesMaximum"
+                                                     Clearable="true"
+                                                     Disabled="@(_saving || formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow)" />
+                                    <div class="d-flex align-center justify-space-between gap-2">
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                            @LimitEffectiveText(PendingLimitResolution().MaxEntries, "AdminSettings.Unit.Entries")
+                                        </MudText>
+                                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Default"
+                                                   Disabled="@(_saving || formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow || formMaxEntries is null)"
+                                                   aria-label="@Localizer["AdminPermissions.ResetLimit.Entries"]"
+                                                   OnClick="@(() => formMaxEntries = null)">@Localizer["AdminPermissions.Reset"]</MudButton>
+                                    </div>
+                                </MudItem>
+                                <MudItem xs="12" md="6">
+                                    <MudNumericField T="int?" @bind-Value="formMaxTargets"
+                                                     Label="@Localizer["AdminSettings.Field.NupkgInnerMaxTargets"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@NupkgInnerLimitOverrides.MaxTargetsMinimum"
+                                                     Max="@NupkgInnerLimitOverrides.MaxTargetsMaximum"
+                                                     Clearable="true"
+                                                     Disabled="@(_saving || formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow)" />
+                                    <div class="d-flex align-center justify-space-between gap-2">
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                            @LimitEffectiveText(PendingLimitResolution().MaxTargets, "AdminSettings.Unit.Files")
+                                        </MudText>
+                                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Default"
+                                                   Disabled="@(_saving || formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow || formMaxTargets is null)"
+                                                   aria-label="@Localizer["AdminPermissions.ResetLimit.Targets"]"
+                                                   OnClick="@(() => formMaxTargets = null)">@Localizer["AdminPermissions.Reset"]</MudButton>
+                                    </div>
+                                </MudItem>
+                                <MudItem xs="12" md="6">
+                                    <MudNumericField T="int?" @bind-Value="formMaxEntryMiB"
+                                                     Label="@Localizer["AdminSettings.Field.NupkgInnerMaxEntryMiB"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@NupkgInnerLimitOverrides.MaxEntryMiBMinimum"
+                                                     Max="@NupkgInnerLimitOverrides.MaxEntryMiBMaximum"
+                                                     Clearable="true"
+                                                     Disabled="@(_saving || formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow)" />
+                                    <div class="d-flex align-center justify-space-between gap-2">
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                            @LimitEffectiveText(PendingLimitResolution().MaxEntryMiB, "AdminSettings.Unit.MiB")
+                                        </MudText>
+                                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Default"
+                                                   Disabled="@(_saving || formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow || formMaxEntryMiB is null)"
+                                                   aria-label="@Localizer["AdminPermissions.ResetLimit.EntryMiB"]"
+                                                   OnClick="@(() => formMaxEntryMiB = null)">@Localizer["AdminPermissions.Reset"]</MudButton>
+                                    </div>
+                                </MudItem>
+                                <MudItem xs="12" md="6">
+                                    <MudNumericField T="int?" @bind-Value="formMaxTotalMiB"
+                                                     Label="@Localizer["AdminSettings.Field.NupkgInnerMaxTotalMiB"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@NupkgInnerLimitOverrides.MaxTotalMiBMinimum"
+                                                     Max="@NupkgInnerLimitOverrides.MaxTotalMiBMaximum"
+                                                     Clearable="true"
+                                                     Disabled="@(_saving || formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow)" />
+                                    <div class="d-flex align-center justify-space-between gap-2">
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                            @LimitEffectiveText(PendingLimitResolution().MaxTotalMiB, "AdminSettings.Unit.MiB")
+                                        </MudText>
+                                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Default"
+                                                   Disabled="@(_saving || formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow || formMaxTotalMiB is null)"
+                                                   aria-label="@Localizer["AdminPermissions.ResetLimit.TotalMiB"]"
+                                                   OnClick="@(() => formMaxTotalMiB = null)">@Localizer["AdminPermissions.Reset"]</MudButton>
+                                    </div>
+                                </MudItem>
+                            </MudGrid>
+                        </MudPaper>
+                    }
                 </MudItem>
                 @if (!HasUsableTokenAndCertificate)
                 {
@@ -324,6 +421,11 @@ else
     private bool formEnabled = true;
     private bool formRequiresAdminApproval;
     private NupkgInnerLimitPolicy formNupkgInnerLimitPolicy = NupkgInnerLimitPolicy.Reject;
+    private bool _showLimitSettings;
+    private int? formMaxEntries;
+    private int? formMaxTargets;
+    private int? formMaxEntryMiB;
+    private int? formMaxTotalMiB;
     private Guid? editingAssignmentId;
     private bool _showMfaReVerification;
     private string? _mfaActionDescription;
@@ -383,6 +485,7 @@ else
 
     private async Task LoadData()
     {
+        await RuntimeConfiguration.RefreshAsync();
         assignments = await Db.SigningAssignments
             .Include(a => a.ApiClient).ThenInclude(client => client!.OwnerUser)
             .Include(a => a.TokenCertificate).ThenInclude(c => c.RegisteredToken)
@@ -577,6 +680,34 @@ else
             ? client.Name
             : Localizer["AdminPermissions.ApiClientOwnerFormat", client.Name, UserLabel(client.OwnerUser)].Value;
 
+    private NupkgInnerLimitOverrides FormLimitOverrides() =>
+        new(formMaxEntries, formMaxTargets, formMaxEntryMiB, formMaxTotalMiB);
+
+    private int FormCustomizedCount => FormLimitOverrides().CustomizedCount;
+
+    private string LimitSectionLabel() => FormCustomizedCount > 0
+        ? Localizer["AdminPermissions.Limits.CustomizedCount", FormCustomizedCount].Value
+        : Localizer["AdminPermissions.Limits.NoCustomized"].Value;
+
+    private NupkgInnerLimitResolution PendingLimitResolution() =>
+        formNupkgInnerLimitPolicy == NupkgInnerLimitPolicy.Allow
+            ? NupkgInnerLimitResolution.HardCeilings()
+            : NupkgInnerLimitResolution.Resolve(RuntimeConfiguration.Current, FormLimitOverrides());
+
+    private string LimitEffectiveText(NupkgInnerLimitValue value, string unitKey)
+    {
+        var sourceKey = value.Source switch
+        {
+            NupkgInnerLimitSource.Permission => "AdminPermissions.Limits.Source.Permission",
+            NupkgInnerLimitSource.HardCeiling => "AdminPermissions.Limits.Source.HardCeiling",
+            _ => "AdminPermissions.Limits.Source.System"
+        };
+        return Localizer["AdminPermissions.Limits.Effective",
+            value.Value,
+            Localizer[unitKey].Value,
+            Localizer[sourceKey].Value].Value;
+    }
+
     private string NupkgLimitPolicyLabel(NupkgInnerLimitPolicy policy) => policy switch
     {
         NupkgInnerLimitPolicy.Allow => Localizer["AdminPermissions.PolicyAllow"].Value,
@@ -652,6 +783,11 @@ else
         formEnabled = assignment.Enabled;
         formRequiresAdminApproval = assignment.RequiresAdminApproval;
         formNupkgInnerLimitPolicy = assignment.NupkgInnerLimitPolicy;
+        formMaxEntries = assignment.NupkgInnerMaxEntries;
+        formMaxTargets = assignment.NupkgInnerMaxTargets;
+        formMaxEntryMiB = assignment.NupkgInnerMaxEntryMiB;
+        formMaxTotalMiB = assignment.NupkgInnerMaxTotalMiB;
+        _showLimitSettings = false;
         _showDeleteConfirmation = false;
         _showDisableConfirmation = false;
         _showPermissionDialog = true;
@@ -680,6 +816,11 @@ else
         formEnabled = true;
         formRequiresAdminApproval = false;
         formNupkgInnerLimitPolicy = NupkgInnerLimitPolicy.Reject;
+        formMaxEntries = null;
+        formMaxTargets = null;
+        formMaxEntryMiB = null;
+        formMaxTotalMiB = null;
+        _showLimitSettings = false;
         _showDeleteConfirmation = false;
         _showDisableConfirmation = false;
     }
@@ -730,6 +871,18 @@ else
                 return;
             }
 
+            var limitOverrides = new NupkgInnerLimitOverrides(
+                formMaxEntries,
+                formMaxTargets,
+                formMaxEntryMiB,
+                formMaxTotalMiB);
+            if (limitOverrides.Validate() is { } limitError)
+            {
+                StatusMessage = limitError;
+                StatusMessageIsError = true;
+                return;
+            }
+
             Guid? userId = formPrincipal.IsApiClient ? null : formPrincipal.Id;
             Guid? apiClientId = formPrincipal.IsApiClient ? formPrincipal.Id : null;
 
@@ -740,7 +893,8 @@ else
                 selectedCertificate.Id,
                 formEnabled,
                 formRequiresAdminApproval,
-                formNupkgInnerLimitPolicy);
+                formNupkgInnerLimitPolicy,
+                limitOverrides);
 
             if (editingAssignmentId.HasValue)
             {

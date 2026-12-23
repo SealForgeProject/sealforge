@@ -17,7 +17,7 @@ namespace SealForge.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -165,6 +165,9 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OwnerUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("RequestsPerMinuteOverride")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Scopes")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -175,7 +178,10 @@ namespace SealForge.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OwnerUserId");
 
-                    b.ToTable("api_clients", (string)null);
+                    b.ToTable("api_clients", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_api_clients_requests_per_minute_override", "\"RequestsPerMinuteOverride\" IS NULL OR (\"RequestsPerMinuteOverride\" >= 1 AND \"RequestsPerMinuteOverride\" <= 10000)");
+                        });
                 });
 
             modelBuilder.Entity("SealForge.Domain.Entities.AuditEvent", b =>
@@ -672,6 +678,11 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ApiClientId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("ConfigurationVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -687,6 +698,18 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
+
+                    b.Property<int?>("NupkgInnerMaxEntries")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("NupkgInnerMaxEntryMiB")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("NupkgInnerMaxTargets")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("NupkgInnerMaxTotalMiB")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("RequiresAdminApproval")
                         .ValueGeneratedOnAdd()
@@ -717,6 +740,8 @@ namespace SealForge.Infrastructure.Persistence.Migrations
 
                     b.ToTable("signing_permissions", null, t =>
                         {
+                            t.HasCheckConstraint("CK_signing_permissions_nupkg_inner_limits", "(\"NupkgInnerMaxEntries\" IS NULL OR (\"NupkgInnerMaxEntries\" BETWEEN 100 AND 65534)) AND (\"NupkgInnerMaxTargets\" IS NULL OR (\"NupkgInnerMaxTargets\" BETWEEN 1 AND 256)) AND (\"NupkgInnerMaxEntryMiB\" IS NULL OR (\"NupkgInnerMaxEntryMiB\" BETWEEN 1 AND 2048)) AND (\"NupkgInnerMaxTotalMiB\" IS NULL OR (\"NupkgInnerMaxTotalMiB\" BETWEEN 1 AND 4096))");
+
                             t.HasCheckConstraint("CK_signing_permissions_principal", "(\"UserId\" IS NOT NULL) <> (\"ApiClientId\" IS NOT NULL)");
                         });
                 });
@@ -784,6 +809,13 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");
 
+                    b.Property<Guid?>("IdempotencyKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("IdempotencyRequestDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("InputArtifactReference")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
@@ -816,9 +848,25 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<int?>("NupkgInnerMaxEntries")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("NupkgInnerMaxEntryMiB")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("NupkgInnerMaxTargets")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("NupkgInnerMaxTotalMiB")
+                        .HasColumnType("integer");
+
                     b.Property<string>("OutputArtifactReference")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("OutputSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<Guid?>("PermissionRevision")
                         .HasColumnType("uuid");
@@ -854,7 +902,18 @@ namespace SealForge.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("signing_jobs", (string)null);
+                    b.HasIndex("ApiClientId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("\"ApiClientId\" IS NOT NULL AND \"IdempotencyKey\" IS NOT NULL");
+
+                    b.ToTable("signing_jobs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_signing_jobs_idempotency_pair", "(\"IdempotencyKey\" IS NULL) = (\"IdempotencyRequestDigest\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_signing_jobs_nupkg_inner_limits", "(\"NupkgInnerMaxEntries\" IS NULL OR (\"NupkgInnerMaxEntries\" BETWEEN 100 AND 65534)) AND (\"NupkgInnerMaxTargets\" IS NULL OR (\"NupkgInnerMaxTargets\" BETWEEN 1 AND 256)) AND (\"NupkgInnerMaxEntryMiB\" IS NULL OR (\"NupkgInnerMaxEntryMiB\" BETWEEN 1 AND 2048)) AND (\"NupkgInnerMaxTotalMiB\" IS NULL OR (\"NupkgInnerMaxTotalMiB\" BETWEEN 1 AND 4096))");
+
+                            t.HasCheckConstraint("CK_signing_jobs_output_sha256", "\"OutputSha256\" IS NULL OR \"OutputSha256\" ~ '^[0-9a-f]{64}$'");
+                        });
                 });
 
             modelBuilder.Entity("SealForge.Domain.Entities.TokenCertificate", b =>

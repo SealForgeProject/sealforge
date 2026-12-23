@@ -47,12 +47,29 @@ public sealed class AdminApiClientService
     /// Creates a new API client with a generated key.
     /// Returns the plaintext key — this is the ONLY time it is available.
     /// </summary>
+    public Task<(ApiClient Client, string PlaintextKey)?> CreateAsync(
+        string name,
+        Guid ownerUserId,
+        string? scopes,
+        DateTimeOffset? expiresAt,
+        string? ipAllowlist,
+        CancellationToken cancellationToken = default)
+        => CreateAsync(
+            name,
+            ownerUserId,
+            scopes,
+            expiresAt,
+            ipAllowlist,
+            requestsPerMinuteOverride: null,
+            cancellationToken);
+
     public async Task<(ApiClient Client, string PlaintextKey)?> CreateAsync(
         string name,
         Guid ownerUserId,
         string? scopes,
         DateTimeOffset? expiresAt,
         string? ipAllowlist,
+        int? requestsPerMinuteOverride,
         CancellationToken cancellationToken = default)
     {
         var guardResult = await _sessionGuard.AuthorizeAsync(
@@ -67,7 +84,8 @@ public sealed class AdminApiClientService
         if (!await IsEligibleOwnerAsync(ownerUserId, cancellationToken))
             return null;
 
-        if (!TryNormalizeScopes(scopes, out var normalizedScopes, out _) ||
+        if (!TryValidateRateLimitOverride(requestsPerMinuteOverride, out var normalizedRateLimit, out _) ||
+            !TryNormalizeScopes(scopes, out var normalizedScopes, out _) ||
             !TryNormalizeIpAllowlist(ipAllowlist, out var normalizedIpAllowlist, out _))
         {
             return null;
@@ -79,6 +97,7 @@ public sealed class AdminApiClientService
 
         client.SetExpiry(expiresAt);
         client.SetIpAllowlist(normalizedIpAllowlist);
+        client.SetRequestsPerMinuteOverride(normalizedRateLimit);
 
         _db.ApiClients.Add(client);
 
@@ -96,7 +115,8 @@ public sealed class AdminApiClientService
                 ["OwnerUserId"] = ownerUserId,
                 ["HasScopes"] = !string.IsNullOrWhiteSpace(normalizedScopes),
                 ["HasExpiry"] = expiresAt.HasValue,
-                ["HasIpAllowlist"] = !string.IsNullOrWhiteSpace(normalizedIpAllowlist)
+                ["HasIpAllowlist"] = !string.IsNullOrWhiteSpace(normalizedIpAllowlist),
+                ["RequestsPerMinuteOverride"] = normalizedRateLimit
             }),
             cancellationToken);
 
@@ -241,21 +261,77 @@ public sealed class AdminApiClientService
         DateTimeOffset? expiresAt,
         string? ipAllowlist,
         CancellationToken cancellationToken = default)
-        => UpdateSettingsAsync(
+        => UpdateSettingsCoreAsync(
             clientId,
             name: null,
             scopes,
             expiresAt,
             ipAllowlist,
+            updateRateLimit: false,
+            requestsPerMinuteOverride: null,
             cancellationToken);
 
-    public async Task<ApiClientSettingsUpdateResult> UpdateSettingsAsync(
+    public Task<ApiClientSettingsUpdateResult> UpdateSettingsAsync(
+        Guid clientId,
+        string? scopes,
+        DateTimeOffset? expiresAt,
+        string? ipAllowlist,
+        int? requestsPerMinuteOverride,
+        CancellationToken cancellationToken = default)
+        => UpdateSettingsCoreAsync(
+            clientId,
+            name: null,
+            scopes,
+            expiresAt,
+            ipAllowlist,
+            updateRateLimit: true,
+            requestsPerMinuteOverride,
+            cancellationToken);
+
+    public Task<ApiClientSettingsUpdateResult> UpdateSettingsAsync(
         Guid clientId,
         string? name,
         string? scopes,
         DateTimeOffset? expiresAt,
         string? ipAllowlist,
         CancellationToken cancellationToken = default)
+        => UpdateSettingsCoreAsync(
+            clientId,
+            name,
+            scopes,
+            expiresAt,
+            ipAllowlist,
+            updateRateLimit: false,
+            requestsPerMinuteOverride: null,
+            cancellationToken);
+
+    public Task<ApiClientSettingsUpdateResult> UpdateSettingsAsync(
+        Guid clientId,
+        string? name,
+        string? scopes,
+        DateTimeOffset? expiresAt,
+        string? ipAllowlist,
+        int? requestsPerMinuteOverride,
+        CancellationToken cancellationToken = default)
+        => UpdateSettingsCoreAsync(
+            clientId,
+            name,
+            scopes,
+            expiresAt,
+            ipAllowlist,
+            updateRateLimit: true,
+            requestsPerMinuteOverride,
+            cancellationToken);
+
+    private async Task<ApiClientSettingsUpdateResult> UpdateSettingsCoreAsync(
+        Guid clientId,
+        string? name,
+        string? scopes,
+        DateTimeOffset? expiresAt,
+        string? ipAllowlist,
+        bool updateRateLimit,
+        int? requestsPerMinuteOverride,
+        CancellationToken cancellationToken)
     {
         var guardResult = await _sessionGuard.AuthorizeAsync(
             "ApiClientManagement", requireAdmin: true, requireMfaFresh: true, cancellationToken);
@@ -274,6 +350,10 @@ public sealed class AdminApiClientService
                 "Client name is required and must not exceed 255 characters.");
         }
 
+        if (updateRateLimit &&
+            !TryValidateRateLimitOverride(requestsPerMinuteOverride, out _, out var rateLimitError))
+            return ApiClientSettingsUpdateResult.Failure(rateLimitError!);
+
         if (!TryNormalizeScopes(scopes, out var normalizedScopes, out var scopeError))
             return ApiClientSettingsUpdateResult.Failure(scopeError!);
 
@@ -285,9 +365,14 @@ public sealed class AdminApiClientService
         if (client == null)
             return ApiClientSettingsUpdateResult.Failure("Client not found.");
 
+        var normalizedRateLimit = updateRateLimit
+            ? requestsPerMinuteOverride
+            : client.RequestsPerMinuteOverride;
         var nameChanged = normalizedName is not null &&
             !string.Equals(client.Name, normalizedName, StringComparison.Ordinal);
+        var rateLimitChanged = client.RequestsPerMinuteOverride != normalizedRateLimit;
         var changed = nameChanged ||
+            rateLimitChanged ||
             !string.Equals(client.Scopes, normalizedScopes, StringComparison.Ordinal) ||
             client.ExpiresAt != expiresAt ||
             !string.Equals(client.IpAllowlist, normalizedIpAllowlist, StringComparison.Ordinal);
@@ -300,6 +385,8 @@ public sealed class AdminApiClientService
         client.SetScopes(normalizedScopes);
         client.SetExpiry(expiresAt);
         client.SetIpAllowlist(normalizedIpAllowlist);
+        if (updateRateLimit)
+            client.SetRequestsPerMinuteOverride(normalizedRateLimit);
         await _db.SaveChangesAsync(cancellationToken);
 
         var adminUserId = await GetAdminUserIdAsync();
@@ -318,7 +405,9 @@ public sealed class AdminApiClientService
                 ["NameChanged"] = nameChanged,
                 ["HasScopes"] = !string.IsNullOrWhiteSpace(normalizedScopes),
                 ["HasExpiry"] = expiresAt.HasValue,
-                ["HasIpAllowlist"] = !string.IsNullOrWhiteSpace(normalizedIpAllowlist)
+                ["HasIpAllowlist"] = !string.IsNullOrWhiteSpace(normalizedIpAllowlist),
+                ["RequestsPerMinuteOverride"] = normalizedRateLimit,
+                ["RateLimitOverrideChanged"] = rateLimitChanged
             }),
             cancellationToken);
 
@@ -433,6 +522,26 @@ public sealed class AdminApiClientService
             _db.ChangeTracker.Clear();
             throw;
         }
+    }
+
+    private static bool TryValidateRateLimitOverride(
+        int? requestsPerMinuteOverride,
+        out int? normalized,
+        out string? error)
+    {
+        normalized = requestsPerMinuteOverride;
+        error = null;
+        if (requestsPerMinuteOverride is null)
+            return true;
+
+        if (requestsPerMinuteOverride is < ApiClient.RequestsPerMinuteOverrideMinimum
+            or > ApiClient.RequestsPerMinuteOverrideMaximum)
+        {
+            error = $"API traffic override must be between {ApiClient.RequestsPerMinuteOverrideMinimum} and {ApiClient.RequestsPerMinuteOverrideMaximum} requests per minute.";
+            return false;
+        }
+
+        return true;
     }
 
     private static bool TryNormalizeScopes(string? scopes, out string? normalized, out string? error)

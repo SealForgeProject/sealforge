@@ -1,6 +1,7 @@
 using SealForge.Application;
 using SealForge.Application.Interfaces;
 using SealForge.Application.Services;
+using SealForge.Domain.Entities;
 using SealForge.Domain.Enums;
 
 namespace SealForge.Tests;
@@ -75,6 +76,63 @@ public sealed class NupkgLimitPolicyEvaluatorTests : IDisposable
         Assert.True(decision.AllowHardMaximums);
         Assert.False(decision.RequireAdminApproval);
         Assert.Null(decision.Error);
+    }
+
+    [Fact]
+    public async Task AssignmentThresholdOverridesRuntimeDefault()
+    {
+        var path = WritePackageWithTwoDlls();
+        var runtime = new StubRuntimeConfiguration(
+            RuntimeConfigurationSnapshot.Defaults with { NupkgInnerMaxTargets = 1 });
+        var evaluator = new NupkgInnerLimitPolicyEvaluator(
+            new NupkgInnerSigningPreflight(), runtime);
+        var assignment = new SigningAssignment("p");
+        assignment.Configure("p", Guid.NewGuid(), null, Guid.NewGuid(), true,
+            nupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxTargets: 2));
+
+        var decision = await evaluator.EvaluateAsync(
+            path, ArtifactType.Dll, NupkgInnerLimitPolicy.Reject,
+            assignment: assignment);
+
+        Assert.Null(decision.Error);
+        Assert.False(decision.AllowHardMaximums);
+        Assert.NotNull(decision.AppliedLimits);
+        Assert.Equal(2, decision.AppliedLimits!.MaxTargets);
+    }
+
+    [Fact]
+    public async Task RequireAdminApproval_RejectsExceedanceAboveHardCeilingWithoutApprovalJob()
+    {
+        var evaluator = CreateEvaluator(maxTargets: 64);
+        var entries = Enumerable.Range(0, SigningJob.MaxNupkgInnerEntries + 1)
+            .Select(index => $"lib/{index}.dll")
+            .ToArray();
+
+        var decision = await evaluator.EvaluateAsync(
+            Path.Combine(_root, "missing.nupkg"),
+            0,
+            NupkgInnerLimitPolicy.RequireAdminApproval,
+            innerEntries: entries);
+
+        Assert.NotNull(decision.Error);
+        Assert.False(decision.AllowHardMaximums);
+        Assert.False(decision.RequireAdminApproval);
+        Assert.Null(decision.AppliedLimits);
+    }
+
+    [Fact]
+    public async Task Allow_ReportsHardCeilingLimitsAsApplied()
+    {
+        var evaluator = CreateEvaluator(maxTargets: 1);
+
+        var decision = await evaluator.EvaluateAsync(
+            Path.Combine(_root, "missing.nupkg"),
+            ArtifactType.Dll,
+            NupkgInnerLimitPolicy.Allow);
+
+        Assert.True(decision.AllowHardMaximums);
+        Assert.Equal(SigningJob.MaxNupkgInnerEntries, decision.AppliedLimits!.MaxTargets);
+        Assert.Equal(RuntimeConfigurationDefaults.NupkgInnerMaxEntriesMaximum, decision.AppliedLimits!.MaxEntries);
     }
 
     private string WritePackageWithTwoDlls()

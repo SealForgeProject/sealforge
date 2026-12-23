@@ -289,6 +289,26 @@ else
                 case 4:
                     <div class="sf-settings-panel__content">
                         <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                            @Localizer["AdminSettings.Limits.Description"]
+                        </MudText>
+                        <MudText Typo="Typo.subtitle1" Class="mb-1">@Localizer["AdminSettings.Limits.ApiTrafficTitle"]</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-3">
+                            @Localizer["AdminSettings.Limits.ApiTrafficDescription"]
+                        </MudText>
+                        <MudGrid>
+                            <MudItem xs="12" md="6">
+                                <SettingField OnReset="@ResetApiRateLimitRequestsPerMinute" ResetLabel="@Localizer["AdminSettings.ResetApiRateLimitRequestsPerMinute"]">
+                                    <MudNumericField T="int" @bind-Value="_apiRateLimitRequestsPerMinute" Label="@Localizer["AdminSettings.Field.ApiRateLimitRequestsPerMinute"]"
+                                                     Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     Min="@RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMinimum"
+                                                     Max="@RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMaximum" />
+                                </SettingField>
+                                <SettingHint Recommended="100" Min="@RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMinimum" Max="@RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMaximum" Unit="@Localizer["AdminSettings.Unit.RequestsPerMinute"]" />
+                            </MudItem>
+                        </MudGrid>
+                        <MudDivider Class="my-4" />
+                        <MudText Typo="Typo.subtitle1" Class="mb-1">@Localizer["AdminSettings.Limits.NuGetInnerTitle"]</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-3">
                             @Localizer["AdminSettings.Nupkg.Description"]
                         </MudText>
                         <MudGrid>
@@ -392,6 +412,7 @@ else
     private int _nupkgInnerMaxTargets = RuntimeConfigurationDefaults.NupkgInnerMaxTargetsDefault;
     private int _nupkgInnerMaxEntryMiB = RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBDefault;
     private int _nupkgInnerMaxTotalMiB = RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBDefault;
+    private int _apiRateLimitRequestsPerMinute = RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault;
     private string _moduleFilter = "";
     private bool _showRawModuleEditor;
     private IReadOnlyList<string> _moduleCandidates = [];
@@ -416,7 +437,8 @@ else
         || _nupkgInnerMaxEntries != _loadedSnapshot.NupkgInnerMaxEntries
         || _nupkgInnerMaxTargets != _loadedSnapshot.NupkgInnerMaxTargets
         || _nupkgInnerMaxEntryMiB != _loadedSnapshot.NupkgInnerMaxEntryMiB
-        || _nupkgInnerMaxTotalMiB != _loadedSnapshot.NupkgInnerMaxTotalMiB;
+        || _nupkgInnerMaxTotalMiB != _loadedSnapshot.NupkgInnerMaxTotalMiB
+        || _apiRateLimitRequestsPerMinute != _loadedSnapshot.ApiRateLimitRequestsPerMinute;
 
     private bool _isValid =>
         InRange(_neverDownloadedTtlHours, 1, 720)
@@ -431,6 +453,7 @@ else
         && InRange(_nupkgInnerMaxTargets, RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMinimum, RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMaximum)
         && InRange(_nupkgInnerMaxEntryMiB, RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMinimum, RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMaximum)
         && InRange(_nupkgInnerMaxTotalMiB, RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMinimum, RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum)
+        && InRange(_apiRateLimitRequestsPerMinute, RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMinimum, RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMaximum)
         && TimeZoneConversion.TryFind(_displayTimeZone, out _);
 
     protected override async Task OnInitializedAsync()
@@ -478,6 +501,7 @@ else
         _nupkgInnerMaxTargets = _loadedSnapshot.NupkgInnerMaxTargets;
         _nupkgInnerMaxEntryMiB = _loadedSnapshot.NupkgInnerMaxEntryMiB;
         _nupkgInnerMaxTotalMiB = _loadedSnapshot.NupkgInnerMaxTotalMiB;
+        _apiRateLimitRequestsPerMinute = _loadedSnapshot.ApiRateLimitRequestsPerMinute;
         _loading = false;
         _accessDenied = false;
         _awaitingInitialMfa = false;
@@ -596,57 +620,34 @@ else
         _message = null;
         try
         {
-            var changes = new List<(string Key, string Value)>
+            var edits = BuildChangedEdits();
+            if (edits.Count == 0)
             {
-                (RuntimeConfigurationDefaults.DebugRetentionKey, _debugRetention ? "true" : "false"),
-                (RuntimeConfigurationDefaults.NeverDownloadedTtlKey, (_neverDownloadedTtlHours * 60).ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.PostDownloadTtlKey, _postDownloadTtl.ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.FailedInputTtlKey, (_failedInputTtlHours * 60).ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.PerJobPostDownloadExpiryKey, _perJobPostDownloadExpiry.ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.SweepIntervalKey, _sweepInterval.ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.SessionIdleTimeoutKey, _sessionIdleTimeout.ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.SessionAbsoluteLifetimeKey, _sessionAbsoluteLifetime.ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.MfaFreshnessWindowKey, _mfaFreshnessWindow.ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.Pkcs11ModulesKey, _pkcs11Modules),
-                (RuntimeConfigurationDefaults.IncludeOpenScKey, _includeOpenSc ? "true" : "false"),
-                (RuntimeConfigurationDefaults.DisplayTimeZoneKey, _displayTimeZone),
-                (RuntimeConfigurationDefaults.NupkgInnerMaxEntriesKey, _nupkgInnerMaxEntries.ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.NupkgInnerMaxTargetsKey, _nupkgInnerMaxTargets.ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBKey, _nupkgInnerMaxEntryMiB.ToString(CultureInfo.InvariantCulture)),
-                (RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBKey, _nupkgInnerMaxTotalMiB.ToString(CultureInfo.InvariantCulture))
-            };
-
-            var authorization = await AdminAuthorization.GetCurrentAsync();
-            if (!authorization.IsAdmin || !authorization.IsMfaAuthenticated || !authorization.IsMfaFresh ||
-                !Guid.TryParse(authorization.AdminUserId, out var actorUserId))
-            {
-                Deny(Localizer["AdminSettings.Access.MfaFreshSave"].Value);
+                _message = Localizer["Common.NoChanges"].Value;
+                _messageIsError = false;
                 return;
             }
 
-            foreach (var (key, value) in changes)
+            var result = await RuntimeConfiguration.SaveAsync(edits);
+            if (result.Succeeded)
             {
-                var change = await RuntimeConfiguration.SetValueAsync(key, value);
-                if (!change.Changed)
-                    continue;
-
-                await AuditService.RecordAuditAsync(new AuditRecord(
-                    Category: "RuntimeConfiguration",
-                    EventType: AuditEventTypes.RuntimeConfigurationChanged,
-                    Outcome: AuditOutcomes.Success,
-                    ActorType: AuditActorTypes.AdminUser,
-                    ActorUserId: actorUserId,
-                    Metadata: new Dictionary<string, object?>
-                    {
-                        ["key"] = change.Key,
-                        ["oldValue"] = change.OldValue,
-                        ["newValue"] = change.NewValue
-                    }));
+                _message = Localizer["AdminSettings.Message.Saved"].Value;
+                _messageIsError = false;
+                await LoadSettingsAsync();
+                return;
             }
 
-            _message = Localizer["AdminSettings.Message.Saved"].Value;
-            _messageIsError = false;
-            await LoadSettingsAsync();
+            if (result.Conflict)
+            {
+                _message = Localizer["AdminSettings.Message.StaleReloaded"].Value;
+                _messageIsError = true;
+                await LoadSettingsAsync();
+                return;
+            }
+
+            _message = Localizer["AdminSettings.Message.SaveFailed",
+                result.Error ?? Localizer["AdminSettings.Message.SaveFailedUnknown"].Value].Value;
+            _messageIsError = true;
         }
         catch (Exception exception)
         {
@@ -657,6 +658,36 @@ else
         {
             _saving = false;
         }
+    }
+
+    private List<RuntimeConfigurationValueEdit> BuildChangedEdits()
+    {
+        var edits = new List<RuntimeConfigurationValueEdit>();
+        void Add(string key, string value)
+        {
+            var expected = RuntimeConfigurationSnapshotValues.Format(_loadedSnapshot, key);
+            if (!string.Equals(expected, value, StringComparison.Ordinal))
+                edits.Add(new RuntimeConfigurationValueEdit(key, expected, value));
+        }
+
+        Add(RuntimeConfigurationDefaults.DebugRetentionKey, _debugRetention ? "true" : "false");
+        Add(RuntimeConfigurationDefaults.NeverDownloadedTtlKey, (_neverDownloadedTtlHours * 60).ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.PostDownloadTtlKey, _postDownloadTtl.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.FailedInputTtlKey, (_failedInputTtlHours * 60).ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.PerJobPostDownloadExpiryKey, _perJobPostDownloadExpiry.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.SweepIntervalKey, _sweepInterval.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.SessionIdleTimeoutKey, _sessionIdleTimeout.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.SessionAbsoluteLifetimeKey, _sessionAbsoluteLifetime.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.MfaFreshnessWindowKey, _mfaFreshnessWindow.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.Pkcs11ModulesKey, _pkcs11Modules);
+        Add(RuntimeConfigurationDefaults.IncludeOpenScKey, _includeOpenSc ? "true" : "false");
+        Add(RuntimeConfigurationDefaults.DisplayTimeZoneKey, _displayTimeZone);
+        Add(RuntimeConfigurationDefaults.NupkgInnerMaxEntriesKey, _nupkgInnerMaxEntries.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.NupkgInnerMaxTargetsKey, _nupkgInnerMaxTargets.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBKey, _nupkgInnerMaxEntryMiB.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBKey, _nupkgInnerMaxTotalMiB.ToString(CultureInfo.InvariantCulture));
+        Add(RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey, _apiRateLimitRequestsPerMinute.ToString(CultureInfo.InvariantCulture));
+        return edits;
     }
 
     private async Task<bool> EnsureFreshMfaAsync(string actionDescription, Func<Task> pendingAction)
@@ -734,6 +765,7 @@ else
                 _displayTimeZone = RuntimeConfigurationDefaults.DisplayTimeZoneDefault;
                 break;
             case 4:
+                ResetApiRateLimitRequestsPerMinute();
                 ResetNupkgInnerMaxEntries();
                 ResetNupkgInnerMaxTargets();
                 ResetNupkgInnerMaxEntryMiB();
@@ -743,6 +775,7 @@ else
     }
 
     private void ResetDebugRetention() => _debugRetention = false;
+    private void ResetApiRateLimitRequestsPerMinute() => _apiRateLimitRequestsPerMinute = RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault;
     private void ResetNeverDownloadedTtl() => _neverDownloadedTtlHours = RuntimeConfigurationDefaults.NeverDownloadedTtlDefaultMinutes / 60;
     private void ResetPostDownloadTtl() => _postDownloadTtl = RuntimeConfigurationDefaults.PostDownloadTtlDefaultMinutes;
     private void ResetFailedInputTtl() => _failedInputTtlHours = RuntimeConfigurationDefaults.FailedInputTtlDefaultMinutes / 60;

@@ -342,6 +342,79 @@ public sealed class AdminApiClientServiceTests
         Assert.Empty(audit.Records);
     }
 
+    [Fact]
+    public void ApiClient_ResolveRequestsPerMinute_ExplicitValueStaysAuthoritative()
+    {
+        var client = new ApiClient("CI Pipeline", "sf_prefix1", "hash", "submit");
+        Assert.Equal(150, client.ResolveRequestsPerMinute(150, out var inherited));
+        Assert.False(inherited);
+
+        client.SetRequestsPerMinuteOverride(100);
+
+        Assert.Equal(100, client.ResolveRequestsPerMinute(150, out var overridden));
+        Assert.True(overridden);
+        client.SetRequestsPerMinuteOverride(null);
+        Assert.Equal(150, client.ResolveRequestsPerMinute(150, out inherited));
+        Assert.False(inherited);
+        Assert.Throws<ArgumentOutOfRangeException>(() => client.SetRequestsPerMinuteOverride(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => client.SetRequestsPerMinuteOverride(10001));
+    }
+
+    [Fact]
+    public async Task CreateAsync_PersistsValidatedOverrideAndAuditsIt()
+    {
+        await using var db = CreateDbContext();
+        var admin = new User("Admin", isAdmin: true);
+        var owner = new User("Owner");
+        db.Users.AddRange(admin, owner);
+        await db.SaveChangesAsync();
+        var audit = new StubAuditService();
+        var service = CreateService(db, FreshAdmin(admin.Id), audit);
+
+        var created = await service.CreateAsync("CI Pipeline", owner.Id, "submit", null, null, 42);
+        var invalidLow = await service.CreateAsync("Bad Low", owner.Id, "submit", null, null, 0);
+        var invalidHigh = await service.CreateAsync("Bad High", owner.Id, "submit", null, null, 10001);
+
+        Assert.NotNull(created);
+        Assert.Equal(42, created.Value.Client.RequestsPerMinuteOverride);
+        Assert.Null(invalidLow);
+        Assert.Null(invalidHigh);
+        Assert.Single(db.ApiClients);
+        Assert.Contains(audit.Records, record =>
+            record.EventType == AuditEventTypes.ApiClientCreated &&
+            Equals(record.Metadata!["RequestsPerMinuteOverride"], 42));
+    }
+
+    [Fact]
+    public async Task UpdateSettingsAsync_SetsClearsAndPreservesOverrideAcrossLegacyOverload()
+    {
+        await using var db = CreateDbContext();
+        var admin = new User("Admin", isAdmin: true);
+        var client = new ApiClient("CI Pipeline", "sf_prefix1", "hash", "submit");
+        db.AddRange(admin, client);
+        await db.SaveChangesAsync();
+        var audit = new StubAuditService();
+        var service = CreateService(db, FreshAdmin(admin.Id), audit);
+
+        var set = await service.UpdateSettingsAsync(client.Id, "submit", null, null, 25);
+        Assert.True(set.Succeeded);
+        Assert.True(set.Changed);
+        Assert.Equal(25, client.RequestsPerMinuteOverride);
+
+        var legacy = await service.UpdateSettingsAsync(client.Id, "submit", null, null);
+        Assert.True(legacy.Succeeded);
+        Assert.False(legacy.Changed);
+        Assert.Equal(25, client.RequestsPerMinuteOverride);
+
+        var clear = await service.UpdateSettingsAsync(client.Id, "submit", null, null, (int?)null);
+        Assert.True(clear.Succeeded);
+        Assert.True(clear.Changed);
+        Assert.Null(client.RequestsPerMinuteOverride);
+        Assert.Contains(audit.Records, record =>
+            record.EventType == AuditEventTypes.ApiClientSettingsUpdated &&
+            Equals(record.Metadata!["RateLimitOverrideChanged"], true));
+    }
+
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()

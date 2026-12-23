@@ -141,6 +141,9 @@ jobs:
             -D cn=admin,dc=example,dc=org -w test-admin-password \
             -f /tmp/sealforge-ldap-test.ldif
 
+      - name: Signed download verification sample
+        run: python3 -B tests/ci/test-signed-download-verification.py
+
       - name: PKCS#11 status probe integration tests
         run: dotnet test tests/SealForge.Tests/SealForge.Tests.csproj --no-build --filter FullyQualifiedName~Pkcs11StatusProbeIntegrationTests
 

@@ -83,6 +83,11 @@ release checks live in `tests/ci/` and the release scripts.
 Test totals and duration are not hardcoded in this document. Read current results
 from each verification run's own output and delivery report.
 
+Run `python3 -B tests/ci/test-signed-download-verification.py` to exercise the
+runnable CI download verification sample against a fake HTTP server (SHA-256
+match/mismatch, truncation, missing/invalid digest, HTTP errors, 429 retry, and
+target preservation).
+
 Run `python3 -B tests/ci/test-system-backup.py` to check archives and cutover
 ordering. Set `SEALFORGE_TEST_BACKUP_POSTGRES=1` to also exercise native
 PostgreSQL backup and restore in two temporary Docker projects. The test

@@ -138,6 +138,12 @@
                     <MudText Typo="Typo.body2" Class="sf-endpoint-description">
                         @((MarkupString)Localizer["ApiDocs.StandardIntro", "<code>Queued</code>", "<code>PendingApproval</code>"].Value)
                     </MudText>
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+                        @Localizer["ApiDocs.LimitsNote"]
+                    </MudAlert>
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+                        @Localizer["ApiDocs.IdempotencyDescription"]
+                    </MudAlert>
                     <div class="sf-endpoint-grid">
                         <div>
                             <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Request"]</MudText>
@@ -156,6 +162,7 @@
                             <pre class="sf-code-block"><code>curl --request POST \
   --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs \
   --header "Authorization: Bearer YOUR_API_KEY" \
+  --header 'Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6"' \
   --form "artifact=&#64;my-app.exe" \
   --form "assignmentId=YOUR_ASSIGNMENT_ID" \
   --form "clientCorrelationId=build-123"</code></pre>
@@ -305,10 +312,14 @@
   "completedAt": "2026-06-15T10:30:45Z",
   "failureReason": null,
   "innerExtensions": [],
-  "innerEntries": []
+  "innerEntries": [],
+  "outputSha256": "6252bcc5e752a4e2b028c67545cfafec628f49c2d7c9a4b636f01fa122222418"
 }</code></pre>
                         </div>
                     </div>
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="my-4">
+                        @Localizer["ApiDocs.OutputDigestNote"]
+                    </MudAlert>
                     <div class="sf-response-footer">
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.AlsoReturns"]</MudText>
                         <span class="sf-status sf-status-error">401 Unauthorized</span>
@@ -406,8 +417,12 @@
                             <MudText Typo="Typo.caption" Class="mud-text-secondary">200 OK · application/octet-stream</MudText>
                             <div class="sf-binary-response">
                                 <MudIcon Icon="@Icons.Material.Filled.Download" Color="Color.Primary" />
-                                <MudText Typo="Typo.body2">@((MarkupString)Localizer["ApiDocs.DownloadBody", "<code>Content-Disposition</code>"].Value)</MudText>
+                                <MudText Typo="Typo.body2">@Localizer["ApiDocs.DownloadVerification"]</MudText>
                             </div>
+                            <pre class="sf-code-block mt-3"><code>python3 scripts/ci/download-verified-artifact.py \
+  --base-url "https://your-sealforge-host:your-sealforge-port" \
+  --job-id "a1b2c3d4-e5f6-7890-abcd-ef1234567890" \
+  --output "my-app-signed.exe"</code></pre>
                         </div>
                     </div>
                     <div class="sf-response-footer">

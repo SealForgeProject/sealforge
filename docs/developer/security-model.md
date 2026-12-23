@@ -208,6 +208,57 @@ exists.
   fails. There is no automatic retry; an MFA-fresh admin re-enable is
   required.
 
+## API traffic, idempotency, and output digest controls
+
+- API traffic is rate-limited per API client ID in a 60-second sliding window
+  (default 100 requests/minute, bounded 1–10,000; zero is not unlimited). Each
+  client may set an optional override; an explicit override remains
+  authoritative even when equal to the system setting. Counters are
+  in-process for a single web instance and are shared by all authenticated API
+  scopes (including authenticated `/health`). Key rotation or limit changes
+  retain that client's accepted-request history; denied requests are not
+  stored and cannot extend the window. Invalid keys (`401`), missing scopes
+  (`403`), and anonymous health probes do not consume quota. Exceeded requests
+  return `429`, `API_RATE_LIMITED`, and a rounded-up `Retry-After` of at least
+  one second. The map is bounded per client by the configured maximum and
+  prunes entries outside the window on each call.
+- Runtime configuration batch saves validate every edit before writing,
+  serialize with a PostgreSQL transaction advisory lock, write only changed
+  keys, and commit their audit rows in the same transaction. A stale form
+  comparing against a changed expected value receives a conflict instead of
+  overwriting the other administrator's change. Admin UI settings saves reload
+  effective values after success.
+- The optional `Idempotency-Key` is a canonical quoted lowercase UUID scoped to
+  one API client. The server stores it with a versioned canonical request
+  digest (streamed file-byte SHA-256, accepted filename, assignment ID,
+  selection mode, and normalized selection; multipart boundaries, field order,
+  and `clientCorrelationId` excluded) on the job row under a partial unique
+  index `(ApiClientId, IdempotencyKey)`. Raw API keys and idempotency keys are
+  never logged. Early lookup avoids duplicate storage/inspection; lost races
+  are cleaned up and the winner is loaded from a fresh context. A replay
+  reauthorizes the current permission, survives pending approval, and returns
+  only immutable first-submission fields (`200`, `Idempotency-Replayed: true`).
+  Conflicting requests return `422 IDEMPOTENCY_KEY_REUSED`; a bounded wait on
+  an in-flight insert returns `409 IDEMPOTENCY_IN_PROGRESS` with short
+  `Retry-After`. Ambiguous commit cleanup checks for a durable input reference
+  in a fresh context and leaves an uncertain file to the orphan sweep.
+  Supported web deployments advertise `SealForge-Job-Idempotency: v1`; clients
+  must not assume support on older or mixed deployments.
+- `SigningJob.OutputSha256` stores the lowercase SHA-256 of the exact published
+  output bytes. Normal completion and stale recovery compute it from the same
+  verified file they store and persist it with the output reference,
+  `ReadyForDownload` status, and completion audit `fileHash` in one transaction;
+  a new job cannot become ready without a digest. Late publish denial and
+  output-reference cleanup clear the digest. Legacy rows remain null and are
+  never backfilled by scanning storage or audit rows. Status responses include
+  `outputSha256` only for an owned `ReadyForDownload` job with a live output
+  reference, unexpired retention, and a valid digest; responses elsewhere omit
+  the field. Status queries do not read storage or alter retention, and the
+  digest does not grant download authority. Submit, cancel, and idempotent
+  replay responses never expose it. The worker database role's column-level
+  `UPDATE` grant adds only `OutputSha256`; it cannot rewrite idempotency or
+  limit snapshot columns.
+
 ## Artifact signature verification
 
 - EXE, DLL, and MSI artifacts are verified with `osslsigncode verify`. The
@@ -242,12 +293,21 @@ exists.
   preserved file; the outer NuGet signature still covers the complete package
   content. The Web picker lists both signable and preserved files so the
   operator sees which binaries will carry the authorized signature.
-- NUPKG inner-signing limits are enforced before a job is queued. A signing
-  permission chooses whether an exceedance is rejected, held for administrator
-  approval, or allowed up to hard safety ceilings. An approved override is
-  stored on that one job; the worker still enforces the hard ceilings and
-  re-authorizes every inner-file signing step. Extension mode caps candidates
-  at 64; exact-path mode caps the requested list at 64.
+- NUPKG inner-signing limits are enforced before a job is queued. Runtime
+  defaults (50,000 ZIP entries, 64 targets recommended, 512 MiB per file, 1 GiB
+  total) can be overridden per signing permission for each field independently;
+  hard technical ceilings (65,534 entries, 256 targets, 2,048 MiB per file,
+  4,096 MiB total) always apply. A signing permission chooses whether an
+  exceedance is rejected, held for administrator approval only when still
+  within the hard ceilings, or allowed up to those hard ceilings. `Allow` makes
+  custom thresholds passive and never removes the permission's normal approval
+  requirement. The effective thresholds and override decision are captured on
+  the job at enqueue; numeric threshold edits do not bump the permission
+  authorization revision and apply only to new jobs. The worker clamps to the
+  hard ceilings, uses legacy runtime fallback for old rows with missing fields,
+  and re-authorizes every inner-file signing step. The wizard may list more
+  candidates than the selectable target threshold (bounded by the hard
+  ceiling); selection and the draft picker enforce the effective threshold.
 - The NUPKG wizard uploads and inspects selected packages before the final
   Sign action, but does not create a job until that action. Cancelling deletes
   the prepared inputs. A lost circuit leaves unreferenced input artifacts that
