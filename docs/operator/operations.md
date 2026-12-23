@@ -34,10 +34,13 @@ Healthy status does not grant a signing permission or prove physical-token E2E s
   `scripts/ci/download-verified-artifact.py` (or equivalent logic) to download
   to a same-directory temporary file, verify SHA-256, and atomically replace
   the target only on exact match. The script checks the returned `jobId`, uses
-  one absolute timeout, locks per output path, detects target creation/deletion/
-  change while waiting, and supports `--input-sha256` for in-place signing.
-  Failure preserves the existing target and never opens a new job. A missing
-  digest from an older server must fail closed.
+  one absolute timeout covering final local hashing, locks per output path
+  (only cooperating verifier runs; use a build-specific output path against
+  unrelated writers), detects target creation/deletion/change while waiting and
+  revalidates open-file/path identity after reads, and supports
+  `--input-sha256` for in-place signing. Failure preserves the existing target
+  and never opens a new job. A missing digest from an older server must fail
+  closed.
 - NUPKG inner-signing thresholds can be overridden per signing permission in
   **Admin → Signing Permissions → Details → Limits**; hard technical ceilings
   still apply to every mode. Numeric threshold changes affect only newly

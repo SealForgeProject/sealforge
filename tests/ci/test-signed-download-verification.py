@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -14,10 +15,14 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/ci/download-verified-artifact.py"
+_SCRIPT_SPEC = importlib.util.spec_from_file_location("download_verified_artifact_test", SCRIPT)
+SCRIPT_MODULE = importlib.util.module_from_spec(_SCRIPT_SPEC)
+_SCRIPT_SPEC.loader.exec_module(SCRIPT_MODULE)
 JOB_ID = "6cb4037c-b925-47bd-9160-47456f88417b"
 FIXTURE_KEY = "sf_fixture-not-a-real-credential"
 
@@ -373,6 +378,119 @@ class SignedDownloadVerificationTests(unittest.TestCase):
         self.assertIn("Verified SHA-256", stdout)
         self.assertEqual(b"held-payload", self.target.read_bytes())
         self.assertEqual([], second_server.requests)
+
+    def test_queued_second_verifier_detects_target_changed_after_lock_wait(self):
+        first_server = self.make_server(payload=b"new-build-payload")
+        entered = threading.Event()
+        release = threading.Event()
+
+        def hold_status():
+            entered.set()
+            release.wait(timeout=5)
+
+        first_server.status_callback = hold_status
+        first_command, first_env = self.script_command(first_server, timeout="5")
+        first = subprocess.Popen(first_command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 text=True, env=first_env)
+        self.addCleanup(lambda: first.poll() is None and first.kill())
+        self.assertTrue(entered.wait(timeout=3))
+
+        second_server = self.make_server(payload=b"old-build-payload")
+        second_command, second_env = self.script_command(second_server, timeout="5")
+        second = subprocess.Popen(second_command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, env=second_env)
+        self.addCleanup(lambda: second.poll() is None and second.kill())
+
+        # Wait until the queued process has captured its baseline and is
+        # blocked while holding the shared lock file open.
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline and second.poll() is None:
+            try:
+                descriptors = os.listdir(f"/proc/{second.pid}/fd")
+                targets = [os.readlink(f"/proc/{second.pid}/fd/{descriptor}")
+                           for descriptor in descriptors]
+            except OSError:
+                targets = []
+            if any("sealforge-verify-locks" in target for target in targets):
+                break
+            time.sleep(0.01)
+        else:
+            self.fail("queued second verifier did not wait on the shared target lock")
+
+        release.set()
+        stdout_first, stderr_first = first.communicate(timeout=10)
+        self.assertEqual(0, first.returncode, stderr_first)
+        stdout_second, stderr_second = second.communicate(timeout=10)
+        self.assertEqual(9, second.returncode, stderr_second)
+        self.assertIn("TARGET_CHANGED", stderr_second)
+        self.assertEqual(b"new-build-payload", self.target.read_bytes())
+        self.assertEqual([], second_server.requests)
+        self.assertEqual([], self.temp_files())
+
+    def test_input_digest_read_revalidates_open_file_and_path_identity(self):
+        digest = hashlib.sha256(self.original_target).hexdigest()
+        deadline = time.monotonic() + 5
+
+        baseline = SCRIPT_MODULE.target_identity(self.target)
+        replacement = self.directory / "replacement.exe"
+        replacement.write_bytes(b"new-target")
+
+        def replace_path(source, deadline, token="VERIFICATION_TIMEOUT"):
+            os.replace(replacement, self.target)
+            return digest
+
+        with mock.patch.object(SCRIPT_MODULE, "hash_open_file", side_effect=replace_path):
+            with self.assertRaises(SCRIPT_MODULE.VerificationError) as context:
+                SCRIPT_MODULE.verify_target_unchanged(
+                    self.target, baseline, digest, deadline)
+        self.assertEqual("TARGET_CHANGED", context.exception.token)
+        self.assertEqual(b"new-target", self.target.read_bytes())
+
+        self.target.write_bytes(self.original_target)
+        baseline = SCRIPT_MODULE.target_identity(self.target)
+        modified = b"X" + self.original_target[1:]
+
+        def modify_same_inode(source, deadline, token="VERIFICATION_TIMEOUT"):
+            with open(self.target, "r+b") as other:
+                other.write(modified)
+                other.flush()
+            return digest
+
+        with mock.patch.object(SCRIPT_MODULE, "hash_open_file", side_effect=modify_same_inode):
+            with self.assertRaises(SCRIPT_MODULE.VerificationError) as context:
+                SCRIPT_MODULE.verify_target_unchanged(
+                    self.target, baseline, digest, deadline)
+        self.assertEqual("TARGET_CHANGED", context.exception.token)
+        self.assertEqual(modified, self.target.read_bytes())
+
+    def test_final_local_verification_uses_the_overall_deadline_before_replace(self):
+        temp_path = self.directory / "verified-download.tmp"
+        temp_path.write_bytes(self.payload)
+        captured = os.stat(temp_path)
+        digest = hashlib.sha256(self.payload).hexdigest()
+        baseline = SCRIPT_MODULE.target_identity(self.target)
+        deadline = time.monotonic() + 0.05
+
+        def slow_hash(source, deadline, token="VERIFICATION_TIMEOUT"):
+            time.sleep(0.1)
+            return digest
+
+        with mock.patch.object(SCRIPT_MODULE, "hash_open_file", side_effect=slow_hash):
+            with self.assertRaises(SCRIPT_MODULE.VerificationError) as context:
+                SCRIPT_MODULE.verify_unchanged_and_replace(
+                    temp_path, captured, digest, self.target, baseline, None, deadline)
+        self.assertEqual("VERIFICATION_TIMEOUT", context.exception.token)
+        self.assertEqual(self.original_target, self.target.read_bytes())
+        self.assertFalse(temp_path.exists())
+
+        deadline = time.monotonic() + 0.05
+        baseline = SCRIPT_MODULE.target_identity(self.target)
+        with mock.patch.object(SCRIPT_MODULE, "hash_open_file", side_effect=slow_hash):
+            with self.assertRaises(SCRIPT_MODULE.VerificationError) as context:
+                SCRIPT_MODULE.verify_target_unchanged(
+                    self.target, baseline, digest, deadline)
+        self.assertEqual("VERIFICATION_TIMEOUT", context.exception.token)
+        self.assertEqual(self.original_target, self.target.read_bytes())
 
     def test_terminal_failed_status_does_not_submit_new_job(self):
         server = FakeSealForge()

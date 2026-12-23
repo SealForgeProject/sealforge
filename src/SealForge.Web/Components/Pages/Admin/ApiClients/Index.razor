@@ -532,6 +532,7 @@ else
     private DateTimeOffset? _loadedExpiresAt;
     private string? _loadedIpAllowlist;
     private int? _loadedRequestsPerMinuteOverride;
+    private Guid? _loadedOwnerUserId;
     private bool _showDeleteConfirmation;
     private bool _showDisableConfirmation;
 
@@ -594,6 +595,7 @@ else
         _loadedExpiresAt = client.ExpiresAt;
         _loadedIpAllowlist = client.IpAllowlist;
         _loadedRequestsPerMinuteOverride = client.RequestsPerMinuteOverride;
+        _loadedOwnerUserId = client.OwnerUserId;
         _showDeleteConfirmation = false;
         _showDisableConfirmation = false;
     }
@@ -902,6 +904,7 @@ else
         _loadedExpiresAt = null;
         _loadedIpAllowlist = null;
         _loadedRequestsPerMinuteOverride = null;
+        _loadedOwnerUserId = null;
         _showDeleteConfirmation = false;
         _showDisableConfirmation = false;
         StatusMessage = null;
@@ -1212,11 +1215,10 @@ else
 
             var ownerChanged = manageOwnerUserId is Guid ownerId &&
                 ownerId != Guid.Empty &&
-                _selectedClient.OwnerUserId != ownerId;
+                _loadedOwnerUserId != ownerId;
 
-            // Send only fields edited in this form and include the values
-            // loaded when the dialog opened, so stale forms cannot revert a
-            // quota change saved by another administrator.
+            // Send only fields edited in this form with the values loaded
+            // when it opened; settings, owner and audits commit together.
             var patch = new ApiClientSettingsPatch(
                 NameChanged: !string.Equals(clientName, _loadedClientName, StringComparison.Ordinal),
                 Name: clientName,
@@ -1232,7 +1234,10 @@ else
                 ExpectedScopes: _loadedScopesText,
                 ExpectedExpiresAt: _loadedExpiresAt,
                 ExpectedIpAllowlist: _loadedIpAllowlist,
-                ExpectedRequestsPerMinuteOverride: _loadedRequestsPerMinuteOverride);
+                ExpectedRequestsPerMinuteOverride: _loadedRequestsPerMinuteOverride,
+                ExpectedOwnerUserId: _loadedOwnerUserId,
+                OwnerChanged: ownerChanged,
+                OwnerUserId: manageOwnerUserId);
             var result = await ApiClientService.UpdateSettingsAsync(_selectedClient.Id, patch);
             if (!result.Succeeded)
             {
@@ -1241,18 +1246,14 @@ else
                     await RefreshClients();
                     StatusMessage = Localizer["AdminClients.SettingsConflict"].Value;
                 }
+                else if (result.Error == AdminApiClientService.OwnerAssignmentError)
+                {
+                    StatusMessage = Localizer["AdminClients.OwnerAssignFailed"].Value;
+                }
                 else
                 {
                     StatusMessage = result.Error ?? Localizer["AdminClients.SettingsUpdateFailed"].Value;
                 }
-                StatusMessageIsError = true;
-                return;
-            }
-
-            if (ownerChanged &&
-                !await ApiClientService.AssignOwnerAsync(_selectedClient.Id, manageOwnerUserId!.Value))
-            {
-                StatusMessage = Localizer["AdminClients.OwnerAssignFailed"].Value;
                 StatusMessageIsError = true;
                 return;
             }

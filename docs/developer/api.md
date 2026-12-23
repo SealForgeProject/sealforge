@@ -623,18 +623,22 @@ Verification order for CI or scripts:
    memory) and compare in constant time with `outputSha256`.
 4. Only on an exact match, verify the temporary source has not changed and
    atomically move it over the target (`rename`/`os.replace` on the same
-   filesystem). Check the source was not replaced by another process during
-   replacement. Capture the target's existence and identity before waiting and
-   use a shared per-path lock so concurrent verifier runs serialize; abort
-   without replacing if the target was created, deleted, or changed while
-   waiting. For in-place signing, pass `--input-sha256` with the submitted
-   input's SHA-256 so the existing target must still match that input before
-   waiting and immediately before replacement.
+   filesystem). Capture the target's existence and identity before waiting for
+   the shared per-path lock, revalidate after acquiring the lock, and check
+   again immediately before replacement; abort without replacing if the target
+   was created, deleted, or changed while waiting. For in-place signing, pass
+   `--input-sha256` with the submitted input's SHA-256: revalidate the open
+   file's identity and the current path identity after the final read, not only
+   the bytes read through an old descriptor. The shared lock only coordinates
+   cooperating verifier invocations for the same path; it does not exclude
+   arbitrary external writers, so use a build/artifact-specific output path when
+   another process may write the same destination.
 5. On mismatch, truncated transfer, missing/invalid digest, changed target,
    timeout, or HTTP error: delete the temporary file, preserve the existing
    target, never submit a new job, and exit non-zero with a stable error code.
    One absolute `--timeout` deadline covers status polling, download retries,
-   and the streaming read loop.
+   the streaming read loop, final local digest calculations, and the final
+   target check before `os.replace`.
 
 The runnable sample in this repository implements this flow:
 
@@ -651,10 +655,14 @@ matches the requested job, honors `Retry-After` on `429`, fails fast on
 `401`/`403`, treats terminal job failures and `BlockedByTokenState` as
 operator-action failures, rejects missing/invalid digests, verifies a second
 time before atomic replacement, protects the target with a shared per-path lock
-and identity check, bounds the whole operation with one absolute timeout, and
-cleans its temporary file on every failure. For in-place signing, add
+and identity checks before and after waiting and immediately before
+replacement, bounds the whole operation (including final local hashing) with
+one absolute timeout, and cleans its temporary file on every failure. The lock
+is advisory among cooperating verifier runs, not an exclusion lock against
+unrelated writers. For in-place signing, add
 `--input-sha256 "<submitted-input-sha256>"` so the existing output path must
-still be the submitted input before waiting and before replacement.
+still be the submitted input before waiting and immediately before replacement,
+including its open-file and path identity after the final read.
 The test suite for this sample uses a fake HTTP server
 (`python3 -B tests/ci/test-signed-download-verification.py`).
 
@@ -1006,12 +1014,34 @@ the key.
 
 ```bash
 # Step 1: submit the artifact once per new file/build.
-# Generate one key for this exact POST and persist it for retries. Reuse the
-# same key only when retrying this exact HTTP submission; delete the key file
-# before a new file or build so it gets a new key.
-KEY_FILE="${IDEMPOTENCY_KEY_FILE:-${ARTIFACT_PATH}.idempotency-key}"
+# Derive the key file from the pipeline/build ID, artifact name and bytes,
+# assignment and optional selection. Retrying the same HTTP submission reuses
+# it; a new build, file content/name, assignment or selection gets a new key.
+KEY_SCOPE=$(python3 - "${ARTIFACT_PATH}" "${CI_PIPELINE_ID}" \
+  "${SEALFORGE_ASSIGNMENT_ID}" "${SEALFORGE_INNER_SELECTION:-}" <<'KEYGEN'
+import hashlib
+import pathlib
+import sys
+
+artifact = pathlib.Path(sys.argv[1])
+digest = hashlib.sha256()
+for value in sys.argv[2:]:
+    digest.update(value.encode("utf-8"))
+    digest.update(b"\0")
+digest.update(artifact.name.encode("utf-8"))
+digest.update(b"\0")
+with artifact.open("rb") as source:
+    for chunk in iter(lambda: source.read(1024 * 1024), b""):
+        digest.update(chunk)
+print(digest.hexdigest())
+KEYGEN
+)
+KEY_DIR="${IDEMPOTENCY_KEY_DIR:-.sealforge-idempotency-keys}"
+mkdir -p "${KEY_DIR}"
+KEY_FILE="${KEY_DIR}/${KEY_SCOPE}.key"
 if [[ ! -s "${KEY_FILE}" ]]; then
-  python3 -c 'import uuid; print(f"\"{uuid.uuid4()}\"")' > "${KEY_FILE}"
+  python3 -c 'import uuid; print(f"\"{uuid.uuid4()}\"")' > "${KEY_FILE}.tmp.$$"
+  mv "${KEY_FILE}.tmp.$$" "${KEY_FILE}"
 fi
 IDEMPOTENCY_KEY="$(cat "${KEY_FILE}")"
 BODY_FILE="$(mktemp)"
@@ -1052,9 +1082,12 @@ python3 scripts/ci/download-verified-artifact.py \
 `SealForge-Job-Idempotency: v1` response header before enabling automatic
 keyed retries; if the header is absent, do not auto-retry an ambiguous POST.
 The loop above retries `429` with the same saved key and checks the POST status
-plus the returned `jobId`; rerun it with that saved key to retry a lost
-response and never auto-retry against a server that may ignore it. The
-verification script never submits a new job. It preserves an existing target on every failure, deletes its temporary
+plus the returned `jobId`; rerun it with the same build/file/assignment and
+selection to reuse that saved key when retrying a lost response, and never
+auto-retry against a server that may ignore it. Set
+`SEALFORGE_INNER_SELECTION` to a stable encoding of the inner-selection fields
+when the submission selects inner files; changing any of those inputs creates
+a new key scope. The verification script never submits a new job. It preserves an existing target on every failure, deletes its temporary
 file, fails on a missing/invalid digest (including an older server), honors
 `Retry-After` on `429`, fails fast on `401`/`403`, and reports
 `BlockedByTokenState` as requiring an administrator (do not convert it to a new

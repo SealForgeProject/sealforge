@@ -5,6 +5,10 @@ The script never submits a new job. It polls the existing job ID, reads the
 server-provided outputSha256, streams the download into a unique temporary file
 next to the target, verifies the digest and atomically replaces the target only
 on success. Any failure removes the temporary file and leaves the target intact.
+One absolute timeout covers polling, download, final local hashing, and target
+identity checks before replacement. The shared per-output-path lock only
+serializes cooperating invocations of this script and its equivalents; callers
+that may race with other writers should use a build/artifact-specific target path.
 """
 
 from __future__ import annotations
@@ -63,8 +67,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--job-id", required=True, help="Existing job UUID; no new job is created")
     parser.add_argument("--output", required=True, help="Final target path (preserved unless verification succeeds)")
     parser.add_argument("--poll-interval", type=float, default=5.0, help="Seconds between status polls (default: 5)")
-    parser.add_argument("--timeout", type=float, default=1800.0, help="Maximum total wait in seconds, including verification and download (default: 1800)")
-    parser.add_argument("--input-sha256", help="Optional lowercase SHA-256 of the submitted input; required to match the existing target before waiting and replacement (for in-place signing)")
+    parser.add_argument("--timeout", type=float, default=1800.0, help="Maximum total time in seconds, including polling, download, final local hashing and replacement checks (default: 1800)")
+    parser.add_argument("--input-sha256", help="Optional lowercase SHA-256 of the submitted input; the existing target must still match it before waiting and immediately before replacement, including after the final read (for in-place signing)")
     parser.add_argument("--api-key-env", default="SEALFORGE_API_KEY", help="Environment variable holding the API key")
     return parser.parse_args(argv)
 
@@ -274,6 +278,17 @@ def download_to_temp(base_url: str, job_id: str, api_key: str, destination: Path
             raise
 
 
+def stat_identity(current: os.stat_result) -> tuple[int, int, int, int, int, int]:
+    return (current.st_dev, current.st_ino, current.st_mode, current.st_size,
+            current.st_mtime_ns, current.st_ctime_ns)
+
+
+def check_deadline(deadline: float, token: str = "VERIFICATION_TIMEOUT") -> None:
+    if time.monotonic() >= deadline:
+        raise VerificationError(EXIT_HTTP_OR_TRANSFER, token,
+                                "Timed out before the operation deadline")
+
+
 def target_identity(path: Path):
     try:
         current = os.lstat(path)
@@ -282,8 +297,7 @@ def target_identity(path: Path):
     except OSError as error:
         raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_STAT_FAILED",
                                 "Could not inspect the output target") from error
-    return (current.st_dev, current.st_ino, current.st_mode, current.st_size,
-            current.st_mtime_ns, current.st_ctime_ns)
+    return stat_identity(current)
 
 
 def acquire_target_lock(destination: Path, deadline: float) -> int:
@@ -313,63 +327,95 @@ def acquire_target_lock(destination: Path, deadline: float) -> int:
         raise
 
 
-def sha256_file(path: Path) -> str:
+def hash_open_file(source, deadline: float, token: str = "VERIFICATION_TIMEOUT") -> str:
     hasher = hashlib.sha256()
-    with open(path, "rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            hasher.update(chunk)
+    while True:
+        check_deadline(deadline, token)
+        chunk = source.read(1024 * 1024)
+        if not chunk:
+            break
+        hasher.update(chunk)
+    check_deadline(deadline, token)
     return hasher.hexdigest()
 
 
-def verify_target_unchanged(destination: Path, baseline, input_sha256: str | None) -> None:
+def verify_target_unchanged(destination: Path, baseline, input_sha256: str | None,
+                            deadline: float) -> None:
+    check_deadline(deadline)
     current = target_identity(destination)
     if current != baseline:
         raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_CHANGED",
                                 "Output target was created, deleted or changed while waiting; refusing to overwrite it")
-    if input_sha256 is not None:
-        if current is None or not stat.S_ISREG(current[2]):
-            raise VerificationError(EXIT_TARGET_CHANGED, "INPUT_DIGEST_MISMATCH",
-                                    "Existing output target is not the submitted input file")
+    if input_sha256 is None:
+        return
+    if current is None or not stat.S_ISREG(current[2]):
+        raise VerificationError(EXIT_TARGET_CHANGED, "INPUT_DIGEST_MISMATCH",
+                                "Existing output target is not the submitted input file")
+    fd = -1
+    try:
         try:
-            matches = hmac.compare_digest(sha256_file(destination), input_sha256)
+            fd = os.open(destination, os.O_RDONLY)
+        except FileNotFoundError as error:
+            raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_CHANGED",
+                                    "Output target was removed during verification") from error
         except OSError as error:
             raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_STAT_FAILED",
                                     "Could not read the existing output target") from error
-        if not matches:
+        if stat_identity(os.fstat(fd)) != baseline:
+            raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_CHANGED",
+                                    "Output target changed before input digest verification")
+        with os.fdopen(fd, "rb") as source:
+            fd = -1
+            computed = hash_open_file(source, deadline)
+            if stat_identity(os.fstat(source.fileno())) != baseline:
+                raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_CHANGED",
+                                        "Output target changed while its input digest was verified")
+        if target_identity(destination) != baseline:
+            raise VerificationError(EXIT_TARGET_CHANGED, "TARGET_CHANGED",
+                                    "Output target path changed while its input digest was verified")
+        check_deadline(deadline)
+        if not hmac.compare_digest(computed, input_sha256):
             raise VerificationError(EXIT_TARGET_CHANGED, "INPUT_DIGEST_MISMATCH",
                                     "Existing output target no longer matches the submitted input SHA-256")
+    finally:
+        if fd >= 0:
+            os.close(fd)
 
 
 def verify_unchanged_and_replace(temp_path: Path, captured: os.stat_result,
                                  expected_sha256: str, destination: Path,
-                                 target_baseline, input_sha256: str | None) -> None:
-    current = os.stat(temp_path)
-    if (current.st_dev, current.st_ino) != (captured.st_dev, captured.st_ino):
-        temp_path.unlink(missing_ok=True)
-        raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
-                                "Temporary download was replaced before publication")
-    hasher = hashlib.sha256()
-    with open(temp_path, "rb") as source:
-        handle_stat = os.fstat(source.fileno())
-        if (handle_stat.st_dev, handle_stat.st_ino, handle_stat.st_size) != (
-                captured.st_dev, captured.st_ino, captured.st_size):
-            temp_path.unlink(missing_ok=True)
+                                 target_baseline, input_sha256: str | None,
+                                 deadline: float) -> None:
+    try:
+        check_deadline(deadline)
+        captured_identity = stat_identity(captured)
+        current = os.stat(temp_path)
+        if stat_identity(current) != captured_identity:
+            raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
+                                    "Temporary download was replaced before publication")
+        with open(temp_path, "rb") as source:
+            if stat_identity(os.fstat(source.fileno())) != captured_identity:
+                raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
+                                        "Temporary download changed before publication")
+            computed = hash_open_file(source, deadline)
+            if stat_identity(os.fstat(source.fileno())) != captured_identity:
+                raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
+                                        "Temporary download changed before publication")
+        if not hmac.compare_digest(computed, expected_sha256):
             raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
                                     "Temporary download changed before publication")
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            hasher.update(chunk)
-    if not hmac.compare_digest(hasher.hexdigest(), expected_sha256):
+        if stat_identity(os.stat(temp_path)) != captured_identity:
+            raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
+                                    "Temporary download changed before publication")
+        verify_target_unchanged(destination, target_baseline, input_sha256, deadline)
+        if stat_identity(os.stat(temp_path)) != captured_identity:
+            raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
+                                    "Temporary download changed before publication")
+        check_deadline(deadline)
+        os.replace(temp_path, destination)
+    except Exception:
         temp_path.unlink(missing_ok=True)
-        raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
-                                "Temporary download changed before publication")
-    after = os.stat(temp_path)
-    if (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns) != (
-            captured.st_dev, captured.st_ino, captured.st_size, captured.st_mtime_ns):
-        temp_path.unlink(missing_ok=True)
-        raise VerificationError(EXIT_TEMP_CHANGED, "TEMP_FILE_CHANGED",
-                                "Temporary download changed before publication")
-    verify_target_unchanged(destination, target_baseline, input_sha256)
-    os.replace(temp_path, destination)
+        raise
 
 
 def run(argv: list[str]) -> int:
@@ -394,10 +440,11 @@ def run(argv: list[str]) -> int:
 
     lock_fd = None
     try:
-        lock_fd = acquire_target_lock(destination, deadline)
+        # Capture the original target before waiting for the shared lock so a
+        # queued verifier can detect an earlier cooperating writer's output.
         target_baseline = target_identity(destination)
-        if args.input_sha256 is not None:
-            verify_target_unchanged(destination, target_baseline, args.input_sha256)
+        lock_fd = acquire_target_lock(destination, deadline)
+        verify_target_unchanged(destination, target_baseline, args.input_sha256, deadline)
         payload = fetch_status(args.base_url, args.job_id, api_key, deadline, args.poll_interval)
         digest = expected_digest(payload)
         temp_path, downloaded_digest, stat_result = download_to_temp(
@@ -408,7 +455,7 @@ def run(argv: list[str]) -> int:
                 raise VerificationError(EXIT_DIGEST_MISMATCH, "SHA256_MISMATCH",
                                         "Downloaded artifact SHA-256 did not match outputSha256")
             verify_unchanged_and_replace(temp_path, stat_result, digest, destination,
-                                         target_baseline, args.input_sha256)
+                                         target_baseline, args.input_sha256, deadline)
         except Exception:
             temp_path.unlink(missing_ok=True)
             raise

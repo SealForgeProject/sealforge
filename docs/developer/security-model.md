@@ -228,6 +228,12 @@ exists.
   comparing against a changed expected value receives a conflict instead of
   overwriting the other administrator's change. Admin UI settings saves reload
   effective values after success.
+- API client settings forms send only changed fields with the values loaded
+  when the dialog opened. Relational saves lock the client row (and the selected
+  owner row), compare each changed field under that lock, and commit settings,
+  owner assignment, and all audit records in one transaction; a same-field
+  concurrent edit conflicts, unrelated field edits are preserved, and an
+  ineligible owner or audit failure rolls the whole form back.
 - The optional `Idempotency-Key` is a canonical quoted lowercase UUID scoped to
   one API client. The server stores it with a versioned canonical request
   digest (streamed file-byte SHA-256, accepted filename, assignment ID,
@@ -251,6 +257,13 @@ exists.
   only after every Web instance that can receive `POST /api/v1/jobs` enforces
   the same unique-index and replay contract. Clients must not assume support on
   older or mixed deployments.
+- The CI download verifier’s shared lock serializes only cooperating verifier
+  runs for the same resolved output path; it is not an exclusion lock against
+  unrelated writers. Callers that may race with another producer use a
+  build/artifact-specific output path. The verifier captures target identity
+  before waiting for the lock, revalidates it after acquiring the lock, before
+  and after the final local digest reads, and immediately before replacement;
+  one absolute deadline covers local hashing as well as network waits.
 - `SigningJob.OutputSha256` stores the lowercase SHA-256 of the exact published
   output bytes. Normal completion and stale recovery compute it from the same
   verified file they store and persist it with the output reference,
