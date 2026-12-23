@@ -332,7 +332,7 @@ public sealed class StaleProcessingJobRecoveryService(
             return RecoveryOutcome.Failed;
         }
 
-        job.RecoverVerifiedOutput(outputReference!, recoveryOwner);
+        job.RecoverVerifiedOutput(outputReference!, fileHash, expectedRecoveryOwner: recoveryOwner);
         var evidenceMetadata = new Dictionary<string, object?>
         {
             ["recoveredAfterLeaseExpiry"] = true,

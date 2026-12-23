@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Extensions;
+using SealForge.Application;
 using SealForge.Application.Dtos;
 using SealForge.Application.Interfaces;
 using SealForge.Application.Services;
@@ -771,6 +772,258 @@ public sealed class UserJobsUiTests
             new IBrowserFile[] { new BrowserFile() }));
 
         Assert.DoesNotContain("Files inside the package", cut.Markup);
+    }
+
+    [Fact]
+    public async Task JobsPage_NupkgWizard_ListsMoreCandidatesThanPermissionAllowsButSelectsOnlyAllowedTargets()
+    {
+        await using var context = CreateContext(false, out var options);
+        using (var db = new SealForgeDbContext(options))
+        {
+            using var key = RSA.Create(2048);
+            var request = new CertificateRequest("CN=UI nupkg limit fixture", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
+            request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new("1.3.6.1.5.5.7.3.3") }, true));
+            using var publicCertificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+            var token = new RegisteredToken(47, "/usr/lib/pkcs11/ui-nupkg-limit.so", "UI nupkg limit token", "UI-005", "Test vendor");
+            var certificate = new TokenCertificate(token.Id, "UI nupkg limit certificate", publicCertificate.RawData, "eeff");
+            var permission = new SigningAssignment("UI nupkg limit permission");
+            permission.Configure("UI nupkg limit permission", CurrentUserId, null, certificate.Id, true,
+                nupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxTargets: 2));
+            db.RegisteredTokens.Add(token);
+            db.TokenCertificates.Add(certificate);
+            db.SigningAssignments.Add(permission);
+            db.SaveChanges();
+            context.Services.AddSingleton<ISigningPermissionAuthorizationService>(new UiSigningPermissionAuthorizationService
+            {
+                Decision = new SigningPermissionDecision(permission, certificate)
+            });
+        }
+
+        var root = Directory.CreateTempSubdirectory("ui-nupkg-limit-");
+        try
+        {
+            var package = NupkgFixture.WritePackage(root.FullName,
+                ("lib/A.dll", NupkgFixture.PortableExecutable(withSignature: false)),
+                ("lib/B.dll", NupkgFixture.PortableExecutable(withSignature: false)),
+                ("lib/C.dll", NupkgFixture.PortableExecutable(withSignature: false)));
+            var storage = (UiArtifactStorage)context.Services.GetRequiredService<IArtifactStorage>();
+            storage.ProcessingPathOverride = package;
+
+            var cut = context.Render<JobsPage>();
+            await cut.FindAll("button")
+                .Single(button => button.TextContent.Trim() == "New")
+                .ClickAsync(new MouseEventArgs());
+            var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
+                .Single(select => select.Instance.Label == "Signing Permission");
+            using (var db = new SealForgeDbContext(options))
+                await cut.InvokeAsync(() => permissionSelect.Instance.ValueChanged.InvokeAsync((Guid?)db.SigningAssignments.Single().Id));
+            var upload = cut.FindComponent<MudFileUpload<IReadOnlyList<IBrowserFile>>>();
+            await cut.InvokeAsync(() => upload.Instance.FilesChanged.InvokeAsync(
+                new IBrowserFile[] { new BrowserFile { Name = "limit-setup.nupkg", Size = 4096 } }));
+            var dialog = cut.Find("[role='dialog'][aria-label='New Job']");
+            await cut.InvokeAsync(() => dialog.QuerySelectorAll("button")
+                .Single(button => button.TextContent.Trim() == "Next")
+                .ClickAsync(new MouseEventArgs()));
+            cut.WaitForAssertion(() =>
+            {
+                var stepTwo = cut.Find("[role='dialog'][aria-label='New Job']");
+                Assert.Equal(3, stepTwo.QuerySelectorAll(".sf-nupkg-wizard-candidate").Length);
+                Assert.Equal(2, stepTwo.QuerySelectorAll(".sf-nupkg-wizard-candidate input[type='checkbox']")
+                    .Count(input => input.HasAttribute("checked") || input.GetAttribute("aria-checked") == "true"));
+                Assert.Contains("remain unselected", stepTwo.TextContent);
+            });
+
+            await cut.InvokeAsync(() => cut.Find("[role='dialog'][aria-label='New Job']")
+                .QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Sign")
+                .ClickAsync(new MouseEventArgs()));
+            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='dialog'][aria-label='New Job']")));
+
+            using var committed = new SealForgeDbContext(options);
+            var job = committed.SigningJobs.Single();
+            Assert.Equal(SigningJobStatus.Queued, job.Status);
+            Assert.Equal(2, job.NupkgInnerEntries.Count);
+            Assert.Equal(2, job.NupkgInnerMaxTargets);
+        }
+        finally
+        {
+            Directory.Delete(root.FullName, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(NupkgInnerLimitPolicy.Allow, false, SigningJobStatus.Queued)]
+    [InlineData(NupkgInnerLimitPolicy.Allow, true, SigningJobStatus.PendingApproval)]
+    [InlineData(NupkgInnerLimitPolicy.RequireAdminApproval, false, SigningJobStatus.PendingApproval)]
+    public async Task JobsPage_NupkgWizard_NonRejectPoliciesSelectUpToHardCeilingAndKeepApproval(
+        NupkgInnerLimitPolicy policy, bool requiresAdminApproval, SigningJobStatus expectedStatus)
+    {
+        await using var context = CreateContext(false, out var options);
+        using (var db = new SealForgeDbContext(options))
+        {
+            using var key = RSA.Create(2048);
+            var request = new CertificateRequest("CN=UI nupkg policy fixture", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
+            request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new("1.3.6.1.5.5.7.3.3") }, true));
+            using var publicCertificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+            var token = new RegisteredToken(48, "/usr/lib/pkcs11/ui-nupkg-policy.so", "UI nupkg policy token", "UI-006", "Test vendor");
+            var certificate = new TokenCertificate(token.Id, "UI nupkg policy certificate", publicCertificate.RawData, "eeff");
+            var permission = new SigningAssignment("UI nupkg policy permission");
+            permission.Configure("UI nupkg policy permission", CurrentUserId, null, certificate.Id, true,
+                requiresAdminApproval: requiresAdminApproval,
+                nupkgInnerLimitPolicy: policy,
+                nupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxTargets: 1));
+            db.RegisteredTokens.Add(token);
+            db.TokenCertificates.Add(certificate);
+            db.SigningAssignments.Add(permission);
+            db.SaveChanges();
+            context.Services.AddSingleton<ISigningPermissionAuthorizationService>(new UiSigningPermissionAuthorizationService
+            {
+                Decision = new SigningPermissionDecision(permission, certificate)
+            });
+        }
+
+        var root = Directory.CreateTempSubdirectory("ui-nupkg-policy-");
+        try
+        {
+            var package = NupkgFixture.WritePackage(root.FullName,
+                ("lib/A.dll", NupkgFixture.PortableExecutable(withSignature: false)),
+                ("lib/B.dll", NupkgFixture.PortableExecutable(withSignature: false)),
+                ("lib/C.dll", NupkgFixture.PortableExecutable(withSignature: false)));
+            var storage = (UiArtifactStorage)context.Services.GetRequiredService<IArtifactStorage>();
+            storage.ProcessingPathOverride = package;
+
+            var cut = context.Render<JobsPage>();
+            await cut.FindAll("button")
+                .Single(button => button.TextContent.Trim() == "New")
+                .ClickAsync(new MouseEventArgs());
+            var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
+                .Single(select => select.Instance.Label == "Signing Permission");
+            using (var db = new SealForgeDbContext(options))
+                await cut.InvokeAsync(() => permissionSelect.Instance.ValueChanged.InvokeAsync((Guid?)db.SigningAssignments.Single().Id));
+            var upload = cut.FindComponent<MudFileUpload<IReadOnlyList<IBrowserFile>>>();
+            await cut.InvokeAsync(() => upload.Instance.FilesChanged.InvokeAsync(
+                new IBrowserFile[] { new BrowserFile { Name = "policy-setup.nupkg", Size = 4096 } }));
+            var dialog = cut.Find("[role='dialog'][aria-label='New Job']");
+            await cut.InvokeAsync(() => dialog.QuerySelectorAll("button")
+                .Single(button => button.TextContent.Trim() == "Next")
+                .ClickAsync(new MouseEventArgs()));
+
+            cut.WaitForAssertion(() =>
+            {
+                var stepTwo = cut.Find("[role='dialog'][aria-label='New Job']");
+                Assert.Equal(3, stepTwo.QuerySelectorAll(".sf-nupkg-wizard-candidate input[type='checkbox']")
+                    .Count(input => input.HasAttribute("checked") || input.GetAttribute("aria-checked") == "true"));
+                Assert.DoesNotContain("remain unselected", stepTwo.TextContent);
+            });
+
+            await cut.InvokeAsync(() => cut.Find("[role='dialog'][aria-label='New Job']")
+                .QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Sign")
+                .ClickAsync(new MouseEventArgs()));
+            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='dialog'][aria-label='New Job']")));
+
+            using var committed = new SealForgeDbContext(options);
+            var job = committed.SigningJobs.Single();
+            Assert.Equal(expectedStatus, job.Status);
+            Assert.Equal(3, job.NupkgInnerEntries.Count);
+            Assert.Equal(RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMaximum, job.NupkgInnerMaxTargets);
+            Assert.True(job.NupkgInnerLimitOverride);
+            Assert.Equal(requiresAdminApproval || policy == NupkgInnerLimitPolicy.RequireAdminApproval, job.RequiresAdminApproval);
+        }
+        finally
+        {
+            Directory.Delete(root.FullName, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task JobsPage_NupkgWizard_RechecksFreshThresholdAtSubmitAndBlocks()
+    {
+        await using var context = CreateContext(false, out var options);
+        SigningAssignment permission;
+        TokenCertificate certificate;
+        using (var db = new SealForgeDbContext(options))
+        {
+            using var key = RSA.Create(2048);
+            var request = new CertificateRequest("CN=UI nupkg stale fixture", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
+            request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new("1.3.6.1.5.5.7.3.3") }, true));
+            using var publicCertificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+            var token = new RegisteredToken(49, "/usr/lib/pkcs11/ui-nupkg-stale.so", "UI nupkg stale token", "UI-007", "Test vendor");
+            certificate = new TokenCertificate(token.Id, "UI nupkg stale certificate", publicCertificate.RawData, "eeff");
+            permission = new SigningAssignment("UI nupkg stale permission");
+            permission.Configure("UI nupkg stale permission", CurrentUserId, null, certificate.Id, true,
+                nupkgInnerLimitPolicy: NupkgInnerLimitPolicy.Reject,
+                nupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxTargets: 2));
+            db.RegisteredTokens.Add(token);
+            db.TokenCertificates.Add(certificate);
+            db.SigningAssignments.Add(permission);
+            db.SaveChanges();
+        }
+
+        var auth = new UiSigningPermissionAuthorizationService
+        {
+            Decision = new SigningPermissionDecision(permission, certificate)
+        };
+        context.Services.AddSingleton<ISigningPermissionAuthorizationService>(auth);
+        var root = Directory.CreateTempSubdirectory("ui-nupkg-stale-");
+        try
+        {
+            var package = NupkgFixture.WritePackage(root.FullName,
+                ("lib/A.dll", NupkgFixture.PortableExecutable(withSignature: false)),
+                ("lib/B.dll", NupkgFixture.PortableExecutable(withSignature: false)));
+            var storage = (UiArtifactStorage)context.Services.GetRequiredService<IArtifactStorage>();
+            storage.ProcessingPathOverride = package;
+
+            var cut = context.Render<JobsPage>();
+            await cut.FindAll("button")
+                .Single(button => button.TextContent.Trim() == "New")
+                .ClickAsync(new MouseEventArgs());
+            var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
+                .Single(select => select.Instance.Label == "Signing Permission");
+            await cut.InvokeAsync(() => permissionSelect.Instance.ValueChanged.InvokeAsync((Guid?)permission.Id));
+            var upload = cut.FindComponent<MudFileUpload<IReadOnlyList<IBrowserFile>>>();
+            await cut.InvokeAsync(() => upload.Instance.FilesChanged.InvokeAsync(
+                new IBrowserFile[] { new BrowserFile { Name = "stale-setup.nupkg", Size = 4096 } }));
+            var dialog = cut.Find("[role='dialog'][aria-label='New Job']");
+            await cut.InvokeAsync(() => dialog.QuerySelectorAll("button")
+                .Single(button => button.TextContent.Trim() == "Next")
+                .ClickAsync(new MouseEventArgs()));
+            cut.WaitForAssertion(() =>
+            {
+                var stepTwo = cut.Find("[role='dialog'][aria-label='New Job']");
+                Assert.Equal(2, stepTwo.QuerySelectorAll(".sf-nupkg-wizard-candidate input[type='checkbox']")
+                    .Count(input => input.HasAttribute("checked") || input.GetAttribute("aria-checked") == "true"));
+            });
+
+            SigningAssignment updated;
+            TokenCertificate updatedCertificate;
+            using (var db = new SealForgeDbContext(options))
+            {
+                updated = await db.SigningAssignments
+                    .Include(item => item.TokenCertificate)
+                    .SingleAsync(item => item.Id == permission.Id);
+                updated.Configure(updated.Name, CurrentUserId, null, updated.TokenCertificateId, true,
+                    nupkgInnerLimitPolicy: NupkgInnerLimitPolicy.Reject,
+                    nupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxTargets: 1));
+                await db.SaveChangesAsync();
+                updatedCertificate = updated.TokenCertificate;
+            }
+            auth.Decision = new SigningPermissionDecision(updated, updatedCertificate);
+
+            await cut.InvokeAsync(() => cut.Find("[role='dialog'][aria-label='New Job']")
+                .QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Sign")
+                .ClickAsync(new MouseEventArgs()));
+            cut.WaitForAssertion(() => Assert.Contains("inner-signing limit is 1",
+                cut.Find("[role='dialog'][aria-label='New Job']").TextContent));
+
+            using var committed = new SealForgeDbContext(options);
+            Assert.Empty(committed.SigningJobs);
+        }
+        finally
+        {
+            Directory.Delete(root.FullName, recursive: true);
+        }
     }
 
     private sealed class BrowserFile : IBrowserFile

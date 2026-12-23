@@ -208,6 +208,77 @@ exists.
   fails. There is no automatic retry; an MFA-fresh admin re-enable is
   required.
 
+## API traffic, idempotency, and output digest controls
+
+- API traffic is rate-limited per API client ID in a 60-second sliding window
+  (default 100 requests/minute, bounded 1–10,000; zero is not unlimited). Each
+  client may set an optional override; an explicit override remains
+  authoritative even when equal to the system setting. Counters are
+  in-process for a single web instance and are shared by all authenticated API
+  scopes (including authenticated `/health`). Key rotation or limit changes
+  retain that client's accepted-request history; denied requests are not
+  stored and cannot extend the window. Invalid keys (`401`), missing scopes
+  (`403`), and anonymous health probes do not consume quota. Exceeded requests
+  return `429`, `API_RATE_LIMITED`, and a rounded-up `Retry-After` of at least
+  one second. The map is bounded per client by the configured maximum and
+  prunes entries outside the window on each call.
+- Runtime configuration batch saves validate every edit before writing,
+  serialize with a PostgreSQL transaction advisory lock, write only changed
+  keys, and commit their audit rows in the same transaction. A stale form
+  comparing against a changed expected value receives a conflict instead of
+  overwriting the other administrator's change. Admin UI settings saves reload
+  effective values after success.
+- API client settings forms send only changed fields with the values loaded
+  when the dialog opened. Relational saves lock the client row (and the selected
+  owner row), compare each changed field under that lock, and commit settings,
+  owner assignment, and all audit records in one transaction; a same-field
+  concurrent edit conflicts, unrelated field edits are preserved, and an
+  ineligible owner or audit failure rolls the whole form back.
+- The optional `Idempotency-Key` is a canonical quoted lowercase UUID scoped to
+  one API client. The server stores it with a versioned canonical request
+  digest (streamed file-byte SHA-256, accepted filename, assignment ID,
+  selection mode, and normalized selection; multipart boundaries, field order,
+  and `clientCorrelationId` excluded) on the job row under a partial unique
+  index `(ApiClientId, IdempotencyKey)`. Raw API keys and idempotency keys are
+  never logged. Early lookup avoids duplicate storage/inspection; lost races
+  are cleaned up and the winner is loaded from a fresh context. A replay
+  reauthorizes the current permission, survives pending approval, and returns
+  only immutable first-submission fields (`200`, `Idempotency-Replayed: true`).
+  Conflicting requests return `422 IDEMPOTENCY_KEY_REUSED`; a bounded wait on
+  a PostgreSQL transaction advisory lock scoped to the exact client/key pair
+  returns `409 IDEMPOTENCY_IN_PROGRESS` with short `Retry-After`. Only that
+  key-specific lock timeout maps to `409`; unrelated database or connection
+  errors follow normal failure handling. Definite losers clean up their input;
+  an ambiguous commit (for example a dropped connection during `COMMIT`) keeps
+  the input for the durable reference check and orphan sweep instead of
+  deleting it from a negative read. Supported single-Web deployments advertise
+  `SealForge-Job-Idempotency: v1`; operators suppress the header with
+  `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=off` during a mixed rollout and enable it
+  only after every Web instance that can receive `POST /api/v1/jobs` enforces
+  the same unique-index and replay contract. Clients must not assume support on
+  older or mixed deployments.
+- The CI download verifier’s shared lock serializes only cooperating verifier
+  runs for the same resolved output path; it is not an exclusion lock against
+  unrelated writers. Callers that may race with another producer use a
+  build/artifact-specific output path. The verifier captures target identity
+  before waiting for the lock, revalidates it after acquiring the lock, before
+  and after the final local digest reads, and immediately before replacement;
+  one absolute deadline covers local hashing as well as network waits.
+- `SigningJob.OutputSha256` stores the lowercase SHA-256 of the exact published
+  output bytes. Normal completion and stale recovery compute it from the same
+  verified file they store and persist it with the output reference,
+  `ReadyForDownload` status, and completion audit `fileHash` in one transaction;
+  a new job cannot become ready without a digest. Late publish denial and
+  output-reference cleanup clear the digest. Legacy rows remain null and are
+  never backfilled by scanning storage or audit rows. Status responses include
+  `outputSha256` only for an owned `ReadyForDownload` job with a live output
+  reference, unexpired retention, and a valid digest; responses elsewhere omit
+  the field. Status queries do not read storage or alter retention, and the
+  digest does not grant download authority. Submit, cancel, and idempotent
+  replay responses never expose it. The worker database role's column-level
+  `UPDATE` grant adds only `OutputSha256`; it cannot rewrite idempotency or
+  limit snapshot columns.
+
 ## Artifact signature verification
 
 - EXE, DLL, and MSI artifacts are verified with `osslsigncode verify`. The
@@ -242,17 +313,33 @@ exists.
   preserved file; the outer NuGet signature still covers the complete package
   content. The Web picker lists both signable and preserved files so the
   operator sees which binaries will carry the authorized signature.
-- NUPKG inner-signing limits are enforced before a job is queued. A signing
-  permission chooses whether an exceedance is rejected, held for administrator
-  approval, or allowed up to hard safety ceilings. An approved override is
-  stored on that one job; the worker still enforces the hard ceilings and
-  re-authorizes every inner-file signing step. Extension mode caps candidates
-  at 64; exact-path mode caps the requested list at 64.
+- NUPKG inner-signing limits are enforced before a job is queued. Runtime
+  defaults (50,000 ZIP entries, 64 targets recommended, 512 MiB per file, 1 GiB
+  total) can be overridden per signing permission for each field independently;
+  hard technical ceilings (65,534 entries, 256 targets, 2,048 MiB per file,
+  4,096 MiB total) always apply. A signing permission chooses whether an
+  exceedance is rejected, held for administrator approval only when still
+  within the hard ceilings, or allowed up to those hard ceilings. `Allow` makes
+  custom thresholds passive and never removes the permission's normal approval
+  requirement. The effective thresholds and override decision are captured on
+  the job at enqueue; numeric threshold edits do not bump the permission
+  authorization revision and apply only to new jobs. The worker clamps to the
+  hard ceilings, uses legacy runtime fallback for old rows with missing fields,
+  and re-authorizes every inner-file signing step. The wizard lists candidates
+  up to the hard inspection ceiling and applies the policy distinction: Reject
+  limits selection to the effective threshold and shows the omitted count,
+  while RequireAdminApproval/Allow permit selection up to the hard ceiling and
+  the submit-time recheck records approval or rejection against the current
+  permission row. Per-file and package-total checks use the same policy
+  distinction.
 - The NUPKG wizard uploads and inspects selected packages before the final
-  Sign action, but does not create a job until that action. Cancelling deletes
-  the prepared inputs. A lost circuit leaves unreferenced input artifacts that
-  the retention sweep removes after 24 hours; job-referenced inputs are never
-  removed by that sweep.
+  Sign action, but does not create a job until that action. At submit it
+  re-reads the current permission and evaluates the current thresholds/policy
+  even when a numeric threshold edit kept the authorization revision unchanged;
+  the resulting decision and thresholds are written to the new job. Cancelling
+  deletes the prepared inputs. A lost circuit leaves unreferenced input
+  artifacts that the retention sweep removes after 24 hours; job-referenced
+  inputs are never removed by that sweep.
 - Revocation checking is weak. `dotnet nuget verify` uses its default
   `allowUnknownRevocation` policy, so a revoked certificate can pass when no
   CRL/OCSP response is available; `osslsigncode` is not configured for

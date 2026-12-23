@@ -14,7 +14,7 @@ public sealed class RuntimeConfigurationTests
     [Fact]
     public void Catalog_contains_bounded_runtime_settings_with_required_defaults()
     {
-        Assert.Equal(16, RuntimeConfigurationDefaults.Definitions.Count);
+        Assert.Equal(17, RuntimeConfigurationDefaults.Definitions.Count);
         Assert.Equal(15, RuntimeConfigurationDefaults.SessionIdleTimeoutDefaultMinutes);
         Assert.Equal(60, RuntimeConfigurationDefaults.SessionAbsoluteLifetimeDefaultMinutes);
         Assert.Equal(5, RuntimeConfigurationDefaults.MfaFreshnessWindowDefaultMinutes);
@@ -240,6 +240,122 @@ public sealed class RuntimeConfigurationTests
             var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
             Assert.Empty(await db.RuntimeConfigurations.ToListAsync());
         }
+    }
+
+    [Fact]
+    public async Task SetValues_writes_only_changed_keys_with_atomic_audits()
+    {
+        await using var provider = BuildProvider();
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var service = provider.GetRequiredService<IRuntimeConfigurationService>();
+        await service.SetValueAsync(RuntimeConfigurationDefaults.MfaFreshnessWindowKey, "10");
+
+        var result = await service.SetValuesAsync(
+        [
+            new RuntimeConfigurationValueEdit(
+                RuntimeConfigurationDefaults.MfaFreshnessWindowKey, "10", "10"),
+            new RuntimeConfigurationValueEdit(
+                RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey, "100", "150")
+        ], Guid.NewGuid());
+
+        Assert.True(result.Succeeded);
+        Assert.False(result.Conflict);
+        Assert.Single(result.Changes);
+        Assert.Equal(150, service.Current.ApiRateLimitRequestsPerMinute);
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            Assert.Equal(2, await db.RuntimeConfigurations.CountAsync());
+            var audit = Assert.Single(await db.AuditEvents.ToListAsync());
+            Assert.Equal(AuditEventTypes.RuntimeConfigurationChanged, audit.EventType);
+            Assert.Equal(AuditOutcomes.Success, audit.Outcome);
+            Assert.Equal(AuditActorTypes.AdminUser, audit.ActorType);
+            Assert.Contains(RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey, audit.SanitizedData);
+        }
+    }
+
+    [Fact]
+    public async Task SetValues_rejects_stale_expected_value_without_writing()
+    {
+        await using var provider = BuildProvider();
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var service = provider.GetRequiredService<IRuntimeConfigurationService>();
+        var first = await service.SetValuesAsync(
+        [
+            new RuntimeConfigurationValueEdit(
+                RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey, "100", "150")
+        ], Guid.NewGuid());
+        Assert.True(first.Succeeded);
+
+        var stale = await service.SetValuesAsync(
+        [
+            new RuntimeConfigurationValueEdit(
+                RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey, "100", "200")
+        ], Guid.NewGuid());
+
+        Assert.False(stale.Succeeded);
+        Assert.True(stale.Conflict);
+        Assert.Empty(stale.Changes);
+        Assert.Equal(150, service.Current.ApiRateLimitRequestsPerMinute);
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            var row = await db.RuntimeConfigurations.SingleAsync();
+            Assert.Equal("150", row.Value);
+            Assert.Single(await db.AuditEvents.ToListAsync());
+        }
+    }
+
+    [Fact]
+    public async Task SetValues_rejects_invalid_edit_before_writing_any_key()
+    {
+        await using var provider = BuildProvider();
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var service = provider.GetRequiredService<IRuntimeConfigurationService>();
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.SetValuesAsync(
+        [
+            new RuntimeConfigurationValueEdit(
+                RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey, "100", "150"),
+            new RuntimeConfigurationValueEdit(
+                RuntimeConfigurationDefaults.MfaFreshnessWindowKey, "5", "61")
+        ], Guid.NewGuid()));
+
+        Assert.Equal(100, service.Current.ApiRateLimitRequestsPerMinute);
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            Assert.Empty(await db.RuntimeConfigurations.ToListAsync());
+            Assert.Empty(await db.AuditEvents.ToListAsync());
+        }
+    }
+
+    [Fact]
+    public void ApiRateLimit_setting_is_bounded_and_zero_is_not_unlimited()
+    {
+        var definition = RuntimeConfigurationDefaults.GetDefinition(
+            RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey);
+        Assert.Equal("100", definition.DefaultValue);
+        Assert.Equal(1, definition.Minimum);
+        Assert.Equal(10_000, definition.Maximum);
+        Assert.Equal(60, RuntimeConfigurationDefaults.ApiRateLimitWindowSeconds);
+        Assert.Equal(100, RuntimeConfigurationDefaults.DefaultSnapshot.ApiRateLimitRequestsPerMinute);
     }
 
     private static ServiceProvider BuildProvider()

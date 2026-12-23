@@ -418,6 +418,7 @@ of them automatically from the `A` shortcuts above.
 |---|---|---|---|---|
 | `ConnectionStrings:SealForgeDb` / `ConnectionStrings__SealForgeDb` | `ConnectionStrings__SealForgeDb` | `Host=localhost;...` | Yes | PostgreSQL connection string |
 | `SEALFORGE_MAX_UPLOAD_SIZE` | `SEALFORGE_MAX_UPLOAD_SIZE` | `1024m` | No | Maximum request body size. Set the shared environment value as a bare MiB integer (default `1024`, upper bound `4096`); Compose passes it to Web with an `m` suffix. Invalid / over-limit value → container exits at startup |
+| `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE` | `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE` | `on` | No | Emit `SealForge-Job-Idempotency: v1` on `GET /api/v1/signing-permissions`. Set `off`/`false`/`0` while any older Web instance can receive `POST /api/v1/jobs`; enable only after all writers enforce the same idempotency contract. |
 | `HealthChecks:ArtifactStoragePath` / `HealthChecks__ArtifactStoragePath` | — | `<cwd>/artifacts` | No | Artifact storage path for health checks |
 | `HealthChecks:PgDataPath` / `HealthChecks__PgDataPath` | — | _(none)_ | No | PostgreSQL data directory for the disk health check; skipped when unset |
 | `HealthChecks:DiskDegradedUsageThreshold` / `HealthChecks__DiskDegradedUsageThreshold` | — | `0.90` | No | Disk usage ratio that triggers the public `Warning` health status |

@@ -15,6 +15,7 @@
 @inject SealForgeDbContext Db
 @inject AdminApiClientService ApiClientService
 @inject IAdminActionAuthorizationService AdminAuth
+@inject IRuntimeConfigurationService RuntimeConfiguration
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject DisplayTimeZoneFormatter DisplayTimeZone
@@ -189,6 +190,15 @@ else
             <div class="mb-3">
                 <MudTextField @bind-Value="createIpAllowlist" Variant="Variant.Outlined" FullWidth="true" Immediate="true" Label="@Localizer["AdminClients.IpAllowlistLabel"]" Placeholder="@Localizer["AdminClients.IpAllowlistPlaceholder"]" />
             </div>
+            <div class="mb-3">
+                <MudTextField @bind-Value="createRequestsPerMinuteOverride" Variant="Variant.Outlined" FullWidth="true"
+                              Immediate="true" InputType="InputType.Number"
+                              Label="@Localizer["AdminClients.ApiRateLimitOverride"]"
+                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]" />
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
+                    @Localizer["AdminClients.ApiRateLimitCreateHelper", RuntimeConfiguration.Current.ApiRateLimitRequestsPerMinute]
+                </MudText>
+            </div>
             </div>
             <div class="sf-modal__footer">
                 <div class="sf-modal__primary-actions">
@@ -237,6 +247,7 @@ else
                             <DetailField Label="@Localizer["AdminClients.Expires"]" Value="@DisplayTimeZone.Format(_selectedClient.ExpiresAt, missingValue: Localizer["AdminClients.NoExpiry"].Value)" />
                             <DetailField Label="@Localizer["ApiDocs.Scopes"]" Value="@(_selectedClient.Scopes ?? Localizer["AdminClients.NoScopesDetail"].Value)" />
                             <DetailField Label="@Localizer["AdminClients.IpAllowlist"]" Value="@(_selectedClient.IpAllowlist ?? Localizer["AdminClients.IpAllowlistAll"].Value)" />
+                            <DetailField Label="@Localizer["AdminClients.ApiRateLimitEffectiveLabel"]" Value="@ClientApiRateLimitText(_selectedClient)" />
                             <DetailField Label="@Localizer["AdminClients.SigningPermissions"]" Value="@SelectedPermissionSummary" />
                             <DetailField Label="@Localizer["AdminClients.ClientId"]" Value="@_selectedClient.Id.ToString()" Code="true" Full="true" />
                         </div>
@@ -332,6 +343,22 @@ else
                                 <MudTextField @bind-Value="_editIpAllowlist" Variant="Variant.Outlined" FullWidth="true"
                                               Immediate="true" Label="@Localizer["AdminClients.IpAllowlistLabel"]"
                                               Placeholder="@Localizer["AdminClients.IpAllowlistPlaceholder"]" />
+                            </MudItem>
+                            <MudItem xs="12" md="6">
+                                <MudTextField @bind-Value="_editRequestsPerMinuteOverride" Variant="Variant.Outlined" FullWidth="true"
+                                              Immediate="true" InputType="InputType.Number"
+                                              Label="@Localizer["AdminClients.ApiRateLimitOverride"]"
+                                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]" />
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
+                                    @EditApiRateLimitHelper
+                                </MudText>
+                            </MudItem>
+                            <MudItem xs="12" md="6" Class="d-flex align-center">
+                                <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Default"
+                                           Disabled="@string.IsNullOrWhiteSpace(_editRequestsPerMinuteOverride)"
+                                           OnClick="@(() => _editRequestsPerMinuteOverride = string.Empty)">
+                                    @Localizer["AdminClients.ResetRateLimitOverride"]
+                                </MudButton>
                             </MudItem>
                         </MudGrid>
                         <div class="sf-detail-actions mt-3">
@@ -485,6 +512,7 @@ else
     private Guid? createOwnerUserId;
     private IReadOnlyCollection<ApiScope> createScopes = new HashSet<ApiScope>();
     private string createIpAllowlist = string.Empty;
+    private string createRequestsPerMinuteOverride = string.Empty;
     private DateTime? createExpiry;
 
     // Manage dialog state
@@ -496,6 +524,15 @@ else
     private IReadOnlyCollection<ApiScope> _editScopes = new HashSet<ApiScope>();
     private DateTime? _editExpiry;
     private string _editIpAllowlist = string.Empty;
+    private string _editRequestsPerMinuteOverride = string.Empty;
+    private string _loadedClientName = string.Empty;
+    private string? _loadedScopesText;
+    private HashSet<ApiScope> _loadedScopes = new();
+    private DateTime? _loadedExpiry;
+    private DateTimeOffset? _loadedExpiresAt;
+    private string? _loadedIpAllowlist;
+    private int? _loadedRequestsPerMinuteOverride;
+    private Guid? _loadedOwnerUserId;
     private bool _showDeleteConfirmation;
     private bool _showDisableConfirmation;
 
@@ -549,8 +586,61 @@ else
             ? DisplayTimeZone.ToLocalDate(client.ExpiresAt.Value)
             : null;
         _editIpAllowlist = client.IpAllowlist ?? string.Empty;
+        _editRequestsPerMinuteOverride = client.RequestsPerMinuteOverride?.ToString(
+            System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+        _loadedClientName = client.Name;
+        _loadedScopesText = client.Scopes;
+        _loadedScopes = new HashSet<ApiScope>(ParseScopes(client.Scopes));
+        _loadedExpiry = _editExpiry;
+        _loadedExpiresAt = client.ExpiresAt;
+        _loadedIpAllowlist = client.IpAllowlist;
+        _loadedRequestsPerMinuteOverride = client.RequestsPerMinuteOverride;
+        _loadedOwnerUserId = client.OwnerUserId;
         _showDeleteConfirmation = false;
         _showDisableConfirmation = false;
+    }
+
+    private static bool TryParseRateLimitOverride(string? raw, out int? value)
+    {
+        value = null;
+        if (string.IsNullOrWhiteSpace(raw))
+            return true;
+
+        if (!int.TryParse(
+                raw.Trim(),
+                System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out var parsed) ||
+            parsed < ApiClient.RequestsPerMinuteOverrideMinimum ||
+            parsed > ApiClient.RequestsPerMinuteOverrideMaximum)
+        {
+            return false;
+        }
+
+        value = parsed;
+        return true;
+    }
+
+    private string ClientApiRateLimitText(ApiClient client)
+    {
+        var systemLimit = RuntimeConfiguration.Current.ApiRateLimitRequestsPerMinute;
+        var effective = client.ResolveRequestsPerMinute(systemLimit, out var overridden);
+        return overridden
+            ? Localizer["AdminClients.ApiRateLimitEffectiveOverride", effective, systemLimit].Value
+            : Localizer["AdminClients.ApiRateLimitEffectiveInherited", effective].Value;
+    }
+
+    private string EditApiRateLimitHelper
+    {
+        get
+        {
+            var systemLimit = RuntimeConfiguration.Current.ApiRateLimitRequestsPerMinute;
+            if (!TryParseRateLimitOverride(_editRequestsPerMinuteOverride, out var overridden))
+                return Localizer["AdminClients.ApiRateLimitInvalid"].Value;
+            return overridden is int value
+                ? Localizer["AdminClients.ApiRateLimitEffectiveOverride", value, systemLimit].Value
+                : Localizer["AdminClients.ApiRateLimitEffectiveInherited", systemLimit].Value;
+        }
     }
 
     private static bool IsValidIpAllowlist(string? value)
@@ -677,6 +767,7 @@ else
 
     private async Task LoadData()
     {
+        await RuntimeConfiguration.RefreshAsync();
         clients = await Db.ApiClients
             .Include(c => c.OwnerUser)
             .AsNoTracking()
@@ -805,6 +896,15 @@ else
         _editScopes = new HashSet<ApiScope>();
         _editExpiry = null;
         _editIpAllowlist = string.Empty;
+        _editRequestsPerMinuteOverride = string.Empty;
+        _loadedClientName = string.Empty;
+        _loadedScopesText = null;
+        _loadedScopes = new HashSet<ApiScope>();
+        _loadedExpiry = null;
+        _loadedExpiresAt = null;
+        _loadedIpAllowlist = null;
+        _loadedRequestsPerMinuteOverride = null;
+        _loadedOwnerUserId = null;
         _showDeleteConfirmation = false;
         _showDisableConfirmation = false;
         StatusMessage = null;
@@ -826,6 +926,7 @@ else
             : null;
         createScopes = new HashSet<ApiScope>();
         createIpAllowlist = string.Empty;
+        createRequestsPerMinuteOverride = string.Empty;
         createExpiry = null;
         showCreateDialog = true;
     }
@@ -873,6 +974,13 @@ else
                 return;
             }
 
+            if (!TryParseRateLimitOverride(createRequestsPerMinuteOverride, out _))
+            {
+                StatusMessage = Localizer["AdminClients.ApiRateLimitInvalid"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
             if (!await EnsureFreshMfaAsync(
                     CreateClientCore,
                     Localizer["AdminClients.MfaAction.Create"].Value))
@@ -914,12 +1022,20 @@ else
                 return;
             }
 
+            if (!TryParseRateLimitOverride(createRequestsPerMinuteOverride, out var requestsPerMinuteOverride))
+            {
+                StatusMessage = Localizer["AdminClients.ApiRateLimitInvalid"].Value;
+                StatusMessageIsError = true;
+                return;
+            }
+
             var result = await ApiClientService.CreateAsync(
                 createName.Trim(),
                 ownerUserId,
                 scopesString,
                 expiry,
-                string.IsNullOrWhiteSpace(createIpAllowlist) ? null : createIpAllowlist.Trim());
+                string.IsNullOrWhiteSpace(createIpAllowlist) ? null : createIpAllowlist.Trim(),
+                requestsPerMinuteOverride);
 
             if (result == null)
             {
@@ -1090,26 +1206,54 @@ else
                 return;
             }
 
-            var ownerChanged = manageOwnerUserId is Guid ownerId &&
-                ownerId != Guid.Empty &&
-                _selectedClient.OwnerUserId != ownerId;
-            if (ownerChanged &&
-                !await ApiClientService.AssignOwnerAsync(_selectedClient.Id, manageOwnerUserId!.Value))
+            if (!TryParseRateLimitOverride(_editRequestsPerMinuteOverride, out var requestsPerMinuteOverride))
             {
-                StatusMessage = Localizer["AdminClients.OwnerAssignFailed"].Value;
+                StatusMessage = Localizer["AdminClients.ApiRateLimitInvalid"].Value;
                 StatusMessageIsError = true;
                 return;
             }
 
-            var result = await ApiClientService.UpdateSettingsAsync(
-                _selectedClient.Id,
-                clientName,
-                scopes,
-                expiry,
-                ipAllowlist);
+            var ownerChanged = manageOwnerUserId is Guid ownerId &&
+                ownerId != Guid.Empty &&
+                _loadedOwnerUserId != ownerId;
+
+            // Send only fields edited in this form with the values loaded
+            // when it opened; settings, owner and audits commit together.
+            var patch = new ApiClientSettingsPatch(
+                NameChanged: !string.Equals(clientName, _loadedClientName, StringComparison.Ordinal),
+                Name: clientName,
+                ScopesChanged: !_editScopes.ToHashSet().SetEquals(_loadedScopes),
+                Scopes: scopes,
+                ExpiryChanged: _editExpiry != _loadedExpiry,
+                ExpiresAt: expiry,
+                IpAllowlistChanged: !string.Equals(ipAllowlist, _loadedIpAllowlist, StringComparison.Ordinal),
+                IpAllowlist: ipAllowlist,
+                RateLimitChanged: requestsPerMinuteOverride != _loadedRequestsPerMinuteOverride,
+                RequestsPerMinuteOverride: requestsPerMinuteOverride,
+                ExpectedName: _loadedClientName,
+                ExpectedScopes: _loadedScopesText,
+                ExpectedExpiresAt: _loadedExpiresAt,
+                ExpectedIpAllowlist: _loadedIpAllowlist,
+                ExpectedRequestsPerMinuteOverride: _loadedRequestsPerMinuteOverride,
+                ExpectedOwnerUserId: _loadedOwnerUserId,
+                OwnerChanged: ownerChanged,
+                OwnerUserId: manageOwnerUserId);
+            var result = await ApiClientService.UpdateSettingsAsync(_selectedClient.Id, patch);
             if (!result.Succeeded)
             {
-                StatusMessage = result.Error ?? Localizer["AdminClients.SettingsUpdateFailed"].Value;
+                if (result.Conflict)
+                {
+                    await RefreshClients();
+                    StatusMessage = Localizer["AdminClients.SettingsConflict"].Value;
+                }
+                else if (result.Error == AdminApiClientService.OwnerAssignmentError)
+                {
+                    StatusMessage = Localizer["AdminClients.OwnerAssignFailed"].Value;
+                }
+                else
+                {
+                    StatusMessage = result.Error ?? Localizer["AdminClients.SettingsUpdateFailed"].Value;
+                }
                 StatusMessageIsError = true;
                 return;
             }

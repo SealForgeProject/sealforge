@@ -1693,7 +1693,7 @@
     <value>Görünüm</value>
   </data>
   <data name="AdminSettings.Category.NupkgInnerSigning" xml:space="preserve">
-    <value>NUPKG İç İmzalama</value>
+    <value>Limitler</value>
   </data>
   <data name="AdminSettings.Retention.Description" xml:space="preserve">
     <value>Çıktı ve girdi artefaktları için temizleme davranışını yapılandırın.</value>
@@ -4219,7 +4219,7 @@
     <value>Hazır</value>
   </data>
   <data name="Jobs.Errors.InnerLimit" xml:space="preserve">
-    <value>İç dosya seçimi 64 giriş sınırını aşıyor.</value>
+    <value>İç dosya seçimi 256 girişlik kesin sınırı aşıyor.</value>
   </data>
   <data name="Jobs.Summary.CancelledAfterCommit" xml:space="preserve">
     <value>Toplu iş zaten tamamlanmıştı; işler kuyruğa alındı.</value>
@@ -4255,7 +4255,7 @@
     <value>Tam yollar</value>
   </data>
   <data name="ApiDocs.InnerModeNote" xml:space="preserve">
-    <value>Uzantı modu imzalı dosyaları korur. Tam yol modunda seçilen dosya zaten imzalıysa iş başarısız olur.</value>
+    <value>Uzantı modu imzalı dosyaları korur. Tam yol modunda seçilen dosya zaten imzalıysa iş başarısız olur. Her izin girdi, hedef, dosya başına ve toplam eşiklerini geçersiz kılabilir; varsayılan hedef eşiği 64, kesin teknik tavan 256'dır. İzin ver modu teknik tavanları kullanır; onay bunları aşamaz; sayısal değişiklikler yalnızca yeni işlere uygulanır.</value>
   </data>
   <data name="Jobs.Progress.Title" xml:space="preserve">
     <value>Canlı ilerleme</value>
@@ -4337,5 +4337,116 @@
   </data>
   <data name="Jobs.Progress.FilesTitle" xml:space="preserve">
     <value>{0} iç dosya</value>
+  </data>
+  <data name="AdminSettings.Limits.Description" xml:space="preserve">
+    <value>API trafiği ve NuGet paket içi imzalama güvenlik sınırları. Değişiklikler yeni isteklere ve işlere uygulanır.</value>
+  </data>
+  <data name="AdminSettings.Limits.ApiTrafficTitle" xml:space="preserve">
+    <value>API trafiği</value>
+  </data>
+  <data name="AdminSettings.Limits.ApiTrafficDescription" xml:space="preserve">
+    <value>API istemcisi başına 60 saniyelik kayan pencerede en fazla istek sayısı. İstemciler Yönetici → İstemciler bölümünde özel değer tanımlayabilir. Sıfır sınırsız değildir.</value>
+  </data>
+  <data name="AdminSettings.Limits.NuGetInnerTitle" xml:space="preserve">
+    <value>NuGet paket içi imzalama</value>
+  </data>
+  <data name="AdminSettings.Field.ApiRateLimitRequestsPerMinute" xml:space="preserve">
+    <value>API trafik sınırı (istek/dakika)</value>
+  </data>
+  <data name="AdminSettings.ResetApiRateLimitRequestsPerMinute" xml:space="preserve">
+    <value>API trafik sınırını önerilene sıfırla</value>
+  </data>
+  <data name="AdminSettings.Unit.RequestsPerMinute" xml:space="preserve">
+    <value>istek/dakika</value>
+  </data>
+  <data name="AdminSettings.Message.StaleReloaded" xml:space="preserve">
+    <value>Çalışma zamanı ayarları başka bir yönetici tarafından değiştirildi. Güncel değerler yüklendi; gözden geçirip tekrar kaydedin.</value>
+  </data>
+  <data name="AdminSettings.Message.SaveFailedUnknown" xml:space="preserve">
+    <value>Hiçbir değişiklik kaydedilmedi.</value>
+  </data>
+  <data name="AdminClients.ApiRateLimitOverride" xml:space="preserve">
+    <value>API trafik özel değeri (istek/dakika, isteğe bağlı)</value>
+  </data>
+  <data name="AdminClients.ApiRateLimitOverridePlaceholder" xml:space="preserve">
+    <value>Boş bırakılırsa sistem ayarını izler</value>
+  </data>
+  <data name="AdminClients.ApiRateLimitCreateHelper" xml:space="preserve">
+    <value>Boş bırakılırsa geçerli sistem sınırı olan dakikada {0} isteği izler. Dolu değer, sistem sınırıyla aynı olsa dahi sabit kalır.</value>
+  </data>
+  <data name="AdminClients.ApiRateLimitEffectiveLabel" xml:space="preserve">
+    <value>API trafik sınırı</value>
+  </data>
+  <data name="AdminClients.ApiRateLimitEffectiveOverride" xml:space="preserve">
+    <value>Özel değer: dakikada {0} istek (sistem varsayılanı: {1})</value>
+  </data>
+  <data name="AdminClients.ApiRateLimitEffectiveInherited" xml:space="preserve">
+    <value>Sistemden devralındı: dakikada {0} istek</value>
+  </data>
+  <data name="AdminClients.ApiRateLimitInvalid" xml:space="preserve">
+    <value>API trafik özel değeri 1 ile 10.000 arasında bir tam sayı olmalıdır.</value>
+  </data>
+  <data name="AdminClients.ResetRateLimitOverride" xml:space="preserve">
+    <value>Sistem varsayılanına dön</value>
+  </data>
+  <data name="AdminPermissions.Limits.CustomizedCount" xml:space="preserve">
+    <value>Limitler ({0} özelleştirilmiş)</value>
+  </data>
+  <data name="AdminPermissions.Limits.NoCustomized" xml:space="preserve">
+    <value>Limitler (sistem varsayılanları kullanılıyor)</value>
+  </data>
+  <data name="AdminPermissions.Limits.Hint" xml:space="preserve">
+    <value>Geçerli sistem ayarını izlemek için alanı boş bırakın. Özel değerler, sistem ayarıyla aynı olsa dahi sabit kalır. Sayısal değişiklikler yalnızca yeni gönderilen işleri etkiler.</value>
+  </data>
+  <data name="AdminPermissions.Limits.AllowPassive" xml:space="preserve">
+    <value>Bu izin teknik üst sınırlara kadar izin verir. “Sabit güvenlik üst sınırlarına kadar izin ver” seçiliyken aşağıdaki izin başına eşikler uygulanmaz.</value>
+  </data>
+  <data name="AdminPermissions.Limits.Effective" xml:space="preserve">
+    <value>Etkin: {0} {1} · Kaynak: {2}</value>
+  </data>
+  <data name="AdminPermissions.Limits.Source.System" xml:space="preserve">
+    <value>sistem</value>
+  </data>
+  <data name="AdminPermissions.Limits.Source.Permission" xml:space="preserve">
+    <value>izin özel değeri</value>
+  </data>
+  <data name="AdminPermissions.Limits.Source.HardCeiling" xml:space="preserve">
+    <value>teknik üst sınır</value>
+  </data>
+  <data name="AdminPermissions.ResetLimit.Entries" xml:space="preserve">
+    <value>Paket girdi sınırını sistem varsayılanına sıfırla</value>
+  </data>
+  <data name="AdminPermissions.ResetLimit.Targets" xml:space="preserve">
+    <value>Seçilen dosya sınırını sistem varsayılanına sıfırla</value>
+  </data>
+  <data name="AdminPermissions.ResetLimit.EntryMiB" xml:space="preserve">
+    <value>Dosya başına sınırı sistem varsayılanına sıfırla</value>
+  </data>
+  <data name="AdminPermissions.ResetLimit.TotalMiB" xml:space="preserve">
+    <value>Toplam sınırı sistem varsayılanına sıfırla</value>
+  </data>
+  <data name="AdminPermissions.LimitInvalid" xml:space="preserve">
+    <value>İzin verilen aralıkta bir tam sayı girin veya sistem ayarını izlemek için alanı boş bırakın.</value>
+  </data>
+  <data name="AdminPermissions.Reset" xml:space="preserve">
+    <value>Sıfırla</value>
+  </data>
+  <data name="ApiDocs.LimitsNote" xml:space="preserve">
+    <value>Her API istemcisinin 60 saniyelik kayan pencerede istek sınırı vardır (varsayılan dakikada 100 istek). Yönetici → İstemciler bölümündeki istemci özel değeri, sistem değeriyle aynı olsa dahi geçerlidir. Yönetici → Ayarlar → Limitler bölümü ayrıca izin başına NuGet iç imzalama eşiklerini yapılandırır; sayısal değişiklikler yalnızca yeni gönderilen işlere uygulanır.</value>
+  </data>
+  <data name="ApiDocs.IdempotencyDescription" xml:space="preserve">
+    <value>İsteğe bağlı istek başlığı: Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6". Her yeni artefakt/derleme için yeni bir anahtar üretin; yalnızca aynı HTTP gönderimini tekrarlarken kullanın. Çift tırnak içinde tek bir kanonik küçük harfli boş olmayan UUID gönderin. Aynı istek tekrarlandığında 200 ve Idempotency-Replayed: true döner; anahtar farklı dosya, izin veya seçim için kullanılırsa 422 ve IDEMPOTENCY_KEY_REUSED döner; henüz işlenen gönderim için 409, IDEMPOTENCY_IN_PROGRESS ve Retry-After dönebilir. Otomatik anahtarlı tekrar denemeleri etkinleştirmeden önce GET /api/v1/signing-permissions yanıtında SealForge-Job-Idempotency: v1 başlığını zorunlu tutun; karma sürüm geçişlerinde veya eski sunucularda bu başlık bulunmaz. Ham API anahtarları ve tekrar anahtarları asla günlüğe yazılmaz.</value>
+  </data>
+  <data name="ApiDocs.OutputDigestNote" xml:space="preserve">
+    <value>outputSha256 yalnızca sahibi olunan, çıktı referansı sona ermemiş ve geçerli kayıtlı özeti bulunan ReadyForDownload işinde bulunur. Özeti olmayan eski işlerde alan bulunmaz. Durum sorgusu artefaktı okumaz ve saklama süresini değiştirmez; özet indirme izni vermez. Gönderim, iptal ve tekrar gönderim yanıtlarında bu alan bulunmaz.</value>
+  </data>
+  <data name="ApiDocs.DownloadVerification" xml:space="preserve">
+    <value>Yanıt gövdesi imzalı ikili dosyadır; özgün dosya adı Content-Disposition başlığında döner. Yerel dosyayı değiştirmeden önce iş durumundan outputSha256 değerini okuyun, indirmeyi aynı dizindeki benzersiz bir geçici dosyaya akıtın, baytların SHA-256 değerini hesaplayın ve yalnızca tam eşleşmede dosyayı hedefin üzerine atomik olarak taşıyın. Eksik veya geçersiz özet, HTTP hatası, kesik aktarım ya da uyuşmazlıkta geçici dosyayı silin, asıl dosyayı koruyun ve hata koduyla çıkın. Başarısız doğrulamayı kurtarmak için yeni iş açmayın.</value>
+  </data>
+  <data name="Jobs.NewJob.InnerSelectionLimited" xml:space="preserve">
+    <value>{0} imzalanabilir iç dosya bulundu. Bu izin en fazla {1} hedef seçimine izin verir; {2} dosya seçilmeden kalır ve eklenemez.</value>
+  </data>
+  <data name="AdminClients.SettingsConflict" xml:space="preserve">
+    <value>İstemci ayarları başka bir yönetici tarafından değiştirildi. Güncel değerler yüklendi; gözden geçirip tekrar kaydedin.</value>
   </data>
 </root>

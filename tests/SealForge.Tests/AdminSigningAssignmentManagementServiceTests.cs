@@ -250,6 +250,114 @@ public sealed class AdminSigningAssignmentManagementServiceTests
         Assert.Empty(audit.Records);
     }
 
+    [Fact]
+    public async Task CreateAndNumericUpdate_StoreOverridesWithoutChangingAuthorizationRevision()
+    {
+        await using var db = CreateDbContext();
+        var admin = new User("Admin", isAdmin: true);
+        var target = new User("Target");
+        var (certificate, _) = AddEnrolledCertificate(db);
+        db.Users.AddRange(admin, target);
+        await db.SaveChangesAsync();
+        var audit = new StubAuditService();
+        var service = CreateService(db, FreshAdmin(admin.Id), audit);
+
+        var created = await service.CreateAsync(new SigningAssignmentChange(
+            "Windows signing", target.Id, null, certificate.Id, Enabled: true,
+            NupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxTargets: 16)));
+        var assignment = await db.SigningAssignments.SingleAsync();
+        var revision = assignment.Revision;
+
+        var updated = await service.UpdateAsync(assignment.Id, new SigningAssignmentChange(
+            assignment.Name, target.Id, null, certificate.Id, Enabled: true,
+            NupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxTargets: 96, MaxEntries: 600)));
+
+        Assert.True(created.Succeeded);
+        Assert.True(updated.Succeeded);
+        Assert.True(updated.Changed);
+        Assert.Equal(revision, assignment.Revision);
+        Assert.Equal(96, assignment.NupkgInnerMaxTargets);
+        Assert.Equal(600, assignment.NupkgInnerMaxEntries);
+        Assert.Contains(audit.Records, record =>
+            record.EventType == AuditEventTypes.SigningAssignmentUpdated &&
+            Equals(record.Metadata!["nupkgInnerMaxTargets"], 96));
+    }
+
+    [Fact]
+    public async Task SetEnabled_PreservesOverrides_ButPrincipalTransferClearsThem()
+    {
+        await using var db = CreateDbContext();
+        var admin = new User("Admin", isAdmin: true);
+        var target = new User("Target");
+        var replacement = new User("Replacement");
+        var (certificate, _) = AddEnrolledCertificate(db);
+        var assignment = new SigningAssignment("Windows signing");
+        assignment.Configure("Windows signing", target.Id, null, certificate.Id, true,
+            nupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxTargets: 32));
+        db.AddRange(admin, target, replacement, assignment);
+        await db.SaveChangesAsync();
+        var audit = new StubAuditService();
+        var service = CreateService(db, FreshAdmin(admin.Id), audit);
+
+        var disabled = await service.SetEnabledAsync(assignment.Id, false);
+        Assert.True(disabled.Succeeded);
+        Assert.Equal(32, assignment.NupkgInnerMaxTargets);
+
+        var transfer = await service.UpdateAsync(assignment.Id, new SigningAssignmentChange(
+            assignment.Name, replacement.Id, null, certificate.Id, Enabled: false,
+            NupkgInnerLimitPolicy: assignment.NupkgInnerLimitPolicy,
+            NupkgInnerLimitOverrides: assignment.GetNupkgInnerLimitOverrides()));
+
+        Assert.True(transfer.Succeeded);
+        Assert.Equal(replacement.Id, assignment.UserId);
+        Assert.Null(assignment.NupkgInnerMaxTargets);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RejectsInvalidThresholdWithoutMutation()
+    {
+        await using var db = CreateDbContext();
+        var admin = new User("Admin", isAdmin: true);
+        var target = new User("Target");
+        var (certificate, _) = AddEnrolledCertificate(db);
+        db.Users.AddRange(admin, target);
+        await db.SaveChangesAsync();
+        var audit = new StubAuditService();
+        var service = CreateService(db, FreshAdmin(admin.Id), audit);
+
+        var result = await service.CreateAsync(new SigningAssignmentChange(
+            "Windows signing", target.Id, null, certificate.Id, Enabled: true,
+            NupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxTargets: 257)));
+
+        Assert.False(result.Succeeded);
+        Assert.Empty(await db.SigningAssignments.ToListAsync());
+        Assert.Empty(audit.Records);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TokenMigrationPreservesThresholds()
+    {
+        await using var db = CreateDbContext();
+        var admin = new User("Admin", isAdmin: true);
+        var target = new User("Target");
+        var (certificate, token) = AddEnrolledCertificate(db);
+        var replacement = SigningTestInventory.Certificate(token, "Replacement");
+        var assignment = new SigningAssignment("Windows signing");
+        assignment.Configure("Windows signing", target.Id, null, certificate.Id, true,
+            nupkgInnerLimitOverrides: new NupkgInnerLimitOverrides(MaxEntries: 1200, MaxTotalMiB: 2048));
+        db.AddRange(admin, target, replacement, assignment);
+        await db.SaveChangesAsync();
+        var service = CreateService(db, FreshAdmin(admin.Id), new StubAuditService());
+
+        var result = await service.UpdateAsync(assignment.Id, new SigningAssignmentChange(
+            assignment.Name, target.Id, null, replacement.Id, Enabled: true));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(replacement.Id, assignment.TokenCertificateId);
+        Assert.Equal(1200, assignment.NupkgInnerMaxEntries);
+        Assert.Equal(2048, assignment.NupkgInnerMaxTotalMiB);
+    }
+
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()

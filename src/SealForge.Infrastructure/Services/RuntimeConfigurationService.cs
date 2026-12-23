@@ -103,6 +103,122 @@ public sealed class RuntimeConfigurationService : IRuntimeConfigurationService
             !string.Equals(oldValue, normalizedValue, StringComparison.Ordinal));
     }
 
+    public async Task<RuntimeConfigurationBatchSaveResult> SetValuesAsync(
+        IReadOnlyList<RuntimeConfigurationValueEdit> edits,
+        Guid? actorUserId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(edits);
+        if (edits.Count == 0)
+            return new RuntimeConfigurationBatchSaveResult(true, false, [], null);
+
+        var uniqueKeys = new HashSet<string>(StringComparer.Ordinal);
+        var normalized = new List<(RuntimeConfigurationDefinition Definition, string Key, string Expected, string Value)>();
+        foreach (var edit in edits)
+        {
+            if (!uniqueKeys.Add(edit.Key))
+                throw new ArgumentException($"Duplicate runtime configuration key '{edit.Key}'.");
+            var definition = RuntimeConfigurationDefaults.GetDefinition(edit.Key);
+            normalized.Add((
+                definition,
+                definition.Key,
+                edit.ExpectedValue,
+                NormalizeValue(definition, edit.Value)));
+        }
+
+        using var scope = _scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        await using var transaction = db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        try
+        {
+            if (db.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL" && transaction is not null)
+            {
+                // Serialize config mutations even when a key row does not exist yet.
+                await db.Database.ExecuteSqlRawAsync(
+                    "SELECT pg_advisory_xact_lock(1836412520)",
+                    cancellationToken);
+            }
+
+            var rows = await db.RuntimeConfigurations.ToListAsync(cancellationToken);
+            var current = BuildSnapshot(rows);
+            var changes = new List<RuntimeConfigurationChange>();
+
+            foreach (var edit in normalized)
+            {
+                if (!string.Equals(
+                        RuntimeConfigurationSnapshotValues.Format(current, edit.Key),
+                        edit.Expected,
+                        StringComparison.Ordinal))
+                {
+                    if (transaction is not null)
+                        await transaction.RollbackAsync(CancellationToken.None);
+                    Volatile.Write(ref _current, current);
+                    return new RuntimeConfigurationBatchSaveResult(
+                        false,
+                        true,
+                        [],
+                        "Runtime configuration changed since it was loaded. Reload settings and try again.");
+                }
+
+                var oldValue = RuntimeConfigurationSnapshotValues.Format(current, edit.Key);
+                if (string.Equals(oldValue, edit.Value, StringComparison.Ordinal))
+                    continue;
+
+                var row = rows.FirstOrDefault(configuration => configuration.Key == edit.Key);
+                if (row is null)
+                {
+                    row = new RuntimeConfiguration(
+                        edit.Key,
+                        edit.Value,
+                        edit.Definition.Description,
+                        isRuntimeModifiable: true);
+                    db.RuntimeConfigurations.Add(row);
+                    rows.Add(row);
+                }
+                else
+                {
+                    if (!row.IsRuntimeModifiable)
+                    {
+                        throw new InvalidOperationException(
+                            $"Runtime configuration '{edit.Key}' is not modifiable.");
+                    }
+
+                    row.SetValue(edit.Value);
+                }
+
+                changes.Add(new RuntimeConfigurationChange(edit.Key, oldValue, edit.Value, true));
+                db.AuditEvents.Add(AuditEventFactory.Create(new AuditRecord(
+                    "RuntimeConfiguration",
+                    AuditEventTypes.RuntimeConfigurationChanged,
+                    AuditOutcomes.Success,
+                    AuditActorTypes.AdminUser,
+                    ActorUserId: actorUserId,
+                    Metadata: new Dictionary<string, object?>
+                    {
+                        ["key"] = edit.Key,
+                        ["oldValue"] = oldValue,
+                        ["newValue"] = edit.Value
+                    })));
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken);
+
+            Volatile.Write(ref _current, BuildSnapshot(rows));
+            return new RuntimeConfigurationBatchSaveResult(true, false, changes, null);
+        }
+        catch
+        {
+            if (transaction is not null)
+                await transaction.RollbackAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
+            throw;
+        }
+    }
+
     private static RuntimeConfigurationSnapshot BuildSnapshot(
         IReadOnlyCollection<RuntimeConfiguration> rows)
     {
@@ -183,7 +299,12 @@ public sealed class RuntimeConfigurationService : IRuntimeConfigurationService
                 Read(RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBKey),
                 defaults.NupkgInnerMaxTotalMiB,
                 RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMinimum,
-                RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum));
+                RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum),
+            ApiRateLimitRequestsPerMinute: ParseInt(
+                Read(RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey),
+                defaults.ApiRateLimitRequestsPerMinute,
+                RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMinimum,
+                RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMaximum));
     }
 
     private static string NormalizeValue(RuntimeConfigurationDefinition definition, string value)

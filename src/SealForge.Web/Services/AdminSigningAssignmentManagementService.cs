@@ -107,6 +107,8 @@ public sealed class AdminSigningAssignmentManagementService(
             return SigningAssignmentManagementResult.Failure("Permission name is required and must not exceed 255 characters.");
         if (change.UserId.HasValue == change.ApiClientId.HasValue || change.UserId == Guid.Empty || change.ApiClientId == Guid.Empty)
             return SigningAssignmentManagementResult.Failure("Exactly one user or client must be assigned.");
+        if (change.NupkgInnerLimitOverrides?.Validate() is { } limitError)
+            return SigningAssignmentManagementResult.Failure(limitError);
         if (change.UserId.HasValue && !await db.Users.AsNoTracking().AnyAsync(u => u.Id == change.UserId && (!change.Enabled || u.Enabled), ct))
             return SigningAssignmentManagementResult.Failure("Assigned user was not found or is disabled.");
         if (change.ApiClientId.HasValue)
@@ -142,10 +144,19 @@ public sealed class AdminSigningAssignmentManagementService(
         if (await db.SigningAssignments.AsNoTracking().AnyAsync(p => p.Id != id && p.UserId == change.UserId &&
             p.ApiClientId == change.ApiClientId && p.TokenCertificateId == certificate.Id, ct))
             return SigningAssignmentManagementResult.Failure("This principal already has a permission for this certificate. Edit the existing permission.");
+        var principalTransferred = assignment is not null &&
+            (assignment.UserId.HasValue || assignment.ApiClientId.HasValue) &&
+            (assignment.UserId != change.UserId || assignment.ApiClientId != change.ApiClientId);
+        var desiredOverrides = principalTransferred
+            ? NupkgInnerLimitOverrides.Empty
+            : change.NupkgInnerLimitOverrides ??
+              assignment?.GetNupkgInnerLimitOverrides() ??
+              NupkgInnerLimitOverrides.Empty;
         if (assignment is not null && assignment.Name == change.Name.Trim() && assignment.UserId == change.UserId &&
             assignment.ApiClientId == change.ApiClientId && assignment.TokenCertificateId == certificate.Id &&
             assignment.Enabled == change.Enabled && assignment.RequiresAdminApproval == change.RequiresAdminApproval &&
-            assignment.NupkgInnerLimitPolicy == change.NupkgInnerLimitPolicy)
+            assignment.NupkgInnerLimitPolicy == change.NupkgInnerLimitPolicy &&
+            assignment.GetNupkgInnerLimitOverrides() == desiredOverrides)
             return SigningAssignmentManagementResult.Success(assignment.Id, false);
         var currentGuard = await sessionGuard.AuthorizeAsync("SigningPermission", requireAdmin: true, requireMfaFresh: true, ct);
         var currentAuth = await authorizationService.GetCurrentAsync();
@@ -192,6 +203,7 @@ public sealed class AdminSigningAssignmentManagementService(
                 return SigningAssignmentManagementResult.Failure(
                     "This principal already has a permission for this certificate. Edit the existing permission.");
 
+            var previousRevision = assignment.Revision;
             assignment.Configure(
                 change.Name,
                 change.UserId,
@@ -199,7 +211,8 @@ public sealed class AdminSigningAssignmentManagementService(
                 certificate.Id,
                 change.Enabled,
                 change.RequiresAdminApproval,
-                change.NupkgInnerLimitPolicy);
+                change.NupkgInnerLimitPolicy,
+                desiredOverrides);
             if (!id.HasValue) db.SigningAssignments.Add(assignment);
             await db.SaveChangesAsync(ct);
             await auditService.RecordAuditAsync(new AuditRecord("SigningPermission",
@@ -208,7 +221,12 @@ public sealed class AdminSigningAssignmentManagementService(
                 Metadata: new Dictionary<string, object?> { ["assignmentId"] = assignment.Id, ["certificateId"] = certificate.Id,
                     ["userId"] = change.UserId, ["apiClientId"] = change.ApiClientId, ["enabled"] = change.Enabled,
                     ["requiresAdminApproval"] = change.RequiresAdminApproval,
-                    ["nupkgInnerLimitPolicy"] = change.NupkgInnerLimitPolicy.ToString() }), ct);
+                    ["nupkgInnerLimitPolicy"] = change.NupkgInnerLimitPolicy.ToString(),
+                    ["nupkgInnerMaxEntries"] = assignment.NupkgInnerMaxEntries,
+                    ["nupkgInnerMaxTargets"] = assignment.NupkgInnerMaxTargets,
+                    ["nupkgInnerMaxEntryMiB"] = assignment.NupkgInnerMaxEntryMiB,
+                    ["nupkgInnerMaxTotalMiB"] = assignment.NupkgInnerMaxTotalMiB,
+                    ["numericLimitRevisionPreserved"] = previousRevision == assignment.Revision }), ct);
             if (transaction is not null)
                 await transaction.CommitAsync(ct);
         }

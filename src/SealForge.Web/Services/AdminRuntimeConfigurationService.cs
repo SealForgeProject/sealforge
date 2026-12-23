@@ -40,4 +40,27 @@ public sealed class AdminRuntimeConfigurationService(
 
         return await runtimeConfiguration.SetValueAsync(key, value, cancellationToken);
     }
+
+    public async Task<RuntimeConfigurationBatchSaveResult> SaveAsync(
+        IReadOnlyList<RuntimeConfigurationValueEdit> edits,
+        CancellationToken cancellationToken = default)
+    {
+        var guard = await sessionGuard.AuthorizeAsync(
+            "RuntimeConfiguration",
+            requireAdmin: true,
+            requireMfaFresh: true,
+            cancellationToken);
+        var authorization = await adminAuthorization.GetCurrentAsync();
+        if (!guard.IsAuthorized ||
+            !authorization.IsAdmin ||
+            !authorization.IsMfaAuthenticated ||
+            !authorization.IsMfaFresh ||
+            !Guid.TryParse(authorization.AdminUserId, out var actorUserId))
+        {
+            throw new InvalidOperationException(
+                "A fresh MFA-authenticated administrator session is required.");
+        }
+
+        return await runtimeConfiguration.SetValuesAsync(edits, actorUserId, cancellationToken);
+    }
 }

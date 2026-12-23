@@ -18,7 +18,7 @@ public static class DbRoleBootstrapper
     private static readonly string[] WorkerTablePrivileges =
     [
         "SELECT ON signing_jobs",
-        "UPDATE (\"Status\", \"FailureReason\", \"FailureDetail\", \"ErrorCode\", \"InputArtifactReference\", \"OutputArtifactReference\", \"LeasedBy\", \"LeasedAt\", \"LeaseExpiresAt\", \"AttemptCount\", \"DownloadedAt\", \"ArtifactExpiresAt\", \"CompletedAt\") ON signing_jobs",
+        "UPDATE (\"Status\", \"FailureReason\", \"FailureDetail\", \"ErrorCode\", \"InputArtifactReference\", \"OutputArtifactReference\", \"OutputSha256\", \"LeasedBy\", \"LeasedAt\", \"LeaseExpiresAt\", \"AttemptCount\", \"DownloadedAt\", \"ArtifactExpiresAt\", \"CompletedAt\") ON signing_jobs",
         "SELECT, INSERT, UPDATE, DELETE ON job_events",
         "SELECT, INSERT, UPDATE ON key_access_states",
         "SELECT ON runtime_configuration",

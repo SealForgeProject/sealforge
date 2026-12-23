@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SealForge.Application;
 using SealForge.Application.Interfaces;
 using SealForge.Domain.Entities;
 using SealForge.Domain.Enums;
@@ -325,6 +326,8 @@ public class HealthEndpointIntegrationTests
         // Factory with a tight rate limit: 2 requests per 60s
         var (factory, healthKey, _) = CreateFactoryWithApiKeys(
             allHealthy: true, maxRequests: 2, windowSeconds: 60);
+        await factory.Services.GetRequiredService<IRuntimeConfigurationService>()
+            .RefreshAsync();
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", healthKey);
@@ -492,6 +495,11 @@ public class HealthEndpointIntegrationTests
             var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
             db.AuthRealms.Add(new AuthRealm("Local Realm", AuthRealmProviderType.Local));
             db.RuntimeConfigurations.Add(new RuntimeConfiguration("SetupCompleted", "TRUE"));
+            db.RuntimeConfigurations.Add(new RuntimeConfiguration(
+                RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey,
+                maxRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "Test rate limit",
+                isRuntimeModifiable: true));
             db.ApiClients.Add(new ApiClient(
                 "health-reader", healthPrefix, healthHash,
                 ApiScope.HealthRead.GetName()));

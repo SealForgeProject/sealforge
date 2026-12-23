@@ -89,6 +89,15 @@ builder.Services.AddDbContext<SealForgeDbContext>((serviceProvider, options) =>
 builder.Services.AddSingleton<IRuntimeConfigurationService, RuntimeConfigurationService>();
 builder.Services.AddSingleton<DisplayTimeZoneFormatter>();
 
+// Advertise optional job idempotency on the permissions endpoint unless the
+// operator sets SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=off during a mixed rollout.
+var jobIdempotencyAdvertiseValue =
+    builder.Configuration["SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE"] ?? "on";
+var advertiseJobIdempotency =
+    !string.Equals(jobIdempotencyAdvertiseValue, "off", StringComparison.OrdinalIgnoreCase) &&
+    !string.Equals(jobIdempotencyAdvertiseValue, "false", StringComparison.OrdinalIgnoreCase) &&
+    jobIdempotencyAdvertiseValue != "0";
+
 // Advisory release check; enabled unless the operator sets
 // SEALFORGE_UPDATE_CHECK=off. Network failures leave the previous snapshot.
 var updateCheckValue = builder.Configuration["SEALFORGE_UPDATE_CHECK"] ?? "on";
@@ -165,7 +174,9 @@ builder.Services.AddSingleton<MfaReVerificationTicketStore>();
 builder.Services.AddSingleton<JobDownloadTicketStore>();
 builder.Services.AddSingleton<ISessionActivityStore, SessionActivityStore>();
 builder.Services.AddSingleton<IApiClientRateLimiter>(_ =>
-    new InMemoryApiClientRateLimiter(maxRequests: 100, windowSeconds: 60));
+    new InMemoryApiClientRateLimiter(
+        maxRequests: RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault,
+        windowSeconds: RuntimeConfigurationDefaults.ApiRateLimitWindowSeconds));
 // Active blocks survive restarts through IActiveRateLimitBlockStore; the
 // counters behind those blocks stay process-local.
 builder.Services.AddSingleton<IActiveRateLimitBlockStore, EfActiveRateLimitBlockStore>();
@@ -531,6 +542,9 @@ if (!app.Environment.IsEnvironment("IntegrationTest"))
             var workerDbPassword = builder.Configuration["WorkerDbPassword"]
                 ?? "sealforge_worker_pw";
             await DatabaseStartupInitializer.InitializeAsync(db, workerDbPassword);
+            // Load persisted runtime limits before the first API request; the
+            // in-process snapshot starts with compiled defaults until refreshed.
+            await app.Services.GetRequiredService<IRuntimeConfigurationService>().RefreshAsync();
             app.Logger.LogInformation("Database migrations applied, local authentication realm verified, worker role ensured");
         }
         catch (Exception ex)
@@ -660,12 +674,24 @@ app.MapGet("/health", async (
             return;
         }
 
-        // Rate-limited API key → 429 (handler already consumed the token;
-        // the response writer surfaces the handler's rate-limit decision)
-        if (authResult.Failure?.Message == "Rate limit exceeded")
+        // Rate-limited API key → 429 with the handler's retry decision
+        if (authResult.Failure?.Message == ApiKeyAuthenticationHandler.RateLimitExceededMessage)
         {
-            context.Response.StatusCode = 429;
-            await context.Response.WriteAsJsonAsync(new { error = "Rate limit exceeded" });
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            if (context.Items.TryGetValue(
+                    ApiKeyAuthenticationHandler.RateLimitRetryAfterSecondsItemKey,
+                    out var retryValue) &&
+                retryValue is int retryAfterSeconds)
+            {
+                context.Response.Headers.RetryAfter =
+                    retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+            }
+
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "Rate limit exceeded.",
+                errorCode = "API_RATE_LIMITED"
+            });
             return;
         }
     }
@@ -764,7 +790,7 @@ static (ArtifactType Types, string? Error) ParseInnerExtensions(StringValues val
 /// </summary>
 static (IReadOnlyList<string> Entries, string? Error) ParseInnerEntries(StringValues values)
 {
-    const int maxEntries = 64;
+    const int maxEntries = RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMaximum;
     var entries = new List<string>();
 
     foreach (var entry in values)
@@ -793,6 +819,185 @@ static (IReadOnlyList<string> Entries, string? Error) ParseInnerEntries(StringVa
     }
 
     return (entries, null);
+}
+
+static bool TryParseIdempotencyKey(HttpRequest request, out Guid? key, out string? error)
+{
+    key = null;
+    error = null;
+    if (!request.Headers.TryGetValue("Idempotency-Key", out var values))
+        return true;
+    if (values.Count != 1)
+    {
+        error = "Idempotency-Key must be supplied exactly once.";
+        return false;
+    }
+
+    var raw = values[0];
+    if (string.IsNullOrEmpty(raw) || raw.Length != 38 || raw[0] != '"' || raw[^1] != '"' ||
+        !Guid.TryParseExact(raw[1..^1], "D", out var parsed) ||
+        parsed == Guid.Empty ||
+        !string.Equals(raw[1..^1], parsed.ToString("D"), StringComparison.Ordinal))
+    {
+        error = "Idempotency-Key must be a single canonical quoted lowercase UUID, for example \"ea33b744-f128-4a99-bdab-53ac302610b6\".";
+        return false;
+    }
+
+    key = parsed;
+    return true;
+}
+
+static PostgresException? FindPostgresException(Exception exception)
+{
+    var current = exception;
+    while (current is not null)
+    {
+        if (current is PostgresException postgres)
+            return postgres;
+        current = current.InnerException;
+    }
+    return null;
+}
+
+static bool IsIdempotencyUniqueViolation(DbUpdateException exception) =>
+    FindPostgresException(exception) is
+    {
+        SqlState: PostgresErrorCodes.UniqueViolation,
+        ConstraintName: "IX_signing_jobs_ApiClientId_IdempotencyKey"
+    };
+
+static async Task<SigningJob?> LoadJobByKeyFreshAsync(
+    IServiceScopeFactory scopeFactory,
+    Guid clientId,
+    Guid key,
+    CancellationToken cancellationToken)
+{
+    using var scope = scopeFactory.CreateScope();
+    var freshDb = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+    return await freshDb.SigningJobs.AsNoTracking()
+        .SingleOrDefaultAsync(
+            job => job.ApiClientId == clientId && job.IdempotencyKey == key,
+            cancellationToken);
+}
+
+static async Task<SigningJob?> TryLoadJobByKeyFreshAsync(
+    IServiceScopeFactory scopeFactory,
+    Guid clientId,
+    Guid key)
+{
+    try
+    {
+        return await LoadJobByKeyFreshAsync(scopeFactory, clientId, key, CancellationToken.None);
+    }
+    catch
+    {
+        return null;
+    }
+}
+
+static async Task<SigningJob?> TryLoadJobByInputFreshAsync(
+    IServiceScopeFactory scopeFactory,
+    string inputArtifactReference)
+{
+    try
+    {
+        using var scope = scopeFactory.CreateScope();
+        var freshDb = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        return await freshDb.SigningJobs.AsNoTracking()
+            .SingleOrDefaultAsync(
+                job => job.InputArtifactReference == inputArtifactReference,
+                CancellationToken.None);
+    }
+    catch
+    {
+        return null;
+    }
+}
+
+static async Task<bool> IsInputUnreferencedInFreshContextAsync(
+    IServiceScopeFactory scopeFactory,
+    string inputArtifactReference)
+{
+    try
+    {
+        using var scope = scopeFactory.CreateScope();
+        var freshDb = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        return !await freshDb.SigningJobs.AsNoTracking()
+            .AnyAsync(
+                job => job.InputArtifactReference == inputArtifactReference,
+                CancellationToken.None);
+    }
+    catch
+    {
+        // Ambiguous persistence must preserve the artifact for the orphan sweep.
+        return false;
+    }
+}
+
+static async Task<IResult?> BuildIdempotentReplayResultAsync(
+    HttpContext httpContext,
+    SigningJob existing,
+    string requestDigest,
+    Guid clientId,
+    ISigningPermissionAuthorizationService permissions,
+    IAuditService auditService,
+    CancellationToken cancellationToken)
+{
+    if (!string.Equals(existing.IdempotencyRequestDigest, requestDigest, StringComparison.Ordinal))
+    {
+        await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Conflict, 422,
+            jobId: existing.Id,
+            clientCorrelationId: existing.ClientCorrelationId,
+            metadata: new Dictionary<string, object?>
+            {
+                ["reason"] = "Idempotency key reused with a different request",
+                ["errorCode"] = "IDEMPOTENCY_KEY_REUSED"
+            }, cancellationToken: cancellationToken);
+        return Results.Json(
+            new
+            {
+                error = "Idempotency-Key was already used for a different signing request.",
+                errorCode = "IDEMPOTENCY_KEY_REUSED"
+            },
+            statusCode: StatusCodes.Status422UnprocessableEntity);
+    }
+
+    var existingAssignmentId = existing.SigningAssignmentId;
+    var replayAuthorized = existingAssignmentId.HasValue &&
+        existing.ApiClientId == clientId &&
+        existing.UserId is null;
+    if (replayAuthorized)
+    {
+        var decision = await permissions.AuthorizeAsync(
+            existingAssignmentId!.Value, null, clientId, cancellationToken);
+        replayAuthorized = decision.IsAuthorized && decision.MatchesJob(existing);
+    }
+
+    if (!replayAuthorized)
+    {
+        await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Denied, 403,
+            jobId: existing.Id,
+            clientCorrelationId: existing.ClientCorrelationId,
+            metadata: new Dictionary<string, object?>
+            {
+                ["reason"] = "Existing idempotent job permission is no longer valid"
+            }, cancellationToken: cancellationToken);
+        return Results.Json(
+            new { error = "Signing permission denied." },
+            statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Replayed, 200,
+        jobId: existing.Id,
+        clientCorrelationId: existing.ClientCorrelationId,
+        metadata: new Dictionary<string, object?>
+        {
+            ["reason"] = "Idempotent replay",
+            ["idempotencyReplayed"] = true
+        }, cancellationToken: cancellationToken);
+    httpContext.Response.Headers["Idempotency-Replayed"] = "true";
+    httpContext.Response.Headers.Location = $"/api/v1/jobs/{existing.Id}";
+    return Results.Ok(SigningJobStatusResponse.FromSubmission(existing));
 }
 
 static Guid? GetInteractiveAdminUserId(ClaimsPrincipal principal)
@@ -1041,6 +1246,8 @@ v1Api.MapGet("/signing-permissions", async (HttpContext context, SealForgeDbCont
 {
     if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var clientId))
         return Results.Json(new { error = "API client identity is required." }, statusCode: StatusCodes.Status403Forbidden);
+    if (advertiseJobIdempotency)
+        context.Response.Headers["SealForge-Job-Idempotency"] = "v1";
     var ids = await db.SigningAssignments.AsNoTracking().Where(p => p.ApiClientId == clientId && p.Enabled)
         .Select(p => p.Id).ToListAsync(ct);
     var allowed = new List<object>();
@@ -1059,6 +1266,7 @@ v1Api.MapPost("/jobs", async (
     HttpContext httpContext,
     IAuditService auditService,
     SealForgeDbContext db,
+    IServiceScopeFactory scopeFactory,
     IArtifactStorage storage,
     IArtifactTypeDetector detector,
     ISigningPermissionAuthorizationService permissions,
@@ -1072,7 +1280,30 @@ v1Api.MapPost("/jobs", async (
         return Results.BadRequest(new { error = "Expected multipart/form-data." });
     }
 
+    if (!TryParseIdempotencyKey(request, out var idempotencyKey, out var idempotencyError))
+    {
+        await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Failure, 400,
+            metadata: new Dictionary<string, object?> { ["reason"] = "Invalid Idempotency-Key header" }, cancellationToken: ct);
+        return Results.BadRequest(new { error = idempotencyError });
+    }
+
     var form = await request.ReadFormAsync(ct);
+    if (idempotencyKey.HasValue)
+    {
+        if (form.Files.Count != 1 || form.Files.GetFile("artifact") is null)
+        {
+            await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Failure, 400,
+                metadata: new Dictionary<string, object?> { ["reason"] = "Keyed request must contain exactly one artifact" }, cancellationToken: ct);
+            return Results.BadRequest(new { error = "Exactly one artifact is required when Idempotency-Key is used." });
+        }
+        if (form["clientCorrelationId"].Count > 1)
+        {
+            await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Failure, 400,
+                metadata: new Dictionary<string, object?> { ["reason"] = "Repeated clientCorrelationId in keyed request" }, cancellationToken: ct);
+            return Results.BadRequest(new { error = "clientCorrelationId must be provided at most once when Idempotency-Key is used." });
+        }
+    }
+
     var file = form.Files["artifact"];
     var clientCorrelationId = form["clientCorrelationId"].FirstOrDefault();
     if (clientCorrelationId is { Length: > 255 })
@@ -1136,6 +1367,34 @@ v1Api.MapPost("/jobs", async (
         return Results.Json(new { error = $"Artifact size ({file.Length:N0} bytes) exceeds the configured maximum upload size ({maxUploadSizeBytes:N0} bytes)." }, statusCode: 413);
     }
 
+    string? requestDigest = null;
+    if (idempotencyKey is Guid key && apiClientId is Guid ownerClientId)
+    {
+        await using var hashStream = file.OpenReadStream();
+        requestDigest = await JobRequestDigest.ComputeAsync(
+            hashStream,
+            file.FileName,
+            assignmentId,
+            innerExtensions.Types,
+            innerEntries.Entries,
+            ct);
+
+        // Resolve an existing key before storing the input or inspecting the
+        // package a second time. The query is scoped to this client.
+        var existing = await db.SigningJobs.AsNoTracking()
+            .SingleOrDefaultAsync(
+                job => job.ApiClientId == ownerClientId && job.IdempotencyKey == key,
+                ct);
+        if (existing is not null)
+        {
+            var earlyResult = await BuildIdempotentReplayResultAsync(
+                httpContext, existing, requestDigest, ownerClientId, permissions,
+                auditService, ct);
+            if (earlyResult is not null)
+                return earlyResult;
+        }
+    }
+
     // ── Storage Capacity Check ──────────────────────────────
     // v1 rule: require at least 2 * uploaded artifact size + 64 MiB available
     const long overheadBytes = 64L * 1024 * 1024; // 64 MiB
@@ -1153,6 +1412,7 @@ v1Api.MapPost("/jobs", async (
     await using var uploadStream = file.OpenReadStream();
     var inputArtifactReference = await storage.StoreInputAsync(uploadStream, file.FileName, ct);
     var inputCommitted = false;
+    var commitAmbiguityPossible = false;
 
     try
     {
@@ -1240,6 +1500,8 @@ v1Api.MapPost("/jobs", async (
 
     job.BindPermission(currentPermission.Assignment!, currentPermission.Certificate!, currentPermission.Certificate!.RegisteredToken);
     job.SetInputArtifactReference(inputArtifactReference);
+    if (idempotencyKey is Guid submissionKey && requestDigest is not null)
+        job.BindIdempotency(submissionKey, requestDigest);
     if (innerExtensions.Types != 0)
     {
         job.SelectNupkgInnerArtifacts(innerExtensions.Types);
@@ -1272,7 +1534,8 @@ v1Api.MapPost("/jobs", async (
             job.NupkgInnerArtifactTypes,
             currentPermission.Assignment!.NupkgInnerLimitPolicy,
             ct,
-            job.NupkgInnerEntries);
+            job.NupkgInnerEntries,
+            currentPermission.Assignment);
         if (limitDecision.Error is not null)
         {
             await storage.DeleteAsync(inputArtifactReference, CancellationToken.None);
@@ -1290,15 +1553,136 @@ v1Api.MapPost("/jobs", async (
             });
         }
 
+        if (limitDecision.AppliedLimits is { } appliedLimits)
+        {
+            job.RecordNupkgInnerLimits(
+                appliedLimits.MaxEntries,
+                appliedLimits.MaxTargets,
+                (int)(appliedLimits.MaxEntryBytes / (1024L * 1024L)),
+                (int)(appliedLimits.MaxTotalBytes / (1024L * 1024L)));
+        }
         if (limitDecision.AllowHardMaximums)
             job.AuthorizeNupkgInnerLimitOverride(limitDecision.RequireAdminApproval);
     }
 
     job.Enqueue();
-
     db.SigningJobs.Add(job);
-    await db.SaveChangesAsync(ct);
-    inputCommitted = true;
+
+    try
+    {
+        if (idempotencyKey.HasValue && apiClientId.HasValue &&
+            db.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
+        {
+            await using var insertTransaction = await db.Database.BeginTransactionAsync(ct);
+            var lockKey = $"{apiClientId!.Value:N}:{idempotencyKey.Value:N}";
+            try
+            {
+                // Serialize submissions for this exact client/key pair and
+                // bound only that key-specific lock wait.
+                await db.Database.ExecuteSqlRawAsync(
+                    "SET LOCAL lock_timeout = '2000ms'", ct);
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+                await db.Database.ExecuteSqlRawAsync(
+                    "SET LOCAL lock_timeout = '0'", ct);
+            }
+            catch (Exception ex) when (
+                FindPostgresException(ex) is { SqlState: PostgresErrorCodes.LockNotAvailable })
+            {
+                await insertTransaction.RollbackAsync(CancellationToken.None);
+                db.ChangeTracker.Clear();
+                var winner = await TryLoadJobByKeyFreshAsync(
+                    scopeFactory, apiClientId.Value, idempotencyKey.Value);
+                if (winner is not null)
+                {
+                    var replayResult = await BuildIdempotentReplayResultAsync(
+                        httpContext, winner, requestDigest!, apiClientId.Value, permissions,
+                        auditService, ct);
+                    if (replayResult is not null)
+                        return replayResult;
+                }
+
+                httpContext.Response.Headers.RetryAfter = "1";
+                await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Conflict, 409,
+                    clientCorrelationId: clientCorrelationId,
+                    metadata: new Dictionary<string, object?>
+                    {
+                        ["reason"] = "Idempotent submission still in progress",
+                        ["errorCode"] = "IDEMPOTENCY_IN_PROGRESS"
+                    }, cancellationToken: ct);
+                return Results.Json(
+                    new
+                    {
+                        error = "A submission with this Idempotency-Key is still in progress. Retry after the indicated delay.",
+                        errorCode = "IDEMPOTENCY_IN_PROGRESS"
+                    },
+                    statusCode: StatusCodes.Status409Conflict);
+            }
+
+            await db.SaveChangesAsync(ct);
+            commitAmbiguityPossible = true;
+            await insertTransaction.CommitAsync(ct);
+            commitAmbiguityPossible = false;
+        }
+        else
+        {
+            // Outside an explicit transaction the commit result itself can be
+            // ambiguous when the connection drops.
+            commitAmbiguityPossible = true;
+            await db.SaveChangesAsync(ct);
+            commitAmbiguityPossible = false;
+        }
+        inputCommitted = true;
+    }
+    catch (DbUpdateException ex) when (
+        idempotencyKey is Guid racedKey &&
+        apiClientId is Guid racedClientId &&
+        IsIdempotencyUniqueViolation(ex))
+    {
+        commitAmbiguityPossible = false;
+        db.ChangeTracker.Clear();
+        var winner = await LoadJobByKeyFreshAsync(scopeFactory, racedClientId, racedKey, ct);
+        if (winner is not null)
+        {
+            var replayResult = await BuildIdempotentReplayResultAsync(
+                httpContext, winner, requestDigest!, racedClientId, permissions,
+                auditService, ct);
+            if (replayResult is not null)
+                return replayResult;
+        }
+        throw;
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        // A dropped connection during commit can leave the result ambiguous.
+        // Check for the durable row before treating the input as unreferenced.
+        db.ChangeTracker.Clear();
+        var persisted = await TryLoadJobByInputFreshAsync(scopeFactory, inputArtifactReference);
+        if (persisted is null)
+            throw;
+
+        inputCommitted = true;
+        commitAmbiguityPossible = false;
+        if (idempotencyKey is Guid ambiguousKey &&
+            apiClientId is Guid ambiguousClientId &&
+            persisted.IdempotencyKey == ambiguousKey &&
+            persisted.ApiClientId == ambiguousClientId &&
+            string.Equals(persisted.IdempotencyRequestDigest, requestDigest, StringComparison.Ordinal))
+        {
+            var replayResult = await BuildIdempotentReplayResultAsync(
+                httpContext, persisted, requestDigest!, ambiguousClientId, permissions,
+                auditService, ct);
+            if (replayResult is not null)
+                return replayResult;
+        }
+
+        await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Success, 201,
+            jobId: persisted.Id,
+            clientCorrelationId: persisted.ClientCorrelationId,
+            metadata: new Dictionary<string, object?> { ["reason"] = "Persisted after ambiguous commit" },
+            cancellationToken: ct);
+        return Results.Created($"/api/v1/jobs/{persisted.Id}", SigningJobStatusResponse.FromJob(persisted));
+    }
 
     var response = SigningJobStatusResponse.FromJob(job);
 
@@ -1317,9 +1701,11 @@ v1Api.MapPost("/jobs", async (
     }
     finally
     {
-        // Any failure after storage but before the job row is committed must
-        // not leave an unreferenced input artifact behind.
-        if (!inputCommitted)
+        // Only a definite non-commit can prove this input is a loser. When
+        // the commit result is ambiguous, preserve the file for the durable
+        // reference check/orphan sweep instead of deleting on a negative read.
+        if (!inputCommitted && !commitAmbiguityPossible &&
+            await IsInputUnreferencedInFreshContextAsync(scopeFactory, inputArtifactReference))
         {
             try
             {
@@ -1354,7 +1740,7 @@ v1Api.MapGet("/jobs/{jobId:guid}", async (
         return Results.NotFound(new { error = "Signing job not found." });
     }
 
-    var response = SigningJobStatusResponse.FromJob(job);
+    var response = SigningJobStatusResponse.FromStatus(job, DateTimeOffset.UtcNow);
 
     await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobStatus, AuditOutcomes.Success, 200,
         jobId: job.Id,

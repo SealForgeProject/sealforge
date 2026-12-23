@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SealForge.Application;
 using SealForge.Application.Interfaces;
 using SealForge.Domain.Entities;
 using SealForge.Infrastructure.Persistence;
@@ -20,11 +21,15 @@ namespace SealForge.Web.Auth;
 /// </summary>
 public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthenticationOptions>
 {
+    public const string RateLimitExceededMessage = "Rate limit exceeded";
+    public const string RateLimitRetryAfterSecondsItemKey = "SealForge.ApiRateLimit.RetryAfterSeconds";
+
     private readonly SealForgeDbContext _db;
     private readonly IApiKeyHasher _hasher;
     private readonly IApiClientAccessPolicy _accessPolicy;
     private readonly IApiClientRateLimiter _rateLimiter;
     private readonly IAuditService _auditService;
+    private readonly IRuntimeConfigurationService? _runtimeConfiguration;
 
     public ApiKeyAuthenticationHandler(
         IOptionsMonitor<ApiKeyAuthenticationOptions> options,
@@ -34,7 +39,8 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         IApiKeyHasher hasher,
         IApiClientAccessPolicy accessPolicy,
         IApiClientRateLimiter rateLimiter,
-        IAuditService auditService)
+        IAuditService auditService,
+        IRuntimeConfigurationService? runtimeConfiguration = null)
         : base(options, logger, encoder)
     {
         _db = db;
@@ -42,12 +48,26 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         _accessPolicy = accessPolicy;
         _rateLimiter = rateLimiter;
         _auditService = auditService;
+        _runtimeConfiguration = runtimeConfiguration;
     }
 
     protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
     {
         if (Response.HasStarted)
             return;
+
+        if (Context.Items.TryGetValue(RateLimitRetryAfterSecondsItemKey, out var retryValue) &&
+            retryValue is int retryAfterSeconds)
+        {
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            Response.Headers.RetryAfter = retryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            await Response.WriteAsJsonAsync(new
+            {
+                error = "Rate limit exceeded.",
+                errorCode = "API_RATE_LIMITED"
+            });
+            return;
+        }
 
         Response.StatusCode = StatusCodes.Status401Unauthorized;
         await Response.WriteAsJsonAsync(new { error = "Authentication is required." });
@@ -114,13 +134,6 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             return AuthenticateResult.Fail("Invalid API key");
         }
 
-        // Apply rate limiting
-        if (!_rateLimiter.IsAllowed(matchedClient.Id))
-        {
-            await RecordAuthenticationAccessAsync(AuditOutcomes.RateLimited, 401, matchedClient.Id, "Rate limit exceeded");
-            return AuthenticateResult.Fail("Rate limit exceeded");
-        }
-
         // Resolve remote IP for policy check
         var remoteIp = ResolveRemoteIp();
         var requiredScope = Context.GetEndpoint()?.Metadata.GetMetadata<ApiScopeMetadata>()?.Scope;
@@ -138,6 +151,35 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         {
             await RecordAuthenticationAccessAsync(AuditOutcomes.Denied, 401, matchedClient.Id, accessResult.Reason);
             return AuthenticateResult.Fail(accessResult.Reason);
+        }
+
+        // Apply the client's effective API traffic limit only after identity
+        // and endpoint authorization pass, so 401/403 responses neither consume
+        // quota nor turn into 429s. History is keyed by client ID, so key
+        // rotation and limit changes do not reset it.
+        if (accessResult.IsAllowed)
+        {
+            var systemLimit = _runtimeConfiguration?.Current.ApiRateLimitRequestsPerMinute
+                ?? RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault;
+            var effectiveLimit = matchedClient.ResolveRequestsPerMinute(systemLimit, out _);
+            var rateLimitDecision = _rateLimiter.Acquire(
+                matchedClient.Id,
+                effectiveLimit,
+                TimeSpan.FromSeconds(RuntimeConfigurationDefaults.ApiRateLimitWindowSeconds));
+            if (!rateLimitDecision.IsAllowed)
+            {
+                var retryAfterSeconds = Math.Max(
+                    1,
+                    (int)Math.Ceiling(rateLimitDecision.RetryAfter.TotalSeconds));
+                Context.Items[RateLimitRetryAfterSecondsItemKey] = retryAfterSeconds;
+                await RecordAuthenticationAccessAsync(
+                    AuditOutcomes.RateLimited,
+                    429,
+                    matchedClient.Id,
+                    RateLimitExceededMessage,
+                    httpMethod: Request.Method);
+                return AuthenticateResult.Fail(RateLimitExceededMessage);
+            }
         }
 
         // Build claims — API key auth NEVER gets admin claims
@@ -175,7 +217,12 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         return AuthenticateResult.Success(ticket);
     }
 
-    private async Task RecordAuthenticationAccessAsync(string outcome, int httpStatus, Guid? apiClientId, string reason)
+    private async Task RecordAuthenticationAccessAsync(
+        string outcome,
+        int httpStatus,
+        Guid? apiClientId,
+        string reason,
+        string? httpMethod = null)
     {
         var sourceIp = ResolveRemoteIp();
         await _auditService.RecordAccessAsync(new AccessRecord(
@@ -185,7 +232,7 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             ActorApiClientId: apiClientId,
             SourceIp: sourceIp,
             Endpoint: Request.Path.Value,
-            HttpMethod: Request.Method,
+            HttpMethod: httpMethod ?? Request.Method,
             HttpStatus: httpStatus,
             RequestId: Activity.Current?.Id ?? Context.TraceIdentifier,
             Metadata: new Dictionary<string, object?>

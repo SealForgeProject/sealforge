@@ -346,7 +346,7 @@ public class SigningJobProcessor
             // 8. Compute the hash before marking ready, so a hash failure is
             // still a normal Processing -> Failed transition.
             var fileHash = await ComputeSha256HashAsync(processingPath, cancellationToken);
-            job.MarkReadyForDownload(artifactReference);
+            job.MarkReadyForDownload(artifactReference, fileHash);
 
             // The final verifier has bound the output signer to this permission fingerprint.
             var evidenceMetadata = BuildBaseMetadata(job, "ReadyForDownload", null);
@@ -656,19 +656,69 @@ public class SigningJobProcessor
         SigningJob job,
         CancellationToken cancellationToken)
     {
-        if (_runtimeConfiguration is null)
+        if (job.NupkgInnerLimitOverride)
         {
-            return job.NupkgInnerLimitOverride
-                ? RuntimeConfigurationDefaults.CreateNupkgInnerLimits(
-                    RuntimeConfigurationDefaults.DefaultSnapshot,
-                    useHardMaximums: true)
-                : _nupkgLimits;
+            // Allow or an approved exceedance always uses the hard technical
+            // ceilings; approval can never raise them above these bounds.
+            return RuntimeConfigurationDefaults.CreateNupkgInnerLimits(
+                RuntimeConfigurationDefaults.DefaultSnapshot,
+                useHardMaximums: true);
         }
 
-        var configuration = await _runtimeConfiguration.RefreshAsync(cancellationToken);
-        return RuntimeConfigurationDefaults.CreateNupkgInnerLimits(
-            configuration,
-            useHardMaximums: job.NupkgInnerLimitOverride);
+        NupkgInnerSigningLimits fallback;
+        if (_runtimeConfiguration is null)
+        {
+            fallback = _nupkgLimits;
+        }
+        else
+        {
+            var configuration = await _runtimeConfiguration.RefreshAsync(cancellationToken);
+            fallback = RuntimeConfigurationDefaults.CreateNupkgInnerLimits(configuration);
+        }
+
+        // Snapshot values captured at enqueue keep later threshold edits from
+        // changing an already submitted job. Legacy jobs with no captured
+        // values fall back to the current runtime limits.
+        if (job.NupkgInnerMaxEntries is null &&
+            job.NupkgInnerMaxTargets is null &&
+            job.NupkgInnerMaxEntryMiB is null &&
+            job.NupkgInnerMaxTotalMiB is null)
+        {
+            return fallback;
+        }
+
+        var bound = RuntimeConfigurationDefaults.CreateNupkgInnerLimits(
+            RuntimeConfigurationDefaults.DefaultSnapshot,
+            useHardMaximums: true);
+        var fallbackEntryMiB = (int)Math.Clamp(
+            fallback.MaxEntryBytes / (1024L * 1024L),
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMinimum,
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMaximum);
+        var fallbackTotalMiB = (int)Math.Clamp(
+            fallback.MaxTotalBytes / (1024L * 1024L),
+            RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMinimum,
+            RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum);
+        var maxEntries = Math.Clamp(
+            job.NupkgInnerMaxEntries ?? fallback.MaxEntries,
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntriesMinimum,
+            bound.MaxEntries);
+        var maxTargets = Math.Clamp(
+            job.NupkgInnerMaxTargets ?? fallback.MaxTargets,
+            RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMinimum,
+            bound.MaxTargets);
+        var maxEntryMiB = Math.Clamp(
+            job.NupkgInnerMaxEntryMiB ?? fallbackEntryMiB,
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMinimum,
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMaximum);
+        var maxTotalMiB = Math.Clamp(
+            job.NupkgInnerMaxTotalMiB ?? fallbackTotalMiB,
+            RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMinimum,
+            RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum);
+        return new NupkgInnerSigningLimits(
+            maxEntries,
+            maxTargets,
+            maxEntryMiB * 1024L * 1024L,
+            maxTotalMiB * 1024L * 1024L);
     }
 
     private static TimeSpan ComputeNupkgInnerBudget(SigningJob job)

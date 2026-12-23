@@ -1,3 +1,4 @@
+using SealForge.Domain.Entities;
 using SealForge.Domain.Enums;
 
 namespace SealForge.Application.Interfaces;
@@ -9,7 +10,8 @@ public sealed record SigningAssignmentChange(
     Guid TokenCertificateId,
     bool Enabled,
     bool RequiresAdminApproval = false,
-    NupkgInnerLimitPolicy NupkgInnerLimitPolicy = NupkgInnerLimitPolicy.Reject);
+    NupkgInnerLimitPolicy NupkgInnerLimitPolicy = NupkgInnerLimitPolicy.Reject,
+    NupkgInnerLimitOverrides? NupkgInnerLimitOverrides = null);
 
 public sealed record SigningAssignmentManagementResult(
     bool Succeeded,
