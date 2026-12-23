@@ -1039,11 +1039,17 @@ KEYGEN
 KEY_DIR="${IDEMPOTENCY_KEY_DIR:-.sealforge-idempotency-keys}"
 mkdir -p "${KEY_DIR}"
 KEY_FILE="${KEY_DIR}/${KEY_SCOPE}.key"
+# Serialize concurrent runs for the same key scope so they all read one key.
+exec 9>"${KEY_DIR}/${KEY_SCOPE}.lock"
+flock 9
 if [[ ! -s "${KEY_FILE}" ]]; then
-  python3 -c 'import uuid; print(f"\"{uuid.uuid4()}\"")' > "${KEY_FILE}.tmp.$$"
-  mv "${KEY_FILE}.tmp.$$" "${KEY_FILE}"
+  KEY_TMP="$(mktemp "${KEY_FILE}.tmp.XXXXXX")"
+  python3 -c 'import uuid; print(f"\"{uuid.uuid4()}\"")' > "${KEY_TMP}"
+  mv "${KEY_TMP}" "${KEY_FILE}"
 fi
 IDEMPOTENCY_KEY="$(cat "${KEY_FILE}")"
+flock -u 9
+exec 9>&-
 BODY_FILE="$(mktemp)"
 HEADERS_FILE="$(mktemp)"
 trap 'rm -f "${BODY_FILE}" "${HEADERS_FILE}"' EXIT
