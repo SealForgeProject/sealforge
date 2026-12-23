@@ -1,5 +1,6 @@
 using SealForge.Application.Dtos;
 using SealForge.Domain.Entities;
+using SealForge.Domain.Enums;
 
 namespace SealForge.Application.Interfaces;
 
@@ -10,6 +11,7 @@ public sealed record SigningPermissionDecision(SigningAssignment? Assignment, To
     public bool MatchesJob(SigningJob job) =>
         IsAuthorized && Assignment!.Id == job.SigningAssignmentId &&
         Assignment.Revision == job.PermissionRevision &&
+        (job.ArtifactType != ArtifactType.Vsto || Assignment.SupportsVsto) &&
         (Assignment.RequiresAdminApproval == job.RequiresAdminApproval ||
          (job.NupkgInnerLimitOverride && job.RequiresAdminApproval)) &&
         Certificate!.Id == job.TokenCertificateId &&

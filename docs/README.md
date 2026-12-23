@@ -24,6 +24,8 @@ reference for operators, integrators, and developers.
   API/Worker flow; not counted as passing without physical hardware.
 - [CA trust store](operator/trust-store.md) — Providing and importing CA
   certificates.
+- [VSTO / ClickOnce manifest signing](operator/vsto-signing.md) — Bundle
+  layout, RSA/timestamp requirements, and Windows trusted-publisher setup.
 - [PIN protection and lifecycle](operator/pin-protection.md) — Browser-side
   encryption, one-job/session/restart PIN lifetime, encrypted storage, and
   short-lived RAM lease.

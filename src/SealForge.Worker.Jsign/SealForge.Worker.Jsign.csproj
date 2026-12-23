@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Request-signer-certificates is needed for RFC 3161 vault tokens. -->
     <PackageReference Include="Pkcs11Interop" Version="5.3.0" />
     <!-- RFC 3161 timestamp unsigned-attribute inspection for NUPKG signatures. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />

@@ -106,7 +106,9 @@ builder.Services.AddTransient(serviceProvider => new SigningJobProcessor(
     NupkgInnerSigningLimits.Default,
     nupkgWorkspacePath,
     runtimeConfiguration: serviceProvider.GetService<IRuntimeConfigurationService>(),
-    progressSink: serviceProvider.GetService<IJobProgressSink>()));
+    progressSink: serviceProvider.GetService<IJobProgressSink>(),
+    vstoSigningTool: serviceProvider.GetRequiredService<IVstoSigningTool>(),
+    vstoVerificationTool: serviceProvider.GetRequiredService<IVstoVerificationTool>()));
 
 // ── Scanners ─────────────────────────────────────────────────
 builder.Services.AddSingleton<IArtifactScanner, NoOpScanner>();
@@ -221,6 +223,15 @@ builder.Services.AddScoped<ISigningPermissionAuthorizationService, SigningPermis
 // ── Signing & Verification ───────────────────────────────────
 builder.Services.AddSingleton<ISigningTool, JsignSigningTool>();
 builder.Services.AddSingleton<IVerificationTool, AuthenticodeVerificationTool>();
+builder.Services.AddSingleton<VstoBundlePreflight>();
+builder.Services.AddSingleton<VstoTimestampClient>();
+builder.Services.AddSingleton<IVstoSigningTool>(serviceProvider => new VstoSigningTool(
+    serviceProvider.GetRequiredService<Pkcs11KeyAccessProvider>(),
+    serviceProvider.GetRequiredService<VstoTimestampClient>(),
+    serviceProvider.GetRequiredService<VstoBundlePreflight>()));
+builder.Services.AddSingleton<IVstoVerificationTool>(serviceProvider => new VstoBundleVerifier(
+    serviceProvider.GetRequiredService<AuthenticodeVerificationOptions>(),
+    serviceProvider.GetRequiredService<VstoBundlePreflight>()));
 
 // ── Hosted Services ───────────────────────────
 builder.Services.AddHostedService<Worker>();

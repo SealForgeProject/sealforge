@@ -118,6 +118,7 @@ curl -s https://sealforge.example.com/api/v1/signing-permissions \
     "assignmentId": "b7c1e0f2-9a34-4c1d-8e56-1f0a2b3c4d5e",
     "name": "release-signing",
     "requiresAdminApproval": true,
+    "supportsVsto": false,
     "certificateLabel": "Example EV Code Signing Token",
     "certificateThumbprint": "0123456789ABCDEF0123456789ABCDEF01234567"
   }
@@ -128,13 +129,16 @@ curl -s https://sealforge.example.com/api/v1/signing-permissions \
 `artifact` when submitting a signing job. If no suitable permission exists, an
 empty array (`[]`) is returned.
 `requiresAdminApproval` indicates whether submissions using that permission
-will wait for administrator approval.
+will wait for administrator approval. `supportsVsto` is true only when the
+permission has opted in to VSTO manifest signing and its enrolled certificate
+is RSA; permissions default to `supportsVsto: false`.
 
-The response also advertises optional job idempotency support without changing
-the array shape:
+The response also advertises optional job idempotency and VSTO signing support
+without changing the array shape:
 
 ```http
 SealForge-Job-Idempotency: v1
+SealForge-Vsto-Signing: v1
 ```
 
 Clients should require this header (or an equivalent deployment check) before
@@ -151,9 +155,25 @@ Submit an artifact for signing via multipart form.
 
 **Important**: `artifactType` is **not** a client-supplied field. The server
 detects and validates the artifact type from the file extension and content
-structure. Supported types are `.exe`, `.dll`, `.msi`, and `.nupkg`.
-Unsupported extensions return `415 Unsupported Artifact Type`. Extension/content
-mismatches (e.g. a `.msi` containing PE content) return `400 Invalid Artifact`.
+structure. Supported types are `.exe`, `.dll`, `.msi`, `.nupkg`, and
+`.vsto.zip`. Unsupported extensions return `415 Unsupported Artifact Type`.
+Extension/content mismatches (e.g. a `.msi` containing PE content or a
+`.vsto.zip` without a valid VSTO manifest layout) return `400 Invalid Artifact`.
+
+A `.vsto.zip` archive is a transport container for one VSTO/ClickOnce add-in
+layout: one active deployment manifest (`.vsto`), its referenced application
+manifest (`.manifest`), and all locally referenced payload files. Local WiX
+layouts and ClickOnce publish layouts (including `Application Files/...`
+subdirectories, Windows path separators, and `mapFileExtensions` physical
+`.deploy` files) are accepted. Unsafe paths, symlinks, duplicate or
+case-colliding entries, ambiguous deployment manifests, missing references, and
+archive/XML limits fail closed before a job is queued. The worker signs both
+manifests with the permission's RSA certificate and mandatory RFC 3161
+timestamps, updates application payload hashes and the deployment dependency
+size/hash, and verifies the emitted bundle before it can be downloaded. The
+permission must have `supportsVsto: true`; otherwise submission returns
+`403 Forbidden`. The response is the complete signed `.vsto.zip`; unreferenced
+regular files are preserved byte-for-byte.
 
 **Important**: `assignmentId` is mandatory; it must be sent exactly once and
 must be a canonical UUID. This value is the permission ID shown on the Signing
@@ -987,7 +1007,7 @@ System backup and recovery are [host TUI operations](../operator/tui-installer.m
 | `404 Not Found` | Job ID does not exist, the job belongs to another API client, or the output artifact is not ready |
 | `409 Conflict` | Job state conflict (e.g. already completed) or an uncompleted keyed submission still in progress (`IDEMPOTENCY_IN_PROGRESS`) |
 | `413 Payload Too Large` | Artifact exceeds the configured maximum upload size (`SEALFORGE_MAX_UPLOAD_SIZE`, default 1024 MiB) |
-| `415 Unsupported Artifact Type` | File extension is not supported (.exe, .dll, .msi, .nupkg only) |
+| `415 Unsupported Artifact Type` | File extension is not supported (.exe, .dll, .msi, .nupkg, and compound .vsto.zip only) |
 | `422 Unprocessable Entity` | Idempotency key reused with a different file, permission, or selection (`IDEMPOTENCY_KEY_REUSED`) |
 | `429 Too Many Requests` | API traffic limit exceeded (`API_RATE_LIMITED`); honor `Retry-After` |
 | `500 Internal Server Error` | Unexpected server error |

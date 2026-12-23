@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using SealForge.Domain.Enums;
 
 namespace SealForge.Application.Services;
 
@@ -11,6 +12,25 @@ namespace SealForge.Application.Services;
 public static class CodeSigningCertificatePolicy
 {
     private const string CodeSigningEkuOid = "1.3.6.1.5.5.7.3.3";
+
+    /// <summary>
+    /// VSTO ClickOnce manifests require an RSA certificate. The policy keeps
+    /// ECDSA certificates eligible for other signing formats only.
+    /// </summary>
+    public static bool SupportsVsto(byte[] der)
+    {
+        if (der is not { Length: > 0 })
+            return false;
+        try
+        {
+            using var certificate = X509CertificateLoader.LoadCertificate(der);
+            return certificate.GetRSAPublicKey() is not null;
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// Returns null when the DER is a usable code-signing certificate at

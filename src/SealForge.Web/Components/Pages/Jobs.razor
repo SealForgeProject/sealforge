@@ -273,7 +273,7 @@ else
                         <MudText id="job-artifact-label" Typo="Typo.subtitle2" Class="mb-2">@Localizer["Jobs.NewJob.ArtifactLabel"]</MudText>
                         <MudFileUpload T="IReadOnlyList<IBrowserFile>"
                                        FilesChanged="OnFilesSelected"
-                                       Accept=".exe,.dll,.msi,.nupkg"
+                                       Accept=".exe,.dll,.msi,.nupkg,.vsto.zip,.zip"
                                        Disabled="@(IsBusy || _permissions.Count == 0)"
                                        Class="sf-full-width">
                             <CustomContent Context="fileUpload">
@@ -1576,6 +1576,22 @@ else
                     StatusCodes.Status403Forbidden,
                     userId,
                     reason: "Signing permission changed during upload",
+                    fileName: fileName);
+                return null;
+            }
+
+            if (detection.DetectedType!.Value == ArtifactType.Vsto &&
+                (!currentPermission.Assignment!.SupportsVsto ||
+                 !CodeSigningCertificatePolicy.SupportsVsto(currentPermission.Certificate!.Der)))
+            {
+                await DeleteInputSafeAsync(inputArtifactReference);
+                inputArtifactReference = null;
+                FailUpload(upload, Localizer["Jobs.Errors.VstoNotEnabled"].Value);
+                await RecordAccessSafeAsync(
+                    AuditOutcomes.Denied,
+                    StatusCodes.Status403Forbidden,
+                    userId,
+                    reason: "VSTO signing is not enabled for the selected signing permission",
                     fileName: fileName);
                 return null;
             }

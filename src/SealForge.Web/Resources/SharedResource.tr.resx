@@ -898,7 +898,7 @@
     <value>Yeni iş penceresini kapat</value>
   </data>
   <data name="Jobs.NewJob.SupportedFormats" xml:space="preserve">
-    <value>Desteklenen biçimler: .exe, .dll, .msi ve .nupkg. Dosya türü, dosyanın içeriğine göre belirlenir ve doğrulanır.</value>
+    <value>Desteklenen biçimler: .exe, .dll, .msi, .nupkg ve .vsto.zip. Dosya türü, dosyanın içeriğine göre belirlenir ve doğrulanır.</value>
   </data>
   <data name="Jobs.NewJob.NoPermission" xml:space="preserve">
     <value>Hesabınıza kullanabileceğiniz bir imzalama izni verilmemiş. Bir yöneticiyle iletişime geçin.</value>
@@ -1055,6 +1055,9 @@
   </data>
   <data name="Jobs.Errors.PermissionChanged" xml:space="preserve">
     <value>Yükleme sırasında imzalama izni değişti. Güncel bir izinle yeniden gönderin.</value>
+  </data>
+  <data name="Jobs.Errors.VstoNotEnabled" xml:space="preserve">
+    <value>Seçilen imzalama izni için VSTO imzalama etkin değil.</value>
   </data>
   <data name="Jobs.Errors.Submission" xml:space="preserve">
     <value>Dosya imzalanmak üzere gönderilemedi.</value>
@@ -4449,4 +4452,14 @@
   <data name="AdminClients.SettingsConflict" xml:space="preserve">
     <value>İstemci ayarları başka bir yönetici tarafından değiştirildi. Güncel değerler yüklendi; gözden geçirip tekrar kaydedin.</value>
   </data>
+  <data name="AdminPermissions.SupportsVsto" xml:space="preserve">
+    <value>VSTO imzalamayı destekle</value>
+  </data>
+  <data name="AdminPermissions.VstoDisabled" xml:space="preserve">
+    <value>VSTO kapalı</value>
+  </data>
+  <data name="AdminPermissions.VstoEnabled" xml:space="preserve">
+    <value>VSTO etkin</value>
+  </data>
+
 </root>

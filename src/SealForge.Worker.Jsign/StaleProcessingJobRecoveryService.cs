@@ -178,6 +178,17 @@ public sealed class StaleProcessingJobRecoveryService(
             return false;
         }
 
+        if (job.ArtifactType == ArtifactType.Vsto)
+        {
+            await FailAsync(
+                job,
+                "Worker interrupted during VSTO manifest signing. A partial or unverified bundle is never published; resubmit the job.",
+                detail: null,
+                cancellationToken);
+            await DeleteJobProcessingDataAsync(job);
+            return false;
+        }
+
         string processingCopyPath;
         try
         {
@@ -225,6 +236,13 @@ public sealed class StaleProcessingJobRecoveryService(
                         "Recovered job {JobId}, but its processing copy could not be deleted.",
                         job.Id);
                 }
+
+                try
+                {
+                    File.Delete(processingCopyPath + ".vsto.tmp");
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
 
                 DeleteNupkgWorkspace(job);
             }

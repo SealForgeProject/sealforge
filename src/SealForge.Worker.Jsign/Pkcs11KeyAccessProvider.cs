@@ -3,6 +3,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Net.Pkcs11Interop.Common;
 using Net.Pkcs11Interop.HighLevelAPI;
+using ISession = Net.Pkcs11Interop.HighLevelAPI.ISession;
 using SealForge.Application.Dtos;
 using SealForge.Application.Interfaces;
 using SealForge.Application.Services;
@@ -473,44 +474,206 @@ public sealed class Pkcs11KeyAccessProvider : IKeyAccessProvider
         string pin,
         CancellationToken cancellationToken)
     {
-        Pkcs11NativeLibraryResolver.EnsureRegistered();
-        var factories = new Pkcs11InteropFactories();
-        using var library = factories.Pkcs11LibraryFactory.LoadPkcs11Library(
-            factories,
+        using var opened = OpenValidatedTokenSession(
             modulePath,
-            AppType.SingleThreaded);
+            target,
+            expectedThumbprint,
+            expectedFingerprint,
+            expectedKeyId,
+            pin,
+            cancellationToken);
+        return opened.Validation;
+    }
 
-        var slot = FindTokenSlot(
-            library,
-            target.TokenSerial.Trim(),
-            target.TokenManufacturer.Trim(),
-            out var slotError);
-        if (slot is null)
-            return TokenValidationResult.Failed(slotError!);
+    /// <summary>
+    /// Opens a validated PKCS#11 signing session for the authorized target.
+    /// The session is restricted to the exact token, certificate fingerprint,
+    /// CKA_ID and private key object, and is returned only after the same
+    /// validation used by Jsign preflight succeeds. The caller must dispose it.
+    /// </summary>
+    internal async Task<Pkcs11SigningSessionOpenResult> OpenSigningSessionAsync(
+        SigningTarget target,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (target is null)
+            return Pkcs11SigningSessionOpenResult.Fail("The signing target is required.");
 
-        var tokenInfo = slot.GetTokenInfo();
-        if (!string.Equals(
-                NullIfEmpty(tokenInfo.SerialNumber),
-                target.TokenSerial.Trim(),
-                StringComparison.Ordinal))
-        {
-            return TokenValidationResult.Failed(
-                "The PKCS#11 token serial does not match the signing permission.");
-        }
+        var expectedThumbprint = NormalizeHex(target.CertificateThumbprint);
+        var expectedFingerprint = NormalizeHex(target.CertificateFingerprint);
+        var expectedKeyId = NormalizeHex(target.KeyId);
 
-        if (!string.Equals(
-                NullIfEmpty(tokenInfo.ManufacturerId),
-                target.TokenManufacturer.Trim(),
-                StringComparison.OrdinalIgnoreCase))
-        {
-            return TokenValidationResult.Failed(
-                "The PKCS#11 token manufacturer does not match the signing permission.");
-        }
+        if (!Pkcs11ModuleCatalog.TryResolveTrustedModulePath(
+                target.ModulePath ?? string.Empty,
+                out var modulePath))
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "The PKCS#11 module from the signing permission is unavailable or outside the trusted directories.");
+        if (expectedThumbprint.Length != 40)
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "The signing permission certificate thumbprint (SHA-1) is invalid.");
+        if (expectedFingerprint.Length != 64)
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "The signing permission certificate fingerprint (SHA-256) is invalid.");
+        if (expectedKeyId.Length == 0 || expectedKeyId.Length % 2 != 0)
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "The signing permission key identifier is invalid.");
+        if (string.IsNullOrWhiteSpace(target.TokenSerial))
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "The signing permission token serial is missing.");
+        if (string.IsNullOrWhiteSpace(target.TokenManufacturer))
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "The signing permission token manufacturer is missing.");
 
-        using var session = slot.OpenSession(SessionType.ReadOnly);
-        session.Login(CKU.CKU_USER, pin);
+        await _sessionGate.WaitAsync(cancellationToken);
+        SecretFileLease? ownedLease = null;
+        var releaseGate = true;
+        var validated = false;
+        string? pin = null;
         try
         {
+            ownedLease = await _secretFileLeaseProvider.AcquireLeaseAsync(
+                PinSecretName,
+                target.RegisteredTokenId,
+                cancellationToken);
+            if (ownedLease is null)
+                return Pkcs11SigningSessionOpenResult.Fail(
+                    "PKCS#11 PIN secret provider is unavailable.");
+
+            pin = (await File.ReadAllTextAsync(ownedLease.FilePath, cancellationToken))
+                .TrimEnd('\r', '\n');
+            if (string.IsNullOrWhiteSpace(pin))
+                return Pkcs11SigningSessionOpenResult.Fail(
+                    "PKCS#11 PIN secret provider returned an empty lease.");
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var opened = OpenValidatedTokenSession(
+                modulePath,
+                target,
+                expectedThumbprint,
+                expectedFingerprint,
+                expectedKeyId,
+                pin,
+                cancellationToken);
+            if (!opened.Validation.Success)
+            {
+                opened.Dispose();
+                return Pkcs11SigningSessionOpenResult.Fail(
+                    opened.Validation.Message ?? "PKCS#11 token validation failed.");
+            }
+
+            var resources = opened.Detach();
+            var session = new Pkcs11SigningSession(
+                resources.Factories,
+                resources.Library,
+                resources.Session,
+                resources.KeyHandle,
+                resources.CertificateDer,
+                resources.Alias,
+                resources.SlotId,
+                ownedLease,
+                _sessionGate);
+            ownedLease = null;
+            validated = true;
+            releaseGate = false;
+            return Pkcs11SigningSessionOpenResult.Ok(session);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Pkcs11Exception)
+        {
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "PKCS#11 token access or authentication failed.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "PKCS#11 PIN secret lease could not be read.");
+        }
+        catch (IOException)
+        {
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "PKCS#11 PIN secret lease could not be read.");
+        }
+        catch (CryptographicException)
+        {
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "PKCS#11 token certificate could not be validated.");
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return Pkcs11SigningSessionOpenResult.Fail(
+                "PKCS#11 token session could not be established.");
+        }
+        finally
+        {
+            pin = null;
+            if (!validated)
+                await _secretFileLeaseProvider.ZeroizeAsync(PinSecretName, CancellationToken.None);
+            if (ownedLease is not null)
+                await ownedLease.DisposeAsync();
+            if (releaseGate)
+                _sessionGate.Release();
+        }
+    }
+
+    private static OpenedTokenSessionResult OpenValidatedTokenSession(
+        string modulePath,
+        SigningTarget target,
+        string expectedThumbprint,
+        string expectedFingerprint,
+        string expectedKeyId,
+        string pin,
+        CancellationToken cancellationToken)
+    {
+        Pkcs11NativeLibraryResolver.EnsureRegistered();
+        var factories = new Pkcs11InteropFactories();
+        IPkcs11Library? library = null;
+        ISession? session = null;
+        try
+        {
+            library = factories.Pkcs11LibraryFactory.LoadPkcs11Library(
+                factories,
+                modulePath,
+                AppType.SingleThreaded);
+
+            var slot = FindTokenSlot(
+                library,
+                target.TokenSerial.Trim(),
+                target.TokenManufacturer.Trim(),
+                out var slotError);
+            if (slot is null)
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(slotError!), factories, library, null, null, null, 0);
+
+            var tokenInfo = slot.GetTokenInfo();
+            if (!string.Equals(
+                    NullIfEmpty(tokenInfo.SerialNumber),
+                    target.TokenSerial.Trim(),
+                    StringComparison.Ordinal))
+            {
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The PKCS#11 token serial does not match the signing permission."),
+                    factories, library, null, null, null, 0);
+            }
+
+            if (!string.Equals(
+                    NullIfEmpty(tokenInfo.ManufacturerId),
+                    target.TokenManufacturer.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The PKCS#11 token manufacturer does not match the signing permission."),
+                    factories, library, null, null, null, 0);
+            }
+
+            session = slot.OpenSession(SessionType.ReadOnly);
+            session.Login(CKU.CKU_USER, pin);
+
             cancellationToken.ThrowIfCancellationRequested();
 
             var certificates = ReadCertificateObjects(session, factories);
@@ -521,17 +684,23 @@ public sealed class Pkcs11KeyAccessProvider : IKeyAccessProvider
                     string.Equals(Fingerprint(certificate.Der!), expectedFingerprint, StringComparison.OrdinalIgnoreCase))
                 .ToList();
             if (fingerprintMatches.Count == 0)
-                return TokenValidationResult.Failed(
-                    "The authorized certificate is not present on the PKCS#11 token.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The authorized certificate is not present on the PKCS#11 token."),
+                    factories, library, session, null, null, 0);
             if (fingerprintMatches.Count > 1)
-                return TokenValidationResult.Failed(
-                    "The authorized certificate is present more than once on the PKCS#11 token.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The authorized certificate is present more than once on the PKCS#11 token."),
+                    factories, library, session, null, null, 0);
 
             var match = fingerprintMatches[0];
             if (!string.Equals(Thumbprint(match.Der!), expectedThumbprint, StringComparison.OrdinalIgnoreCase))
             {
-                return TokenValidationResult.Failed(
-                    "The certificate SHA-1 thumbprint does not match the signing permission.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The certificate SHA-1 thumbprint does not match the signing permission."),
+                    factories, library, session, null, null, 0);
             }
 
             if (!string.Equals(
@@ -539,24 +708,33 @@ public sealed class Pkcs11KeyAccessProvider : IKeyAccessProvider
                     expectedKeyId,
                     StringComparison.OrdinalIgnoreCase))
             {
-                return TokenValidationResult.Failed(
-                    "The certificate CKA_ID does not match the signing permission key identifier.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The certificate CKA_ID does not match the signing permission key identifier."),
+                    factories, library, session, null, null, 0);
             }
 
             var eligibility = CodeSigningCertificatePolicy.Validate(match.Der!, DateTimeOffset.UtcNow);
             if (eligibility is not null)
-                return TokenValidationResult.Failed(
-                    $"The certificate is not code-signing eligible: {eligibility}");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        $"The certificate is not code-signing eligible: {eligibility}"),
+                    factories, library, session, null, null, 0);
 
             var alias = NullIfEmpty(match.Label);
             if (alias is null)
             {
-                return TokenValidationResult.Failed(
-                    "The token certificate has no PKCS#11 label; Jsign alias selection is impossible.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The token certificate has no PKCS#11 label; Jsign alias selection is impossible."),
+                    factories, library, session, null, null, 0);
             }
 
             if (!string.Equals(alias, target.CertificateLabel, StringComparison.Ordinal))
-                return TokenValidationResult.Failed("The token certificate label does not match the enrolled certificate.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The token certificate label does not match the enrolled certificate."),
+                    factories, library, session, null, null, 0);
 
             // Jsign addresses keys by CKA_LABEL, so two signing keys sharing the
             // label would make the certificate choice ambiguous.
@@ -567,18 +745,24 @@ public sealed class Pkcs11KeyAccessProvider : IKeyAccessProvider
                 signingKeyIds.Contains(NormalizeHex(certificate.KeyId)));
             if (aliasSigningCertificates != 1)
             {
-                return TokenValidationResult.Failed(
-                    "The certificate label is not unique among signing keys on the PKCS#11 token.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The certificate label is not unique among signing keys on the PKCS#11 token."),
+                    factories, library, session, null, null, 0);
             }
 
             var matchingKeys = privateKeyIds.Count(keyId =>
                 string.Equals(keyId, expectedKeyId, StringComparison.OrdinalIgnoreCase));
             if (matchingKeys == 0)
-                return TokenValidationResult.Failed(
-                    "The private key for the authorized certificate is not present on the PKCS#11 token.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The private key for the authorized certificate is not present on the PKCS#11 token."),
+                    factories, library, session, null, null, 0);
             if (matchingKeys > 1)
-                return TokenValidationResult.Failed(
-                    "Multiple private keys match the signing permission key identifier.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "Multiple private keys match the signing permission key identifier."),
+                    factories, library, session, null, null, 0);
 
             var keyHandles = session.FindAllObjects(new List<IObjectAttribute>
             {
@@ -586,25 +770,34 @@ public sealed class Pkcs11KeyAccessProvider : IKeyAccessProvider
                 factories.ObjectAttributeFactory.Create(CKA.CKA_ID, Convert.FromHexString(expectedKeyId)),
             });
             if (keyHandles.Count != 1)
-                return TokenValidationResult.Failed(
-                    "The private key for the authorized certificate could not be addressed exactly.");
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(
+                        "The private key for the authorized certificate could not be addressed exactly."),
+                    factories, library, session, null, null, 0);
 
             var proof = ProveKeyMatchesCertificate(session, factories, keyHandles[0], match.Der!);
-            return proof is null
-                ? TokenValidationResult.Succeeded(alias, slot.SlotId)
-                : TokenValidationResult.Failed(proof);
+            if (proof is not null)
+                return new OpenedTokenSessionResult(
+                    TokenValidationResult.Failed(proof),
+                    factories, library, session, null, null, 0);
+
+            var keyHandle = keyHandles[0];
+            return new OpenedTokenSessionResult(
+                TokenValidationResult.Succeeded(alias, slot.SlotId),
+                factories,
+                library,
+                session,
+                keyHandle,
+                match.Der!,
+                slot.SlotId,
+                alias);
         }
-        finally
+        catch
         {
-            try
-            {
-                session.Logout();
-            }
-            catch (Pkcs11Exception)
-            {
-                // Session disposal still closes the token session; never
-                // surface raw token details.
-            }
+            try { session?.Logout(); } catch (Pkcs11Exception) { }
+            session?.Dispose();
+            library?.Dispose();
+            throw;
         }
     }
 
@@ -810,10 +1003,149 @@ public sealed class Pkcs11KeyAccessProvider : IKeyAccessProvider
         return match;
     }
 
-    private sealed record TokenValidationResult(bool Success, string? Alias, string? Message, ulong SlotId = 0)
+    internal sealed record TokenValidationResult(bool Success, string? Alias, string? Message, ulong SlotId = 0)
     {
         public static TokenValidationResult Succeeded(string alias, ulong slotId) => new(true, alias, null, slotId);
 
         public static TokenValidationResult Failed(string message) => new(false, null, message);
+    }
+}
+
+
+internal sealed record Pkcs11SigningSessionOpenResult(
+    bool Success,
+    string? Message,
+    Pkcs11SigningSession? Session)
+{
+    public static Pkcs11SigningSessionOpenResult Ok(Pkcs11SigningSession session) => new(true, null, session);
+    public static Pkcs11SigningSessionOpenResult Fail(string message) => new(false, message, null);
+}
+
+internal sealed class Pkcs11SigningSession : IAsyncDisposable
+{
+    private readonly Pkcs11InteropFactories _factories;
+    private IPkcs11Library? _library;
+    private ISession? _session;
+    private readonly IObjectHandle _keyHandle;
+    private readonly SecretFileLease _lease;
+    private readonly SemaphoreSlim _gate;
+    private int _disposed;
+
+    public Pkcs11SigningSession(
+        Pkcs11InteropFactories factories,
+        IPkcs11Library library,
+        ISession session,
+        IObjectHandle keyHandle,
+        byte[] certificateDer,
+        string? alias,
+        ulong slotId,
+        SecretFileLease lease,
+        SemaphoreSlim gate)
+    {
+        _factories = factories;
+        _library = library;
+        _session = session;
+        _keyHandle = keyHandle;
+        CertificateDer = certificateDer;
+        CertificateLabel = alias ?? string.Empty;
+        SlotId = slotId;
+        _lease = lease;
+        _gate = gate;
+    }
+
+    public byte[] CertificateDer { get; }
+    public string CertificateLabel { get; }
+    public ulong SlotId { get; }
+
+    public byte[] SignSha256RsaPkcs(ReadOnlySpan<byte> data)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        return _session!.Sign(
+            _factories.MechanismFactory.Create(CKM.CKM_SHA256_RSA_PKCS),
+            _keyHandle,
+            data.ToArray());
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            return;
+
+        var session = Interlocked.Exchange(ref _session, null);
+        var library = Interlocked.Exchange(ref _library, null);
+        try
+        {
+            try { session?.Logout(); } catch (Pkcs11Exception) { }
+            session?.Dispose();
+        }
+        finally
+        {
+            library?.Dispose();
+            await _lease.DisposeAsync();
+            _gate.Release();
+        }
+    }
+}
+
+internal sealed record OpenedTokenSessionResult : IDisposable
+{
+    private IPkcs11Library? _library;
+    private ISession? _session;
+    private readonly IObjectHandle? _keyHandle;
+    private readonly byte[]? _certificateDer;
+    private readonly string? _alias;
+    private readonly ulong _slotId;
+    private bool _detached;
+
+    public OpenedTokenSessionResult(
+        Pkcs11KeyAccessProvider.TokenValidationResult validation,
+        Pkcs11InteropFactories factories,
+        IPkcs11Library? library,
+        ISession? session,
+        IObjectHandle? keyHandle,
+        byte[]? certificateDer,
+        ulong slotId,
+        string? alias = null)
+    {
+        Validation = validation;
+        Factories = factories;
+        _library = library;
+        _session = session;
+        _keyHandle = keyHandle;
+        _certificateDer = certificateDer;
+        _slotId = slotId;
+        _alias = alias;
+    }
+
+    public Pkcs11KeyAccessProvider.TokenValidationResult Validation { get; }
+    public Pkcs11InteropFactories Factories { get; }
+
+    public (Pkcs11InteropFactories Factories, IPkcs11Library Library, ISession Session, IObjectHandle KeyHandle, byte[] CertificateDer, string? Alias, ulong SlotId) Detach()
+    {
+        if (_library is null || _session is null || _keyHandle is null || _certificateDer is null)
+            throw new InvalidOperationException("The opened session is not valid.");
+        _detached = true;
+        var resources = (Factories, _library, _session, _keyHandle, _certificateDer, _alias, _slotId);
+        _library = null;
+        _session = null;
+        return resources;
+    }
+
+    public void Dispose()
+    {
+        if (_detached)
+            return;
+        _detached = true;
+        var session = Interlocked.Exchange(ref _session, null);
+        var library = Interlocked.Exchange(ref _library, null);
+        try
+        {
+            try { session?.Logout(); } catch (Pkcs11Exception) { }
+            session?.Dispose();
+        }
+        finally
+        {
+            library?.Dispose();
+        }
     }
 }
