@@ -62,3 +62,18 @@ Signing is not by itself a deployment-trust decision. On each client:
 The temporary Visual Studio build certificate used during MSBuild is removed
 and replaced by the SealForge token certificate during signing; never deploy
 the temporary certificate.
+
+## Manual verification on Windows
+
+To check a signed bundle on Windows, use `mage.exe -Verify` from the Windows SDK
+with .NET Framework 4.7 or later (`mage -Verify AddIn.dll.manifest`,
+`mage -Verify AddIn.vsto`). Note that `mage -Verify` reports its
+result in the output text, not in the exit code: it exits with 0 both for
+`Manifest has a valid signature.` and for `Manifest does not have a valid
+signature.` Always check the output text; never rely on the exit code alone.
+
+`mage -Verify` covers only the manifest XML signature and its timestamp. It
+does not verify payload sizes or SHA-256 hashes, the license `ManifestInformation`
+hash, the publisher identity, or the certificate chain. SealForge runs those
+checks in the worker before a job becomes downloadable, so `mage` is a Windows
+compatibility check, not the integrity check of the signed output.
