@@ -273,7 +273,7 @@ else
                         <MudText id="job-artifact-label" Typo="Typo.subtitle2" Class="mb-2">@Localizer["Jobs.NewJob.ArtifactLabel"]</MudText>
                         <MudFileUpload T="IReadOnlyList<IBrowserFile>"
                                        FilesChanged="OnFilesSelected"
-                                       Accept=".exe,.dll,.msi,.nupkg,.vsto.zip,.zip"
+                                       Accept=".exe,.dll,.msi,.nupkg,.vsto.zip"
                                        Disabled="@(IsBusy || _permissions.Count == 0)"
                                        Class="sf-full-width">
                             <CustomContent Context="fileUpload">
