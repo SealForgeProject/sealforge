@@ -183,6 +183,25 @@ public sealed class Pkcs11ExactTargetValidationTests : IAsyncLifetime
     }
 
     [SoftHsmFact]
+    public async Task OpenSigningSessionAsync_SignsWithSingleHashAndVerifiesWithCertificateKey()
+    {
+        using var store = CreatePinStore(_pinLeaseRoot, _token.TokenPin);
+        var provider = new Pkcs11KeyAccessProvider(store);
+        var target = Target(_codeSigning);
+        var opened = await provider.OpenSigningSessionAsync(target);
+
+        Assert.True(opened.Success, opened.Message);
+        Assert.NotNull(opened.Session);
+        await using var session = opened.Session!;
+        var data = System.Text.Encoding.UTF8.GetBytes("vsto canli oturum imza testi");
+        var signature = session.SignSha256RsaPkcs(data);
+        using var certificate = X509CertificateLoader.LoadCertificate(_codeSigning.Der);
+        using var rsa = certificate.GetRSAPublicKey();
+        Assert.NotNull(rsa);
+        Assert.True(rsa!.VerifyData(data, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    }
+
+    [SoftHsmFact]
     public async Task TokenSlotChildProcess_InventoriesEveryReadableCertificateWithActualDerAndKeyId()
     {
         var startInfo = new ProcessStartInfo

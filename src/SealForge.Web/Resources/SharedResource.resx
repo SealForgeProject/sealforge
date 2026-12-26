@@ -898,7 +898,7 @@
     <value>Close new job dialog</value>
   </data>
   <data name="Jobs.NewJob.SupportedFormats" xml:space="preserve">
-    <value>Supported formats: .exe, .dll, .msi, and .nupkg. The artifact type is detected and validated from its content.</value>
+    <value>Supported formats: .exe, .dll, .msi, .nupkg, and .vsto.zip. The artifact type is detected and validated from its content.</value>
   </data>
   <data name="Jobs.NewJob.NoPermission" xml:space="preserve">
     <value>No usable signing permission is granted to your account. Contact an administrator.</value>
@@ -1055,6 +1055,9 @@
   </data>
   <data name="Jobs.Errors.PermissionChanged" xml:space="preserve">
     <value>The signing permission changed during upload. Submit again with a current permission.</value>
+  </data>
+  <data name="Jobs.Errors.VstoNotEnabled" xml:space="preserve">
+    <value>VSTO signing is not enabled for the selected signing permission.</value>
   </data>
   <data name="Jobs.Errors.Submission" xml:space="preserve">
     <value>The artifact could not be submitted for signing.</value>
@@ -4452,4 +4455,14 @@
   <data name="AdminClients.SettingsConflict" xml:space="preserve">
     <value>Client settings changed by another administrator. Reloaded the current values; review and save again.</value>
   </data>
+  <data name="AdminPermissions.SupportsVsto" xml:space="preserve">
+    <value>Support VSTO signing</value>
+  </data>
+  <data name="AdminPermissions.VstoDisabled" xml:space="preserve">
+    <value>VSTO disabled</value>
+  </data>
+  <data name="AdminPermissions.VstoEnabled" xml:space="preserve">
+    <value>VSTO enabled</value>
+  </data>
+
 </root>

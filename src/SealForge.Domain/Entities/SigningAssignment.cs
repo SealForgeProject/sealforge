@@ -16,6 +16,11 @@ public class SigningAssignment
     public Guid Revision { get; private set; } = Guid.NewGuid();
     public bool Enabled { get; private set; } = true;
     public bool RequiresAdminApproval { get; private set; }
+    /// <summary>
+    /// Opt-in capability for VSTO ClickOnce manifest signing. Disabled by
+    /// default and only valid for an RSA code-signing certificate.
+    /// </summary>
+    public bool SupportsVsto { get; private set; }
     public NupkgInnerLimitPolicy NupkgInnerLimitPolicy { get; private set; } = NupkgInnerLimitPolicy.Reject;
     public int? NupkgInnerMaxEntries { get; private set; }
     public int? NupkgInnerMaxTargets { get; private set; }
@@ -51,7 +56,8 @@ public class SigningAssignment
         bool enabled,
         bool requiresAdminApproval = false,
         NupkgInnerLimitPolicy? nupkgInnerLimitPolicy = null,
-        NupkgInnerLimitOverrides? nupkgInnerLimitOverrides = null)
+        NupkgInnerLimitOverrides? nupkgInnerLimitOverrides = null,
+        bool? supportsVsto = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Assignment name is required.", nameof(name));
@@ -71,6 +77,7 @@ public class SigningAssignment
         var nextUserId = hasUser ? userId : null;
         var nextApiClientId = hasApiClient ? apiClientId : null;
         var nextPolicy = nupkgInnerLimitPolicy ?? NupkgInnerLimitPolicy;
+        var nextSupportsVsto = supportsVsto ?? SupportsVsto;
 
         // A permission transferred to another principal must not silently carry
         // the previous owner's custom thresholds. Disable/enable and token
@@ -86,7 +93,8 @@ public class SigningAssignment
             TokenCertificateId != tokenCertificateId ||
             Enabled != enabled ||
             RequiresAdminApproval != requiresAdminApproval ||
-            NupkgInnerLimitPolicy != nextPolicy;
+            NupkgInnerLimitPolicy != nextPolicy ||
+            SupportsVsto != nextSupportsVsto;
         var previousOverrides = GetNupkgInnerLimitOverrides();
 
         Name = nextName;
@@ -95,6 +103,7 @@ public class SigningAssignment
         TokenCertificateId = tokenCertificateId;
         Enabled = enabled;
         RequiresAdminApproval = requiresAdminApproval;
+        SupportsVsto = nextSupportsVsto;
         NupkgInnerLimitPolicy = nextPolicy;
         if (nupkgInnerLimitOverrides is not null)
         {

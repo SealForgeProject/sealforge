@@ -333,3 +333,13 @@ must reach the `ReadyForDownload` state before it is eligible for download.
   test environments.
 - After removing or changing a certificate, rerun the one-shot importer,
   restart the worker, and repeat the import verification.
+
+
+## VSTO / ClickOnce verification
+
+VSTO `.vsto.zip` bundles do not add a separate trust store. The worker verifies
+the manifest signer chain against the code-signing bundle and each RFC 3161
+timestamp-authority chain against the separate timestamp bundle, exactly like
+other signed artifacts. For Outlook to trust the signed add-in, the token
+certificate's chain must also be trusted on the target Windows clients (public
+CA root, or an enterprise-root/Trusted Publisher deployment).'

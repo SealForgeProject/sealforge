@@ -305,6 +305,19 @@ exists.
   The signing command requests Jsign `--tsmode RFC3161`
   for NUPKG so the timestamp is emitted as that standard unsigned attribute
   instead of a legacy Authenticode counter-signature.
+- VSTO `.vsto.zip` bundles are verified by the worker's own ClickOnce
+  verifier. The signer certificate is bound to the authorized permission
+  SHA-256 fingerprint, never to XML `KeyInfo`; both the outer
+  `StrongNameSignature` and the license's inner `AuthenticodeSignature` are
+  verified with RSA/SHA-256, and the license `ManifestInformation` hash,
+  `publisherIdentity`, `issuerKeyHash`, and `publicKeyToken` must match the
+  authorized certificate and manifest. Each manifest must carry an RFC 3161
+  SHA-256 timestamp over the inner signature value; timestamp tokens are
+  verified against `timestamp-ca-bundle.pem` and signer chains against the
+  isolated code-signing bundle. Application payload sizes and SHA-256 hashes
+  are recomputed from the final ZIP bytes, and the deployment dependency must
+  match the exact signed application manifest bytes. Incomplete, partially
+  signed, or interrupted VSTO jobs are never published.
 - NUPKG inner signing has two selection modes. Extension mode signs every
   unsigned matching `.exe`/`.dll` and preserves already-signed files without
   touching their publisher signature. Exact-path mode signs only the listed
