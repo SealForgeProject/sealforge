@@ -1,6 +1,6 @@
-# SealForge v1.0.1 release manifest
+# SealForge v1.1.0 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-ae290dfba9f3e57e9c8db331381106beaade536483bb00552908e6c45b6f8b00  0640  a  sealforge-v1.0.1.tar.gz
+fa25cef5903b7d7f855c20c1658cb12a74001925cfb31b1dfcd6e9c05c0456dd  0640  a  sealforge-v1.1.0.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -15,7 +15,7 @@ c9090a03a4be7b75402033f442366c1639a194ca293048dc4a277cde625975b8  0640  f  .gith
 feea6e5d549055fbb7567c9bda83ac84fc0b38d05e8b1896787e64b0a27295ad  0640  f  .github/workflows/vsto-windows-validation.yml
 327f18501973bf05dabf5a55b1c775a08e603facf5703b86e15e141c9849f689  0640  f  .gitignore
 5a29f0023791766ca40743a7c5d7a60cffee2ff12ff52cf2e05cf4c43fc6c7bd  0640  f  CONTRIBUTING.md
-b3929e38acd94f0e24cec1e4190aebae5e3a7ed8c0b0f7e5062c9d51b54e56e8  0640  f  Directory.Build.props
+6ecca932e8455ac397ad58862388ea260fee079dafc40a221773e3d1c3c8a6a5  0640  f  Directory.Build.props
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICENSE
 530e015d451a9ac9394a818695a12cd5cf67e310c39065e1130622396ad003c4  0640  f  NOTICE
 57680e60820f726a3096ccdce872c59299919d0414d9e23ac3125087a2a13b1b  0640  f  README.md
