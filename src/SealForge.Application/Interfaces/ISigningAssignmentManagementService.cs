@@ -11,8 +11,7 @@ public sealed record SigningAssignmentChange(
     bool Enabled,
     bool RequiresAdminApproval = false,
     NupkgInnerLimitPolicy NupkgInnerLimitPolicy = NupkgInnerLimitPolicy.Reject,
-    NupkgInnerLimitOverrides? NupkgInnerLimitOverrides = null,
-    bool SupportsVsto = false);
+    NupkgInnerLimitOverrides? NupkgInnerLimitOverrides = null);
 
 public sealed record SigningAssignmentManagementResult(
     bool Succeeded,

@@ -10,10 +10,11 @@ selected by a signing permission:
 
 Every manifest receives an inner Authenticode license signature and an outer
 `StrongNameSignature`, plus a mandatory RFC 3161 SHA-256 timestamp. The
-permission must be RSA-based and have **Support VSTO signing** enabled in
-Signing Permissions. DLL and EXE payloads are signed by their existing
-SealForge jobs before the VSTO job runs; the VSTO job records their final
-hashes and does not modify payload bytes.
+permission's certificate must be RSA; a non-RSA certificate (for example ECDSA)
+is rejected at submission. The Signing Permissions screen shows a warning when
+a permission uses a non-RSA certificate. DLL and EXE payloads are signed by
+their existing SealForge jobs before the VSTO job runs; the VSTO job records
+their final hashes and does not modify payload bytes.
 
 ## Prerequisites
 
@@ -22,21 +23,21 @@ hashes and does not modify payload bytes.
   RFC 3161 with SHA-256; an empty, unreachable, or non-SHA-256 TSA fails the
   job (`VSTO_TIMESTAMP_FAILED`). The timestamp chain is verified against the
   timestamp trust bundle (see [CA trust store](trust-store.md)).
-- A signing permission whose certificate is RSA and whose **Support VSTO
-  signing** toggle is enabled (permissions default to disabled). If the
-  permission lacks VSTO support, a `.vsto.zip` submission returns
-  `403 Forbidden`. `GET /api/v1/signing-permissions` reports
-  `supportsVsto: true` only for permissions that satisfy the RSA and opt-in
-  conditions, and the server advertises `SealForge-Vsto-Signing: v1`.
+- A signing permission whose certificate is RSA. Permissions with a non-RSA
+  certificate (for example ECDSA) can still sign `.exe`, `.dll`, `.msi`, and
+  `.nupkg` artifacts, but a `.vsto.zip` submission is rejected with
+  `400 Bad Request` before any job is created. The Signing Permissions screen
+  shows a warning for such certificates.
 
 ## Submitting a bundle
 
 Upload the `.vsto.zip` file from **Jobs → New Job** in the Web UI or with the
 same multipart `POST /api/v1/jobs` request used for other artifacts
 (`artifact=@Addin.vsto.zip`, `assignmentId=<permission>`). Select a permission
-whose certificate is RSA and whose **Support VSTO signing** option is enabled.
-The downloaded `.vsto.zip` is the verified signed output; non-manifest entries
-remain byte-identical to the uploaded bundle.
+whose certificate is RSA; a non-RSA certificate is rejected with
+`400 Bad Request` before any job is created. The downloaded `.vsto.zip` is the
+verified signed output; non-manifest entries remain byte-identical to the
+uploaded bundle.
 
 The [SealForge CLI](https://github.com/SealForgeProject/cli) supports the same
 bundle (`sealforge sign AddIn.vsto.zip --in-place`); its
@@ -75,7 +76,7 @@ A queued `.vsto.zip` job reports these `errorCode` values on failure (see the
 |---|---|
 | `VSTO_BUNDLE_INVALID` | The bundle layout, manifest XML, or referenced manifests are not a valid VSTO/ClickOnce bundle |
 | `VSTO_LIMIT_EXCEEDED` | The bundle exceeds an archive or manifest size/entry limit |
-| `VSTO_CERTIFICATE_NOT_RSA` | The certificate cannot sign VSTO manifests because it is not an RSA certificate |
+| `VSTO_CERTIFICATE_NOT_RSA` | The certificate cannot sign VSTO manifests because it is not an RSA certificate (normally rejected at submission with `400`; worker defense in depth) |
 | `VSTO_TIMESTAMP_FAILED` | The mandatory RFC 3161 SHA-256 timestamp could not be obtained or verified |
 | `VSTO_MANIFEST_SIGN_FAILED` | The application or deployment manifest signature could not be produced |
 | `VSTO_VERIFICATION_FAILED` | The signed bundle failed worker verification; the output is not downloadable |

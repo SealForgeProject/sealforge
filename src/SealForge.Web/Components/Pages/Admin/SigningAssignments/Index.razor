@@ -155,18 +155,23 @@
                         }
                     </MudSelect>
                 </MudItem>
+                @if (SelectedFormCertificate is { } selectedCertificate &&
+                     !CodeSigningCertificatePolicy.SupportsVsto(selectedCertificate.Der))
+                {
+                    <MudItem xs="12">
+                        <MudAlert Severity="Severity.Warning" Dense="true">
+                            @Localizer["AdminPermissions.VstoUnsupportedWarning"]
+                            <div class="mt-1">
+                                <a href="@VstoDocsUrl" target="_blank" rel="noopener noreferrer">@Localizer["AdminPermissions.VstoDocsLink"]</a>
+                            </div>
+                        </MudAlert>
+                    </MudItem>
+                }
                 <MudItem xs="12">
                     <MudSelect T="bool" @bind-Value="formRequiresAdminApproval" Disabled="@_saving"
                                Label="@Localizer["AdminPermissions.AdministratorApproval"]" Variant="Variant.Outlined" FullWidth="true">
                         <MudSelectItem T="bool" Value="false">@Localizer["AdminPermissions.NotRequired"]</MudSelectItem>
                         <MudSelectItem T="bool" Value="true">@Localizer["AdminPermissions.RequiredBeforeSigning"]</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12">
-                    <MudSelect T="bool" @bind-Value="formSupportsVsto" Disabled="@_saving"
-                               Label="@Localizer["AdminPermissions.SupportsVsto"]" Variant="Variant.Outlined" FullWidth="true">
-                        <MudSelectItem T="bool" Value="false">@Localizer["AdminPermissions.VstoDisabled"]</MudSelectItem>
-                        <MudSelectItem T="bool" Value="true">@Localizer["AdminPermissions.VstoEnabled"]</MudSelectItem>
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12">
@@ -364,7 +369,6 @@ else
                     <MudTh>@Localizer["AdminPermissions.CertificateThumbprint"]</MudTh>
                     <MudTh>@Localizer["Common.Enabled"]</MudTh>
                     <MudTh>@Localizer["AdminPermissions.Approval"]</MudTh>
-                    <MudTh>@Localizer["AdminPermissions.SupportsVsto"]</MudTh>
                     <MudTh>@Localizer["AdminPermissions.NupkgLimit"]</MudTh>
                     <MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
                 </HeaderContent>
@@ -380,10 +384,15 @@ else
                         <MudText Typo="Typo.caption" Class="mud-text-secondary font-monospace sf-permission-thumbprint">
                             @assignment.TokenCertificate.Thumbprint
                         </MudText>
+                        @if (!CodeSigningCertificatePolicy.SupportsVsto(assignment.TokenCertificate.Der))
+                        {
+                            <MudText Typo="Typo.caption">
+                                <a href="@VstoDocsUrl" target="_blank" rel="noopener noreferrer">@Localizer["AdminPermissions.VstoUnsupportedShort"]</a>
+                            </MudText>
+                        }
                     </MudTd>
                     <MudTd DataLabel="@Localizer["Common.Enabled"]">@(assignment.Enabled ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</MudTd>
                     <MudTd DataLabel="@Localizer["AdminPermissions.Approval"]">@(assignment.RequiresAdminApproval ? Localizer["ApiDocs.Required"] : Localizer["AdminPermissions.NotRequired"])</MudTd>
-                    <MudTd DataLabel="@Localizer["AdminPermissions.SupportsVsto"]">@(assignment.SupportsVsto ? Localizer["AdminPermissions.VstoEnabled"] : Localizer["AdminPermissions.VstoDisabled"])</MudTd>
                     <MudTd DataLabel="@Localizer["AdminPermissions.NupkgLimit"]">@NupkgLimitPolicyLabel(assignment.NupkgInnerLimitPolicy)</MudTd>
                     <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
                         <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
@@ -429,7 +438,6 @@ else
     private List<TokenCertificate> availableCertificates = new();
     private bool formEnabled = true;
     private bool formRequiresAdminApproval;
-    private bool formSupportsVsto;
     private NupkgInnerLimitPolicy formNupkgInnerLimitPolicy = NupkgInnerLimitPolicy.Reject;
     private bool _showLimitSettings;
     private int? formMaxEntries;
@@ -766,6 +774,14 @@ else
             : displayName;
     }
 
+    private const string VstoDocsUrl = "https://github.com/SealForgeProject/sealforge/blob/main/docs/operator/vsto-signing.md";
+
+    private TokenCertificate? SelectedFormCertificate =>
+        formCertificateId is Guid id
+            ? availableCertificates.FirstOrDefault(certificate => certificate.Id == id)
+              ?? assignments?.FirstOrDefault(assignment => assignment.Id == editingAssignmentId)?.TokenCertificate
+            : null;
+
     private void OpenCreateDialog()
     {
         if (_saving)
@@ -792,7 +808,6 @@ else
         formCertificateId = assignment.TokenCertificateId;
         formEnabled = assignment.Enabled;
         formRequiresAdminApproval = assignment.RequiresAdminApproval;
-        formSupportsVsto = assignment.SupportsVsto;
         formNupkgInnerLimitPolicy = assignment.NupkgInnerLimitPolicy;
         formMaxEntries = assignment.NupkgInnerMaxEntries;
         formMaxTargets = assignment.NupkgInnerMaxTargets;
@@ -826,7 +841,6 @@ else
         formCertificateId = null;
         formEnabled = true;
         formRequiresAdminApproval = false;
-        formSupportsVsto = false;
         formNupkgInnerLimitPolicy = NupkgInnerLimitPolicy.Reject;
         formMaxEntries = null;
         formMaxTargets = null;
@@ -906,8 +920,7 @@ else
                 formEnabled,
                 formRequiresAdminApproval,
                 formNupkgInnerLimitPolicy,
-                limitOverrides,
-                formSupportsVsto);
+                limitOverrides);
 
             if (editingAssignmentId.HasValue)
             {

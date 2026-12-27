@@ -276,7 +276,6 @@ public class SigningAssignmentConfiguration : IEntityTypeConfiguration<SigningAs
             .ValueGeneratedNever()
             .IsConcurrencyToken();
         builder.Property(e => e.RequiresAdminApproval).HasDefaultValue(false);
-        builder.Property(e => e.SupportsVsto).HasDefaultValue(false);
         builder.Property(e => e.NupkgInnerLimitPolicy).HasConversion<int>().HasDefaultValue(NupkgInnerLimitPolicy.Reject);
         builder.Property(e => e.NupkgInnerMaxEntries);
         builder.Property(e => e.NupkgInnerMaxTargets);

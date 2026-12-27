@@ -22,9 +22,9 @@ namespace SealForge.Tests;
 
 /// <summary>
 /// REST API contract tests for VSTO bundle submission: the real artifact type
-/// detector and VSTO preflight run in the HTTP pipeline, so malformed bundles,
-/// missing permission opt-in and the capability advertisement are exercised
-/// end-to-end at the API boundary.
+/// detector and VSTO preflight run in the HTTP pipeline, so malformed bundles
+/// and the RSA-certificate rejection are exercised end-to-end at the API
+/// boundary.
 /// </summary>
 public sealed class VstoApiIntegrationTests : IAsyncLifetime
 {
@@ -32,9 +32,9 @@ public sealed class VstoApiIntegrationTests : IAsyncLifetime
     private WebApplicationFactory<Program> _factory = null!;
     private string _plaintextKey = null!;
     private string _tempDir = null!;
-    private Guid _vstoPermissionId;
-    private Guid _nonVstoPermissionId;
-    private Guid _certificateId;
+    private Guid _rsaPermissionId;
+    private Guid _ecdsaPermissionId;
+    private Guid _rsaCertificateId;
 
     public VstoApiIntegrationTests()
     {
@@ -103,20 +103,20 @@ public sealed class VstoApiIntegrationTests : IAsyncLifetime
         db.ApiClients.Add(apiClient);
 
         var token = SigningTestInventory.Token();
-        var certificate = SigningTestInventory.Certificate(token, "VSTO-API");
-        var certificate2 = SigningTestInventory.Certificate(token, "VSTO-API-2");
-        var vstoPermission = new SigningAssignment("vsto-enabled");
-        vstoPermission.Configure(
-            "vsto-enabled", null, apiClient.Id, certificate.Id, enabled: true, supportsVsto: true);
-        var nonVstoPermission = new SigningAssignment("vsto-disabled");
-        nonVstoPermission.Configure(
-            "vsto-disabled", null, apiClient.Id, certificate2.Id, enabled: true, supportsVsto: false);
-        db.AddRange(token, certificate, certificate2, vstoPermission, nonVstoPermission);
+        var certificate = SigningTestInventory.Certificate(token, "VSTO-API-RSA");
+        var ecdsaCertificate = SigningTestInventory.EcdsaCertificate(token, "VSTO-API-ECDSA");
+        var rsaPermission = new SigningAssignment("rsa-permission");
+        rsaPermission.Configure(
+            "rsa-permission", null, apiClient.Id, certificate.Id, enabled: true);
+        var ecdsaPermission = new SigningAssignment("ecdsa-permission");
+        ecdsaPermission.Configure(
+            "ecdsa-permission", null, apiClient.Id, ecdsaCertificate.Id, enabled: true);
+        db.AddRange(token, certificate, ecdsaCertificate, rsaPermission, ecdsaPermission);
         db.SaveChanges();
 
-        _vstoPermissionId = vstoPermission.Id;
-        _nonVstoPermissionId = nonVstoPermission.Id;
-        _certificateId = certificate.Id;
+        _rsaPermissionId = rsaPermission.Id;
+        _ecdsaPermissionId = ecdsaPermission.Id;
+        _rsaCertificateId = certificate.Id;
     }
 
     public async Task DisposeAsync()
@@ -128,30 +128,29 @@ public sealed class VstoApiIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SigningPermissions_AdvertiseSupportsVstoAndCapabilityHeader()
+    public async Task SigningPermissions_ReturnAssignedPermissionsWithoutVstoCapabilityFields()
     {
         var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync("/api/v1/signing-permissions");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("v1", response.Headers.GetValues("SealForge-Vsto-Signing").Single());
+        Assert.False(response.Headers.Contains("SealForge-Vsto-Signing"));
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var entries = document.RootElement.EnumerateArray().ToList();
         Assert.Equal(2, entries.Count);
-        var enabled = entries.Single(e => e.GetProperty("assignmentId").GetGuid() == _vstoPermissionId);
-        Assert.True(enabled.GetProperty("supportsVsto").GetBoolean());
-        var disabled = entries.Single(e => e.GetProperty("assignmentId").GetGuid() == _nonVstoPermissionId);
-        Assert.False(disabled.GetProperty("supportsVsto").GetBoolean());
+        Assert.All(entries, entry => Assert.False(entry.TryGetProperty("supportsVsto", out _)));
+        Assert.Contains(entries, entry => entry.GetProperty("assignmentId").GetGuid() == _rsaPermissionId);
+        Assert.Contains(entries, entry => entry.GetProperty("assignmentId").GetGuid() == _ecdsaPermissionId);
     }
 
     [Fact]
-    public async Task SubmitVstoBundle_WithVstoEnabledPermission_QueuesVstoJob()
+    public async Task SubmitVstoBundle_WithRsaCertificatePermission_QueuesVstoJob()
     {
         await using var fixture = await VstoTestFixture.CreateAsync();
         var zipPath = fixture.CreateBundle();
 
-        var response = await SubmitAsync(zipPath, _vstoPermissionId);
+        var response = await SubmitAsync(zipPath, _rsaPermissionId);
 
         var body = await response.Content.ReadAsStringAsync();
         Assert.True(response.StatusCode == HttpStatusCode.Created, body);
@@ -163,21 +162,21 @@ public sealed class VstoApiIntegrationTests : IAsyncLifetime
         Assert.Equal(ArtifactType.Vsto, job.ArtifactType);
         Assert.Equal("bundle.vsto.zip", job.FileName);
         Assert.Equal(SigningJobStatus.Queued, job.Status);
-        Assert.Equal(_vstoPermissionId, job.SigningAssignmentId);
-        Assert.Equal(_certificateId, job.TokenCertificateId);
+        Assert.Equal(_rsaPermissionId, job.SigningAssignmentId);
+        Assert.Equal(_rsaCertificateId, job.TokenCertificateId);
     }
 
     [Fact]
-    public async Task SubmitVstoBundle_WithoutVstoOptIn_Returns403AndCreatesNoJob()
+    public async Task SubmitVstoBundle_WithEcdsaCertificatePermission_Returns400AndCreatesNoJob()
     {
         await using var fixture = await VstoTestFixture.CreateAsync();
         var zipPath = fixture.CreateBundle();
 
-        var response = await SubmitAsync(zipPath, _nonVstoPermissionId);
+        var response = await SubmitAsync(zipPath, _ecdsaPermissionId);
 
         var body = await response.Content.ReadAsStringAsync();
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Contains("VSTO signing is not enabled", body);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("RSA", body);
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
         Assert.Empty(db.SigningJobs);
@@ -189,7 +188,7 @@ public sealed class VstoApiIntegrationTests : IAsyncLifetime
         var badPath = Path.Combine(_tempDir, "broken.vsto.zip");
         await File.WriteAllBytesAsync(badPath, "<not-a-zip />"u8.ToArray());
 
-        var response = await SubmitAsync(badPath, _vstoPermissionId);
+        var response = await SubmitAsync(badPath, _rsaPermissionId);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var scope = _factory.Services.CreateScope();
@@ -205,7 +204,7 @@ public sealed class VstoApiIntegrationTests : IAsyncLifetime
         var plainZipPath = Path.Combine(_tempDir, "bundle.zip");
         File.Copy(zipPath, plainZipPath, overwrite: true);
 
-        var response = await SubmitAsync(plainZipPath, _vstoPermissionId);
+        var response = await SubmitAsync(plainZipPath, _rsaPermissionId);
 
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
         using var scope = _factory.Services.CreateScope();

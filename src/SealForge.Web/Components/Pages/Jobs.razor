@@ -1589,17 +1589,16 @@ else
             }
 
             if (detection.DetectedType!.Value == ArtifactType.Vsto &&
-                (!currentPermission.Assignment!.SupportsVsto ||
-                 !CodeSigningCertificatePolicy.SupportsVsto(currentPermission.Certificate!.Der)))
+                !CodeSigningCertificatePolicy.SupportsVsto(currentPermission.Certificate!.Der))
             {
                 await DeleteInputSafeAsync(inputArtifactReference);
                 inputArtifactReference = null;
-                FailUpload(upload, Localizer["Jobs.Errors.VstoNotEnabled"].Value);
+                FailUpload(upload, Localizer["Jobs.Errors.VstoCertificateNotRsa"].Value);
                 await RecordAccessSafeAsync(
-                    AuditOutcomes.Denied,
-                    StatusCodes.Status403Forbidden,
+                    AuditOutcomes.Failure,
+                    StatusCodes.Status400BadRequest,
                     userId,
-                    reason: "VSTO signing is not enabled for the selected signing permission",
+                    reason: "VSTO signing requires an RSA certificate",
                     fileName: fileName);
                 return null;
             }

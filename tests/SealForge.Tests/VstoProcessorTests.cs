@@ -15,7 +15,7 @@ public sealed class VstoProcessorTests
     [Fact]
     public async Task ProcessAsync_VstoSuccess_UsesVstoPipelineAndMarksReady()
     {
-        var authorization = CreateAuthorization(supportsVsto: true);
+        var authorization = CreateAuthorization();
         var job = CreateJob(authorization);
         var storage = new FakeArtifactStorage();
         var audit = new RecordingAuditService();
@@ -47,21 +47,19 @@ public sealed class VstoProcessorTests
         Assert.Contains(audit.AuditRecords, record => record.EventType == AuditEventTypes.VerificationSucceeded);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void MatchesJob_VstoRequiresSupportsVsto(bool supportsVsto)
+    [Fact]
+    public void MatchesJob_VstoJobMatchesBoundPermission()
     {
-        var authorization = CreateAuthorization(supportsVsto);
+        var authorization = CreateAuthorization();
         var job = CreateJob(authorization);
 
-        Assert.Equal(supportsVsto, authorization.Decision.MatchesJob(job));
+        Assert.True(authorization.Decision.MatchesJob(job));
     }
 
     [Fact]
     public async Task ProcessAsync_VstoPreflightFailure_FailsWithoutTouchingTokenAgain()
     {
-        var authorization = CreateAuthorization(supportsVsto: true);
+        var authorization = CreateAuthorization();
         var job = CreateJob(authorization);
         var keyAccess = new FakeKeyAccessProvider(success: true);
         var audit = new RecordingAuditService();
@@ -92,7 +90,7 @@ public sealed class VstoProcessorTests
     [Fact]
     public async Task ProcessAsync_VstoTimestampFailure_RecordsTimestampStage()
     {
-        var authorization = CreateAuthorization(supportsVsto: true);
+        var authorization = CreateAuthorization();
         var job = CreateJob(authorization);
         var audit = new RecordingAuditService();
         var processor = new SigningJobProcessor(
@@ -121,7 +119,7 @@ public sealed class VstoProcessorTests
     [Fact]
     public async Task ProcessAsync_VstoVerificationFailure_NotDownloadable()
     {
-        var authorization = CreateAuthorization(supportsVsto: true);
+        var authorization = CreateAuthorization();
         var job = CreateJob(authorization);
         var audit = new RecordingAuditService();
         var processor = new SigningJobProcessor(
@@ -155,7 +153,7 @@ public sealed class VstoProcessorTests
         return job;
     }
 
-    private static TestVstoAuthorization CreateAuthorization(bool supportsVsto)
+    private static TestVstoAuthorization CreateAuthorization()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
             .UseInMemoryDatabase($"vsto-permission-{Guid.NewGuid():N}").Options;
@@ -166,8 +164,7 @@ public sealed class VstoProcessorTests
         var permission = new SigningAssignment("VSTO Release");
         permission.Configure(
             "VSTO Release", userId, null, certificate.Id, true,
-            nupkgInnerLimitPolicy: NupkgInnerLimitPolicy.Reject,
-            supportsVsto: supportsVsto);
+            nupkgInnerLimitPolicy: NupkgInnerLimitPolicy.Reject);
         db.AddRange(token, certificate, permission);
         db.SaveChanges();
         var loadedCertificate = db.TokenCertificates.Include(item => item.RegisteredToken).Single();

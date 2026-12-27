@@ -720,11 +720,6 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("SupportsVsto")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
                     b.Property<Guid>("TokenCertificateId")
                         .HasColumnType("uuid");
 

@@ -21,6 +21,19 @@ internal static class SigningTestInventory
         return new TokenCertificate(token.Id, label, cert.RawData, "01");
     }
 
+    public static TokenCertificate EcdsaCertificate(RegisteredToken token, string label = "Release ECDSA")
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest($"CN={label}", key, HashAlgorithmName.SHA256);
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection
+        {
+            new("1.3.6.1.5.5.7.3.3")
+        }, true));
+        using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+        return new TokenCertificate(token.Id, label, cert.RawData, "01");
+    }
+
     public static SigningAssignment Permission(TokenCertificate certificate, Guid? userId = null, Guid? apiClientId = null)
     {
         var permission = new SigningAssignment("Release");

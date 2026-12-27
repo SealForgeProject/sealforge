@@ -77,7 +77,7 @@ modules.
 | MFA | No FIDO2/WebAuthn/passkey. |
 | Tokens | One active token registration at a time; multiple certificates/permissions on that token. |
 | NuGet | Inner `.exe` and `.dll` files can be signed; other package contents are not extracted or signed. |
-| VSTO / ClickOnce | Manifests are re-signed with an RSA token certificate from a permission with VSTO signing enabled; payload `.dll`/`.exe` files are signed by their own jobs first, not by the VSTO job. One add-in layout per `.vsto.zip`; no build or packing is performed. |
+| VSTO / ClickOnce | Manifests are re-signed with the permission's RSA token certificate; non-RSA certificates are rejected at submission. Payload `.dll`/`.exe` files are signed by their own jobs first, not by the VSTO job. One add-in layout per `.vsto.zip`; no build or packing is performed. |
 | CI integrations | No Jenkins/GitLab/TeamCity-specific plugins or endpoints. |
 | Signing tools | Windows SignTool is not bundled; Linux worker uses Jsign. |
 

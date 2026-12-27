@@ -1248,7 +1248,6 @@ v1Api.MapGet("/signing-permissions", async (HttpContext context, SealForgeDbCont
         return Results.Json(new { error = "API client identity is required." }, statusCode: StatusCodes.Status403Forbidden);
     if (advertiseJobIdempotency)
         context.Response.Headers["SealForge-Job-Idempotency"] = "v1";
-    context.Response.Headers["SealForge-Vsto-Signing"] = "v1";
     var ids = await db.SigningAssignments.AsNoTracking().Where(p => p.ApiClientId == clientId && p.Enabled)
         .Select(p => p.Id).ToListAsync(ct);
     var allowed = new List<object>();
@@ -1256,8 +1255,6 @@ v1Api.MapGet("/signing-permissions", async (HttpContext context, SealForgeDbCont
     {
         var decision = await permissions.AuthorizeAsync(id, null, clientId, ct);
         if (decision.IsAuthorized) allowed.Add(new { assignmentId = id, name = decision.Assignment!.Name, decision.Assignment.RequiresAdminApproval,
-            supportsVsto = decision.Assignment.SupportsVsto &&
-                CodeSigningCertificatePolicy.SupportsVsto(decision.Certificate!.Der),
             certificateLabel = decision.Certificate!.Label, certificateThumbprint = decision.Certificate.Thumbprint });
     }
     return Results.Ok(allowed);
@@ -1497,21 +1494,20 @@ v1Api.MapPost("/jobs", async (
         return Results.Json(new { error = "Signing permission changed during upload." }, statusCode: StatusCodes.Status403Forbidden);
     }
     if (artifactType == ArtifactType.Vsto &&
-        (!currentPermission.Assignment!.SupportsVsto ||
-         !CodeSigningCertificatePolicy.SupportsVsto(currentPermission.Certificate!.Der)))
+        !CodeSigningCertificatePolicy.SupportsVsto(currentPermission.Certificate!.Der))
     {
         await storage.DeleteAsync(inputArtifactReference, CancellationToken.None);
-        await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Denied, 403,
+        await RecordApiAccessAsync(auditService, httpContext, AuditEventTypes.JobSubmit, AuditOutcomes.Failure, 400,
             clientCorrelationId: clientCorrelationId,
             metadata: new Dictionary<string, object?>
             {
-                ["reason"] = "VSTO signing is not enabled for the selected signing permission",
+                ["reason"] = "VSTO signing requires an RSA certificate",
                 ["artifactType"] = artifactType.ToString()
             }, cancellationToken: ct);
         return Results.Json(new
         {
-            error = "VSTO signing is not enabled for the selected signing permission."
-        }, statusCode: StatusCodes.Status403Forbidden);
+            error = "VSTO/ClickOnce signing requires an RSA certificate; the selected permission's certificate is not RSA."
+        }, statusCode: StatusCodes.Status400BadRequest);
     }
     var job = new SigningJob(
         file.FileName,

@@ -1062,8 +1062,8 @@
   <data name="Jobs.Errors.PermissionChanged" xml:space="preserve">
     <value>Yükleme sırasında imzalama izni değişti. Güncel bir izinle yeniden gönderin.</value>
   </data>
-  <data name="Jobs.Errors.VstoNotEnabled" xml:space="preserve">
-    <value>Seçilen imzalama izni için VSTO imzalama etkin değil.</value>
+  <data name="Jobs.Errors.VstoCertificateNotRsa" xml:space="preserve">
+    <value>Seçilen sertifika RSA değil ve VSTO/ClickOnce bildirimlerini imzalayamaz. RSA sertifikalı bir izin seçin.</value>
   </data>
   <data name="Jobs.Errors.Submission" xml:space="preserve">
     <value>Dosya imzalanmak üzere gönderilemedi.</value>
@@ -4243,7 +4243,7 @@
     <value>İmzalama: NuGet</value>
   </data>
   <data name="ApiDocs.StandardIntro" xml:space="preserve">
-    <value>EXE, DLL, MSI veya VSTO/ClickOnce .vsto.zip paketi yükleyin. Sunucu türü belirler ve seçilen izne göre {0} veya {1} durumunu döndürür; VSTO imzalama için izinde VSTO imzalamanın da etkin olması gerekir. NuGet paketleri aşağıdaki ayrı akışı kullanır.</value>
+    <value>EXE, DLL, MSI veya VSTO/ClickOnce .vsto.zip paketi yükleyin. Sunucu türü belirler ve seçilen izne göre {0} veya {1} durumunu döndürür. .vsto.zip paketi RSA sertifikası gerektirir; RSA olmayan bir izin iş oluşturulmadan 400 ile reddedilir. NuGet paketleri aşağıdaki ayrı akışı kullanır.</value>
   </data>
   <data name="ApiDocs.NupkgArtifactDescription" xml:space="preserve">
     <value>İmzalanacak NuGet paketi (.nupkg).</value>
@@ -4449,14 +4449,14 @@
   <data name="AdminClients.SettingsConflict" xml:space="preserve">
     <value>İstemci ayarları başka bir yönetici tarafından değiştirildi. Güncel değerler yüklendi; gözden geçirip tekrar kaydedin.</value>
   </data>
-  <data name="AdminPermissions.SupportsVsto" xml:space="preserve">
-    <value>VSTO imzalamayı destekle</value>
+  <data name="AdminPermissions.VstoUnsupportedWarning" xml:space="preserve">
+    <value>Bu sertifika RSA sertifikası değil. EXE, DLL, MSI ve NuGet paketlerini imzalayabilir; ancak VSTO/ClickOnce bildirimlerini imzalayamaz.</value>
   </data>
-  <data name="AdminPermissions.VstoDisabled" xml:space="preserve">
-    <value>VSTO kapalı</value>
+  <data name="AdminPermissions.VstoUnsupportedShort" xml:space="preserve">
+    <value>RSA değil — VSTO/ClickOnce imzalanamaz</value>
   </data>
-  <data name="AdminPermissions.VstoEnabled" xml:space="preserve">
-    <value>VSTO etkin</value>
+  <data name="AdminPermissions.VstoDocsLink" xml:space="preserve">
+    <value>VSTO / ClickOnce imzalama açıklaması</value>
   </data>
 
   <data name="PasswordReset.Service.TooManyRequests" xml:space="preserve">

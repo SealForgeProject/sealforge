@@ -107,10 +107,10 @@ sweep. Run the focused `NupkgPreflightTests`,
 gate.
 
 VSTO/ClickOnce tests cover bundle preflight/layout rules (local and ClickOnce
-publish layouts, limits, unsafe or backslash entry names), the
-`supportsVsto`/RSA permission gate, processor authorization, manifest signing
-and timestamp/verification round trips, and the API contract (`supportsVsto`,
-`SealForge-Vsto-Signing: v1`, `403` when VSTO is not enabled). Run the focused
+publish layouts, limits, unsafe or backslash entry names), the RSA
+certificate policy, processor authorization, manifest signing and
+timestamp/verification round trips, and the API contract (non-RSA
+certificate rejection with `400`, no VSTO capability fields or headers). Run the focused
 `VstoBundlePreflightTests`, `VstoProcessorTests`, `VstoSigningTests`,
 `VstoApiIntegrationTests`, and `VstoWindowsArtifactTests` classes while
 iterating; the full suite remains the release gate.

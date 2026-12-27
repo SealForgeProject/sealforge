@@ -1062,8 +1062,8 @@
   <data name="Jobs.Errors.PermissionChanged" xml:space="preserve">
     <value>The signing permission changed during upload. Submit again with a current permission.</value>
   </data>
-  <data name="Jobs.Errors.VstoNotEnabled" xml:space="preserve">
-    <value>VSTO signing is not enabled for the selected signing permission.</value>
+  <data name="Jobs.Errors.VstoCertificateNotRsa" xml:space="preserve">
+    <value>The selected certificate is not RSA and cannot sign VSTO/ClickOnce manifests. Select a permission with an RSA certificate.</value>
   </data>
   <data name="Jobs.Errors.Submission" xml:space="preserve">
     <value>The artifact could not be submitted for signing.</value>
@@ -4245,7 +4245,7 @@
     <value>Sign: NuGet</value>
   </data>
   <data name="ApiDocs.StandardIntro" xml:space="preserve">
-    <value>Upload an EXE, DLL, MSI, or VSTO/ClickOnce .vsto.zip bundle. The server detects the type and returns status {0} or {1} depending on the selected permission; VSTO signing also requires a permission with VSTO signing enabled. NuGet packages use the dedicated flow below.</value>
+    <value>Upload an EXE, DLL, MSI, or VSTO/ClickOnce .vsto.zip bundle. The server detects the type and returns status {0} or {1} depending on the selected permission. A .vsto.zip bundle requires an RSA certificate; a non-RSA permission is rejected with 400 before any job is created. NuGet packages use the dedicated flow below.</value>
   </data>
   <data name="ApiDocs.NupkgArtifactDescription" xml:space="preserve">
     <value>NuGet package (.nupkg) to sign.</value>
@@ -4451,14 +4451,14 @@
   <data name="AdminClients.SettingsConflict" xml:space="preserve">
     <value>Client settings changed by another administrator. Reloaded the current values; review and save again.</value>
   </data>
-  <data name="AdminPermissions.SupportsVsto" xml:space="preserve">
-    <value>Support VSTO signing</value>
+  <data name="AdminPermissions.VstoUnsupportedWarning" xml:space="preserve">
+    <value>This certificate is not an RSA certificate. It can sign EXE, DLL, MSI, and NuGet packages, but it cannot sign VSTO/ClickOnce manifests.</value>
   </data>
-  <data name="AdminPermissions.VstoDisabled" xml:space="preserve">
-    <value>VSTO disabled</value>
+  <data name="AdminPermissions.VstoUnsupportedShort" xml:space="preserve">
+    <value>Not RSA — cannot sign VSTO/ClickOnce</value>
   </data>
-  <data name="AdminPermissions.VstoEnabled" xml:space="preserve">
-    <value>VSTO enabled</value>
+  <data name="AdminPermissions.VstoDocsLink" xml:space="preserve">
+    <value>VSTO / ClickOnce signing documentation</value>
   </data>
 
   <data name="PasswordReset.Service.TooManyRequests" xml:space="preserve">

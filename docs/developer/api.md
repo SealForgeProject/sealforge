@@ -118,7 +118,6 @@ curl -s https://sealforge.example.com/api/v1/signing-permissions \
     "assignmentId": "b7c1e0f2-9a34-4c1d-8e56-1f0a2b3c4d5e",
     "name": "release-signing",
     "requiresAdminApproval": true,
-    "supportsVsto": false,
     "certificateLabel": "Example EV Code Signing Token",
     "certificateThumbprint": "0123456789ABCDEF0123456789ABCDEF01234567"
   }
@@ -129,20 +128,17 @@ curl -s https://sealforge.example.com/api/v1/signing-permissions \
 `artifact` when submitting a signing job. If no suitable permission exists, an
 empty array (`[]`) is returned.
 `requiresAdminApproval` indicates whether submissions using that permission
-will wait for administrator approval. `supportsVsto` is true only when the
-permission has opted in to VSTO manifest signing and its enrolled certificate
-is RSA; permissions default to `supportsVsto: false`.
+will wait for administrator approval. Every permission can submit any supported
+artifact type; `.vsto.zip` bundles additionally require the permission's
+certificate to be RSA (see below).
 
-The response also advertises job idempotency and VSTO signing support without
-changing the array shape:
+The response advertises job idempotency without changing the array shape:
 
 ```http
 SealForge-Job-Idempotency: v1
-SealForge-Vsto-Signing: v1
 ```
 
-`SealForge-Vsto-Signing: v1` is sent by every server that accepts `.vsto.zip`
-bundles. `SealForge-Job-Idempotency: v1` is advertised by default; clients
+`SealForge-Job-Idempotency: v1` is advertised by default; clients
 should require it (or an equivalent deployment check) before advertising or
 automatically relying on idempotent retries. A mixed deployment is not
 supported: the idempotency header must be hidden until every Web instance that
@@ -173,9 +169,9 @@ archive/XML limits fail closed before a job is queued. The worker signs both
 manifests with the permission's RSA certificate and mandatory RFC 3161
 timestamps, updates application payload hashes and the deployment dependency
 size/hash, and verifies the emitted bundle before it can be downloaded. The
-permission must have `supportsVsto: true`; otherwise submission returns
-`403 Forbidden`. The response is the complete signed `.vsto.zip`; unreferenced
-regular files are preserved byte-for-byte.
+permission's certificate must be RSA; a non-RSA certificate is rejected with
+`400 Bad Request` before any job is created. The response is the complete
+signed `.vsto.zip`; unreferenced regular files are preserved byte-for-byte.
 
 The Web preflight limits a `.vsto.zip` bundle to 10,000 ZIP entries, 2 GiB
 total uncompressed size, 1 GiB per entry, and 16 MiB per manifest. ZIP entry
@@ -194,7 +190,7 @@ asynchronously with one of these `errorCode` values:
 |---|---|
 | `VSTO_BUNDLE_INVALID` | The bundle layout, manifest XML, or referenced manifests are not a valid VSTO/ClickOnce bundle |
 | `VSTO_LIMIT_EXCEEDED` | The bundle exceeds an archive or manifest size/entry limit |
-| `VSTO_CERTIFICATE_NOT_RSA` | The certificate cannot sign VSTO manifests because it is not an RSA certificate |
+| `VSTO_CERTIFICATE_NOT_RSA` | The certificate cannot sign VSTO manifests because it is not an RSA certificate (normally rejected at submission with `400`; worker defense in depth) |
 | `VSTO_TIMESTAMP_FAILED` | The mandatory RFC 3161 SHA-256 timestamp could not be obtained or verified |
 | `VSTO_MANIFEST_SIGN_FAILED` | The application or deployment manifest signature could not be produced |
 | `VSTO_VERIFICATION_FAILED` | The signed bundle failed worker verification; the output is not downloadable |

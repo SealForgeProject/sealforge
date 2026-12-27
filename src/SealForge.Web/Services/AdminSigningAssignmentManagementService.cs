@@ -100,8 +100,7 @@ public sealed class AdminSigningAssignmentManagementService(
                 enabledOverride.Value,
                 assignment.RequiresAdminApproval,
                 assignment.NupkgInnerLimitPolicy,
-                assignment.GetNupkgInnerLimitOverrides(),
-                assignment.SupportsVsto);
+                assignment.GetNupkgInnerLimitOverrides());
         }
         if (change is null)
             return SigningAssignmentManagementResult.Failure("Permission update is invalid.");
@@ -124,9 +123,6 @@ public sealed class AdminSigningAssignmentManagementService(
             .SingleOrDefaultAsync(c => c.Id == change.TokenCertificateId, ct);
         if (certificate is null)
             return SigningAssignmentManagementResult.Failure("Select an enrolled certificate.");
-        if (change.SupportsVsto && !CodeSigningCertificatePolicy.SupportsVsto(certificate.Der))
-            return SigningAssignmentManagementResult.Failure(
-                "VSTO signing requires an RSA code-signing certificate.");
         // A disabled permission may be created to stage access, but its bound
         // certificate/token material must already be usable. Existing enabled
         // permissions can still be disabled for revocation even when the token
@@ -161,7 +157,6 @@ public sealed class AdminSigningAssignmentManagementService(
             assignment.ApiClientId == change.ApiClientId && assignment.TokenCertificateId == certificate.Id &&
             assignment.Enabled == change.Enabled && assignment.RequiresAdminApproval == change.RequiresAdminApproval &&
             assignment.NupkgInnerLimitPolicy == change.NupkgInnerLimitPolicy &&
-            assignment.SupportsVsto == change.SupportsVsto &&
             assignment.GetNupkgInnerLimitOverrides() == desiredOverrides)
             return SigningAssignmentManagementResult.Success(assignment.Id, false);
         var currentGuard = await sessionGuard.AuthorizeAsync("SigningPermission", requireAdmin: true, requireMfaFresh: true, ct);
@@ -198,9 +193,6 @@ public sealed class AdminSigningAssignmentManagementService(
                     string.IsNullOrWhiteSpace(lockedCertificate.KeyId))
                     return SigningAssignmentManagementResult.Failure(
                         "The certificate has no usable enrolled token/key identity.");
-                if (change.SupportsVsto && !CodeSigningCertificatePolicy.SupportsVsto(lockedCertificate.Der))
-                    return SigningAssignmentManagementResult.Failure(
-                        "VSTO signing requires an RSA code-signing certificate.");
                 var lockedEligibility = CodeSigningCertificatePolicy.Validate(
                     lockedCertificate.Der, DateTimeOffset.UtcNow);
                 if (lockedEligibility is not null)
@@ -221,8 +213,7 @@ public sealed class AdminSigningAssignmentManagementService(
                 change.Enabled,
                 change.RequiresAdminApproval,
                 change.NupkgInnerLimitPolicy,
-                desiredOverrides,
-                change.SupportsVsto);
+                desiredOverrides);
             if (!id.HasValue) db.SigningAssignments.Add(assignment);
             await db.SaveChangesAsync(ct);
             await auditService.RecordAuditAsync(new AuditRecord("SigningPermission",
@@ -231,7 +222,6 @@ public sealed class AdminSigningAssignmentManagementService(
                 Metadata: new Dictionary<string, object?> { ["assignmentId"] = assignment.Id, ["certificateId"] = certificate.Id,
                     ["userId"] = change.UserId, ["apiClientId"] = change.ApiClientId, ["enabled"] = change.Enabled,
                     ["requiresAdminApproval"] = change.RequiresAdminApproval,
-                    ["supportsVsto"] = change.SupportsVsto,
                     ["nupkgInnerLimitPolicy"] = change.NupkgInnerLimitPolicy.ToString(),
                     ["nupkgInnerMaxEntries"] = assignment.NupkgInnerMaxEntries,
                     ["nupkgInnerMaxTargets"] = assignment.NupkgInnerMaxTargets,
