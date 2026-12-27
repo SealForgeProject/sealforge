@@ -1708,10 +1708,6 @@ install_hotplug() {
         maybe_restore_host_pcscd
         return 0
     fi
-    if [[ "$PROJECT_NAME" != "sealforge" ]]; then
-        warn "USB hotplug rescan only supports the default Compose project 'sealforge'; the stack runs without it. Restart the pcscd sidecar manually after replugging the token."
-        return 0
-    fi
     if ! command -v systemctl >/dev/null 2>&1; then
         warn "USB hotplug helper needs systemd/udev; skipping its installation."
         return 0
@@ -1720,10 +1716,10 @@ install_hotplug() {
     assert_deploy_file_trust "$script"
     info "Installing the USB hotplug chain ..."
     if [[ "$DRY_RUN" == "true" ]]; then
-        dim "[DRY-RUN] Would run $script install"
+        dim "[DRY-RUN] Would run $script install $PROJECT_NAME"
         return 0
     fi
-    if bash "$script" install; then
+    if bash "$script" install "$PROJECT_NAME"; then
         HOTPLUG_INSTALLED=true
         return 0
     fi
@@ -2174,9 +2170,6 @@ usb_status_text() {
                 "$HOST_PCSCD_SERVICE_WAS_ACTIVE" "$HOST_PCSCD_SERVICE_ENABLED_STATE"
         fi
     fi
-    if [[ "$PROJECT_NAME" != "sealforge" ]]; then
-        printf '\nHotplug installation is limited to the default project name "sealforge".\n'
-    fi
     if ! command -v systemctl >/dev/null 2>&1 || ! command -v udevadm >/dev/null 2>&1; then
         printf '\nsystemd and udev are required for hotplug; one is unavailable.\n'
     fi
@@ -2261,10 +2254,6 @@ cmd_usb_repair() {
         tui_msg "USB overlay disabled" "Enable the USB token overlay under Update environment settings first."
         return 0
     fi
-    if [[ "$PROJECT_NAME" != "sealforge" ]]; then
-        tui_msg "Hotplug unavailable" "The shared hotplug chain supports only the default Compose project name 'sealforge'. The stack can still use the USB overlay."
-        return 0
-    fi
     if ! command -v systemctl >/dev/null 2>&1 || ! command -v udevadm >/dev/null 2>&1; then
         tui_msg "Hotplug unavailable" "systemd and udev are required for automatic hotplug. The stack can still use the USB overlay."
         return 0
@@ -2279,7 +2268,7 @@ This writes root-owned udev/systemd files and briefly restarts pcscd. The signin
 worker is not restarted by this action." || return 0
 
     local output
-    if ! output="$(run bash "$script" install 2>&1)"; then
+    if ! output="$(run bash "$script" install "$PROJECT_NAME" 2>&1)"; then
         cleanup_hotplug_stage
         usb_show_failure "USB repair failed" "$output"
         return 1
@@ -2302,12 +2291,6 @@ cmd_usb_install() {
         tui_msg "USB overlay disabled" "Enable the USB token overlay under Update environment settings first."
         return 0
     fi
-    if [[ "$PROJECT_NAME" != "sealforge" ]]; then
-        tui_msg "Hotplug unavailable" "The shared hotplug chain only supports the default Compose project name 'sealforge'.
-
-The stack still runs with the USB overlay. After replugging the token, restart the pcscd sidecar from this menu."
-        return 0
-    fi
     if ! command -v systemctl >/dev/null 2>&1 || ! command -v udevadm >/dev/null 2>&1; then
         tui_msg "Hotplug unavailable" "systemd and udev are required for USB hotplug. The stack still runs without it.
 
@@ -2323,7 +2306,7 @@ After replugging the token, restart the pcscd sidecar from this menu."
 This writes root-owned files under /usr/local/libexec, /etc/udev and
 /etc/systemd. The USB overlay must already be enabled." || return 0
     local output
-    if ! output="$(run bash "$script" install 2>&1)"; then
+    if ! output="$(run bash "$script" install "$PROJECT_NAME" 2>&1)"; then
         cleanup_hotplug_stage
         usb_show_failure "USB hotplug installation failed" "$output"
         return 1

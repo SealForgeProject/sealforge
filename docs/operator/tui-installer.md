@@ -158,10 +158,10 @@ Before running the hotplug helper as root, the TUI checks the helper and every
 parent directory up to the deployment root: root ownership, no group/other
 write permission, and no symbolic link. A modified deployment path is refused.
 
-Installation remains limited to the default Compose project name `sealforge`.
-For another project name or a host without `systemd`/`udev`, the USB overlay
-still runs, but replugging the token requires **Restart pcscd sidecar** from
-this menu.
+The hotplug chain records the deployment's Compose project name, including
+non-default names created by a restore or a custom project. On a host without
+`systemd`/`udev`, the USB overlay still runs, but replugging the token requires
+**Restart pcscd sidecar** from this menu.
 
 ## Upgrade from Docker Hub
 
@@ -529,24 +529,25 @@ not start both deployments: the default Compose subnet and HTTPS port can
 conflict. A hard host shutdown can require manual restart of the old project.
 
 Use `--dir` with the new directory after recovery. Reconnect hardware and
-verify PC/SC and PIN availability separately; the generated project name
-does not use the default project's automatic hotplug helper. Recheck users,
-API clients and signing permissions: recovery returns these to their
-state when the backup was taken.
+verify PC/SC and PIN availability separately. The restored deployment keeps a
+generated project name; install the USB hotplug chain from the TUI
+(**USB token / hotplug → Repair USB stack**) to record that project name for
+host rescan events. Recheck users, API clients and signing permissions:
+recovery returns these to their state when the backup was taken.
 
-### USB hotplug limitation
+### USB hotplug requirements
 
 The shared host hotplug helper (`deploy/scripts/sealforge-hotplug-install.sh`)
-is wired to the default Compose project name `sealforge`. The TUI installs the
-udev/systemd chain only when:
+records the deployment's Compose project name, so non-default project names
+(for example a restored deployment) are supported. The TUI installs the
+udev/systemd chain when:
 
 - the USB overlay is enabled;
-- the project name is `sealforge`;
 - host `systemd` and `udev` are available.
 
-For another project name or a host without `systemd`/`udev`, the USB Compose
-overlay still starts the pcscd sidecar and signing works, but replugging the
-token requires restarting `sealforge-pcscd` manually.
+On a host without `systemd`/`udev`, the USB Compose overlay still starts the
+pcscd sidecar and signing works, but replugging the token requires restarting
+`sealforge-pcscd` manually.
 
 ## Uninstall
 
