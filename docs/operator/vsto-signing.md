@@ -124,4 +124,5 @@ compatibility check, not the integrity check of the signed output.
 
 The repository's `.github/workflows/vsto-windows-validation.yml` runs this
 `mage.exe` check on a generated signed fixture (plus a tampered-manifest
-negative test) when dispatched manually.
+negative test) as a job of the `CI` workflow on every push and pull request
+(and therefore gates releases); it can also be dispatched manually.

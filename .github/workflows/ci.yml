@@ -325,3 +325,7 @@ jobs:
               'test "$(id -u)" = 1654 && test -r /app/appsettings.json && test ! -w /app/appsettings.json'
           done
           echo "Release bundle Compose config, Docker build and runtime permissions: PASS"
+
+  vsto-windows-validation:
+    name: VSTO Windows validation
+    uses: ./.github/workflows/vsto-windows-validation.yml
