@@ -6,7 +6,7 @@
 # Sign code, keep your keys.
 
 [![CI](https://github.com/SealForgeProject/sealforge/actions/workflows/ci.yml/badge.svg)](https://github.com/SealForgeProject/sealforge/actions/workflows/ci.yml)
-[![Docker Hub](https://img.shields.io/badge/docker%20hub-sealforge-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/u/sealforge)
+[![Docker Hub](https://img.shields.io/docker/v/sealforge/web?label=Docker%20Hub&logo=docker&logoColor=white&style=flat-square&labelColor=243033&color=316b73)](https://hub.docker.com/r/sealforge/web)
 [![LinkedIn](https://img.shields.io/badge/linkedin-SealForgeProject-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/company/SealForgeProject)
 [![YouTube](https://img.shields.io/badge/youtube-@SealForgeProject-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@SealForgeProject)
 [![Website](https://img.shields.io/badge/website-getsealforge.com-2f6f4f)](https://getsealforge.com)
