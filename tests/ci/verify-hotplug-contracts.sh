@@ -847,7 +847,7 @@ else
 
     run_installer_func validate_project "sealforge" \
         "default project name" "false"
-    run_installer_func validate_project "sealforge-restored-9f28ca3570b3" \
+    run_installer_func validate_project "sealforge-restored-0123456789ab" \
         "restored project name" "false"
     run_installer_func validate_project "Bad Name" \
         "project name with space" "true"

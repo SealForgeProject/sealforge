@@ -38,8 +38,8 @@ public sealed class AdminTokenConfigurationServiceTests
 
         var registration = await service.GetRegistrationAsync();
         Assert.NotNull(registration);
-        Assert.Equal("SealForge Test Token", registration.TokenLabel);
-        Assert.Equal("02956272", registration.TokenSerial);
+        Assert.Equal("Example Test Token", registration.TokenLabel);
+        Assert.Equal("12345678", registration.TokenSerial);
         Assert.Equal("SafeNet", registration.TokenManufacturer);
         Assert.Equal(settings.TimestampUrl, registration.TimestampUrl);
         Assert.True(registration.PinPersist);
@@ -391,7 +391,7 @@ public sealed class AdminTokenConfigurationServiceTests
     }
 
     private static TokenSlotInfo TokenSlot(params TokenCertificateInfo[] certificates) =>
-        new(0, "SealForge Test Token", "02956272", "SafeNet", "/usr/lib/pkcs11/libeToken.so",
+        new(0, "Example Test Token", "12345678", "SafeNet", "/usr/lib/pkcs11/libeToken.so",
             TokenSlotStatus.Operable, Certificates: certificates);
 
     private static TokenSlotsResponse SlotResponse(params TokenSlotInfo[] tokens) =>

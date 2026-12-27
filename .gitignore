@@ -496,7 +496,7 @@ $RECYCLE.BIN/
 /pkcs11/
 # User-provided trust certificates mount
 /trust/
-# Hermes kanban worktrees
+# Local development worktrees
 .worktrees/
 
 # Graphify output artifacts
