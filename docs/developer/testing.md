@@ -106,6 +106,15 @@ sweep. Run the focused `NupkgPreflightTests`,
 `UserJobsUiTests` classes while iterating; the full suite remains the release
 gate.
 
+VSTO/ClickOnce tests cover bundle preflight/layout rules (local and ClickOnce
+publish layouts, limits, unsafe or backslash entry names), the
+`supportsVsto`/RSA permission gate, processor authorization, manifest signing
+and timestamp/verification round trips, and the API contract (`supportsVsto`,
+`SealForge-Vsto-Signing: v1`, `403` when VSTO is not enabled). Run the focused
+`VstoBundlePreflightTests`, `VstoProcessorTests`, `VstoSigningTests`,
+`VstoApiIntegrationTests`, and `VstoWindowsArtifactTests` classes while
+iterating; the full suite remains the release gate.
+
 ## UI test selectors
 
 Production markup carries no test-only attributes such as `data-testid`.
@@ -166,6 +175,13 @@ multi-architecture images to Docker Hub, builds the signed source bundle and
 release metadata with the protected minisign secret, and creates the GitHub
 Release. The GPG tag key stays local; PR and branch workflows never receive
 release secrets.
+
+`.github/workflows/vsto-windows-validation.yml` is a manual `workflow_dispatch`
+compatibility check: it generates a signed VSTO fixture on `ubuntu-latest`, then
+on `windows-latest` runs `mage.exe -Verify` on both manifests, checks the RFC
+3161 timestamp element, and runs a tampered-manifest negative test. It proves
+Windows `mage.exe` compatibility, not an Outlook add-in load (hosted Windows
+runners have no Office).
 
 Read CI results only from actual runs for the exact commit SHA. A commit with
 `[skip ci]`, or outside trigger scope, has no PASS when no run exists. Report

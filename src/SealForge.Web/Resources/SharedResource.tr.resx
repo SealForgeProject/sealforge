@@ -1213,7 +1213,7 @@
     <value>Hayır</value>
   </data>
   <data name="ApiDocs.ArtifactDescription" xml:space="preserve">
-    <value>İmzalanacak yürütülebilir dosya, DLL veya MSI.</value>
+    <value>İmzalanacak yürütülebilir dosya, DLL, MSI veya VSTO/ClickOnce paketi (.vsto.zip).</value>
   </data>
   <data name="ApiDocs.Assignment" xml:space="preserve">
     <value>{0} ile alınan etkin bir iznin kimliği.</value>
@@ -1360,7 +1360,7 @@
     <value>Desteklenmeyen dosya türü</value>
   </data>
   <data name="ApiDocs.UnsupportedCause" xml:space="preserve">
-    <value>Dosya uzantısı .exe, .dll, .msi veya .nupkg değil.</value>
+    <value>Dosya uzantısı .exe, .dll, .msi, .nupkg veya .vsto.zip değil.</value>
   </data>
   <data name="ApiDocs.ServerError" xml:space="preserve">
     <value>Sunucu veya bağımlılık hatası</value>
@@ -4231,10 +4231,10 @@
     <value>Toplu iş zaten tamamlanmıştı; iş listesini yenileyin.</value>
   </data>
   <data name="ApiDocs.StandardTitle" xml:space="preserve">
-    <value>EXE, DLL veya MSI imzalama</value>
+    <value>EXE, DLL, MSI veya VSTO paketi imzalama</value>
   </data>
   <data name="ApiDocs.StandardShort" xml:space="preserve">
-    <value>İmzalama: EXE / DLL / MSI</value>
+    <value>İmzalama: EXE / DLL / MSI / VSTO</value>
   </data>
   <data name="ApiDocs.NupkgTitle" xml:space="preserve">
     <value>NuGet paketi imzalama</value>
@@ -4243,7 +4243,7 @@
     <value>İmzalama: NuGet</value>
   </data>
   <data name="ApiDocs.StandardIntro" xml:space="preserve">
-    <value>EXE, DLL veya MSI yükleyin. Sunucu türü belirler ve seçilen izne göre {0} veya {1} durumunu döndürür. NuGet paketleri aşağıdaki ayrı akışı kullanır.</value>
+    <value>EXE, DLL, MSI veya VSTO/ClickOnce .vsto.zip paketi yükleyin. Sunucu türü belirler ve seçilen izne göre {0} veya {1} durumunu döndürür; VSTO imzalama için izinde VSTO imzalamanın da etkin olması gerekir. NuGet paketleri aşağıdaki ayrı akışı kullanır.</value>
   </data>
   <data name="ApiDocs.NupkgArtifactDescription" xml:space="preserve">
     <value>İmzalanacak NuGet paketi (.nupkg).</value>

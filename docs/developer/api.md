@@ -133,19 +133,21 @@ will wait for administrator approval. `supportsVsto` is true only when the
 permission has opted in to VSTO manifest signing and its enrolled certificate
 is RSA; permissions default to `supportsVsto: false`.
 
-The response also advertises optional job idempotency and VSTO signing support
-without changing the array shape:
+The response also advertises job idempotency and VSTO signing support without
+changing the array shape:
 
 ```http
 SealForge-Job-Idempotency: v1
 SealForge-Vsto-Signing: v1
 ```
 
-Clients should require this header (or an equivalent deployment check) before
-advertising or automatically relying on idempotent retries. A mixed deployment
-is not supported: the header must be hidden until every Web instance that can
-receive `POST /api/v1/jobs` runs the same idempotency contract. Operators can
-suppress the header with `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=off` during a
+`SealForge-Vsto-Signing: v1` is sent by every server that accepts `.vsto.zip`
+bundles. `SealForge-Job-Idempotency: v1` is advertised by default; clients
+should require it (or an equivalent deployment check) before advertising or
+automatically relying on idempotent retries. A mixed deployment is not
+supported: the idempotency header must be hidden until every Web instance that
+can receive `POST /api/v1/jobs` runs the same idempotency contract. Operators
+can suppress the header with `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=off` during a
 rolling upgrade, then enable it only after all old Web instances are gone. The
 default single-Web deployment may leave it enabled (`on`).
 
@@ -174,6 +176,31 @@ size/hash, and verifies the emitted bundle before it can be downloaded. The
 permission must have `supportsVsto: true`; otherwise submission returns
 `403 Forbidden`. The response is the complete signed `.vsto.zip`; unreferenced
 regular files are preserved byte-for-byte.
+
+The Web preflight limits a `.vsto.zip` bundle to 10,000 ZIP entries, 2 GiB
+total uncompressed size, 1 GiB per entry, and 16 MiB per manifest. ZIP entry
+names must use forward slashes; backslash entries, drive letters, absolute or
+non-normalized paths, symlinks, duplicate or case-colliding entries, ambiguous
+deployment manifests, missing referenced files, and manifest references that
+escape the bundle are rejected before the job is queued (`400 Bad Request`).
+Payload `.dll`/`.exe` files are not modified by the VSTO job; sign them with
+their own jobs first and keep the token's timestamp authority configured
+(mandatory RFC 3161 SHA-256).
+
+A `.vsto.zip` job that fails after it is queued reports the failure
+asynchronously with one of these `errorCode` values:
+
+| `errorCode` | Meaning |
+|---|---|
+| `VSTO_BUNDLE_INVALID` | The bundle layout, manifest XML, or referenced manifests are not a valid VSTO/ClickOnce bundle |
+| `VSTO_LIMIT_EXCEEDED` | The bundle exceeds an archive or manifest size/entry limit |
+| `VSTO_CERTIFICATE_NOT_RSA` | The certificate cannot sign VSTO manifests because it is not an RSA certificate |
+| `VSTO_TIMESTAMP_FAILED` | The mandatory RFC 3161 SHA-256 timestamp could not be obtained or verified |
+| `VSTO_MANIFEST_SIGN_FAILED` | The application or deployment manifest signature could not be produced |
+| `VSTO_VERIFICATION_FAILED` | The signed bundle failed worker verification; the output is not downloadable |
+
+See [VSTO / ClickOnce manifest signing](../operator/vsto-signing.md) for bundle
+layout and Windows trust requirements.
 
 **Important**: `assignmentId` is mandatory; it must be sent exactly once and
 must be a canonical UUID. This value is the permission ID shown on the Signing
@@ -538,8 +565,8 @@ idempotent replay responses never expose it.
   "clientCorrelationId": "build-123",
   "createdAt": "2026-06-15T10:30:00Z",
   "completedAt": "2026-06-15T10:30:10Z",
-  "failureReason": "Verification failed: signature does not match",
-  "errorCode": "VERIFY_FAILED"
+  "failureReason": "Authenticode signer certificate-chain verification failed.",
+  "errorCode": "CHAIN_BROKEN"
 }
 ```
 
@@ -1001,9 +1028,9 @@ System backup and recovery are [host TUI operations](../operator/tui-installer.m
 
 | HTTP Status | Meaning |
 |-------------|---------|
-| `400 Bad Request` | Missing/invalid fields, missing `assignmentId`, or extension/content mismatch |
+| `400 Bad Request` | Missing/invalid fields, missing `assignmentId`, extension/content mismatch, or invalid `.vsto.zip` bundle layout |
 | `401 Unauthorized` | API key missing or invalid |
-| `403 Forbidden` | Signing permission denied, artifact not ready for download, or access denied |
+| `403 Forbidden` | Signing permission denied (including VSTO signing not enabled for the permission), artifact not ready for download, or access denied |
 | `404 Not Found` | Job ID does not exist, the job belongs to another API client, or the output artifact is not ready |
 | `409 Conflict` | Job state conflict (e.g. already completed) or an uncompleted keyed submission still in progress (`IDEMPOTENCY_IN_PROGRESS`) |
 | `413 Payload Too Large` | Artifact exceeds the configured maximum upload size (`SEALFORGE_MAX_UPLOAD_SIZE`, default 1024 MiB) |

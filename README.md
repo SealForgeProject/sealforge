@@ -76,9 +76,10 @@ they are mirrored.
 - **Certificate permissions:** explicitly authorize users or API clients to use enrolled certificates.
 - **REST API and web UI:** submit jobs, track status, and download verified signed artifacts.
 - **Isolated Jsign worker:** signing, timestamping, verification, and auditable operations.
+- **VSTO / ClickOnce add-in signing:** re-sign the manifests of a VSTO add-in bundle (`.vsto.zip`) with an RSA token certificate.
 - **Docker Compose:** HTTPS proxy, web app, worker, PostgreSQL, and optional USB sidecar.
 
-Supported artifacts: `.exe`, `.dll`, `.msi`, and `.nupkg`. The worker and any external PKCS#11 library must match the Linux host architecture. See the [architecture](docs/developer/architecture.md) and [security model](docs/developer/security-model.md) for implementation boundaries and current limitations.
+Supported artifacts: `.exe`, `.dll`, `.msi`, `.nupkg`, and `.vsto.zip` ([VSTO / ClickOnce](docs/operator/vsto-signing.md) manifest bundles). The worker and any external PKCS#11 library must match the Linux host architecture. See the [architecture](docs/developer/architecture.md) and [security model](docs/developer/security-model.md) for implementation boundaries and current limitations.
 
 ## For developers
 
@@ -96,7 +97,7 @@ The source is built with **.NET 10**. Docker is needed for PostgreSQL-backed int
 - [Installation](docs/operator/installation.md)
 - [TUI installer and management](docs/operator/tui-installer.md)
 - [Deployment details and hardware tokens](docs/operator/deployment-docker-compose.md)
-- [Operations](docs/operator/operations.md) · [Release trust](docs/developer/security-model.md#release-integrity) · [All technical docs](docs/README.md)
+- [Operations](docs/operator/operations.md) · [VSTO / ClickOnce signing](docs/operator/vsto-signing.md) · [Release trust](docs/developer/security-model.md#release-integrity) · [All technical docs](docs/README.md)
 
 For product information and user-facing guides, visit **[getsealforge.com](https://getsealforge.com)**. This repository is the developer hub.
 

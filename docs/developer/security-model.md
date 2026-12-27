@@ -305,7 +305,10 @@ exists.
   The signing command requests Jsign `--tsmode RFC3161`
   for NUPKG so the timestamp is emitted as that standard unsigned attribute
   instead of a legacy Authenticode counter-signature.
-- VSTO `.vsto.zip` bundles are verified by the worker's own ClickOnce
+- VSTO `.vsto.zip` bundles require an explicit per-permission opt-in
+  (`supportsVsto`, which also requires an RSA certificate); payload `.dll` and
+  `.exe` files are not modified by the VSTO job and must be signed by their own
+  jobs first. The worker verifies the bundle with its own ClickOnce
   verifier. The signer certificate is bound to the authorized permission
   SHA-256 fingerprint, never to XML `KeyInfo`; both the outer
   `StrongNameSignature` and the license's inner `AuthenticodeSignature` are

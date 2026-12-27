@@ -1214,7 +1214,7 @@
     <value>No</value>
   </data>
   <data name="ApiDocs.ArtifactDescription" xml:space="preserve">
-    <value>Executable, DLL, or MSI to sign.</value>
+    <value>Executable, DLL, MSI, or VSTO/ClickOnce bundle (.vsto.zip) to sign.</value>
   </data>
   <data name="ApiDocs.Assignment" xml:space="preserve">
     <value>An active permission ID from {0}.</value>
@@ -1363,7 +1363,7 @@
     <value>Unsupported Artifact Type</value>
   </data>
   <data name="ApiDocs.UnsupportedCause" xml:space="preserve">
-    <value>Extension is not one of .exe, .dll, .msi, or .nupkg.</value>
+    <value>Extension is not one of .exe, .dll, .msi, .nupkg, or .vsto.zip.</value>
   </data>
   <data name="ApiDocs.ServerError" xml:space="preserve">
     <value>Server or dependency error</value>
@@ -4234,10 +4234,10 @@
     <value>The batch was already committed; refresh the job list.</value>
   </data>
   <data name="ApiDocs.StandardTitle" xml:space="preserve">
-    <value>Sign EXE, DLL, or MSI</value>
+    <value>Sign EXE, DLL, MSI, or VSTO bundle</value>
   </data>
   <data name="ApiDocs.StandardShort" xml:space="preserve">
-    <value>Sign: EXE / DLL / MSI</value>
+    <value>Sign: EXE / DLL / MSI / VSTO</value>
   </data>
   <data name="ApiDocs.NupkgTitle" xml:space="preserve">
     <value>Sign a NuGet package</value>
@@ -4246,7 +4246,7 @@
     <value>Sign: NuGet</value>
   </data>
   <data name="ApiDocs.StandardIntro" xml:space="preserve">
-    <value>Upload an EXE, DLL, or MSI. The server detects the type and returns status {0} or {1} depending on the selected permission. NuGet packages use the dedicated flow below.</value>
+    <value>Upload an EXE, DLL, MSI, or VSTO/ClickOnce .vsto.zip bundle. The server detects the type and returns status {0} or {1} depending on the selected permission; VSTO signing also requires a permission with VSTO signing enabled. NuGet packages use the dedicated flow below.</value>
   </data>
   <data name="ApiDocs.NupkgArtifactDescription" xml:space="preserve">
     <value>NuGet package (.nupkg) to sign.</value>

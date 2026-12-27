@@ -14,7 +14,8 @@ namespace SealForge.Worker.Jsign;
 /// - The alias is the token label resolved by the key access provider, never a
 ///   configured or first-certificate fallback.
 ///
-/// Supported artifact types: .exe, .dll, .msi, .nupkg.
+/// Supported artifact types: .exe, .dll, .msi, .nupkg (VSTO .vsto.zip bundles
+/// are handled by the separate VSTO signing path, not Jsign).
 /// </summary>
 public class JsignCommandBuilder
 {

@@ -25,7 +25,7 @@ Browser / API Client → Nginx HTTPS → Web
 | `sealforge-pcscd` | PC/SC resource manager for the physical USB token | USB profile; only USB/CCID, no PIN/module/artifact access |
 | `postgres` | Persistent application state | Does not store plaintext PIN, signing private keys, or artifact bytes |
 
-The worker uses the .NET 10 SDK, Java 17, and pinned Jsign 7.5. NUPKG verification is performed with the SDK's `dotnet nuget verify --all` command. For EXE/DLL/MSI, pinned osslsigncode verifies the signer and TSA chains.
+The worker uses the .NET 10 SDK, Java 17, and pinned Jsign 7.5. NUPKG verification is performed with the SDK's `dotnet nuget verify --all` command. For EXE/DLL/MSI, pinned osslsigncode verifies the signer and TSA chains. VSTO `.vsto.zip` bundles are verified by the worker's own ClickOnce verifier (strong-name and inner license signatures, manifest and payload digests, and RFC 3161 timestamps).
 
 ## Persistence model
 
@@ -62,10 +62,11 @@ Details: [security model](security-model.md), [deployment](../operator/deploymen
 
 ## Current scope and limitations
 
-SealForge supports EXE, DLL, MSI, and NUPKG signing, with a single
-worker on a single Linux host, asynchronous jobs, explicit certificate-use
-permissions, TOTP MFA, LDAP realms, and scoped API keys. Supported token
-providers depend on compatible host-architecture PKCS#11 modules.
+SealForge supports EXE, DLL, MSI, NUPKG, and VSTO/ClickOnce `.vsto.zip` bundle
+signing, with a single worker on a single Linux host, asynchronous jobs,
+explicit certificate-use permissions, TOTP MFA, LDAP realms, and scoped API
+keys. Supported token providers depend on compatible host-architecture PKCS#11
+modules.
 
 | Area | Current limitation |
 |------|---------------|
@@ -76,6 +77,7 @@ providers depend on compatible host-architecture PKCS#11 modules.
 | MFA | No FIDO2/WebAuthn/passkey. |
 | Tokens | One active token registration at a time; multiple certificates/permissions on that token. |
 | NuGet | Inner `.exe` and `.dll` files can be signed; other package contents are not extracted or signed. |
+| VSTO / ClickOnce | Manifests are re-signed with an RSA token certificate from a permission with VSTO signing enabled; payload `.dll`/`.exe` files are signed by their own jobs first, not by the VSTO job. One add-in layout per `.vsto.zip`; no build or packing is performed. |
 | CI integrations | No Jenkins/GitLab/TeamCity-specific plugins or endpoints. |
 | Signing tools | Windows SignTool is not bundled; Linux worker uses Jsign. |
 
