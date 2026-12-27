@@ -1,6 +1,6 @@
 # SealForge v1.1.0 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-80bcd673caefe03900dea923ae163d1fc3bfafa0beade5ba243f28171626f635  0640  a  sealforge-v1.1.0.tar.gz
+fdc34a325c5c659d8068ba888136d14003a44d7d545afc8e4825101f829b137e  0640  a  sealforge-v1.1.0.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -18,7 +18,7 @@ feea6e5d549055fbb7567c9bda83ac84fc0b38d05e8b1896787e64b0a27295ad  0640  f  .gith
 6ecca932e8455ac397ad58862388ea260fee079dafc40a221773e3d1c3c8a6a5  0640  f  Directory.Build.props
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICENSE
 530e015d451a9ac9394a818695a12cd5cf67e310c39065e1130622396ad003c4  0640  f  NOTICE
-57680e60820f726a3096ccdce872c59299919d0414d9e23ac3125087a2a13b1b  0640  f  README.md
+485ebd3947b148d20a7529e3280fc071d34dc332f9cdaf25e7078e3bcaf6134e  0640  f  README.md
 bd0d3c55ba289ea8c189d0092ad31c10b4b57b212a11fe76bc70eb956cafe114  0640  f  SECURITY.md
 340a5fbaeaf79ad5810ec88f3286deb69e9168170861ab17a18bdc642efac6ad  0640  f  SealForge.sln
 30bf40f8eb6f0bf2185e0f242a46922ab33eb2cc24c0b38e396f1b5926ee56fb  0640  f  THIRD-PARTY-SBOM.md
@@ -52,21 +52,21 @@ f9a0e97758a95cdde1f1e3262fdd7c8c3ce4386274e1330b94e8dac49eccce4b  0640  f  deplo
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs
 bcbdd8c3a8434cab84645f481831716706166d1b2266bbebd6c66b504afdf98b  0640  f  docs/README.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs/developer
-1c311cc58b10174317813eadc7afa939add3ab637f85bafe54319d325157abd1  0640  f  docs/developer/api.md
-0ef723d158a4e601fda6500bc634e6e9ddd634cce35717e65a9f082af92cfcf3  0640  f  docs/developer/architecture.md
+f348a5e3969322b97ad28bb30885d5afdb901219229305e0890ff9b4b79e6428  0640  f  docs/developer/api.md
+9d196642ddef449b69325cad8e385425183d74a5a9590d5b0d7b80d20b158bf0  0640  f  docs/developer/architecture.md
 c7383569329480e4212bb2170c4cd72400f4b14c4790d049bdf738d8eca03bcb  0640  f  docs/developer/development.md
 430046a77a890c93a6eba4f6f41719ec8b2e40470914863ff44f72252000eb7d  0640  f  docs/developer/localization.md
-0bc6f302fd49b1ac3131d56d5b024fbb0b2be5a0623a2ba96fc98b9f12e8f1cc  0640  f  docs/developer/security-model.md
-cc2e80f592dad8ef287cc0174e401f1e89aa00ca6209fcdae2d7f112c8bf0738  0640  f  docs/developer/testing.md
+b0a672f854da4ee237aaac4221803626c2da84b729c61853cdf9b34b84218efa  0640  f  docs/developer/security-model.md
+b00ba8896c73adbef1334c7c1a3f3beae7732f47100d8e05ed06f1ef942f4067  0640  f  docs/developer/testing.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs/operator
 d9cd7831e53765c0f3eb7843adbc1f4252d298eb478ab9a13f1389ade0e66f4f  0640  f  docs/operator/deployment-docker-compose.md
 8bb2ac5ba52b13951f0ee0afe9e2d356778e9d3fc3218ddaa488f3101166c0ea  0640  f  docs/operator/installation.md
 f67112f6fb63ddede8e876054f1c396ae38fd9f2422fa1ef4db10a93f59ebd87  0640  f  docs/operator/operations.md
 3e593c719cfa5292d93eb572635979706bb7b7d05abb3e0fde0b54b8e94c0df7  0640  f  docs/operator/physical-token-smoke-test.md
 64ef063e931eca09b44dbe56ae7d093e664660c32f5a04c54a6dc1c9d146f999  0640  f  docs/operator/pin-protection.md
-ca13e33292bbfdb8354b8635fa787aef32c009152ecf142639195dfe5723dafa  0640  f  docs/operator/trust-store.md
+fe5c3a62f8fad8538c9db59c1ee6a53ecedfb8cf97b6f96a2dbdced79e22fd62  0640  f  docs/operator/trust-store.md
 bb265b8ef71e20af26e517ce8acdc17d6c4a62b0280c199606ca3d211ba3c49a  0640  f  docs/operator/tui-installer.md
-a62f8f10f624f6db684acd9ba99efafc839cf129b699d11b3da4015a365c9bd0  0640  f  docs/operator/vsto-signing.md
+5f3323fafce548e8f1ee0834abdf9725b439f585351f53f4761891ba7052bde5  0640  f  docs/operator/vsto-signing.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts
 fb508f2613e730bc1076032f87f91f2e34b4b1de9d0ca7185ef395c2e0738c5b  0750  f  scripts/bootstrap.sh
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts/ci
@@ -370,8 +370,8 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 db90d4196b00e49a0981856465328525b942884461ae9e6c5ba381e276abf67e  0640  f  src/SealForge.Web/Properties/launchSettings.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Resources
 32727fc9ba3cd3b0451d1c11c6767643b5af084bbf26f19e6fed47c251aa0c59  0640  f  src/SealForge.Web/Resources/SharedResource.cs
-19df94e7e001609935efb997eac1ebbac4980e18d1d73b5312ec17a7e79eb8a6  0640  f  src/SealForge.Web/Resources/SharedResource.resx
-ea94c30f755c8fea29e045273f7ccb1c1070c77e7076726b7a4fbf6ba4a0ecb4  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
+24fa25b5d170651495335136b3e5cfe50189826da250f841f445b18315877a3f  0640  f  src/SealForge.Web/Resources/SharedResource.resx
+a0ab530837c37b0f7cbf6f5b33a7a48b720d98b58a05bafa49f3e4b1aea25c0c  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
 4330c214c39a6619d77b42c678c3d007bdd87deb27a38401794e13ead5576e42  0640  f  src/SealForge.Web/SealForge.Web.csproj
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Security
 8972d575d9564b438131cb65861d58473d524d05da1cb9cc5f3ab3e05dd9f976  0640  f  src/SealForge.Web/Security/ClientRequestBinding.cs
@@ -469,9 +469,9 @@ d80ad29792c420d0fcb6d45c6536a77c9d8829b96d653adb26e0be300b550e73  0640  f  src/S
 52eb286c14f0f1a8dce798f9709cb2fb168584a558052af67ff7fc20306315d6  0640  f  src/SealForge.Worker.Jsign/HardwareTokenStatusProbe.cs
 89312d5f6a5abd283f3b8e93a46e3e283c01bd79f025a71fd8adbbf46b3e9eba  0640  f  src/SealForge.Worker.Jsign/InternalApiAuthMiddleware.cs
 83a7e029f6cce39ee7f5a805c911edbbe45b773a8ce3c9b6b633a220ea58b5bb  0640  f  src/SealForge.Worker.Jsign/JobProgressSink.cs
-e3d15df06f9b34ead62a36e8e8705eb19763b1e3d398c5e42b41336a2715b9c2  0640  f  src/SealForge.Worker.Jsign/JsignCommandBuilder.cs
+cd568bbeba78786dd6326e5fb46f24d0f732afedf782b5b4eb2d43d73d83e993  0640  f  src/SealForge.Worker.Jsign/JsignCommandBuilder.cs
 b9b68117fc4e9a09cca32085b65c4eda460d3dac58867baa3e17a21418da9b1a  0640  f  src/SealForge.Worker.Jsign/JsignOptions.cs
-b6aaaa22d8cba4d97ccdea4207e05261f044a9044733b4e8ebf031d98455c11b  0640  f  src/SealForge.Worker.Jsign/JsignSigningTool.cs
+59846c9d6ae3268c41ac93f3139be144645efbb4e601f209530b67685f6b98c0  0640  f  src/SealForge.Worker.Jsign/JsignSigningTool.cs
 79663379d2e1d25034f53dd568845f4cd3dc91b7ed48bc08a24a055fbae65324  0640  f  src/SealForge.Worker.Jsign/NuGetTimestampTrustVerifier.cs
 359eba145d9541529de86242e7e8243807a2ee93db43f78f35ee003fa6db3fac  0640  f  src/SealForge.Worker.Jsign/PcscReachabilityChildProcess.cs
 9d26d599901dd274a131cab252abaaaaea94e852ac3829ab5eef4d6843b02861  0640  f  src/SealForge.Worker.Jsign/PcscReachabilityProbe.cs
