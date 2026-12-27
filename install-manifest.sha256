@@ -1,6 +1,6 @@
 # SealForge v1.1.0 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-fdc34a325c5c659d8068ba888136d14003a44d7d545afc8e4825101f829b137e  0640  a  sealforge-v1.1.0.tar.gz
+4aa5b05ef0a9f6076c87cf10c7e495880fb5a6cda278f06f90c24b5b677db1cc  0640  a  sealforge-v1.1.0.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -10,9 +10,9 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .gith
 227976439cee4a0d6733543ae0cb6e883411a27f8b7d17f220c14ddb5d96d7ff  0640  f  .github/FUNDING.yml
 f237ca63b1ce9bcfa99b2d0d5b192f56152cdd68b4affc4a1ba65dea10f85a1e  0640  f  .github/dependabot.yml
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .github/workflows
-f8c0573428e1f23376df313f1fe485eb2ffa3939d07aaf654b650502c36c5337  0640  f  .github/workflows/ci.yml
+ab3c9ee8f1c9c35f762d322598a22b87f714d47e459d89c346b99d8b8066b93c  0640  f  .github/workflows/ci.yml
 c9090a03a4be7b75402033f442366c1639a194ca293048dc4a277cde625975b8  0640  f  .github/workflows/release.yml
-feea6e5d549055fbb7567c9bda83ac84fc0b38d05e8b1896787e64b0a27295ad  0640  f  .github/workflows/vsto-windows-validation.yml
+aff5e2e99ce98c2e5244ca59d00c4d35d008734880e93cfcc3a2dd47fee9bd41  0640  f  .github/workflows/vsto-windows-validation.yml
 327f18501973bf05dabf5a55b1c775a08e603facf5703b86e15e141c9849f689  0640  f  .gitignore
 5a29f0023791766ca40743a7c5d7a60cffee2ff12ff52cf2e05cf4c43fc6c7bd  0640  f  CONTRIBUTING.md
 6ecca932e8455ac397ad58862388ea260fee079dafc40a221773e3d1c3c8a6a5  0640  f  Directory.Build.props
@@ -21,8 +21,8 @@ cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICEN
 485ebd3947b148d20a7529e3280fc071d34dc332f9cdaf25e7078e3bcaf6134e  0640  f  README.md
 bd0d3c55ba289ea8c189d0092ad31c10b4b57b212a11fe76bc70eb956cafe114  0640  f  SECURITY.md
 340a5fbaeaf79ad5810ec88f3286deb69e9168170861ab17a18bdc642efac6ad  0640  f  SealForge.sln
-30bf40f8eb6f0bf2185e0f242a46922ab33eb2cc24c0b38e396f1b5926ee56fb  0640  f  THIRD-PARTY-SBOM.md
-70dca2846a0327099c45db87e5fdf6ef9fb4125e8217ed9be2125649e278632c  0640  f  THIRD_PARTY_NOTICES.md
+2c12a12d1ef4db0b98f25bc00d7f86597764c71cf3ee0f4c61d1c58279e5a484  0640  f  THIRD-PARTY-SBOM.md
+e1d4731f834adf26c6e2c406c37a1207a29888ed94dfddaeb996b06a162f38c6  0640  f  THIRD_PARTY_NOTICES.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/docker
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/docker/web
@@ -57,7 +57,7 @@ f348a5e3969322b97ad28bb30885d5afdb901219229305e0890ff9b4b79e6428  0640  f  docs/
 c7383569329480e4212bb2170c4cd72400f4b14c4790d049bdf738d8eca03bcb  0640  f  docs/developer/development.md
 430046a77a890c93a6eba4f6f41719ec8b2e40470914863ff44f72252000eb7d  0640  f  docs/developer/localization.md
 b0a672f854da4ee237aaac4221803626c2da84b729c61853cdf9b34b84218efa  0640  f  docs/developer/security-model.md
-b00ba8896c73adbef1334c7c1a3f3beae7732f47100d8e05ed06f1ef942f4067  0640  f  docs/developer/testing.md
+1f072111d7549e1a32c72452d4a8366a956953a97964f909663964919d03ebb6  0640  f  docs/developer/testing.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs/operator
 d9cd7831e53765c0f3eb7843adbc1f4252d298eb478ab9a13f1389ade0e66f4f  0640  f  docs/operator/deployment-docker-compose.md
 8bb2ac5ba52b13951f0ee0afe9e2d356778e9d3fc3218ddaa488f3101166c0ea  0640  f  docs/operator/installation.md
@@ -66,7 +66,7 @@ f67112f6fb63ddede8e876054f1c396ae38fd9f2422fa1ef4db10a93f59ebd87  0640  f  docs/
 64ef063e931eca09b44dbe56ae7d093e664660c32f5a04c54a6dc1c9d146f999  0640  f  docs/operator/pin-protection.md
 fe5c3a62f8fad8538c9db59c1ee6a53ecedfb8cf97b6f96a2dbdced79e22fd62  0640  f  docs/operator/trust-store.md
 bb265b8ef71e20af26e517ce8acdc17d6c4a62b0280c199606ca3d211ba3c49a  0640  f  docs/operator/tui-installer.md
-5f3323fafce548e8f1ee0834abdf9725b439f585351f53f4761891ba7052bde5  0640  f  docs/operator/vsto-signing.md
+73ff2d84bd9ede47c2f07230e92ed9093887a09f1dcb3ed0a027dd7aabedec78  0640  f  docs/operator/vsto-signing.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts
 fb508f2613e730bc1076032f87f91f2e34b4b1de9d0ca7185ef395c2e0738c5b  0750  f  scripts/bootstrap.sh
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts/ci
