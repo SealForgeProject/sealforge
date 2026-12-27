@@ -181,7 +181,7 @@
     <value>İlk yöneticiyi Docker ana bilgisayarındaki SealForge TUI'de ayarlayın. Yönetici menüsünden</value>
   </data>
   <data name="Login.Setup.InstructionsAction" xml:space="preserve">
-    <value>Set up first administrator</value>
+    <value>İlk yöneticiyi ayarlayın</value>
   </data>
   <data name="Login.Setup.InstructionsSuffix" xml:space="preserve">
     <value>seçeneğini kullanın.</value>
@@ -837,14 +837,26 @@
   <data name="Mfa.Reverify.Title" xml:space="preserve">
     <value>MFA doğrulaması</value>
   </data>
+  <data name="Mfa.Reverify.Unreachable" xml:space="preserve">
+    <value>MFA doğrulama uç noktasına ulaşılamadı.</value>
+  </data>
   <data name="Mfa.Reverify.Close" xml:space="preserve">
     <value>MFA doğrulama penceresini kapat</value>
+  </data>
+  <data name="Mfa.Reverify.CredentialUnavailable" xml:space="preserve">
+    <value>MFA kimlik bilgisi kullanılamıyor.</value>
   </data>
   <data name="Mfa.Reverify.Instruction" xml:space="preserve">
     <value>Devam etmek için 6 haneli TOTP kodunu girin: {0}.</value>
   </data>
   <data name="Mfa.Reverify.InvalidAttempts" xml:space="preserve">
     <value>Geçersiz denemeler: {0}/{1}</value>
+  </data>
+  <data name="Mfa.Reverify.InvalidAttempt" xml:space="preserve">
+    <value>Geçersiz kod. Deneme {0}/{1}.</value>
+  </data>
+  <data name="Mfa.Reverify.SessionTerminationFailed" xml:space="preserve">
+    <value>Oturum kalıcı olarak sonlandırılamadı; veritabanı kullanılabilir olduğunda tekrar deneyin.</value>
   </data>
   <data name="Mfa.Reverify.Verify" xml:space="preserve">
     <value>Doğrula</value>
@@ -924,26 +936,8 @@
   <data name="Jobs.NewJob.Uploaded" xml:space="preserve">
     <value>Yüklendi</value>
   </data>
-  <data name="Jobs.NewJob.InnerFilesTitle" xml:space="preserve">
-    <value>Paket içindeki dosyalar</value>
-  </data>
-  <data name="Jobs.NewJob.InnerFilesDescription" xml:space="preserve">
-    <value>Paket her zaman imzalanır. İçindeki imzasız dosyalardan sizin imzanızı taşıması gerekenleri seçin; zaten imzalı dosyalar korunur.</value>
-  </data>
-  <data name="Jobs.NewJob.InnerExe" xml:space="preserve">
-    <value>.exe dosyaları</value>
-  </data>
-  <data name="Jobs.NewJob.InnerDll" xml:space="preserve">
-    <value>.dll dosyaları</value>
-  </data>
-  <data name="Jobs.NewJob.SelectAllSupported" xml:space="preserve">
-    <value>Desteklenenlerin tümünü seç</value>
-  </data>
   <data name="Jobs.NewJob.PackageOnly" xml:space="preserve">
     <value>Yalnızca paket</value>
-  </data>
-  <data name="Jobs.NewJob.PackageAndInner" xml:space="preserve">
-    <value>Paket ve içinden seçilen dosyalar</value>
   </data>
   <data name="Jobs.NewJob.CancelUpload" xml:space="preserve">
     <value>Yüklemeyi iptal et</value>
@@ -1019,6 +1013,18 @@
   </data>
   <data name="Jobs.Errors.Download" xml:space="preserve">
     <value>Tarayıcı indirmeyi başlatamadı. Tekrar deneyin.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadContactFailed" xml:space="preserve">
+    <value>İndirme uç noktasına ulaşılamadı. Bağlantınızı kontrol edin ve tekrar deneyin.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadInvalidId" xml:space="preserve">
+    <value>İmzalama işi kimliği geçersiz.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadPrepareFailed" xml:space="preserve">
+    <value>İndirme hazırlanamadı ({0}). Tekrar deneyin.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadSessionExpired" xml:space="preserve">
+    <value>Oturumunuzun süresi doldu. Yeniden oturum açın, ardından indirmeyi tekrar deneyin.</value>
   </data>
   <data name="Jobs.Errors.FileName" xml:space="preserve">
     <value>Seçilen dosyanın adı geçersiz.</value>
@@ -1116,12 +1122,6 @@
   <data name="ApiDocs.Authentication" xml:space="preserve">
     <value>Kimlik doğrulama</value>
   </data>
-  <data name="ApiDocs.SubmitJob" xml:space="preserve">
-    <value>İmzalama işi gönderme</value>
-  </data>
-  <data name="ApiDocs.InnerFiles" xml:space="preserve">
-    <value>NuGet paketindeki dosyalar</value>
-  </data>
   <data name="ApiDocs.GetStatus" xml:space="preserve">
     <value>İş durumunu sorgulama</value>
   </data>
@@ -1188,9 +1188,6 @@
   <data name="ApiDocs.Cookie" xml:space="preserve">
     <value>Etkileşimli yönetici arayüzü, MFA korumalı bir oturum çerezi kullanır. V1 API bu oturumu kabul etmez; istemciler Bearer API anahtarı kullanmalıdır.</value>
   </data>
-  <data name="ApiDocs.SubmitIntro" xml:space="preserve">
-    <value>Desteklenen bir dosya yükleyin. Sunucu dosya türünü belirler ve seçilen izne göre işe {0} veya {1} durumunu atar.</value>
-  </data>
   <data name="ApiDocs.Request" xml:space="preserve">
     <value>İstek</value>
   </data>
@@ -1236,9 +1233,6 @@
   <data name="ApiDocs.AlsoReturns" xml:space="preserve">
     <value>Diğer olası yanıtlar</value>
   </data>
-  <data name="ApiDocs.InnerTitle" xml:space="preserve">
-    <value>NuGet paketi içindeki dosyaları imzalama</value>
-  </data>
   <data name="ApiDocs.InnerIntro" xml:space="preserve">
     <value>Paketi veya seçili iç .exe/.dll dosyalarını imzalayın. Bir seçici kullanın: {0} (tüm imzasız eşleşmeler; imzalılar korunur) veya {1} (tam yollar; imzalı seçim başarısız olur). Seçiciler birlikte kullanılamaz.</value>
   </data>
@@ -1280,9 +1274,6 @@
   </data>
   <data name="ApiDocs.BinaryResponse" xml:space="preserve">
     <value>ikili yanıt</value>
-  </data>
-  <data name="ApiDocs.DownloadBody" xml:space="preserve">
-    <value>Yanıt gövdesi imzalı ikili dosyadır. Özgün dosya adı {0} başlığında döner.</value>
   </data>
   <data name="ApiDocs.Public" xml:space="preserve">
     <value>Herkese açık</value>
@@ -1868,9 +1859,6 @@
   </data>
   <data name="AdminSettings.Access.MfaFreshAccess" xml:space="preserve">
     <value>Çalışma Zamanı Ayarlarına erişmek için güncel MFA doğrulaması gerekli.</value>
-  </data>
-  <data name="AdminSettings.Access.MfaFreshSave" xml:space="preserve">
-    <value>Çalışma zamanı ayarlarını kaydetmeden önce güncel MFA doğrulaması gerekli.</value>
   </data>
   <data name="AdminSettings.Access.MfaSessionForAction" xml:space="preserve">
     <value>Bu eylem için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
@@ -2778,9 +2766,6 @@
   <data name="AdminUsers.DirectoryLookupRequired" xml:space="preserve">
     <value>Bu kullanıcıyı oluşturmadan önce dizin hesabını arayın.</value>
   </data>
-  <data name="AdminUsers.DisableUser" xml:space="preserve">
-    <value>Kullanıcıyı Devre Dışı Bırak</value>
-  </data>
   <data name="AdminUsers.DisabledSuccess" xml:space="preserve">
     <value>Kullanıcı başarıyla devre dışı bırakıldı.</value>
   </data>
@@ -2807,9 +2792,6 @@
   </data>
   <data name="AdminUsers.Empty.None" xml:space="preserve">
     <value>Kullanıcı bulunamadı.</value>
-  </data>
-  <data name="AdminUsers.EnableUser" xml:space="preserve">
-    <value>Kullanıcıyı Etkinleştir</value>
   </data>
   <data name="AdminUsers.EnabledSuccess" xml:space="preserve">
     <value>Kullanıcı başarıyla etkinleştirildi.</value>
@@ -3087,6 +3069,9 @@
   <data name="AdminTokens.KeyAccess" xml:space="preserve">
     <value>Anahtar erişimi</value>
   </data>
+  <data name="AdminTokens.KeyAccessState.SoftLocked" xml:space="preserve">
+    <value>Yazılımsal kilitli</value>
+  </data>
   <data name="AdminTokens.OpenSigningDetailsAria" xml:space="preserve">
     <value>İmzalama ayrıntılarını aç: {0}</value>
   </data>
@@ -3233,6 +3218,15 @@
   </data>
   <data name="AdminTokens.PinState" xml:space="preserve">
     <value>PIN durumu</value>
+  </data>
+  <data name="AdminTokens.PinState.NeedsAttention" xml:space="preserve">
+    <value>İlgi gerekiyor</value>
+  </data>
+  <data name="AdminTokens.PinState.NotProvisioned" xml:space="preserve">
+    <value>Tanımlanmadı</value>
+  </data>
+  <data name="AdminTokens.PinState.Provisioned" xml:space="preserve">
+    <value>Tanımlandı</value>
   </data>
   <data name="AdminTokens.LastStatus" xml:space="preserve">
     <value>Son durum</value>
@@ -3707,6 +3701,12 @@
   </data>
   <data name="AdminTokenMigration.NoDifferentToken" xml:space="preserve">
     <value>Farklı bir token bulunamadı. Yeni token'ı takın ve yeniden tarayın.</value>
+  </data>
+  <data name="AdminTokenMigration.NoCertificateChange" xml:space="preserve">
+    <value>Sertifika değişikliği algılanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.NoEligibleCertificate" xml:space="preserve">
+    <value>Hedef token'da, eşlenmesi gereken izinler için kod imzalamaya uygun sertifika yok.</value>
   </data>
   <data name="AdminTokenMigration.PinTitle" xml:space="preserve">
     <value>Yeni token PIN'i ve ayarları</value>
@@ -4428,9 +4428,6 @@
   <data name="AdminPermissions.ResetLimit.TotalMiB" xml:space="preserve">
     <value>Toplam sınırı sistem varsayılanına sıfırla</value>
   </data>
-  <data name="AdminPermissions.LimitInvalid" xml:space="preserve">
-    <value>İzin verilen aralıkta bir tam sayı girin veya sistem ayarını izlemek için alanı boş bırakın.</value>
-  </data>
   <data name="AdminPermissions.Reset" xml:space="preserve">
     <value>Sıfırla</value>
   </data>
@@ -4462,4 +4459,721 @@
     <value>VSTO etkin</value>
   </data>
 
+  <data name="PasswordReset.Service.TooManyRequests" xml:space="preserve">
+    <value>Çok fazla parola sıfırlama isteği. Lütfen daha sonra tekrar deneyin.</value>
+  </data>
+  <data name="PasswordReset.Service.GenerationUnavailable" xml:space="preserve">
+    <value>Parola sıfırlama kodu oluşturma geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.</value>
+  </data>
+  <data name="PasswordReset.Service.GenerationRateLimited" xml:space="preserve">
+    <value>Parola sıfırlama kodu oluşturma hız sınırına ulaşıldı.</value>
+  </data>
+  <data name="PasswordReset.Service.EnabledAdminRequired" xml:space="preserve">
+    <value>Etkin bir yönetici gerekli.</value>
+  </data>
+  <data name="PasswordReset.Service.ConsumeRateLimited" xml:space="preserve">
+    <value>Parola sıfırlama kodu kullanım hız sınırına ulaşıldı.</value>
+  </data>
+  <data name="PasswordReset.Service.ConsumeFailed" xml:space="preserve">
+    <value>Parola sıfırlama kodu kullanımı başarısız oldu.</value>
+  </data>
+  <data name="PasswordReset.Service.TargetUserNotFound" xml:space="preserve">
+    <value>Hedef kullanıcı bulunamadı.</value>
+  </data>
+  <data name="PasswordReset.Service.LocalRealmMissing" xml:space="preserve">
+    <value>Yerel kimlik doğrulama bölgesi yapılandırılmadı.</value>
+  </data>
+  <data name="PasswordReset.Service.TargetNoLocalIdentity" xml:space="preserve">
+    <value>Hedef kullanıcının yerel kimliği yok — parola sıfırlama kodu oluşturulamıyor.</value>
+  </data>
+  <data name="PasswordReset.Service.CodeAlreadyUsed" xml:space="preserve">
+    <value>Bu sıfırlama kodu zaten kullanıldı.</value>
+  </data>
+  <data name="PasswordReset.Service.CodeExpired" xml:space="preserve">
+    <value>Bu sıfırlama kodunun süresi doldu.</value>
+  </data>
+  <data name="PasswordReset.Service.CodeInvalidOrExpired" xml:space="preserve">
+    <value>Sıfırlama kodu geçersiz veya süresi dolmuş.</value>
+  </data>
+  <data name="PasswordReset.Service.CodeUsedOrExpired" xml:space="preserve">
+    <value>Bu sıfırlama kodu zaten kullanıldı veya süresi doldu.</value>
+  </data>
+  <data name="PasswordReset.Service.NoLocalPassword" xml:space="preserve">
+    <value>Bu hesabın sıfırlanacak yerel parolası yok.</value>
+  </data>
+  <data name="Login.Service.TooManyAttempts" xml:space="preserve">
+    <value>Çok fazla oturum açma denemesi. Lütfen daha sonra tekrar deneyin.</value>
+  </data>
+  <data name="Login.Service.RateLimitedSeconds" xml:space="preserve">
+    <value>Çok fazla deneme. {0} saniye sonra tekrar deneyin.</value>
+  </data>
+  <data name="Login.Service.RateLimitedMinutesSeconds" xml:space="preserve">
+    <value>Çok fazla deneme. {0} dakika {1} saniye sonra tekrar deneyin.</value>
+  </data>
+  <data name="Login.Service.RateLimitedMinutes" xml:space="preserve">
+    <value>Çok fazla deneme. {0} dakika sonra tekrar deneyin.</value>
+  </data>
+  <data name="Login.Service.LocalRealmNotConfigured" xml:space="preserve">
+    <value>Yerel kimlik doğrulama bölgesi yapılandırılmadı</value>
+  </data>
+  <data name="Login.Service.InvalidCredentials" xml:space="preserve">
+    <value>Kullanıcı adı veya parola geçersiz</value>
+  </data>
+  <data name="Login.Service.RealmUnavailable" xml:space="preserve">
+    <value>Seçilen kimlik doğrulama bölgesi kullanılamıyor</value>
+  </data>
+  <data name="Login.Service.AccountDisabled" xml:space="preserve">
+    <value>Kullanıcı hesabı devre dışı</value>
+  </data>
+  <data name="Login.Service.LdapAuthFailed" xml:space="preserve">
+    <value>LDAP kimlik doğrulaması başarısız oldu</value>
+  </data>
+  <data name="Login.Service.LdapIdentityMismatch" xml:space="preserve">
+    <value>LDAP kimliği bağlı SealForge kimliğiyle eşleşmiyor</value>
+  </data>
+  <data name="Login.Service.MfaEnrollmentRequired" xml:space="preserve">
+    <value>MFA kaydı gerekli</value>
+  </data>
+  <data name="Login.Service.TotpRequired" xml:space="preserve">
+    <value>TOTP kodu gerekli</value>
+  </data>
+  <data name="Login.Service.TotpInvalid" xml:space="preserve">
+    <value>TOTP kodu geçersiz</value>
+  </data>
+  <data name="Login.Service.RecoveryCodeRequired" xml:space="preserve">
+    <value>Kurtarma kodu gerekli</value>
+  </data>
+  <data name="Login.Service.NoValidRecoveryCode" xml:space="preserve">
+    <value>Geçerli kurtarma kodu yok — bir yöneticiyle iletişime geçin</value>
+  </data>
+  <data name="Login.Service.RecoveryCodeInvalid" xml:space="preserve">
+    <value>Kurtarma kodu geçersiz</value>
+  </data>
+  <data name="Login.Service.ReenrollmentRequired" xml:space="preserve">
+    <value>Kurtarma kodu kullanımından sonra MFA yeniden kaydı gerekli</value>
+  </data>
+  <data name="Login.Service.PasskeyUnsupported" xml:space="preserve">
+    <value>Geçiş anahtarı/FIDO2 oturum açma V1.0.0'da desteklenmiyor</value>
+  </data>
+  <data name="Profile.Service.SessionInvalid" xml:space="preserve">
+    <value>Geçerli kullanıcı oturumu geçersiz.</value>
+  </data>
+  <data name="Profile.Service.AccountUnavailable" xml:space="preserve">
+    <value>Kullanıcı hesabı kullanılamıyor.</value>
+  </data>
+  <data name="Profile.Service.LocalAccountsOnly" xml:space="preserve">
+    <value>Parola değişiklikleri yalnızca yerel hesaplar için kullanılabilir.</value>
+  </data>
+  <data name="Profile.Service.CurrentPasswordIncorrect" xml:space="preserve">
+    <value>Mevcut parola yanlış.</value>
+  </data>
+  <data name="Session.Service.NotAuthenticated" xml:space="preserve">
+    <value>Kimlik doğrulanmadı.</value>
+  </data>
+  <data name="Session.Service.ApiKeyNotAllowed" xml:space="preserve">
+    <value>API anahtarı oturumları bu eylem için yetkili değil.</value>
+  </data>
+  <data name="Session.Service.AdminRequired" xml:space="preserve">
+    <value>Yönetici rolü gerekli.</value>
+  </data>
+  <data name="Session.Service.MfaRequired" xml:space="preserve">
+    <value>MFA ile kimliği doğrulanmış oturum gerekli.</value>
+  </data>
+  <data name="Session.Service.SessionIdMissing" xml:space="preserve">
+    <value>Oturum kimliği eksik — yeniden oturum açın.</value>
+  </data>
+  <data name="Session.Service.UserIdInvalid" xml:space="preserve">
+    <value>Kullanıcı kimliği geçersiz.</value>
+  </data>
+  <data name="Session.Service.Revoked" xml:space="preserve">
+    <value>Oturum iptal edildi — yeniden oturum açın.</value>
+  </data>
+  <data name="Session.Service.EntryNotFound" xml:space="preserve">
+    <value>Oturum kaydı bulunamadı — yeniden oturum açın.</value>
+  </data>
+  <data name="Session.Service.Expired" xml:space="preserve">
+    <value>Oturumun süresi doldu — yeniden oturum açın.</value>
+  </data>
+  <data name="Session.Service.IdleTimeout" xml:space="preserve">
+    <value>Oturum boşta kalma süresi aşıldı — yeniden oturum açın.</value>
+  </data>
+  <data name="Session.Service.SecurityStampInvalid" xml:space="preserve">
+    <value>Oturum güvenlik damgası geçersiz — yeniden oturum açın.</value>
+  </data>
+  <data name="Session.Service.ValidationFailed" xml:space="preserve">
+    <value>Oturum doğrulaması başarısız oldu.</value>
+  </data>
+  <data name="Session.Service.UserNotFound" xml:space="preserve">
+    <value>Kullanıcı hesabı bulunamadı.</value>
+  </data>
+  <data name="Session.Service.AccountDisabled" xml:space="preserve">
+    <value>Kullanıcı hesabı devre dışı.</value>
+  </data>
+  <data name="Session.Service.SecurityStampMismatch" xml:space="preserve">
+    <value>Oturum güvenlik damgası uyuşmuyor — yeniden oturum açın.</value>
+  </data>
+  <data name="Session.Service.MfaReverificationRequired" xml:space="preserve">
+    <value>Bu eylem için MFA yeniden doğrulaması gerekli.</value>
+  </data>
+  <data name="Session.Service.ValidationFailedRetry" xml:space="preserve">
+    <value>Oturum doğrulaması başarısız oldu — tekrar deneyin veya yeniden oturum açın.</value>
+  </data>
+  <data name="Jobs.Service.NotAuthorized" xml:space="preserve">
+    <value>Bu eylem için yetkili değilsiniz.</value>
+  </data>
+  <data name="Jobs.Service.AdminApprovalOnly" xml:space="preserve">
+    <value>Bir imzalama işini yalnızca yönetici onaylayabilir veya reddedebilir.</value>
+  </data>
+  <data name="Jobs.Service.CurrentAdminRequired" xml:space="preserve">
+    <value>Etkin bir yönetici hesabı gerekli.</value>
+  </data>
+  <data name="Jobs.Service.NotFound" xml:space="preserve">
+    <value>İmzalama işi bulunamadı.</value>
+  </data>
+  <data name="Jobs.Service.PermissionChanged" xml:space="preserve">
+    <value>İmzalama izni değişti veya kullanılamıyor.</value>
+  </data>
+  <data name="Jobs.Service.NotCancellable" xml:space="preserve">
+    <value>Bu iş bir Worker tarafından alındı veya artık iptal edilemez.</value>
+  </data>
+  <data name="Jobs.Service.NotAwaitingApproval" xml:space="preserve">
+    <value>Bu iş artık onay beklemiyor.</value>
+  </data>
+  <data name="Jobs.Service.ChangedConcurrently" xml:space="preserve">
+    <value>Başka bir eylem bu işi değiştirdi. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminLdap.Service.LdapAuthSucceeded" xml:space="preserve">
+    <value>LDAP kimlik doğrulaması başarılı.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmNameExists" xml:space="preserve">
+    <value>Bu adla bir bölge zaten var.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmSaveFailed" xml:space="preserve">
+    <value>LDAP bölgesi kaydedilemedi. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmConcurrencyConflict" xml:space="preserve">
+    <value>Bölge başka bir yönetici tarafından değiştirildi. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmNameTooLong" xml:space="preserve">
+    <value>Bölge adı en fazla 255 karakter olabilir.</value>
+  </data>
+  <data name="AdminLdap.Service.LdapServerTooLong" xml:space="preserve">
+    <value>LDAP sunucusu en fazla 255 karakter olabilir.</value>
+  </data>
+  <data name="AdminLdap.Service.TransportModeInvalid" xml:space="preserve">
+    <value>Geçerli bir LDAP aktarım modu seçin.</value>
+  </data>
+  <data name="AdminLdap.Service.BaseDnTooLong" xml:space="preserve">
+    <value>Temel DN en fazla 500 karakter olabilir.</value>
+  </data>
+  <data name="AdminLdap.Service.BindIdentityTooLong" xml:space="preserve">
+    <value>Bağlama kimliği en fazla 500 karakter olabilir.</value>
+  </data>
+  <data name="AdminLdap.Service.SearchFilterTooLong" xml:space="preserve">
+    <value>Arama filtresi en fazla 500 karakter olabilir.</value>
+  </data>
+  <data name="AdminLdap.Service.CorrectHighlightedFields" xml:space="preserve">
+    <value>Lütfen işaretli alanları düzeltin.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmNotFound" xml:space="preserve">
+    <value>Kimlik doğrulama bölgesi artık mevcut değil.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotEditable" xml:space="preserve">
+    <value>Yerleşik yerel bölge düzenlenemez.</value>
+  </data>
+  <data name="AdminLdap.Service.OnlyLiveLdapUpdatable" xml:space="preserve">
+    <value>Yalnızca etkin LDAP bölgeleri güncellenebilir.</value>
+  </data>
+  <data name="AdminLdap.Service.ArchivedNotEditable" xml:space="preserve">
+    <value>Arşivlenmiş bir bölge düzenlenemez.</value>
+  </data>
+  <data name="AdminLdap.Service.BindSecretRequiredServerPortChanged" xml:space="preserve">
+    <value>Sunucu veya bağlantı noktası değiştiğinde bağlama sırrı gerekli.</value>
+  </data>
+  <data name="AdminLdap.Service.BindSecretRequiredTransportChanged" xml:space="preserve">
+    <value>Aktarım modu değiştiğinde bağlama sırrı gerekli.</value>
+  </data>
+  <data name="AdminLdap.Service.BindSecretRequiredIdentityChanged" xml:space="preserve">
+    <value>Bağlama kimliği değiştiğinde bağlama sırrı gerekli.</value>
+  </data>
+  <data name="AdminLdap.Service.ConnectFailed" xml:space="preserve">
+    <value>LDAP sunucusuna bağlanılamıyor. Lütfen ana bilgisayarı, bağlantı noktasını ve bağlama kimlik bilgilerini denetleyin.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmMustStayEnabled" xml:space="preserve">
+    <value>Yerleşik yerel bölge etkin ve oturum açma ekranında görünür kalmalıdır.</value>
+  </data>
+  <data name="AdminLdap.Service.ArchivedStateChange" xml:space="preserve">
+    <value>Arşivlenmiş bir bölgenin durumu değiştirilemez.</value>
+  </data>
+  <data name="AdminLdap.Service.OnlyLiveLdapToggle" xml:space="preserve">
+    <value>Yalnızca etkin LDAP bölgeleri etkinleştirilebilir veya devre dışı bırakılabilir.</value>
+  </data>
+  <data name="AdminLdap.Service.DisableWouldOrphanAdmin" xml:space="preserve">
+    <value>Bu bölgenin devre dışı bırakılması bir yöneticiyi etkin bir bölgede kullanılabilir kimlikten yoksun bırakır. İşlem durduruldu.</value>
+  </data>
+  <data name="AdminLdap.Service.LdapAuthUnavailable" xml:space="preserve">
+    <value>LDAP kimlik doğrulaması kullanılamıyor.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotTestable" xml:space="preserve">
+    <value>Yerleşik yerel bölge test edilemez.</value>
+  </data>
+  <data name="AdminLdap.Service.OnlyLdapTestable" xml:space="preserve">
+    <value>Yalnızca LDAP bölgeleri test edilebilir.</value>
+  </data>
+  <data name="AdminLdap.Service.ArchivedNotTestable" xml:space="preserve">
+    <value>Arşivlenmiş bir bölge test edilemez.</value>
+  </data>
+  <data name="AdminLdap.Service.DisabledNotTestable" xml:space="preserve">
+    <value>Devre dışı bölge test edilemez.</value>
+  </data>
+  <data name="AdminLdap.Service.BindPairIncomplete" xml:space="preserve">
+    <value>Bağlama kimliği ve Bağlama Sırrı ya ikisi de yapılandırılmalı ya da ikisi de boş olmalıdır.</value>
+  </data>
+  <data name="AdminLdap.Service.DirectoryLookupFailed" xml:space="preserve">
+    <value>LDAP dizin araması başarısız oldu.</value>
+  </data>
+  <data name="AdminLdap.Service.NoDistinguishedName" xml:space="preserve">
+    <value>LDAP araması ayırt edici ad (DN) döndürmedi.</value>
+  </data>
+  <data name="AdminLdap.Service.LdapAuthFailed" xml:space="preserve">
+    <value>LDAP kimlik doğrulaması başarısız oldu.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotDeletable" xml:space="preserve">
+    <value>Yerleşik yerel bölge silinemez.</value>
+  </data>
+  <data name="AdminLdap.Service.ArchivedNotDeletable" xml:space="preserve">
+    <value>Arşivlenmiş bir bölge silinemez.</value>
+  </data>
+  <data name="AdminLdap.Service.OnlyLdapDeletable" xml:space="preserve">
+    <value>Yalnızca LDAP bölgeleri silinebilir.</value>
+  </data>
+  <data name="AdminLdap.Service.DeleteImpactChanged" xml:space="preserve">
+    <value>Bölgenin kullanıcı etkisi değişti. Yeniden inceleyin ve onaylayın.</value>
+  </data>
+  <data name="AdminLdap.Service.DeleteOwnAccount" xml:space="preserve">
+    <value>Kendi hesabınız silinecek. İşlem durduruldu.</value>
+  </data>
+  <data name="AdminLdap.Service.DeleteWouldOrphanAdmin" xml:space="preserve">
+    <value>Silme işlemi bir yöneticiyi etkin bir bölgede kullanılabilir kimlikten yoksun bırakır. İşlem durduruldu.</value>
+  </data>
+  <data name="AdminLdap.Service.BindSecretTooLong" xml:space="preserve">
+    <value>Bağlama sırrı en fazla {0} bayt olabilir.</value>
+  </data>
+  <data name="AdminLdap.Service.DomainPortRange" xml:space="preserve">
+    <value>LDAP bağlantı noktası 1 ile 65535 arasında olmalıdır.</value>
+  </data>
+  <data name="AdminLdap.Service.DomainTransportUnknown" xml:space="preserve">
+    <value>Bilinmeyen LDAP aktarım modu.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotLdap" xml:space="preserve">
+    <value>Yerleşik yerel bölge LDAP bölgesi olarak yapılandırılamaz.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotDisable" xml:space="preserve">
+    <value>Yerleşik yerel bölge devre dışı bırakılamaz.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNameImmutable" xml:space="preserve">
+    <value>Yerleşik yerel bölge adı değiştirilemez.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotArchived" xml:space="preserve">
+    <value>Yerleşik yerel bölge arşivlenemez.</value>
+  </data>
+  <data name="Common.MfaFreshAdminSessionRequired" xml:space="preserve">
+    <value>Güncel MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
+  </data>
+  <data name="Common.MfaAdminSessionRequired" xml:space="preserve">
+    <value>MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
+  </data>
+  <data name="AdminTokens.Service.TimestampUrlInvalid" xml:space="preserve">
+    <value>Zaman damgası otoritesi URL'si geçersiz.</value>
+  </data>
+  <data name="AdminTokens.Service.SingleTokenOnly" xml:space="preserve">
+    <value>V1 tek bir kayıtlı imzalama token'ını destekler. Başka bir token kaydetmek için önce mevcut token'ı kaldırın.</value>
+  </data>
+  <data name="AdminTokens.Service.InventoryFailed" xml:space="preserve">
+    <value>Kimliği doğrulanmış token envanteri alınamadı.</value>
+  </data>
+  <data name="AdminTokens.Service.InventoryIncomplete" xml:space="preserve">
+    <value>Token'ın okunabilir tam X.509 envanteri yok.</value>
+  </data>
+  <data name="AdminTokens.Service.CertificateMissingDerEnrollment" xml:space="preserve">
+    <value>Bir sertifikanın genel DER verisi eksik. Kayıt değiştirilmedi.</value>
+  </data>
+  <data name="AdminTokens.Service.FingerprintValidationFailed" xml:space="preserve">
+    <value>Sertifika envanteri parmak izi doğrulaması başarısız oldu.</value>
+  </data>
+  <data name="AdminTokens.Service.DuplicateCertificates" xml:space="preserve">
+    <value>Token belirsiz yinelenen sertifika nesneleri sunuyor.</value>
+  </data>
+  <data name="AdminTokens.Service.IdentityOrInventoryInvalid" xml:space="preserve">
+    <value>Token kimliği veya sertifika envanteri geçersiz. Kayıt değiştirilmedi.</value>
+  </data>
+  <data name="AdminTokens.Service.RegistrationConflict" xml:space="preserve">
+    <value>Token kaydı başka bir işlemle çakıştı. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminTokens.Service.TimestampUrlCannotClear" xml:space="preserve">
+    <value>Zaman damgası otoritesi URL'si yapılandırıldıktan sonra temizlenemez.</value>
+  </data>
+  <data name="AdminTokens.Service.SettingsChanged" xml:space="preserve">
+    <value>Token ayarları değişti veya kayıt güncel değil. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminTokens.Service.NoEnabledRegistration" xml:space="preserve">
+    <value>Etkin token kaydı yok.</value>
+  </data>
+  <data name="AdminTokens.Service.LockStateStale" xml:space="preserve">
+    <value>Token kilit durumu güncel değil veya başka bir kayda ait. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminTokens.Service.LockStateConcurrent" xml:space="preserve">
+    <value>Token kilit durumu eşzamanlı olarak değişti. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminTokens.Service.PinStoreTimedOut" xml:space="preserve">
+    <value>Worker şifrelenmiş PIN deposu zaman aşımına uğradı.</value>
+  </data>
+  <data name="AdminTokens.Service.CleanupTimedOut" xml:space="preserve">
+    <value>Worker PIN temizliği zaman aşımına uğradı. İmzalamadan önce PIN'i tekrar girin veya Worker'ı yeniden başlatın.</value>
+  </data>
+  <data name="AdminTokens.Service.CleanupUnreachable" xml:space="preserve">
+    <value>Worker PIN temizliği Worker'a ulaşamadı. İmzalamadan önce PIN'i tekrar girin veya Worker'ı yeniden başlatın.</value>
+  </data>
+  <data name="AdminTokens.Service.CleanupRejected" xml:space="preserve">
+    <value>Worker PIN temizliği reddedildi. İmzalamadan önce PIN'i tekrar girin veya Worker'ı yeniden başlatın.</value>
+  </data>
+  <data name="AdminTokens.Service.BlockedJobsRequeued" xml:space="preserve">
+    <value>Token nedeniyle engellenen {0} iş yeniden kuyruğa alındı.</value>
+  </data>
+  <data name="AdminTokens.Service.PinStoreEmpty" xml:space="preserve">
+    <value>Worker şifrelenmiş PIN deposu boş yanıt döndürdü.</value>
+  </data>
+  <data name="AdminTokens.Service.PinStoreTimeout" xml:space="preserve">
+    <value>Worker şifrelenmiş PIN deposu: zaman aşımı.</value>
+  </data>
+  <data name="AdminTokens.Service.MigrationIdRequired" xml:space="preserve">
+    <value>Taşıma kimliği gerekli.</value>
+  </data>
+  <data name="AdminTokens.Service.InventoryEmpty" xml:space="preserve">
+    <value>İmzalama Worker'ı boş token envanteri döndürdü.</value>
+  </data>
+  <data name="AdminTokens.Service.InventoryTimeout" xml:space="preserve">
+    <value>Worker token envanteri: zaman aşımı.</value>
+  </data>
+  <data name="AdminTokens.Service.ModuleListEmpty" xml:space="preserve">
+    <value>İmzalama Worker'ı boş modül adayı listesi döndürdü.</value>
+  </data>
+  <data name="AdminTokens.Service.ModuleDiscoveryTimeout" xml:space="preserve">
+    <value>Worker modül keşfi: zaman aşımı.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentInventoryEmpty" xml:space="preserve">
+    <value>İmzalama Worker'ı boş token kayıt envanteri döndürdü.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentInventoryPinFailed" xml:space="preserve">
+    <value>Seçili token PIN kimlik doğrulamasıyla envanterlenemedi.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentInventoryTimeout" xml:space="preserve">
+    <value>Worker token kayıt envanteri: zaman aşımı.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentPreviewEmpty" xml:space="preserve">
+    <value>İmzalama Worker'ı boş token kayıt önizlemesi döndürdü.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentPreviewPinFailed" xml:space="preserve">
+    <value>Seçili token sağlanan PIN ile envanterlenemedi.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentPreviewTimeout" xml:space="preserve">
+    <value>Worker token kayıt önizlemesi: zaman aşımı.</value>
+  </data>
+  <data name="AdminTokens.Service.StatusEmpty" xml:space="preserve">
+    <value>Worker durum uç noktası boş yanıt döndürdü.</value>
+  </data>
+  <data name="AdminTokens.Service.StatusTimeout" xml:space="preserve">
+    <value>Worker token durumu: zaman aşımı.</value>
+  </data>
+  <data name="AdminTokens.Service.OpPinStore" xml:space="preserve">
+    <value>Worker şifrelenmiş PIN deposu</value>
+  </data>
+  <data name="AdminTokens.Service.OpTokenInventory" xml:space="preserve">
+    <value>Worker token envanteri</value>
+  </data>
+  <data name="AdminTokens.Service.OpModuleDiscovery" xml:space="preserve">
+    <value>Worker modül keşfi</value>
+  </data>
+  <data name="AdminTokens.Service.OpEnrollmentInventory" xml:space="preserve">
+    <value>Worker token kayıt envanteri</value>
+  </data>
+  <data name="AdminTokens.Service.OpEnrollmentPreview" xml:space="preserve">
+    <value>Worker token kayıt önizlemesi</value>
+  </data>
+  <data name="AdminTokens.Service.OpTokenStatus" xml:space="preserve">
+    <value>Worker token durumu</value>
+  </data>
+  <data name="AdminTokenMigration.Service.CurrentRegistrationStale" xml:space="preserve">
+    <value>Geçerli token kaydı güncel değil. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.SourceInventoryFailed" xml:space="preserve">
+    <value>Kimliği doğrulanmış token envanteri alınamadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetIsCurrent" xml:space="preserve">
+    <value>Seçilen hedef, geçerli kayıtlı token. Geçerli token sertifika yolunu kullanın.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetInventoryFailed" xml:space="preserve">
+    <value>Kimliği doğrulanmış hedef token envanteri alınamadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.PhysicalIdentityMismatch" xml:space="preserve">
+    <value>Worker farklı bir fiziksel token kimliği döndürdü. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ChangedSincePreview" xml:space="preserve">
+    <value>Kayıt, sertifika envanteri veya izin kümesi önizlemeden bu yana değişti. Yeniden inceleyin.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.InventoryChangedSincePreview" xml:space="preserve">
+    <value>Token sertifika envanteri önizlemeden bu yana değişti. Yeniden inceleyin.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.MappingOutsideSource" xml:space="preserve">
+    <value>Bir eşleme, kaynak kaydı dışındaki bir sertifikaya başvuruyor.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.MappingMissingTarget" xml:space="preserve">
+    <value>Bir eşlemede hedef sertifika eksik.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ReplacedCertificateAsTarget" xml:space="preserve">
+    <value>Değiştirilen bir sertifika eşleme hedefi olamaz. Etkin kalan bir sertifika seçin.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ReactivationNotRetired" xml:space="preserve">
+    <value>Yeniden etkinleştirme hedefi bu kayda ait emekliye ayrılmış bir sertifika değil.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ReactivationNotOnToken" xml:space="preserve">
+    <value>Yeniden etkinleştirme hedefi token'da mevcut değil.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ReactivateAndMapConflict" xml:space="preserve">
+    <value>Bir sertifika aynı anda hem yeniden etkinleştirilip hem eşlenemez.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.DuplicateMapping" xml:space="preserve">
+    <value>Eşleme, aynı asıl ve sertifika için yinelenen izinler oluşturur. Farklı bir hedef seçin.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ChangedDuringValidation" xml:space="preserve">
+    <value>Doğrulama sırasında kayıt veya izin kümesi değişti. Yeniden inceleyin.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.RefreshedCertificateInvalid" xml:space="preserve">
+    <value>Yenilenmiş bir sertifika geçersiz. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.FingerprintValidationFailed" xml:space="preserve">
+    <value>Sertifika envanteri parmak izi doğrulaması başarısız oldu. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.NoChangeApplied" xml:space="preserve">
+    <value>Sertifika değişikliği uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.AuthorizationChangedCertificates" xml:space="preserve">
+    <value>Sertifika taşıması sırasında yönetici yetkilendirmesi değişti. Hiçbir değişiklik kaydedilmedi.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.CertificateMigrationConflict" xml:space="preserve">
+    <value>Sertifika taşıması başka bir işlemle çakıştı. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetIdentityIncomplete" xml:space="preserve">
+    <value>Hedef token kimliği eksik. Yeniden tarayın.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetIdentityInvalid" xml:space="preserve">
+    <value>Hedef token kimliği geçersiz. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetCertificateInvalid" xml:space="preserve">
+    <value>Hedef sertifika geçersiz. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.PinStageFailed" xml:space="preserve">
+    <value>Yeni token PIN'i hazırlanamadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.AuthorizationChanged" xml:space="preserve">
+    <value>Token taşıması sırasında yönetici yetkilendirmesi değişti. Hiçbir değişiklik kaydedilmedi.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.PinClearFailed" xml:space="preserve">
+    <value>Saklanan PIN güvenli şekilde temizlenemedi. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ConflictPinCleared" xml:space="preserve">
+    <value>Token taşıması başka bir işlemle çakıştı. Saklanan PIN temizlendi; imzalamadan önce tekrar girin.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.MigrationConflict" xml:space="preserve">
+    <value>Token taşıması başka bir işlemle çakıştı. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.FailedPinCleared" xml:space="preserve">
+    <value>Token taşıması tamamlanamadı. Saklanan PIN temizlendi; imzalamadan önce tekrar girin.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.MigrationFailed" xml:space="preserve">
+    <value>Token taşıması tamamlanamadı. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.PinActivationFailed" xml:space="preserve">
+    <value>PIN etkinleştirme başarısız oldu; yeni token etkin ancak PIN yeniden girilene kadar imzalama engellendi.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplaced" xml:space="preserve">
+    <value>Token değiştirildi: {0} sertifika eklendi, {1} izin güncellendi.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.NoReadableInventory" xml:space="preserve">
+    <value>Token'ın okunabilir sertifika envanteri yok.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.CertificateMissingDer" xml:space="preserve">
+    <value>Bir sertifikanın genel DER verisi eksik. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.DuplicateCertificates" xml:space="preserve">
+    <value>Token belirsiz yinelenen sertifika nesneleri sunuyor. Taşıma uygulanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.NoPrivateKeyIdentity" xml:space="preserve">
+    <value>Özel anahtar kimliği yok.</value>
+  </data>
+  <data name="AdminPermissions.Service.KeyValidationNoResult" xml:space="preserve">
+    <value>Sertifika anahtarı doğrulaması sonuç döndürmedi.</value>
+  </data>
+  <data name="AdminPermissions.Service.KeyValidationTimeout" xml:space="preserve">
+    <value>Sertifika anahtarı doğrulaması: zaman aşımı.</value>
+  </data>
+  <data name="AdminPermissions.Service.KeyValidationPinTimeout" xml:space="preserve">
+    <value>Sağlanan PIN ile sertifika anahtarı doğrulaması: zaman aşımı.</value>
+  </data>
+  <data name="AdminPermissions.Service.PermissionNotFound" xml:space="preserve">
+    <value>İmzalama izni bulunamadı.</value>
+  </data>
+  <data name="AdminPermissions.Service.PermissionRemovedConcurrently" xml:space="preserve">
+    <value>İmzalama izni başka bir işlem tarafından kaldırıldı. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminPermissions.Service.DeleteFailed" xml:space="preserve">
+    <value>İzin silinemedi. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminPermissions.Service.UpdateInvalid" xml:space="preserve">
+    <value>İzin güncellemesi geçersiz.</value>
+  </data>
+  <data name="AdminPermissions.Service.NameLength" xml:space="preserve">
+    <value>İzin adı gerekli ve en fazla 255 karakter olabilir.</value>
+  </data>
+  <data name="AdminPermissions.Service.SinglePrincipal" xml:space="preserve">
+    <value>Tam olarak bir kullanıcı veya istemci atanmalıdır.</value>
+  </data>
+  <data name="AdminPermissions.Service.UserUnavailable" xml:space="preserve">
+    <value>Atanan kullanıcı bulunamadı veya devre dışı.</value>
+  </data>
+  <data name="AdminPermissions.Service.ClientUnavailable" xml:space="preserve">
+    <value>Atanan istemci bulunamadı, devre dışı veya süresi dolmuş.</value>
+  </data>
+  <data name="AdminPermissions.Service.SelectEnrolledCertificate" xml:space="preserve">
+    <value>Kayıtlı bir sertifika seçin.</value>
+  </data>
+  <data name="AdminPermissions.Service.VstoRequiresRsa" xml:space="preserve">
+    <value>VSTO imzalama bir RSA kod imzalama sertifikası gerektirir.</value>
+  </data>
+  <data name="AdminPermissions.Service.CertificateNoKeyIdentity" xml:space="preserve">
+    <value>Sertifikanın kullanılabilir kayıtlı token/anahtar kimliği yok.</value>
+  </data>
+  <data name="AdminPermissions.Service.PrivateKeyUnverified" xml:space="preserve">
+    <value>Eşleşen özel anahtar doğrulanamadı.</value>
+  </data>
+  <data name="AdminPermissions.Service.DuplicatePrincipalCertificate" xml:space="preserve">
+    <value>Bu aslın bu sertifika için zaten bir izni var. Mevcut izni düzenleyin.</value>
+  </data>
+  <data name="AdminPermissions.Service.AuthorizationChanged" xml:space="preserve">
+    <value>Sertifika doğrulaması sırasında yönetici yetkilendirmesi değişti.</value>
+  </data>
+  <data name="AdminPermissions.Service.UpdateConflict" xml:space="preserve">
+    <value>İzin güncellemesi başka bir işlemle çakıştı. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminPermissions.Service.OpKeyValidation" xml:space="preserve">
+    <value>Sertifika anahtarı doğrulaması</value>
+  </data>
+  <data name="AdminPermissions.Service.OpKeyValidationPin" xml:space="preserve">
+    <value>Sağlanan PIN ile sertifika anahtarı doğrulaması</value>
+  </data>
+  <data name="AdminPermissions.Service.NupkgEntryLimitRange" xml:space="preserve">
+    <value>NUPKG girdi sınırı {0} ile {1} arasında olmalıdır.</value>
+  </data>
+  <data name="AdminPermissions.Service.NupkgSelectedFileLimitRange" xml:space="preserve">
+    <value>NUPKG seçili dosya sınırı {0} ile {1} arasında olmalıdır.</value>
+  </data>
+  <data name="AdminPermissions.Service.NupkgPerFileLimitRange" xml:space="preserve">
+    <value>NUPKG dosya başına sınır {0} ile {1} MiB arasında olmalıdır.</value>
+  </data>
+  <data name="AdminPermissions.Service.NupkgTotalLimitRange" xml:space="preserve">
+    <value>NUPKG toplam sınır {0} ile {1} MiB arasında olmalıdır.</value>
+  </data>
+  <data name="AdminHealth.Service.TrustBundleEmpty" xml:space="preserve">
+    <value>Worker güven paketi uç noktası boş yanıt döndürdü.</value>
+  </data>
+  <data name="AdminHealth.Service.TrustBundleTimeout" xml:space="preserve">
+    <value>Worker güven paketi: zaman aşımı.</value>
+  </data>
+  <data name="AdminHealth.Service.TokenStatusUnreachable" xml:space="preserve">
+    <value>Token durum uç noktasına ulaşılamadı.</value>
+  </data>
+  <data name="AdminHealth.Service.OpTrustBundle" xml:space="preserve">
+    <value>Worker güven paketi</value>
+  </data>
+  <data name="AdminUsers.Service.TargetNotFound" xml:space="preserve">
+    <value>Hedef kullanıcı bulunamadı.</value>
+  </data>
+  <data name="AdminUsers.Service.CannotDisableSelf" xml:space="preserve">
+    <value>Kendi hesabınızı devre dışı bırakamazsınız.</value>
+  </data>
+  <data name="AdminUsers.Service.LastAdminDisable" xml:space="preserve">
+    <value>Etkin kalan son yönetici devre dışı bırakılamaz.</value>
+  </data>
+  <data name="AdminUsers.Service.CannotRevokeOwnAdmin" xml:space="preserve">
+    <value>Kendi yönetici rolünüzü kaldıramazsınız.</value>
+  </data>
+  <data name="AdminUsers.Service.LastAdminDemote" xml:space="preserve">
+    <value>Etkin kalan son yöneticinin rolü düşürülemez.</value>
+  </data>
+  <data name="AdminUsers.Service.CannotDeleteSelf" xml:space="preserve">
+    <value>Kendi hesabınızı silemezsiniz.</value>
+  </data>
+  <data name="AdminUsers.Service.LastAdminDelete" xml:space="preserve">
+    <value>Etkin kalan son yönetici silinemez.</value>
+  </data>
+  <data name="AdminUsers.Service.DisplayNameLength" xml:space="preserve">
+    <value>Görünen ad gerekli ve en fazla 255 karakter olabilir.</value>
+  </data>
+  <data name="AdminUsers.Service.DirectoryLookupUnavailable" xml:space="preserve">
+    <value>LDAP dizin aramaları kullanılamıyor.</value>
+  </data>
+  <data name="AdminUsers.Service.DirectoryAccountRefreshFailed" xml:space="preserve">
+    <value>LDAP dizin hesabı yenilenemedi.</value>
+  </data>
+  <data name="AdminUsers.Service.UsernameLength" xml:space="preserve">
+    <value>Kullanıcı adı gerekli ve en fazla 255 karakter olabilir.</value>
+  </data>
+  <data name="AdminUsers.Service.UsernameLocalOnly" xml:space="preserve">
+    <value>Kullanıcı adı yalnızca yerel bir kimlik için değiştirilebilir.</value>
+  </data>
+  <data name="AdminUsers.Service.RealmUnavailable" xml:space="preserve">
+    <value>İstenen kimlik doğrulama bölgesi kullanılamıyor.</value>
+  </data>
+  <data name="AdminUsers.Service.LdapNoLocalPassword" xml:space="preserve">
+    <value>LDAP kullanıcılarının yerel parolası yoktur.</value>
+  </data>
+  <data name="AdminUsers.Service.DistinguishedNameMismatch" xml:space="preserve">
+    <value>Sağlanan LDAP ayırt edici adı (DN), dizin aramasıyla eşleşmiyor.</value>
+  </data>
+  <data name="AdminUsers.Service.NoLiveLdapIdentity" xml:space="preserve">
+    <value>Eşitlenecek etkin LDAP kimliği bulunamadı.</value>
+  </data>
+  <data name="AdminUsers.Service.DirectoryListingFailed" xml:space="preserve">
+    <value>LDAP dizin listelemesi başarısız oldu.</value>
+  </data>
+  <data name="AdminUsers.Service.DirectoryIdentityCollision" xml:space="preserve">
+    <value>Bir dizin kimliği veya kullanıcı adı başka bir yerel kimlikle çakışıyor. Dizindeki yinelenen eşlemeyi düzeltip tekrar deneyin.</value>
+  </data>
+  <data name="AdminClients.Service.NameLength" xml:space="preserve">
+    <value>İstemci adı gerekli ve en fazla 255 karakter olabilir.</value>
+  </data>
+  <data name="AdminClients.Service.ClientNotFound" xml:space="preserve">
+    <value>İstemci bulunamadı.</value>
+  </data>
+  <data name="AdminClients.Service.SettingsChangedConcurrently" xml:space="preserve">
+    <value>İstemci ayarları başka bir yönetici tarafından değiştirildi. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="AdminLoginLimit.Service.MfaRequired" xml:space="preserve">
+    <value>İstek sınırının kilidini açmak için güncel MFA doğrulaması gerekli.</value>
+  </data>
+  <data name="AdminLoginLimit.Service.BlockedKeyRequired" xml:space="preserve">
+    <value>Engellenen anahtar gerekli.</value>
+  </data>
+  <data name="AdminLoginLimit.Service.IdentityUnresolved" xml:space="preserve">
+    <value>Yönetici kimliği çözümlenemedi.</value>
+  </data>
+  <data name="AdminLoginLimit.Service.RemoveFailed" xml:space="preserve">
+    <value>Engel kaldırılamadı: {0}</value>
+  </data>
+  <data name="Common.AdminSessionRequired" xml:space="preserve">
+    <value>Yönetici oturumu gerekli.</value>
+  </data>
+  <data name="Common.ServiceHttpError" xml:space="preserve">
+    <value>{0}: HTTP {1} {2}.</value>
+  </data>
 </root>

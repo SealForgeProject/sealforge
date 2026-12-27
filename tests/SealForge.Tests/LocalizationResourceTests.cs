@@ -146,6 +146,80 @@ public sealed class LocalizationResourceTests
         });
     }
 
+    [Fact]
+    public void ServiceMessageCatalog_StaticMessagesMatchEnglishResourcesAndHaveTurkish()
+    {
+        var manager = new ResourceManager(ResourceBaseName, typeof(SharedResource).Assembly);
+        var english = ReadResources(manager, CultureInfo.InvariantCulture);
+        var turkish = ReadResources(manager, CultureInfo.GetCultureInfo(UiCultureMiddleware.TurkishCulture));
+
+        Assert.NotEmpty(ServiceMessageCatalog.StaticMessageKeys);
+        foreach (var entry in ServiceMessageCatalog.StaticMessageKeys)
+        {
+            Assert.True(english.TryGetValue(entry.Value, out var englishValue),
+                $"Catalog key '{entry.Value}' is missing from the English resources.");
+            Assert.Equal(entry.Key, englishValue);
+            Assert.True(turkish.TryGetValue(entry.Value, out var turkishValue),
+                $"Catalog key '{entry.Value}' is missing from the Turkish resources.");
+            Assert.False(string.IsNullOrWhiteSpace(turkishValue));
+        }
+    }
+
+    [Fact]
+    public void ServiceMessageCatalog_LocalizesStaticAndDynamicMessages()
+    {
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddLocalization(options => options.ResourcesPath = "Resources")
+            .BuildServiceProvider();
+        var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
+
+        WithUiCulture(UiCultureMiddleware.TurkishCulture, () =>
+        {
+            Assert.Equal("Bölge adı gerekli.",
+                localizer.LocalizeServiceMessage("Realm name is required."));
+            Assert.Equal("LDAP bölgesi kaydedilemedi. Lütfen tekrar deneyin.",
+                localizer.LocalizeServiceMessage("The LDAP realm could not be saved. Please try again."));
+            Assert.Equal("Bağlama sırrı en fazla 1024 bayt olabilir.",
+                localizer.LocalizeServiceMessage("Bind secret must be 1024 bytes or fewer."));
+            Assert.Equal("Çok fazla deneme. 45 saniye sonra tekrar deneyin.",
+                localizer.LocalizeServiceMessage("Too many attempts. Try again in 45 seconds."));
+            Assert.Equal("Çok fazla deneme. 1 saniye sonra tekrar deneyin.",
+                localizer.LocalizeServiceMessage("Too many attempts. Try again in 1 second."));
+            Assert.Equal("Çok fazla deneme. 2 dakika 5 saniye sonra tekrar deneyin.",
+                localizer.LocalizeServiceMessage("Too many attempts. Try again in 2 minutes and 5 seconds."));
+            Assert.Equal("Çok fazla deneme. 3 dakika sonra tekrar deneyin.",
+                localizer.LocalizeServiceMessage("Too many attempts. Try again in 3 minutes."));
+            Assert.Equal("Token değiştirildi: 2 sertifika eklendi, 3 izin güncellendi.",
+                localizer.LocalizeServiceMessage("Token replaced: 2 certificate(s) added, 3 permission(s) updated."));
+            Assert.Equal(
+                "Token değiştirildi: 1 sertifika eklendi, 0 izin güncellendi. " +
+                "PIN etkinleştirme başarısız oldu; yeni token etkin ancak PIN yeniden girilene kadar imzalama engellendi.",
+                localizer.LocalizeServiceMessage(
+                    "Token replaced: 1 certificate(s) added, 0 permission(s) updated. " +
+                    "PIN activation failed; the new token is active but signing is blocked until the PIN is re-entered."));
+            Assert.Equal("Token nedeniyle engellenen 4 iş yeniden kuyruğa alındı.",
+                localizer.LocalizeServiceMessage("4 token-blocked job(s) requeued."));
+            Assert.Equal("Engel kaldırılamadı: timeout",
+                localizer.LocalizeServiceMessage("The block could not be removed: timeout"));
+            Assert.Equal("Worker token durumu: HTTP 503 Service Unavailable.",
+                localizer.LocalizeServiceMessage("Worker token status: HTTP 503 Service Unavailable."));
+            Assert.Equal("NUPKG girdi sınırı 100 ile 65534 arasında olmalıdır.",
+                localizer.LocalizeServiceMessage("The NUPKG entry limit must be between 100 and 65534."));
+            // Unknown messages pass through unchanged.
+            Assert.Equal("Some unknown detail.", localizer.LocalizeServiceMessage("Some unknown detail."));
+            Assert.Null(localizer.LocalizeServiceMessage(null));
+        });
+
+        WithUiCulture("en", () =>
+        {
+            Assert.Equal("Realm name is required.",
+                localizer.LocalizeServiceMessage("Realm name is required."));
+            Assert.Equal("Too many attempts. Try again in 45 seconds.",
+                localizer.LocalizeServiceMessage("Too many attempts. Try again in 45 seconds."));
+        });
+    }
+
     private static Dictionary<string, string> ReadResources(
         ResourceManager manager,
         CultureInfo culture)

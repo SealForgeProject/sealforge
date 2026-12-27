@@ -837,14 +837,26 @@
   <data name="Mfa.Reverify.Title" xml:space="preserve">
     <value>MFA verification</value>
   </data>
+  <data name="Mfa.Reverify.Unreachable" xml:space="preserve">
+    <value>Unable to contact the MFA verification endpoint.</value>
+  </data>
   <data name="Mfa.Reverify.Close" xml:space="preserve">
     <value>Close MFA verification dialog</value>
+  </data>
+  <data name="Mfa.Reverify.CredentialUnavailable" xml:space="preserve">
+    <value>MFA credential is unavailable.</value>
   </data>
   <data name="Mfa.Reverify.Instruction" xml:space="preserve">
     <value>Enter the 6-digit TOTP code to continue with {0}.</value>
   </data>
   <data name="Mfa.Reverify.InvalidAttempts" xml:space="preserve">
     <value>Invalid attempts: {0}/{1}</value>
+  </data>
+  <data name="Mfa.Reverify.InvalidAttempt" xml:space="preserve">
+    <value>Invalid code. Attempt {0}/{1}.</value>
+  </data>
+  <data name="Mfa.Reverify.SessionTerminationFailed" xml:space="preserve">
+    <value>Session could not be terminated durably; retry when the database is available.</value>
   </data>
   <data name="Mfa.Reverify.Verify" xml:space="preserve">
     <value>Verify</value>
@@ -924,26 +936,8 @@
   <data name="Jobs.NewJob.Uploaded" xml:space="preserve">
     <value>Uploaded</value>
   </data>
-  <data name="Jobs.NewJob.InnerFilesTitle" xml:space="preserve">
-    <value>Files inside the package</value>
-  </data>
-  <data name="Jobs.NewJob.InnerFilesDescription" xml:space="preserve">
-    <value>The package is always signed. Choose the unsigned files inside it that should also carry your signature; already-signed files are preserved.</value>
-  </data>
-  <data name="Jobs.NewJob.InnerExe" xml:space="preserve">
-    <value>.exe files</value>
-  </data>
-  <data name="Jobs.NewJob.InnerDll" xml:space="preserve">
-    <value>.dll files</value>
-  </data>
-  <data name="Jobs.NewJob.SelectAllSupported" xml:space="preserve">
-    <value>Select all supported</value>
-  </data>
   <data name="Jobs.NewJob.PackageOnly" xml:space="preserve">
     <value>Package only</value>
-  </data>
-  <data name="Jobs.NewJob.PackageAndInner" xml:space="preserve">
-    <value>Package and the selected inner files</value>
   </data>
   <data name="Jobs.NewJob.CancelUpload" xml:space="preserve">
     <value>Cancel upload</value>
@@ -1019,6 +1013,18 @@
   </data>
   <data name="Jobs.Errors.Download" xml:space="preserve">
     <value>The browser could not start the download. Try again.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadContactFailed" xml:space="preserve">
+    <value>Could not contact the download endpoint. Check your connection and try again.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadInvalidId" xml:space="preserve">
+    <value>The signing job ID is invalid.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadPrepareFailed" xml:space="preserve">
+    <value>Could not prepare the download ({0}). Try again.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadSessionExpired" xml:space="preserve">
+    <value>Your session has expired. Sign in again, then retry the download.</value>
   </data>
   <data name="Jobs.Errors.FileName" xml:space="preserve">
     <value>The selected file name is not valid.</value>
@@ -1116,12 +1122,6 @@
   <data name="ApiDocs.Authentication" xml:space="preserve">
     <value>Authentication</value>
   </data>
-  <data name="ApiDocs.SubmitJob" xml:space="preserve">
-    <value>Submit a signing job</value>
-  </data>
-  <data name="ApiDocs.InnerFiles" xml:space="preserve">
-    <value>NuGet inner files</value>
-  </data>
   <data name="ApiDocs.GetStatus" xml:space="preserve">
     <value>Get job status</value>
   </data>
@@ -1188,10 +1188,6 @@
   <data name="ApiDocs.Cookie" xml:space="preserve">
     <value>The interactive Admin UI uses an MFA-protected cookie session. That session is not accepted by the V1 API; Clients must use a Bearer API key.</value>
   </data>
-  <data name="ApiDocs.SubmitIntro" xml:space="preserve">
-    <value>Upload a supported artifact. The server detects its type and gives it status {0}
-                        or {1}, depending on the chosen permission.</value>
-  </data>
   <data name="ApiDocs.Request" xml:space="preserve">
     <value>Request</value>
   </data>
@@ -1237,9 +1233,6 @@
   <data name="ApiDocs.AlsoReturns" xml:space="preserve">
     <value>Also returns</value>
   </data>
-  <data name="ApiDocs.InnerTitle" xml:space="preserve">
-    <value>Sign files inside a NuGet package</value>
-  </data>
   <data name="ApiDocs.InnerIntro" xml:space="preserve">
     <value>Sign the package, or also sign selected inner .exe/.dll files. Choose one selector: {0} (all unsigned matches; signed files are preserved) or {1} (exact paths; a signed selection fails). The selectors are mutually exclusive.</value>
   </data>
@@ -1283,9 +1276,6 @@
   </data>
   <data name="ApiDocs.BinaryResponse" xml:space="preserve">
     <value>binary response</value>
-  </data>
-  <data name="ApiDocs.DownloadBody" xml:space="preserve">
-    <value>The response body is the signed binary. The original file name is returned in the {0} header.</value>
   </data>
   <data name="ApiDocs.Public" xml:space="preserve">
     <value>Public</value>
@@ -1871,9 +1861,6 @@
   </data>
   <data name="AdminSettings.Access.MfaFreshAccess" xml:space="preserve">
     <value>Fresh MFA verification is required to access Runtime Settings.</value>
-  </data>
-  <data name="AdminSettings.Access.MfaFreshSave" xml:space="preserve">
-    <value>Fresh MFA verification is required before saving runtime settings.</value>
   </data>
   <data name="AdminSettings.Access.MfaSessionForAction" xml:space="preserve">
     <value>An MFA-authenticated administrator session is required for this action.</value>
@@ -2781,9 +2768,6 @@
   <data name="AdminUsers.DirectoryLookupRequired" xml:space="preserve">
     <value>Look up the directory account before creating this user.</value>
   </data>
-  <data name="AdminUsers.DisableUser" xml:space="preserve">
-    <value>Disable User</value>
-  </data>
   <data name="AdminUsers.DisabledSuccess" xml:space="preserve">
     <value>User disabled successfully.</value>
   </data>
@@ -2810,9 +2794,6 @@
   </data>
   <data name="AdminUsers.Empty.None" xml:space="preserve">
     <value>No users found.</value>
-  </data>
-  <data name="AdminUsers.EnableUser" xml:space="preserve">
-    <value>Enable User</value>
   </data>
   <data name="AdminUsers.EnabledSuccess" xml:space="preserve">
     <value>User enabled successfully.</value>
@@ -3090,6 +3071,9 @@
   <data name="AdminTokens.KeyAccess" xml:space="preserve">
     <value>Key access</value>
   </data>
+  <data name="AdminTokens.KeyAccessState.SoftLocked" xml:space="preserve">
+    <value>Soft-locked</value>
+  </data>
   <data name="AdminTokens.OpenSigningDetailsAria" xml:space="preserve">
     <value>Open Signing details: {0}</value>
   </data>
@@ -3236,6 +3220,15 @@
   </data>
   <data name="AdminTokens.PinState" xml:space="preserve">
     <value>PIN state</value>
+  </data>
+  <data name="AdminTokens.PinState.NeedsAttention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="AdminTokens.PinState.NotProvisioned" xml:space="preserve">
+    <value>Not provisioned</value>
+  </data>
+  <data name="AdminTokens.PinState.Provisioned" xml:space="preserve">
+    <value>Provisioned</value>
   </data>
   <data name="AdminTokens.LastStatus" xml:space="preserve">
     <value>Last status</value>
@@ -3710,6 +3703,12 @@
   </data>
   <data name="AdminTokenMigration.NoDifferentToken" xml:space="preserve">
     <value>No different token was found. Attach the new token and rescan.</value>
+  </data>
+  <data name="AdminTokenMigration.NoCertificateChange" xml:space="preserve">
+    <value>No certificate change detected.</value>
+  </data>
+  <data name="AdminTokenMigration.NoEligibleCertificate" xml:space="preserve">
+    <value>The target token has no code-signing-eligible certificate for the permissions that need mapping.</value>
   </data>
   <data name="AdminTokenMigration.PinTitle" xml:space="preserve">
     <value>New token PIN and settings</value>
@@ -4431,9 +4430,6 @@
   <data name="AdminPermissions.ResetLimit.TotalMiB" xml:space="preserve">
     <value>Reset total limit to system default</value>
   </data>
-  <data name="AdminPermissions.LimitInvalid" xml:space="preserve">
-    <value>Enter a whole number within the allowed range, or leave the field blank to inherit the system setting.</value>
-  </data>
   <data name="AdminPermissions.Reset" xml:space="preserve">
     <value>Reset</value>
   </data>
@@ -4465,4 +4461,721 @@
     <value>VSTO enabled</value>
   </data>
 
+  <data name="PasswordReset.Service.TooManyRequests" xml:space="preserve">
+    <value>Too many password reset requests. Please try again later.</value>
+  </data>
+  <data name="PasswordReset.Service.GenerationUnavailable" xml:space="preserve">
+    <value>Password reset code generation is temporarily unavailable. Please try again later.</value>
+  </data>
+  <data name="PasswordReset.Service.GenerationRateLimited" xml:space="preserve">
+    <value>Password reset code generation rate limit reached.</value>
+  </data>
+  <data name="PasswordReset.Service.EnabledAdminRequired" xml:space="preserve">
+    <value>An enabled administrator is required.</value>
+  </data>
+  <data name="PasswordReset.Service.ConsumeRateLimited" xml:space="preserve">
+    <value>Password reset code consumption rate limit reached.</value>
+  </data>
+  <data name="PasswordReset.Service.ConsumeFailed" xml:space="preserve">
+    <value>Password reset code consumption failed.</value>
+  </data>
+  <data name="PasswordReset.Service.TargetUserNotFound" xml:space="preserve">
+    <value>Target user not found.</value>
+  </data>
+  <data name="PasswordReset.Service.LocalRealmMissing" xml:space="preserve">
+    <value>Local authentication realm not configured.</value>
+  </data>
+  <data name="PasswordReset.Service.TargetNoLocalIdentity" xml:space="preserve">
+    <value>Target user has no local identity — cannot generate password reset code.</value>
+  </data>
+  <data name="PasswordReset.Service.CodeAlreadyUsed" xml:space="preserve">
+    <value>This reset code has already been used.</value>
+  </data>
+  <data name="PasswordReset.Service.CodeExpired" xml:space="preserve">
+    <value>This reset code has expired.</value>
+  </data>
+  <data name="PasswordReset.Service.CodeInvalidOrExpired" xml:space="preserve">
+    <value>Invalid or expired reset code.</value>
+  </data>
+  <data name="PasswordReset.Service.CodeUsedOrExpired" xml:space="preserve">
+    <value>This reset code has already been used or expired.</value>
+  </data>
+  <data name="PasswordReset.Service.NoLocalPassword" xml:space="preserve">
+    <value>This account has no local password to reset.</value>
+  </data>
+  <data name="Login.Service.TooManyAttempts" xml:space="preserve">
+    <value>Too many login attempts. Please try again later.</value>
+  </data>
+  <data name="Login.Service.RateLimitedSeconds" xml:space="preserve">
+    <value>Too many attempts. Try again in {0} seconds.</value>
+  </data>
+  <data name="Login.Service.RateLimitedMinutesSeconds" xml:space="preserve">
+    <value>Too many attempts. Try again in {0} minutes and {1} seconds.</value>
+  </data>
+  <data name="Login.Service.RateLimitedMinutes" xml:space="preserve">
+    <value>Too many attempts. Try again in {0} minutes.</value>
+  </data>
+  <data name="Login.Service.LocalRealmNotConfigured" xml:space="preserve">
+    <value>Local authentication realm not configured</value>
+  </data>
+  <data name="Login.Service.InvalidCredentials" xml:space="preserve">
+    <value>Invalid username or password</value>
+  </data>
+  <data name="Login.Service.RealmUnavailable" xml:space="preserve">
+    <value>Selected authentication realm is unavailable</value>
+  </data>
+  <data name="Login.Service.AccountDisabled" xml:space="preserve">
+    <value>User account is disabled</value>
+  </data>
+  <data name="Login.Service.LdapAuthFailed" xml:space="preserve">
+    <value>LDAP authentication failed</value>
+  </data>
+  <data name="Login.Service.LdapIdentityMismatch" xml:space="preserve">
+    <value>LDAP identity does not match the linked SealForge identity</value>
+  </data>
+  <data name="Login.Service.MfaEnrollmentRequired" xml:space="preserve">
+    <value>MFA enrollment is required</value>
+  </data>
+  <data name="Login.Service.TotpRequired" xml:space="preserve">
+    <value>TOTP code is required</value>
+  </data>
+  <data name="Login.Service.TotpInvalid" xml:space="preserve">
+    <value>Invalid TOTP code</value>
+  </data>
+  <data name="Login.Service.RecoveryCodeRequired" xml:space="preserve">
+    <value>Recovery code is required</value>
+  </data>
+  <data name="Login.Service.NoValidRecoveryCode" xml:space="preserve">
+    <value>No valid recovery code is available — contact an administrator</value>
+  </data>
+  <data name="Login.Service.RecoveryCodeInvalid" xml:space="preserve">
+    <value>Invalid recovery code</value>
+  </data>
+  <data name="Login.Service.ReenrollmentRequired" xml:space="preserve">
+    <value>MFA re-enrollment required after recovery code use</value>
+  </data>
+  <data name="Login.Service.PasskeyUnsupported" xml:space="preserve">
+    <value>Passkey/FIDO2 login is not supported in V1.0.0</value>
+  </data>
+  <data name="Profile.Service.SessionInvalid" xml:space="preserve">
+    <value>The current user session is invalid.</value>
+  </data>
+  <data name="Profile.Service.AccountUnavailable" xml:space="preserve">
+    <value>The user account is unavailable.</value>
+  </data>
+  <data name="Profile.Service.LocalAccountsOnly" xml:space="preserve">
+    <value>Password changes are available only for local accounts.</value>
+  </data>
+  <data name="Profile.Service.CurrentPasswordIncorrect" xml:space="preserve">
+    <value>The current password is incorrect.</value>
+  </data>
+  <data name="Session.Service.NotAuthenticated" xml:space="preserve">
+    <value>Not authenticated.</value>
+  </data>
+  <data name="Session.Service.ApiKeyNotAllowed" xml:space="preserve">
+    <value>API key sessions are not authorized for this action.</value>
+  </data>
+  <data name="Session.Service.AdminRequired" xml:space="preserve">
+    <value>Administrator role is required.</value>
+  </data>
+  <data name="Session.Service.MfaRequired" xml:space="preserve">
+    <value>MFA-authenticated session is required.</value>
+  </data>
+  <data name="Session.Service.SessionIdMissing" xml:space="preserve">
+    <value>Session identifier is missing — sign in again.</value>
+  </data>
+  <data name="Session.Service.UserIdInvalid" xml:space="preserve">
+    <value>User identifier is invalid.</value>
+  </data>
+  <data name="Session.Service.Revoked" xml:space="preserve">
+    <value>Session was revoked — sign in again.</value>
+  </data>
+  <data name="Session.Service.EntryNotFound" xml:space="preserve">
+    <value>Session entry not found — sign in again.</value>
+  </data>
+  <data name="Session.Service.Expired" xml:space="preserve">
+    <value>Session has expired — sign in again.</value>
+  </data>
+  <data name="Session.Service.IdleTimeout" xml:space="preserve">
+    <value>Session idle timeout exceeded — sign in again.</value>
+  </data>
+  <data name="Session.Service.SecurityStampInvalid" xml:space="preserve">
+    <value>Session security stamp is invalid — sign in again.</value>
+  </data>
+  <data name="Session.Service.ValidationFailed" xml:space="preserve">
+    <value>Session validation failed.</value>
+  </data>
+  <data name="Session.Service.UserNotFound" xml:space="preserve">
+    <value>User account not found.</value>
+  </data>
+  <data name="Session.Service.AccountDisabled" xml:space="preserve">
+    <value>User account is disabled.</value>
+  </data>
+  <data name="Session.Service.SecurityStampMismatch" xml:space="preserve">
+    <value>Session security stamp mismatch — sign in again.</value>
+  </data>
+  <data name="Session.Service.MfaReverificationRequired" xml:space="preserve">
+    <value>MFA re-verification is required for this action.</value>
+  </data>
+  <data name="Session.Service.ValidationFailedRetry" xml:space="preserve">
+    <value>Session validation failed — try again or sign in.</value>
+  </data>
+  <data name="Jobs.Service.NotAuthorized" xml:space="preserve">
+    <value>You are not authorized for this action.</value>
+  </data>
+  <data name="Jobs.Service.AdminApprovalOnly" xml:space="preserve">
+    <value>Only an administrator can approve or reject a signing job.</value>
+  </data>
+  <data name="Jobs.Service.CurrentAdminRequired" xml:space="preserve">
+    <value>A current administrator account is required.</value>
+  </data>
+  <data name="Jobs.Service.NotFound" xml:space="preserve">
+    <value>Signing job not found.</value>
+  </data>
+  <data name="Jobs.Service.PermissionChanged" xml:space="preserve">
+    <value>The signing permission changed or is unavailable.</value>
+  </data>
+  <data name="Jobs.Service.NotCancellable" xml:space="preserve">
+    <value>This job has been picked up by a worker or is no longer cancellable.</value>
+  </data>
+  <data name="Jobs.Service.NotAwaitingApproval" xml:space="preserve">
+    <value>This job is no longer awaiting approval.</value>
+  </data>
+  <data name="Jobs.Service.ChangedConcurrently" xml:space="preserve">
+    <value>Another action changed this job. Refresh and try again.</value>
+  </data>
+  <data name="AdminLdap.Service.LdapAuthSucceeded" xml:space="preserve">
+    <value>LDAP authentication succeeded.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmNameExists" xml:space="preserve">
+    <value>A realm with this name already exists.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmSaveFailed" xml:space="preserve">
+    <value>The LDAP realm could not be saved. Please try again.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmConcurrencyConflict" xml:space="preserve">
+    <value>The realm was changed by another administrator. Please try again.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmNameTooLong" xml:space="preserve">
+    <value>Realm name must be 255 characters or fewer.</value>
+  </data>
+  <data name="AdminLdap.Service.LdapServerTooLong" xml:space="preserve">
+    <value>LDAP server must be 255 characters or fewer.</value>
+  </data>
+  <data name="AdminLdap.Service.TransportModeInvalid" xml:space="preserve">
+    <value>Select a valid LDAP transport mode.</value>
+  </data>
+  <data name="AdminLdap.Service.BaseDnTooLong" xml:space="preserve">
+    <value>Base DN must be 500 characters or fewer.</value>
+  </data>
+  <data name="AdminLdap.Service.BindIdentityTooLong" xml:space="preserve">
+    <value>Bind identity must be 500 characters or fewer.</value>
+  </data>
+  <data name="AdminLdap.Service.SearchFilterTooLong" xml:space="preserve">
+    <value>Search filter must be 500 characters or fewer.</value>
+  </data>
+  <data name="AdminLdap.Service.CorrectHighlightedFields" xml:space="preserve">
+    <value>Please correct the highlighted fields.</value>
+  </data>
+  <data name="AdminLdap.Service.RealmNotFound" xml:space="preserve">
+    <value>The authentication realm no longer exists.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotEditable" xml:space="preserve">
+    <value>The built-in local realm cannot be edited.</value>
+  </data>
+  <data name="AdminLdap.Service.OnlyLiveLdapUpdatable" xml:space="preserve">
+    <value>Only live LDAP realms can be updated.</value>
+  </data>
+  <data name="AdminLdap.Service.ArchivedNotEditable" xml:space="preserve">
+    <value>Cannot edit an archived realm.</value>
+  </data>
+  <data name="AdminLdap.Service.BindSecretRequiredServerPortChanged" xml:space="preserve">
+    <value>Bind secret is required when the server or port changes.</value>
+  </data>
+  <data name="AdminLdap.Service.BindSecretRequiredTransportChanged" xml:space="preserve">
+    <value>Bind secret is required when the transport mode changes.</value>
+  </data>
+  <data name="AdminLdap.Service.BindSecretRequiredIdentityChanged" xml:space="preserve">
+    <value>Bind secret is required when the bind identity changes.</value>
+  </data>
+  <data name="AdminLdap.Service.ConnectFailed" xml:space="preserve">
+    <value>Cannot connect to the LDAP server. Please check the host, port, and bind credentials.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmMustStayEnabled" xml:space="preserve">
+    <value>The built-in local realm must stay enabled and visible on the login screen.</value>
+  </data>
+  <data name="AdminLdap.Service.ArchivedStateChange" xml:space="preserve">
+    <value>Cannot change the state of an archived realm.</value>
+  </data>
+  <data name="AdminLdap.Service.OnlyLiveLdapToggle" xml:space="preserve">
+    <value>Only live LDAP realms can be enabled or disabled.</value>
+  </data>
+  <data name="AdminLdap.Service.DisableWouldOrphanAdmin" xml:space="preserve">
+    <value>Disabling this realm would leave an administrator without a usable identity in an active realm. Aborting.</value>
+  </data>
+  <data name="AdminLdap.Service.LdapAuthUnavailable" xml:space="preserve">
+    <value>LDAP authentication is unavailable.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotTestable" xml:space="preserve">
+    <value>The built-in local realm cannot be tested.</value>
+  </data>
+  <data name="AdminLdap.Service.OnlyLdapTestable" xml:space="preserve">
+    <value>Only LDAP realms can be tested.</value>
+  </data>
+  <data name="AdminLdap.Service.ArchivedNotTestable" xml:space="preserve">
+    <value>Cannot test an archived realm.</value>
+  </data>
+  <data name="AdminLdap.Service.DisabledNotTestable" xml:space="preserve">
+    <value>Cannot test a disabled realm.</value>
+  </data>
+  <data name="AdminLdap.Service.BindPairIncomplete" xml:space="preserve">
+    <value>Bind identity and Bind Secret must both be configured or both be empty.</value>
+  </data>
+  <data name="AdminLdap.Service.DirectoryLookupFailed" xml:space="preserve">
+    <value>The LDAP directory lookup failed.</value>
+  </data>
+  <data name="AdminLdap.Service.NoDistinguishedName" xml:space="preserve">
+    <value>The LDAP search did not return a distinguished name.</value>
+  </data>
+  <data name="AdminLdap.Service.LdapAuthFailed" xml:space="preserve">
+    <value>LDAP authentication failed.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotDeletable" xml:space="preserve">
+    <value>The built-in local realm cannot be deleted.</value>
+  </data>
+  <data name="AdminLdap.Service.ArchivedNotDeletable" xml:space="preserve">
+    <value>Cannot delete an archived realm.</value>
+  </data>
+  <data name="AdminLdap.Service.OnlyLdapDeletable" xml:space="preserve">
+    <value>Only LDAP realms can be deleted.</value>
+  </data>
+  <data name="AdminLdap.Service.DeleteImpactChanged" xml:space="preserve">
+    <value>The realm's user impact changed. Review it and confirm again.</value>
+  </data>
+  <data name="AdminLdap.Service.DeleteOwnAccount" xml:space="preserve">
+    <value>Your own account would be deleted. Aborting.</value>
+  </data>
+  <data name="AdminLdap.Service.DeleteWouldOrphanAdmin" xml:space="preserve">
+    <value>Deletion would leave an administrator without a usable identity in an active realm. Aborting.</value>
+  </data>
+  <data name="AdminLdap.Service.BindSecretTooLong" xml:space="preserve">
+    <value>Bind secret must be {0} bytes or fewer.</value>
+  </data>
+  <data name="AdminLdap.Service.DomainPortRange" xml:space="preserve">
+    <value>LDAP port must be between 1 and 65535.</value>
+  </data>
+  <data name="AdminLdap.Service.DomainTransportUnknown" xml:space="preserve">
+    <value>Unknown LDAP transport mode.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotLdap" xml:space="preserve">
+    <value>The built-in local realm cannot be configured as an LDAP realm.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotDisable" xml:space="preserve">
+    <value>The built-in local realm cannot be disabled.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNameImmutable" xml:space="preserve">
+    <value>The built-in local realm name is immutable.</value>
+  </data>
+  <data name="AdminLdap.Service.LocalRealmNotArchived" xml:space="preserve">
+    <value>The built-in local realm cannot be archived.</value>
+  </data>
+  <data name="Common.MfaFreshAdminSessionRequired" xml:space="preserve">
+    <value>A fresh MFA-authenticated administrator session is required.</value>
+  </data>
+  <data name="Common.MfaAdminSessionRequired" xml:space="preserve">
+    <value>An MFA-authenticated administrator session is required.</value>
+  </data>
+  <data name="AdminTokens.Service.TimestampUrlInvalid" xml:space="preserve">
+    <value>The timestamp authority URL is invalid.</value>
+  </data>
+  <data name="AdminTokens.Service.SingleTokenOnly" xml:space="preserve">
+    <value>V1 supports one registered signing token. Remove it before enrolling another.</value>
+  </data>
+  <data name="AdminTokens.Service.InventoryFailed" xml:space="preserve">
+    <value>Authenticated token inventory failed.</value>
+  </data>
+  <data name="AdminTokens.Service.InventoryIncomplete" xml:space="preserve">
+    <value>The token has no complete readable X.509 inventory.</value>
+  </data>
+  <data name="AdminTokens.Service.CertificateMissingDerEnrollment" xml:space="preserve">
+    <value>A certificate is missing its public DER data. Enrollment was not changed.</value>
+  </data>
+  <data name="AdminTokens.Service.FingerprintValidationFailed" xml:space="preserve">
+    <value>Certificate inventory fingerprint validation failed.</value>
+  </data>
+  <data name="AdminTokens.Service.DuplicateCertificates" xml:space="preserve">
+    <value>The token exposes ambiguous duplicate certificate objects.</value>
+  </data>
+  <data name="AdminTokens.Service.IdentityOrInventoryInvalid" xml:space="preserve">
+    <value>The token identity or certificate inventory is invalid. Enrollment was not changed.</value>
+  </data>
+  <data name="AdminTokens.Service.RegistrationConflict" xml:space="preserve">
+    <value>Token registration conflicted with another operation. Reload and retry.</value>
+  </data>
+  <data name="AdminTokens.Service.TimestampUrlCannotClear" xml:space="preserve">
+    <value>The timestamp authority URL cannot be cleared once configured.</value>
+  </data>
+  <data name="AdminTokens.Service.SettingsChanged" xml:space="preserve">
+    <value>Token settings changed or registration is stale. Reload and retry.</value>
+  </data>
+  <data name="AdminTokens.Service.NoEnabledRegistration" xml:space="preserve">
+    <value>No enabled token registration is available.</value>
+  </data>
+  <data name="AdminTokens.Service.LockStateStale" xml:space="preserve">
+    <value>The token lock state is stale or belongs to another registration. Reload and retry.</value>
+  </data>
+  <data name="AdminTokens.Service.LockStateConcurrent" xml:space="preserve">
+    <value>The token lock state changed concurrently. Reload and retry.</value>
+  </data>
+  <data name="AdminTokens.Service.PinStoreTimedOut" xml:space="preserve">
+    <value>Worker encrypted PIN store timed out.</value>
+  </data>
+  <data name="AdminTokens.Service.CleanupTimedOut" xml:space="preserve">
+    <value>Worker PIN cleanup timed out. Re-enter the PIN before signing, or restart the worker.</value>
+  </data>
+  <data name="AdminTokens.Service.CleanupUnreachable" xml:space="preserve">
+    <value>Worker PIN cleanup could not reach the worker. Re-enter the PIN before signing, or restart the worker.</value>
+  </data>
+  <data name="AdminTokens.Service.CleanupRejected" xml:space="preserve">
+    <value>Worker PIN cleanup was rejected. Re-enter the PIN before signing, or restart the worker.</value>
+  </data>
+  <data name="AdminTokens.Service.BlockedJobsRequeued" xml:space="preserve">
+    <value>{0} token-blocked job(s) requeued.</value>
+  </data>
+  <data name="AdminTokens.Service.PinStoreEmpty" xml:space="preserve">
+    <value>Worker encrypted PIN store returned an empty response.</value>
+  </data>
+  <data name="AdminTokens.Service.PinStoreTimeout" xml:space="preserve">
+    <value>Worker encrypted PIN store: timed out.</value>
+  </data>
+  <data name="AdminTokens.Service.MigrationIdRequired" xml:space="preserve">
+    <value>A migration identifier is required.</value>
+  </data>
+  <data name="AdminTokens.Service.InventoryEmpty" xml:space="preserve">
+    <value>Signing worker returned an empty token inventory.</value>
+  </data>
+  <data name="AdminTokens.Service.InventoryTimeout" xml:space="preserve">
+    <value>Worker token inventory: timed out.</value>
+  </data>
+  <data name="AdminTokens.Service.ModuleListEmpty" xml:space="preserve">
+    <value>Signing worker returned an empty module candidate list.</value>
+  </data>
+  <data name="AdminTokens.Service.ModuleDiscoveryTimeout" xml:space="preserve">
+    <value>Worker module discovery: timed out.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentInventoryEmpty" xml:space="preserve">
+    <value>Signing worker returned an empty token enrollment inventory.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentInventoryPinFailed" xml:space="preserve">
+    <value>The selected token could not be inventoried with PIN authentication.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentInventoryTimeout" xml:space="preserve">
+    <value>Worker token enrollment inventory: timed out.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentPreviewEmpty" xml:space="preserve">
+    <value>Signing worker returned an empty token enrollment preview.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentPreviewPinFailed" xml:space="preserve">
+    <value>The selected token could not be inventoried with the supplied PIN.</value>
+  </data>
+  <data name="AdminTokens.Service.EnrollmentPreviewTimeout" xml:space="preserve">
+    <value>Worker token enrollment preview: timed out.</value>
+  </data>
+  <data name="AdminTokens.Service.StatusEmpty" xml:space="preserve">
+    <value>Worker status endpoint returned an empty response.</value>
+  </data>
+  <data name="AdminTokens.Service.StatusTimeout" xml:space="preserve">
+    <value>Worker token status: timed out.</value>
+  </data>
+  <data name="AdminTokens.Service.OpPinStore" xml:space="preserve">
+    <value>Worker encrypted PIN store</value>
+  </data>
+  <data name="AdminTokens.Service.OpTokenInventory" xml:space="preserve">
+    <value>Worker token inventory</value>
+  </data>
+  <data name="AdminTokens.Service.OpModuleDiscovery" xml:space="preserve">
+    <value>Worker module discovery</value>
+  </data>
+  <data name="AdminTokens.Service.OpEnrollmentInventory" xml:space="preserve">
+    <value>Worker token enrollment inventory</value>
+  </data>
+  <data name="AdminTokens.Service.OpEnrollmentPreview" xml:space="preserve">
+    <value>Worker token enrollment preview</value>
+  </data>
+  <data name="AdminTokens.Service.OpTokenStatus" xml:space="preserve">
+    <value>Worker token status</value>
+  </data>
+  <data name="AdminTokenMigration.Service.CurrentRegistrationStale" xml:space="preserve">
+    <value>The current token registration is stale. Reload and retry.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.SourceInventoryFailed" xml:space="preserve">
+    <value>The authenticated token inventory failed.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetIsCurrent" xml:space="preserve">
+    <value>The selected target is the current registered token. Use the current-token certificate path.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetInventoryFailed" xml:space="preserve">
+    <value>The authenticated target token inventory failed.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.PhysicalIdentityMismatch" xml:space="preserve">
+    <value>The worker returned a different physical token identity. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ChangedSincePreview" xml:space="preserve">
+    <value>The registration, certificate inventory, or permission set changed since preview. Review again.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.InventoryChangedSincePreview" xml:space="preserve">
+    <value>The token certificate inventory changed since preview. Review again.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.MappingOutsideSource" xml:space="preserve">
+    <value>A mapping references a certificate outside the source registration.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.MappingMissingTarget" xml:space="preserve">
+    <value>A mapping is missing its target certificate.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ReplacedCertificateAsTarget" xml:space="preserve">
+    <value>A certificate that is being replaced cannot be a mapping target. Choose a certificate that remains active.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ReactivationNotRetired" xml:space="preserve">
+    <value>A reactivation target is not a retired certificate of this registration.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ReactivationNotOnToken" xml:space="preserve">
+    <value>A reactivation target is not present on the token.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ReactivateAndMapConflict" xml:space="preserve">
+    <value>A certificate cannot be reactivated and mapped at the same time.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.DuplicateMapping" xml:space="preserve">
+    <value>The mapping would create duplicate permissions for the same principal and certificate. Choose a different target.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ChangedDuringValidation" xml:space="preserve">
+    <value>The registration or permission set changed during validation. Review again.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.RefreshedCertificateInvalid" xml:space="preserve">
+    <value>A refreshed certificate is invalid. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.FingerprintValidationFailed" xml:space="preserve">
+    <value>Certificate inventory fingerprint validation failed. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.NoChangeApplied" xml:space="preserve">
+    <value>No certificate change was applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.AuthorizationChangedCertificates" xml:space="preserve">
+    <value>Administrator authorization changed during certificate migration. No changes were saved.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.CertificateMigrationConflict" xml:space="preserve">
+    <value>The certificate migration conflicted with another operation. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetIdentityIncomplete" xml:space="preserve">
+    <value>The target token identity is incomplete. Scan again.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetIdentityInvalid" xml:space="preserve">
+    <value>The target token identity is invalid. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TargetCertificateInvalid" xml:space="preserve">
+    <value>A target certificate is invalid. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.PinStageFailed" xml:space="preserve">
+    <value>The new token PIN could not be staged.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.AuthorizationChanged" xml:space="preserve">
+    <value>Administrator authorization changed during token migration. No changes were saved.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.PinClearFailed" xml:space="preserve">
+    <value>The stored PIN could not be cleared safely. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.ConflictPinCleared" xml:space="preserve">
+    <value>The token migration conflicted with another operation. The stored PIN was cleared; re-enter it before signing.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.MigrationConflict" xml:space="preserve">
+    <value>The token migration conflicted with another operation. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.FailedPinCleared" xml:space="preserve">
+    <value>The token migration could not be completed. The stored PIN was cleared; re-enter it before signing.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.MigrationFailed" xml:space="preserve">
+    <value>The token migration could not be completed. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.PinActivationFailed" xml:space="preserve">
+    <value>PIN activation failed; the new token is active but signing is blocked until the PIN is re-entered.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplaced" xml:space="preserve">
+    <value>Token replaced: {0} certificate(s) added, {1} permission(s) updated.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.NoReadableInventory" xml:space="preserve">
+    <value>The token has no readable certificate inventory.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.CertificateMissingDer" xml:space="preserve">
+    <value>A certificate is missing its public DER data. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.DuplicateCertificates" xml:space="preserve">
+    <value>The token exposes ambiguous duplicate certificate objects. Migration was not applied.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.NoPrivateKeyIdentity" xml:space="preserve">
+    <value>No private key identity is present.</value>
+  </data>
+  <data name="AdminPermissions.Service.KeyValidationNoResult" xml:space="preserve">
+    <value>Certificate key validation returned no result.</value>
+  </data>
+  <data name="AdminPermissions.Service.KeyValidationTimeout" xml:space="preserve">
+    <value>Certificate key validation: timed out.</value>
+  </data>
+  <data name="AdminPermissions.Service.KeyValidationPinTimeout" xml:space="preserve">
+    <value>Certificate key validation with the supplied PIN: timed out.</value>
+  </data>
+  <data name="AdminPermissions.Service.PermissionNotFound" xml:space="preserve">
+    <value>Signing permission was not found.</value>
+  </data>
+  <data name="AdminPermissions.Service.PermissionRemovedConcurrently" xml:space="preserve">
+    <value>Signing permission was removed by another operation. Reload and retry.</value>
+  </data>
+  <data name="AdminPermissions.Service.DeleteFailed" xml:space="preserve">
+    <value>Permission could not be deleted. Reload and retry.</value>
+  </data>
+  <data name="AdminPermissions.Service.UpdateInvalid" xml:space="preserve">
+    <value>Permission update is invalid.</value>
+  </data>
+  <data name="AdminPermissions.Service.NameLength" xml:space="preserve">
+    <value>Permission name is required and must not exceed 255 characters.</value>
+  </data>
+  <data name="AdminPermissions.Service.SinglePrincipal" xml:space="preserve">
+    <value>Exactly one user or client must be assigned.</value>
+  </data>
+  <data name="AdminPermissions.Service.UserUnavailable" xml:space="preserve">
+    <value>Assigned user was not found or is disabled.</value>
+  </data>
+  <data name="AdminPermissions.Service.ClientUnavailable" xml:space="preserve">
+    <value>Assigned client was not found, is disabled or has expired.</value>
+  </data>
+  <data name="AdminPermissions.Service.SelectEnrolledCertificate" xml:space="preserve">
+    <value>Select an enrolled certificate.</value>
+  </data>
+  <data name="AdminPermissions.Service.VstoRequiresRsa" xml:space="preserve">
+    <value>VSTO signing requires an RSA code-signing certificate.</value>
+  </data>
+  <data name="AdminPermissions.Service.CertificateNoKeyIdentity" xml:space="preserve">
+    <value>The certificate has no usable enrolled token/key identity.</value>
+  </data>
+  <data name="AdminPermissions.Service.PrivateKeyUnverified" xml:space="preserve">
+    <value>The matching private key could not be verified.</value>
+  </data>
+  <data name="AdminPermissions.Service.DuplicatePrincipalCertificate" xml:space="preserve">
+    <value>This principal already has a permission for this certificate. Edit the existing permission.</value>
+  </data>
+  <data name="AdminPermissions.Service.AuthorizationChanged" xml:space="preserve">
+    <value>Administrator authorization changed during certificate validation.</value>
+  </data>
+  <data name="AdminPermissions.Service.UpdateConflict" xml:space="preserve">
+    <value>Permission update conflicted with another operation. Reload and retry.</value>
+  </data>
+  <data name="AdminPermissions.Service.OpKeyValidation" xml:space="preserve">
+    <value>Certificate key validation</value>
+  </data>
+  <data name="AdminPermissions.Service.OpKeyValidationPin" xml:space="preserve">
+    <value>Certificate key validation with the supplied PIN</value>
+  </data>
+  <data name="AdminPermissions.Service.NupkgEntryLimitRange" xml:space="preserve">
+    <value>The NUPKG entry limit must be between {0} and {1}.</value>
+  </data>
+  <data name="AdminPermissions.Service.NupkgSelectedFileLimitRange" xml:space="preserve">
+    <value>The NUPKG selected-file limit must be between {0} and {1}.</value>
+  </data>
+  <data name="AdminPermissions.Service.NupkgPerFileLimitRange" xml:space="preserve">
+    <value>The NUPKG per-file limit must be between {0} and {1} MiB.</value>
+  </data>
+  <data name="AdminPermissions.Service.NupkgTotalLimitRange" xml:space="preserve">
+    <value>The NUPKG total limit must be between {0} and {1} MiB.</value>
+  </data>
+  <data name="AdminHealth.Service.TrustBundleEmpty" xml:space="preserve">
+    <value>Worker trust bundle endpoint returned an empty response.</value>
+  </data>
+  <data name="AdminHealth.Service.TrustBundleTimeout" xml:space="preserve">
+    <value>Worker trust bundle: timed out.</value>
+  </data>
+  <data name="AdminHealth.Service.TokenStatusUnreachable" xml:space="preserve">
+    <value>Unable to reach token status endpoint.</value>
+  </data>
+  <data name="AdminHealth.Service.OpTrustBundle" xml:space="preserve">
+    <value>Worker trust bundle</value>
+  </data>
+  <data name="AdminUsers.Service.TargetNotFound" xml:space="preserve">
+    <value>Target user was not found.</value>
+  </data>
+  <data name="AdminUsers.Service.CannotDisableSelf" xml:space="preserve">
+    <value>You cannot disable your own account.</value>
+  </data>
+  <data name="AdminUsers.Service.LastAdminDisable" xml:space="preserve">
+    <value>The last enabled administrator cannot be disabled.</value>
+  </data>
+  <data name="AdminUsers.Service.CannotRevokeOwnAdmin" xml:space="preserve">
+    <value>You cannot revoke your own administrator role.</value>
+  </data>
+  <data name="AdminUsers.Service.LastAdminDemote" xml:space="preserve">
+    <value>The last enabled administrator cannot be demoted.</value>
+  </data>
+  <data name="AdminUsers.Service.CannotDeleteSelf" xml:space="preserve">
+    <value>You cannot delete your own account.</value>
+  </data>
+  <data name="AdminUsers.Service.LastAdminDelete" xml:space="preserve">
+    <value>The last enabled administrator cannot be deleted.</value>
+  </data>
+  <data name="AdminUsers.Service.DisplayNameLength" xml:space="preserve">
+    <value>Display name is required and must not exceed 255 characters.</value>
+  </data>
+  <data name="AdminUsers.Service.DirectoryLookupUnavailable" xml:space="preserve">
+    <value>LDAP directory lookups are not available.</value>
+  </data>
+  <data name="AdminUsers.Service.DirectoryAccountRefreshFailed" xml:space="preserve">
+    <value>The LDAP directory account could not be refreshed.</value>
+  </data>
+  <data name="AdminUsers.Service.UsernameLength" xml:space="preserve">
+    <value>Username is required and must not exceed 255 characters.</value>
+  </data>
+  <data name="AdminUsers.Service.UsernameLocalOnly" xml:space="preserve">
+    <value>Username can only be changed for a local identity.</value>
+  </data>
+  <data name="AdminUsers.Service.RealmUnavailable" xml:space="preserve">
+    <value>The requested authentication realm is not available.</value>
+  </data>
+  <data name="AdminUsers.Service.LdapNoLocalPassword" xml:space="preserve">
+    <value>LDAP users do not have a local password.</value>
+  </data>
+  <data name="AdminUsers.Service.DistinguishedNameMismatch" xml:space="preserve">
+    <value>The supplied LDAP distinguished name does not match the directory lookup.</value>
+  </data>
+  <data name="AdminUsers.Service.NoLiveLdapIdentity" xml:space="preserve">
+    <value>No live LDAP identity was found to synchronize.</value>
+  </data>
+  <data name="AdminUsers.Service.DirectoryListingFailed" xml:space="preserve">
+    <value>LDAP directory listing failed.</value>
+  </data>
+  <data name="AdminUsers.Service.DirectoryIdentityCollision" xml:space="preserve">
+    <value>A directory identity or username collides with another local identity. Resolve the duplicate mapping in the directory and retry.</value>
+  </data>
+  <data name="AdminClients.Service.NameLength" xml:space="preserve">
+    <value>Client name is required and must not exceed 255 characters.</value>
+  </data>
+  <data name="AdminClients.Service.ClientNotFound" xml:space="preserve">
+    <value>Client not found.</value>
+  </data>
+  <data name="AdminClients.Service.SettingsChangedConcurrently" xml:space="preserve">
+    <value>Client settings changed by another administrator. Reload and try again.</value>
+  </data>
+  <data name="AdminLoginLimit.Service.MfaRequired" xml:space="preserve">
+    <value>Fresh MFA verification is required to unlock a rate limit.</value>
+  </data>
+  <data name="AdminLoginLimit.Service.BlockedKeyRequired" xml:space="preserve">
+    <value>A blocked key is required.</value>
+  </data>
+  <data name="AdminLoginLimit.Service.IdentityUnresolved" xml:space="preserve">
+    <value>The administrator identity could not be resolved.</value>
+  </data>
+  <data name="AdminLoginLimit.Service.RemoveFailed" xml:space="preserve">
+    <value>The block could not be removed: {0}</value>
+  </data>
+  <data name="Common.AdminSessionRequired" xml:space="preserve">
+    <value>An administrator session is required.</value>
+  </data>
+  <data name="Common.ServiceHttpError" xml:space="preserve">
+    <value>{0}: HTTP {1} {2}.</value>
+  </data>
 </root>

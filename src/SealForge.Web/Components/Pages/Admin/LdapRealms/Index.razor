@@ -998,13 +998,13 @@ else
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
             {
                 _testSucceeded = false;
-                _testMessage = exception.Message;
+                _testMessage = Localizer.LocalizeServiceMessage(exception.Message);
                 return;
             }
 
             var result = await RealmService.TestAuthenticationAsync(probe, username, password);
             _testSucceeded = result.Succeeded;
-            _testMessage = result.Message;
+            _testMessage = Localizer.LocalizeServiceMessage(result.Message);
         }
         catch (Exception)
         {
@@ -1080,7 +1080,7 @@ else
         {
             ApplyFieldErrors(result.FieldErrors);
             if (result.FieldErrors.Count == 0)
-                _createError = result.Error ?? Localizer["AdminLdap.CreateFailedShort"].Value;
+                _createError = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminLdap.CreateFailedShort"].Value;
             return;
         }
 
@@ -1093,14 +1093,14 @@ else
 
     private void ApplyFieldErrors(IReadOnlyDictionary<string, string> errors)
     {
-        _nameError = errors.GetValueOrDefault("Name");
-        _serverError = errors.GetValueOrDefault("LdapServer");
-        _portError = errors.GetValueOrDefault("Port");
-        _baseDnError = errors.GetValueOrDefault("BaseDn");
-        _bindDnError = errors.GetValueOrDefault("BindIdentity");
-        _bindSecretError = errors.GetValueOrDefault("BindSecret");
-        _filterError = errors.GetValueOrDefault("SearchFilter");
-        _createTransportModeError = errors.GetValueOrDefault("TransportMode");
+        _nameError = Localizer.LocalizeServiceMessage(errors.GetValueOrDefault("Name"));
+        _serverError = Localizer.LocalizeServiceMessage(errors.GetValueOrDefault("LdapServer"));
+        _portError = Localizer.LocalizeServiceMessage(errors.GetValueOrDefault("Port"));
+        _baseDnError = Localizer.LocalizeServiceMessage(errors.GetValueOrDefault("BaseDn"));
+        _bindDnError = Localizer.LocalizeServiceMessage(errors.GetValueOrDefault("BindIdentity"));
+        _bindSecretError = Localizer.LocalizeServiceMessage(errors.GetValueOrDefault("BindSecret"));
+        _filterError = Localizer.LocalizeServiceMessage(errors.GetValueOrDefault("SearchFilter"));
+        _createTransportModeError = Localizer.LocalizeServiceMessage(errors.GetValueOrDefault("TransportMode"));
     }
 
     private async Task SyncRealmUsersAsync()
@@ -1148,7 +1148,7 @@ else
             var result = await LdapUserSyncService.SyncRealmAsync(realmId);
             if (!result.Succeeded)
             {
-                StatusMessage = result.Error ?? Localizer["AdminLdap.SyncFailed"].Value;
+                StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminLdap.SyncFailed"].Value;
                 StatusMessageIsError = true;
                 return;
             }
@@ -1325,15 +1325,15 @@ else
 
         if (!result.Succeeded)
         {
-            _editNameError = result.FieldErrors.GetValueOrDefault("Name");
-            _editServerError = result.FieldErrors.GetValueOrDefault("LdapServer");
-            _editPortError = result.FieldErrors.GetValueOrDefault("Port");
-            _editBindDnError = result.FieldErrors.GetValueOrDefault("BindIdentity");
-            _editBindSecretError = result.FieldErrors.GetValueOrDefault("BindSecret");
-            _editFilterError = result.FieldErrors.GetValueOrDefault("SearchFilter");
-            _editTransportModeError = result.FieldErrors.GetValueOrDefault("TransportMode");
+            _editNameError = Localizer.LocalizeServiceMessage(result.FieldErrors.GetValueOrDefault("Name"));
+            _editServerError = Localizer.LocalizeServiceMessage(result.FieldErrors.GetValueOrDefault("LdapServer"));
+            _editPortError = Localizer.LocalizeServiceMessage(result.FieldErrors.GetValueOrDefault("Port"));
+            _editBindDnError = Localizer.LocalizeServiceMessage(result.FieldErrors.GetValueOrDefault("BindIdentity"));
+            _editBindSecretError = Localizer.LocalizeServiceMessage(result.FieldErrors.GetValueOrDefault("BindSecret"));
+            _editFilterError = Localizer.LocalizeServiceMessage(result.FieldErrors.GetValueOrDefault("SearchFilter"));
+            _editTransportModeError = Localizer.LocalizeServiceMessage(result.FieldErrors.GetValueOrDefault("TransportMode"));
             if (result.FieldErrors.Count == 0)
-                _editError = result.Error ?? Localizer["AdminLdap.UpdateFailed"].Value;
+                _editError = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminLdap.UpdateFailed"].Value;
 
             // The service cleared its tracked entity on failure; refresh the
             // selected object from stored state without closing the edit form.
@@ -1424,7 +1424,7 @@ else
         StatusMessageIsError = !result.Succeeded;
         StatusMessage = result.Succeeded
             ? Localizer["AdminLdap.AvailabilityUpdated"].Value
-            : result.Error ?? Localizer["AdminLdap.UpdateFailedShort"].Value;
+            : Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminLdap.UpdateFailedShort"].Value;
     }
 
     private void OpenDetailsDialog(AuthRealm realm)
@@ -1541,7 +1541,7 @@ else
 
             if (!impact.Succeeded)
             {
-                StatusMessage = impact.Error ?? Localizer["AdminLdap.DeleteImpactFailed"].Value;
+                StatusMessage = Localizer.LocalizeServiceMessage(impact.Error) ?? Localizer["AdminLdap.DeleteImpactFailed"].Value;
                 StatusMessageIsError = true;
                 _showDeleteConfirmation = false;
                 _deleteImpact = null;
@@ -1598,7 +1598,7 @@ else
                 _showDeleteConfirmation = false;
                 _deleteImpact = null;
                 _deleteError = null;
-                StatusMessage = result.Error ?? Localizer["AdminLdap.DeleteFailedShort"].Value;
+                StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminLdap.DeleteFailedShort"].Value;
                 StatusMessageIsError = true;
                 await LoadRealmsAsync();
                 _selectedRealm = realms?.FirstOrDefault(candidate => candidate.Id == realmId);

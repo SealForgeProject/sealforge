@@ -147,8 +147,10 @@ window.SealForge = {
     },
 
     // Verify a stale MFA session and let the server refresh the HttpOnly cookie.
-    // The response contains no secret or authentication claims.
-    mfaReverify: async function (code) {
+    // The response contains no secret or authentication claims. Optional
+    // `messages` supplies localized fallbacks for client-side failures.
+    mfaReverify: async function (code, messages) {
+        const text = messages || {};
         try {
             const response = await fetch('/auth/mfa-reverify', {
                 method: 'POST',
@@ -172,7 +174,7 @@ window.SealForge = {
                 terminated: payload.terminated === true || response.status === 401,
                 attempt: payload.attempt ?? 0,
                 attemptsRemaining: payload.attemptsRemaining ?? 0,
-                message: payload.message || (response.statusText || 'MFA verification failed.')
+                message: payload.message || (response.statusText || text.failed || 'MFA verification failed.')
             };
         } catch {
             return {
@@ -180,15 +182,16 @@ window.SealForge = {
                 terminated: false,
                 attempt: 0,
                 attemptsRemaining: 0,
-                message: 'Unable to contact the MFA verification endpoint.'
+                message: text.unreachable || 'Unable to contact the MFA verification endpoint.'
             };
         }
     },
 
-    downloadArtifact: async function (jobId) {
+    downloadArtifact: async function (jobId, messages) {
+        const text = messages || {};
         const id = String(jobId ?? '');
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
-            return 'The signing job ID is invalid.';
+            return text.invalidId || 'The signing job ID is invalid.';
         }
 
         try {
@@ -198,7 +201,7 @@ window.SealForge = {
                 headers: { 'Accept': 'application/json' }
             });
             if (response.redirected) {
-                return 'Your session has expired. Sign in again, then retry the download.';
+                return text.sessionExpired || 'Your session has expired. Sign in again, then retry the download.';
             }
             if (!response.ok) {
                 let payload = {};
@@ -207,7 +210,11 @@ window.SealForge = {
                 } catch {
                     // Preserve a useful message for a non-JSON failure.
                 }
-                return payload.error || `Could not prepare the download (${response.status}). Try again.`;
+                if (payload.error) {
+                    return payload.error;
+                }
+                const template = text.prepareFailed || 'Could not prepare the download ({0}). Try again.';
+                return template.replace('{0}', String(response.status));
             }
 
             const link = document.createElement('a');
@@ -219,12 +226,12 @@ window.SealForge = {
                 link.click();
                 return null;
             } catch {
-                return 'The browser could not start the download. Try again.';
+                return text.browserFailed || 'The browser could not start the download. Try again.';
             } finally {
                 link.remove();
             }
         } catch {
-            return 'Could not contact the download endpoint. Check your connection and try again.';
+            return text.contactFailed || 'Could not contact the download endpoint. Check your connection and try again.';
         }
     },
 

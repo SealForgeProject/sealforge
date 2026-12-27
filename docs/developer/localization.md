@@ -50,7 +50,20 @@ src/SealForge.Web/
     SharedResource.tr.resx     (tr)
   Localization/
     UiCultureMiddleware.cs     (cookie + Accept-Language resolution)
+    UiCultureState.cs          (circuit-scoped UI culture)
+    CultureAwareSharedResourceLocalizer.cs
+    ServiceMessageCatalog.cs   (canonical service message -> resource key)
 ```
+
+Web services return stable canonical English messages; API responses, audit
+records and service tests depend on them. The UI renders those messages through
+`Localizer.LocalizeServiceMessage(message)`. `ServiceMessageCatalog` maps each
+known service message — and its dynamic shapes (rate-limit countdowns, token
+migration warnings, worker HTTP diagnostics, NUPKG limit ranges) — to a
+resource key; unknown text passes through unchanged. When a service message is
+added or reworded, add or update its catalog entry: `LocalizationResourceTests`
+asserts every catalog entry's English value equals the canonical message and
+that a Turkish value exists.
 
 Keys use `Area.Page.Element`, for example:
 

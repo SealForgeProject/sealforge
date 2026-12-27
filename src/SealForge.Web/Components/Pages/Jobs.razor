@@ -727,7 +727,7 @@ else
                 _canCancelJob = false;
                 _jobStatus = SigningJobStatusResponse.FromJob(job);
             }
-            _jobActionError = result.Error;
+            _jobActionError = Localizer.LocalizeServiceMessage(result.Error);
             await LoadJobsAsync(_lifetimeCts.Token);
         }
         catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
@@ -758,7 +758,15 @@ else
             _downloadError = await JS.InvokeAsync<string?>(
                 "SealForge.downloadArtifact",
                 _lifetimeCts.Token,
-                _jobStatus.JobId);
+                _jobStatus.JobId,
+                new
+                {
+                    invalidId = Localizer["Jobs.Errors.DownloadInvalidId"].Value,
+                    sessionExpired = Localizer["Jobs.Errors.DownloadSessionExpired"].Value,
+                    prepareFailed = Localizer["Jobs.Errors.DownloadPrepareFailed"].Value,
+                    browserFailed = Localizer["Jobs.Errors.Download"].Value,
+                    contactFailed = Localizer["Jobs.Errors.DownloadContactFailed"].Value
+                });
         }
         catch (JSException ex)
         {
@@ -1145,7 +1153,7 @@ else
             await CleanupPreparedInputsAsync(prepared);
             ResetPreparedUploadStates(prepared);
             Logger.LogWarning(ex, "Could not prepare the NuGet package wizard.");
-            _message = ex.Message;
+            _message = Localizer.LocalizeServiceMessage(ex.Message);
             _messageSeverity = Severity.Error;
         }
         finally
@@ -1322,7 +1330,7 @@ else
 
             Logger.LogWarning(ex, "Could not commit the NuGet package wizard.");
             _message = ex is InvalidOperationException
-                ? ex.Message
+                ? Localizer.LocalizeServiceMessage(ex.Message)
                 : Localizer["Jobs.Errors.Submission"].Value;
             _messageSeverity = Severity.Error;
 
