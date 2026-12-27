@@ -5047,9 +5047,6 @@
   <data name="AdminPermissions.Service.SelectEnrolledCertificate" xml:space="preserve">
     <value>Kayıtlı bir sertifika seçin.</value>
   </data>
-  <data name="AdminPermissions.Service.VstoRequiresRsa" xml:space="preserve">
-    <value>VSTO imzalama bir RSA kod imzalama sertifikası gerektirir.</value>
-  </data>
   <data name="AdminPermissions.Service.CertificateNoKeyIdentity" xml:space="preserve">
     <value>Sertifikanın kullanılabilir kayıtlı token/anahtar kimliği yok.</value>
   </data>

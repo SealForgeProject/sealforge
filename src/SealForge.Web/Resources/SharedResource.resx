@@ -5049,9 +5049,6 @@
   <data name="AdminPermissions.Service.SelectEnrolledCertificate" xml:space="preserve">
     <value>Select an enrolled certificate.</value>
   </data>
-  <data name="AdminPermissions.Service.VstoRequiresRsa" xml:space="preserve">
-    <value>VSTO signing requires an RSA code-signing certificate.</value>
-  </data>
   <data name="AdminPermissions.Service.CertificateNoKeyIdentity" xml:space="preserve">
     <value>The certificate has no usable enrolled token/key identity.</value>
   </data>

@@ -234,7 +234,6 @@ public static class ServiceMessageCatalog
         ["Username is required and must not exceed 255 characters."] = "AdminUsers.Service.UsernameLength",
         ["Username is required."] = "Common.UsernameRequiredError",
         ["V1 supports one registered signing token. Remove it before enrolling another."] = "AdminTokens.Service.SingleTokenOnly",
-        ["VSTO signing requires an RSA code-signing certificate."] = "AdminPermissions.Service.VstoRequiresRsa",
         ["Worker PIN cleanup could not reach the worker. Re-enter the PIN before signing, or restart the worker."] = "AdminTokens.Service.CleanupUnreachable",
         ["Worker PIN cleanup timed out. Re-enter the PIN before signing, or restart the worker."] = "AdminTokens.Service.CleanupTimedOut",
         ["Worker PIN cleanup was rejected. Re-enter the PIN before signing, or restart the worker."] = "AdminTokens.Service.CleanupRejected",
