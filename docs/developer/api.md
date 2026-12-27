@@ -1024,9 +1024,9 @@ System backup and recovery are [host TUI operations](../operator/tui-installer.m
 
 | HTTP Status | Meaning |
 |-------------|---------|
-| `400 Bad Request` | Missing/invalid fields, missing `assignmentId`, extension/content mismatch, or invalid `.vsto.zip` bundle layout |
+| `400 Bad Request` | Missing/invalid fields, missing `assignmentId`, extension/content mismatch, invalid `.vsto.zip` bundle layout, or a `.vsto.zip` submitted with a non-RSA certificate |
 | `401 Unauthorized` | API key missing or invalid |
-| `403 Forbidden` | Signing permission denied (including VSTO signing not enabled for the permission), artifact not ready for download, or access denied |
+| `403 Forbidden` | Signing permission denied, artifact not ready for download, or access denied |
 | `404 Not Found` | Job ID does not exist, the job belongs to another API client, or the output artifact is not ready |
 | `409 Conflict` | Job state conflict (e.g. already completed) or an uncompleted keyed submission still in progress (`IDEMPOTENCY_IN_PROGRESS`) |
 | `413 Payload Too Large` | Artifact exceeds the configured maximum upload size (`SEALFORGE_MAX_UPLOAD_SIZE`, default 1024 MiB) |
