@@ -535,7 +535,7 @@ else
             SigningJobAction.Reject => Localizer["AdminJobs.Action.Rejected"].Value,
             _ => Localizer["AdminJobs.Action.Cancelled"].Value
         };
-        SetActionMessage(result.Error ?? message, failed: result.Outcome != SigningJobActionOutcome.Success);
+        SetActionMessage(Localizer.LocalizeServiceMessage(result.Error) ?? message, failed: result.Outcome != SigningJobActionOutcome.Success);
         await LoadJobsAsync();
     }
 

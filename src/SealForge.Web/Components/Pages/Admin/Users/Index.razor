@@ -1061,7 +1061,7 @@ else
 
             if (!result.Succeeded)
             {
-                _createUserError = result.Error ?? Localizer["AdminUsers.CreateFailed"].Value;
+                _createUserError = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminUsers.CreateFailed"].Value;
                 return;
             }
 
@@ -1186,7 +1186,7 @@ else
             if (!result.Succeeded)
             {
                 _createDistinguishedNameError =
-                    result.FailureReason ?? Localizer["AdminUsers.LdapResolveFailed"].Value;
+                    Localizer.LocalizeServiceMessage(result.FailureReason) ?? Localizer["AdminUsers.LdapResolveFailed"].Value;
                 _createDistinguishedName = string.Empty;
                 return;
             }
@@ -1246,7 +1246,7 @@ else
         }
         else
         {
-            StatusMessage = result.Error ?? Localizer["AdminUsers.OperationFailed"].Value;
+            StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminUsers.OperationFailed"].Value;
             StatusMessageIsError = true;
         }
     }
@@ -1290,7 +1290,7 @@ else
         }
         else
         {
-            StatusMessage = result.Error ?? Localizer["AdminUsers.OperationFailed"].Value;
+            StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminUsers.OperationFailed"].Value;
             StatusMessageIsError = true;
         }
     }
@@ -1378,7 +1378,7 @@ else
             var result = await LdapUserSyncService.SyncUserAsync(targetUserId);
             if (!result.Succeeded)
             {
-                SetStatus(result.Error ?? Localizer["AdminLdap.SyncFailed"].Value, true);
+                SetStatus(Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminLdap.SyncFailed"].Value, true);
                 return;
             }
 
@@ -1466,7 +1466,7 @@ else
                 targetUserId, displayName, username, refreshLdapIdentity);
             if (!result.Succeeded)
             {
-                _editUserError = result.Error ?? Localizer["AdminUsers.UpdateFailed"].Value;
+                _editUserError = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminUsers.UpdateFailed"].Value;
                 return;
             }
 
@@ -1521,7 +1521,7 @@ else
             var result = await UserManagementService.DeleteAsync(targetUserId);
             if (!result.Succeeded)
             {
-                SetStatus(result.Error ?? Localizer["AdminUsers.DeleteFailed"].Value, true);
+                SetStatus(Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminUsers.DeleteFailed"].Value, true);
                 return;
             }
 
@@ -1552,7 +1552,7 @@ else
         }
         catch (Exception ex)
         {
-            StatusMessage = Localizer["AdminUsers.ResetCodeFailedFormat", ex.Message].Value;
+            StatusMessage = Localizer["AdminUsers.ResetCodeFailedFormat", Localizer.LocalizeServiceMessage(ex.Message) ?? string.Empty].Value;
             StatusMessageIsError = true;
         }
     }
@@ -1819,7 +1819,7 @@ else
             var result = await UserManagementService.ResetMfaAsync(targetUserId);
             if (!result.Succeeded)
             {
-                SetStatus(result.Error ?? Localizer["AdminUsers.MfaOperationFailed"].Value, true);
+                SetStatus(Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminUsers.MfaOperationFailed"].Value, true);
                 return;
             }
 

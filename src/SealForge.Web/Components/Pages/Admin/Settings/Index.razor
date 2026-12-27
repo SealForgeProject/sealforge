@@ -523,7 +523,7 @@ else
             var result = await WorkerTokenSlots.GetModuleCandidatesAsync();
             _moduleCandidates = result.Paths;
             _bundledModulePaths = result.BundledPaths ?? [];
-            _moduleCandidatesError = result.Succeeded ? null : result.Error;
+            _moduleCandidatesError = result.Succeeded ? null : Localizer.LocalizeServiceMessage(result.Error);
             _moduleCandidatesLoaded = true;
         }
         finally
@@ -646,12 +646,12 @@ else
             }
 
             _message = Localizer["AdminSettings.Message.SaveFailed",
-                result.Error ?? Localizer["AdminSettings.Message.SaveFailedUnknown"].Value].Value;
+                Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminSettings.Message.SaveFailedUnknown"].Value].Value;
             _messageIsError = true;
         }
         catch (Exception exception)
         {
-            _message = Localizer["AdminSettings.Message.SaveFailed", exception.Message].Value;
+            _message = Localizer["AdminSettings.Message.SaveFailed", Localizer.LocalizeServiceMessage(exception.Message) ?? string.Empty].Value;
             _messageIsError = true;
         }
         finally

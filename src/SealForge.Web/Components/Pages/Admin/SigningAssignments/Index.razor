@@ -890,7 +890,7 @@ else
                 formMaxTotalMiB);
             if (limitOverrides.Validate() is { } limitError)
             {
-                StatusMessage = limitError;
+                StatusMessage = Localizer.LocalizeServiceMessage(limitError);
                 StatusMessageIsError = true;
                 return;
             }
@@ -925,7 +925,7 @@ else
                 }
                 else
                 {
-                    StatusMessage = result.Error ?? Localizer["AdminPermissions.UpdateFailed"].Value;
+                    StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminPermissions.UpdateFailed"].Value;
                     StatusMessageIsError = true;
                 }
             }
@@ -942,7 +942,7 @@ else
                 }
                 else
                 {
-                    StatusMessage = result.Error ?? Localizer["AdminPermissions.CreateFailed"].Value;
+                    StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminPermissions.CreateFailed"].Value;
                     StatusMessageIsError = true;
                 }
             }
@@ -975,7 +975,7 @@ else
             var result = await AssignmentManagement.SetEnabledAsync(assignmentId, enabled);
             if (!result.Succeeded)
             {
-                StatusMessage = result.Error ?? Localizer["AdminPermissions.StateUpdateFailed"].Value;
+                StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminPermissions.StateUpdateFailed"].Value;
                 StatusMessageIsError = true;
                 return;
             }
@@ -1062,7 +1062,7 @@ else
             var result = await AssignmentManagement.DeleteAsync(assignmentId);
             if (!result.Succeeded)
             {
-                StatusMessage = result.Error ?? Localizer["AdminPermissions.DeleteFailed"].Value;
+                StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminPermissions.DeleteFailed"].Value;
                 StatusMessageIsError = true;
                 return;
             }

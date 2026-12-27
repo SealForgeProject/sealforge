@@ -635,7 +635,7 @@
             {
                 if (_step is Step.Entry or Step.Target)
                 {
-                    _message = result.Error ?? Localizer["AdminTokenMigration.ScanFailedFallback"].Value;
+                    _message = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminTokenMigration.ScanFailedFallback"].Value;
                     _messageIsError = true;
                     _scanFailureMessage = true;
                 }
@@ -830,7 +830,7 @@
                 _encryptedPin);
             if (!result.Succeeded)
             {
-                _message = result.Error ?? Localizer["AdminTokenMigration.NewTokenReadFailed"].Value;
+                _message = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminTokenMigration.NewTokenReadFailed"].Value;
                 _messageIsError = true;
                 await ClearPinAsync();
                 return;
@@ -857,7 +857,7 @@
             var result = await MigrationService.PreviewCurrentTokenAsync(Source.Id);
             if (!result.Succeeded)
             {
-                _message = result.Error ?? Localizer["AdminTokenMigration.CurrentTokenReadFailed"].Value;
+                _message = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminTokenMigration.CurrentTokenReadFailed"].Value;
                 _messageIsError = true;
                 return;
             }
@@ -897,14 +897,8 @@
         _step = HasMappingContent ? Step.Mapping : Step.Review;
     }
 
-    private string LocalizeBlockingReason(string reason)
-    {
-        if (reason.Contains("No certificate change detected", StringComparison.Ordinal))
-            return Localizer["AdminTokenMigration.NoCertificateChange"].Value;
-        if (reason.Contains("no code-signing-eligible certificate", StringComparison.OrdinalIgnoreCase))
-            return Localizer["AdminTokenMigration.NoEligibleCertificate"].Value;
-        return reason;
-    }
+    private string LocalizeBlockingReason(string reason) =>
+        Localizer.LocalizeServiceMessage(reason) ?? reason;
 
     private bool IsMappingRequired(TokenMigrationOldCertificate certificate)
     {
@@ -1016,13 +1010,13 @@
                     _preview.Snapshot));
             if (!result.Succeeded)
             {
-                _message = result.Error ?? Localizer["AdminTokenMigration.MigrationFailed"].Value;
+                _message = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminTokenMigration.MigrationFailed"].Value;
                 _messageIsError = true;
                 return;
             }
 
             _completed = true;
-            _message = result.Warning ?? Localizer["AdminTokenMigration.MigrationCompleted"].Value;
+            _message = Localizer.LocalizeServiceMessage(result.Warning) ?? Localizer["AdminTokenMigration.MigrationCompleted"].Value;
             _messageIsError = false;
             await OnCompleted.InvokeAsync();
         }

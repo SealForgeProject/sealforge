@@ -392,7 +392,7 @@
 
             if (!result.Success)
             {
-                ErrorMessage = result.FailureReason ?? Localizer["Login.Errors.LoginFailed"].Value;
+                ErrorMessage = Localizer.LocalizeServiceMessage(result.FailureReason) ?? Localizer["Login.Errors.LoginFailed"].Value;
                 return;
             }
 
@@ -574,7 +574,7 @@
     {
         if (!result.Success)
         {
-            ErrorMessage = result.FailureReason ?? failureMessage;
+            ErrorMessage = Localizer.LocalizeServiceMessage(result.FailureReason) ?? failureMessage;
             return false;
         }
 

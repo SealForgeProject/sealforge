@@ -1398,7 +1398,7 @@
                     return true;
                 }
 
-                _detailsMessage = result.Error ?? Localizer["AdminTokens.SaveFailed"].Value;
+                _detailsMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminTokens.SaveFailed"].Value;
                 _detailsMessageIsError = true;
                 RevertPinPersistDraft(original, desired);
                 return false;
@@ -1412,7 +1412,7 @@
                 _persistedSelection?.PinSingleUse ?? false);
             if (!string.Equals(desired.TimestampUrl, original.TimestampUrl, StringComparison.Ordinal))
                 _editTimestampUrl = _persistedSelection?.TimestampUrl ?? string.Empty;
-            _detailsMessage = result.Warning ?? Localizer["AdminTokens.Saved"].Value;
+            _detailsMessage = Localizer.LocalizeServiceMessage(result.Warning) ?? Localizer["AdminTokens.Saved"].Value;
             _detailsMessageIsError = false;
             return true;
         }
@@ -1527,13 +1527,13 @@
 
             if (!reEnableResult.Succeeded)
             {
-                _keyMessage = reEnableResult.Error ?? Localizer["AdminTokens.ReEnableFailed"].Value;
+                _keyMessage = Localizer.LocalizeServiceMessage(reEnableResult.Error) ?? Localizer["AdminTokens.ReEnableFailed"].Value;
                 _keyMessageIsError = true;
                 return;
             }
 
             _keyMessage = Localizer["AdminTokens.ReEnabledSuccess", selectedKeyState.DisplayName].Value +
-                (string.IsNullOrWhiteSpace(reEnableResult.Warning) ? string.Empty : $" {reEnableResult.Warning}");
+                (string.IsNullOrWhiteSpace(reEnableResult.Warning) ? string.Empty : $" {Localizer.LocalizeServiceMessage(reEnableResult.Warning)}");
             _keyMessageIsError = false;
 
             // Refresh list
@@ -1544,7 +1544,7 @@
         }
         catch (Exception ex)
         {
-            _keyMessage = Localizer["AdminTokens.ErrorFormat", ex.Message].Value;
+            _keyMessage = Localizer["AdminTokens.ErrorFormat", Localizer.LocalizeServiceMessage(ex.Message) ?? string.Empty].Value;
             _keyMessageIsError = true;
         }
         finally
@@ -1658,8 +1658,8 @@
                             ? null
                             : Localizer["AdminTokens.NoOperableToken"].Value
                 : _response is null
-                    ? inventory.Error ?? Localizer["AdminTokens.InventoryLoadFailed"].Value
-                    : Localizer["AdminTokens.ShowingLastInventory", inventory.Error ?? Localizer["AdminTokens.InventoryLoadFailed"].Value].Value;
+                    ? Localizer.LocalizeServiceMessage(inventory.Error) ?? Localizer["AdminTokens.InventoryLoadFailed"].Value
+                    : Localizer["AdminTokens.ShowingLastInventory", Localizer.LocalizeServiceMessage(inventory.Error) ?? Localizer["AdminTokens.InventoryLoadFailed"].Value].Value;
             var nextMessageIsError = !inventory.Succeeded || nextResponse is null;
             var messageChanged = _wizardStep == 0 &&
                 (!string.Equals(_wizardMessage, nextMessage, StringComparison.Ordinal) ||
@@ -1793,7 +1793,7 @@
             var clearResult = await TokenConfigurationService.RemoveAsync(registrationId);
             if (!clearResult.Succeeded)
             {
-                _detailsMessage = clearResult.Error ?? Localizer["AdminTokens.RemoveFailed"].Value;
+                _detailsMessage = Localizer.LocalizeServiceMessage(clearResult.Error) ?? Localizer["AdminTokens.RemoveFailed"].Value;
                 _detailsMessageIsError = true;
                 return;
             }
@@ -1804,7 +1804,7 @@
             _messageIsError = false;
             _messageIsWarning = clearResult.Warning is not null;
             if (clearResult.Warning is not null)
-                _message += $" {clearResult.Warning}";
+                _message += $" {Localizer.LocalizeServiceMessage(clearResult.Warning)}";
             _messageHasHardwareTokenLink = true;
             await CloseTokenDetailsCoreAsync();
         }
@@ -2048,7 +2048,7 @@
                     return;
                 }
 
-                var enrollmentError = selectionResult.Error ?? Localizer["AdminTokens.SelectionSaveFailed"].Value;
+                var enrollmentError = Localizer.LocalizeServiceMessage(selectionResult.Error) ?? Localizer["AdminTokens.SelectionSaveFailed"].Value;
                 _wizardMessage = enrollmentError;
                 // A certificate-less token is a policy warning, not a transport error.
                 _wizardMessageIsError = !enrollmentError.Contains(
@@ -2358,12 +2358,12 @@
             return Localizer["AdminTokens.WorkerStatusLoading"].Value;
 
         if (_tokenStatus.IsTransportFailure)
-            return _tokenStatus.Message ?? Localizer["AdminTokens.WorkerStatusEndpointUnavailable"].Value;
+            return Localizer.LocalizeServiceMessage(_tokenStatus.Message) ?? Localizer["AdminTokens.WorkerStatusEndpointUnavailable"].Value;
 
         if (_tokenStatus.Status == HardwareTokenStatus.Detected && _tokenStatus.TokenDetected)
             return Localizer["AdminTokens.WorkerTokenAvailable"].Value;
 
-        return _tokenStatus.Message ?? Localizer["AdminTokens.WorkerTokenStatusFormat", _tokenStatus.Status].Value;
+        return Localizer.LocalizeServiceMessage(_tokenStatus.Message) ?? Localizer["AdminTokens.WorkerTokenStatusFormat", _tokenStatus.Status].Value;
     }
 
     private string GetLastStatusLabel()
@@ -2585,7 +2585,7 @@
                     return;
                 }
 
-                _detailsMessage = pinResult.Error ?? Localizer["AdminTokens.PinDeliveryFailed"].Value;
+                _detailsMessage = Localizer.LocalizeServiceMessage(pinResult.Error) ?? Localizer["AdminTokens.PinDeliveryFailed"].Value;
                 _detailsMessageIsError = true;
                 return;
             }
