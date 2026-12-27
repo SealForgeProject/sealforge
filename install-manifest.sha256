@@ -1,6 +1,6 @@
 # SealForge v1.1.0 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-fa25cef5903b7d7f855c20c1658cb12a74001925cfb31b1dfcd6e9c05c0456dd  0640  a  sealforge-v1.1.0.tar.gz
+80bcd673caefe03900dea923ae163d1fc3bfafa0beade5ba243f28171626f635  0640  a  sealforge-v1.1.0.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
@@ -38,7 +38,7 @@ e2c16a9487cdf424f84ac80e5bd15f25f1a1f6318a01782c3beb0eb402319df6  0640  f  deplo
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/scripts
 2d26ec54e6ad7b44f7e32280378e7ac5ed14d4fbef5917a53b7ef9d4fe57dd11  0640  f  deploy/scripts/pcscd-hotplug-rescan
 1a9d23ec11fa75e4a343c72cafca0b27127f19277024005f330a35638425df3c  0750  f  deploy/scripts/resolve-opensc-module.sh
-32be87e6c9b5c4179b29c04d299a8e3f67791c9c3fa0944bb32c678dd958fb56  0750  f  deploy/scripts/sealforge-hotplug-install.sh
+d1b0a8aa7e4cc61e1e27c8059c187b8773f2719af0473015cf91b4eaee5985a7  0750  f  deploy/scripts/sealforge-hotplug-install.sh
 10ac6a322edb9aa16cd4350f7381abe46154abfb1db03b43f161aae509916fff  0640  f  deploy/scripts/sealforge-tls.py
 bf54cce074a84258609fc4fb728017a9452567e4ff5c9250e7a65405e705a083  0750  f  deploy/scripts/verify-production-images.sh
 b21b532e83d1c99f1358beab459c8ddf7669e85f4766f53909028ade677d8e32  0750  f  deploy/scripts/version-grammar.sh
@@ -65,7 +65,7 @@ f67112f6fb63ddede8e876054f1c396ae38fd9f2422fa1ef4db10a93f59ebd87  0640  f  docs/
 3e593c719cfa5292d93eb572635979706bb7b7d05abb3e0fde0b54b8e94c0df7  0640  f  docs/operator/physical-token-smoke-test.md
 64ef063e931eca09b44dbe56ae7d093e664660c32f5a04c54a6dc1c9d146f999  0640  f  docs/operator/pin-protection.md
 ca13e33292bbfdb8354b8635fa787aef32c009152ecf142639195dfe5723dafa  0640  f  docs/operator/trust-store.md
-c78e1e09c5ab9b686efb54dcea5a381637fba67ce94d390c16074d91b6434f04  0640  f  docs/operator/tui-installer.md
+bb265b8ef71e20af26e517ce8acdc17d6c4a62b0280c199606ca3d211ba3c49a  0640  f  docs/operator/tui-installer.md
 a62f8f10f624f6db684acd9ba99efafc839cf129b699d11b3da4015a365c9bd0  0640  f  docs/operator/vsto-signing.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  scripts
 fb508f2613e730bc1076032f87f91f2e34b4b1de9d0ca7185ef395c2e0738c5b  0750  f  scripts/bootstrap.sh
@@ -701,7 +701,7 @@ ffc3110e4b4b3eced30e1233dc124392f066cb474e76f66f7fbe9059b9d420f9  0640  f  tests
 72861216b9e2aa4d46c22b12e490c2550378693c29a3a949558c4f163a2bda1f  0750  f  tests/ci/verify-bootstrap-contracts.sh
 3af1aa7d1cc7dc5f31453a69de9953a98a673076bbe34955c9f1dd9388ce7d4e  0750  f  tests/ci/verify-ca-import.sh
 d81b6286f51036868076c7803664c550f665396367d740a04c94224b23279fdf  0640  f  tests/ci/verify-compose-usb.py
-c60b9ee66858727eb04829925d69a6585359da98400e624b34bea65025ba38f4  0750  f  tests/ci/verify-hotplug-contracts.sh
+cd8d64e953f75fc762c181b98e4a6a8aae7eb87d32bd596ec0fd114731b34205  0750  f  tests/ci/verify-hotplug-contracts.sh
 63ca6274919cba82f4b5278ce39e036e8b25cf792f094b6b0b4325e88174c262  0750  f  tests/ci/verify-nginx-runtime.sh
 5eca24b76558c34149d3f303d5e5a64cbf6a561d47fc6c77e99d396c667a26f9  0750  f  tests/ci/verify-pcscd-sidecar.sh
 11e894c7a4af5046215d07670ce746cdfa44a8dad2c0a247aeeb0d3c0ed7eca6  0750  f  tests/ci/verify-pcscd-version.sh
@@ -712,4 +712,4 @@ c60b9ee66858727eb04829925d69a6585359da98400e624b34bea65025ba38f4  0750  f  tests
 6438bde58cc924d6cf3546e6a304fc7a7d66c8d8cfb32209fc1fd5e718267f52  0640  f  tests/ci/verify_nginx_runtime.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tui
 f87c83c37a1d02c63f78c8b99035b6aa9f7e18f0f3f58f6493de1c40e83d86dd  0640  f  tui/sealforge-backup.py
-696935110d37f3fa22a316d7fd6babfc5e06d0a42c13728b01a3c280b4438ace  0750  f  tui/sealforge-tui.sh
+7130d4e15a04255444919750c91aa35bdd7432c0849af070a06d5030ca98b2be  0750  f  tui/sealforge-tui.sh
