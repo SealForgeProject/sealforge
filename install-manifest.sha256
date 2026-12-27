@@ -1,9 +1,9 @@
 # SealForge v1.1.0 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-4aa5b05ef0a9f6076c87cf10c7e495880fb5a6cda278f06f90c24b5b677db1cc  0640  a  sealforge-v1.1.0.tar.gz
+fc16db9f993abc83ef6efba4df805b4900a8b36a8293eec177d7ad5ec4ff7f8d  0640  a  sealforge-v1.1.0.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
-a71f907f33add0b52c00c0ba50b8366ca89df37220423e5bfe76dd8502e1038c  0640  f  .dockerignore
+96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
 728ad557660d3b2a688076c490772ccaeb0240f59b1848b60fc6b7e43749bdfa  0640  f  .env.example
 4e839ae534175f6b94414db291167c959d1fca3174a9be35169f273085c955c4  0640  f  .gitattributes
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .github
@@ -13,7 +13,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .gith
 ab3c9ee8f1c9c35f762d322598a22b87f714d47e459d89c346b99d8b8066b93c  0640  f  .github/workflows/ci.yml
 c9090a03a4be7b75402033f442366c1639a194ca293048dc4a277cde625975b8  0640  f  .github/workflows/release.yml
 aff5e2e99ce98c2e5244ca59d00c4d35d008734880e93cfcc3a2dd47fee9bd41  0640  f  .github/workflows/vsto-windows-validation.yml
-327f18501973bf05dabf5a55b1c775a08e603facf5703b86e15e141c9849f689  0640  f  .gitignore
+b2da28e809dab3150964c740894653998fcb953aa2ff5afbf5fc980410c2bf8f  0640  f  .gitignore
 5a29f0023791766ca40743a7c5d7a60cffee2ff12ff52cf2e05cf4c43fc6c7bd  0640  f  CONTRIBUTING.md
 6ecca932e8455ac397ad58862388ea260fee079dafc40a221773e3d1c3c8a6a5  0640  f  Directory.Build.props
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICENSE
@@ -521,7 +521,7 @@ cad9e4bf620e96c8090f22b5cf45d827612c4a6334177ca6512f9d7872aa707e  0640  f  tests
 c8cb5394cb890f1bddeb456cf2364dcf10322bee9b346aa8eab1d6a0a53f73ac  0640  f  tests/SealForge.Tests/AdminRateLimitEndpointsTests.cs
 1d840159c4f9b9b234a90fd24eac15a8a6c4bbfdaf270d7a25895bda4dc7f86d  0640  f  tests/SealForge.Tests/AdminSettingsUiContractTests.cs
 1dc117a437fa54b1a811a8ee9d6288d1bedf5ee5889f61bc3c6017bb4eb578f7  0640  f  tests/SealForge.Tests/AdminSigningAssignmentManagementServiceTests.cs
-72031ba517a276f4be0120a556faab4c470385e10516e0f4c649d9cea83668e6  0640  f  tests/SealForge.Tests/AdminTokenConfigurationServiceTests.cs
+61cf4e5d536c1c3968e2b6d2c38c3a12d5a85e49cf2f39415e14110c6d9933e5  0640  f  tests/SealForge.Tests/AdminTokenConfigurationServiceTests.cs
 429401a3267e77ccaef270f31e66eacb4fd634cce3fa366f820d1f7d2d3535da  0640  f  tests/SealForge.Tests/AdminTokenMigrationServiceTests.cs
 108f8fda7f2d63a08070de6251766bdb1a9fffa328e2995744ba02973fde7872  0640  f  tests/SealForge.Tests/AdminUserManagementConcurrencyTests.cs
 b7945dc2212c58caf64a16b147caff3095665e5b701f8b16e30b180abf3bbcd0  0640  f  tests/SealForge.Tests/AdminUserManagementServiceTests.cs
@@ -576,7 +576,7 @@ e5cdffd58112bb76ed5ee03687c36331085450583e4106fb17c1b81ced513132  0640  f  tests
 f3fa0f330f5df050770d2dd8630b7561f2f324804b62879f0184c5c763e11a8e  0640  f  tests/SealForge.Tests/JobDownloadEndpointIntegrationTests.cs
 1635dfd2d8176c3478d7ab089c6ac2c31df994f694fd6314c235e9b1f56e5231  0640  f  tests/SealForge.Tests/JobDownloadTicketStoreTests.cs
 dab98e417fa84ceaa4f74b208a4d25690e5ba6d2779f4f9f163c039210424545  0640  f  tests/SealForge.Tests/JobProgressBuilderTests.cs
-621bdb7f207775fc3bd1d3e784ca3a91fc5bea27da119d3a3ad1da3feaa3b3c8  0640  f  tests/SealForge.Tests/LdapBindNameTests.cs
+c38b784a90e59bb7a699299bebe4bd8ec8b9c60754f5a08e8f159990d4a773f5  0640  f  tests/SealForge.Tests/LdapBindNameTests.cs
 cc7252403ec7d5c5d104456f2a2ff8e4fb1a0ad1ab3ec9a6ac8794c371254687  0640  f  tests/SealForge.Tests/LdapErrorDescriptionTests.cs
 255e173e6978830643ea03a359fa5c2a6c1169d6fae72e9d4264da8c785ad52f  0640  f  tests/SealForge.Tests/LdapFilterEscapingTests.cs
 8f1149e01f7e64990c38c6b898cb96911aa779f4eb33b82bb57656986a552974  0640  f  tests/SealForge.Tests/LdapIntegrationTests.cs
@@ -701,7 +701,7 @@ ffc3110e4b4b3eced30e1233dc124392f066cb474e76f66f7fbe9059b9d420f9  0640  f  tests
 72861216b9e2aa4d46c22b12e490c2550378693c29a3a949558c4f163a2bda1f  0750  f  tests/ci/verify-bootstrap-contracts.sh
 3af1aa7d1cc7dc5f31453a69de9953a98a673076bbe34955c9f1dd9388ce7d4e  0750  f  tests/ci/verify-ca-import.sh
 d81b6286f51036868076c7803664c550f665396367d740a04c94224b23279fdf  0640  f  tests/ci/verify-compose-usb.py
-cd8d64e953f75fc762c181b98e4a6a8aae7eb87d32bd596ec0fd114731b34205  0750  f  tests/ci/verify-hotplug-contracts.sh
+35e581ddce63c206293889d247a27858d92fe7791b0eb08693779083dd051757  0750  f  tests/ci/verify-hotplug-contracts.sh
 63ca6274919cba82f4b5278ce39e036e8b25cf792f094b6b0b4325e88174c262  0750  f  tests/ci/verify-nginx-runtime.sh
 5eca24b76558c34149d3f303d5e5a64cbf6a561d47fc6c77e99d396c667a26f9  0750  f  tests/ci/verify-pcscd-sidecar.sh
 11e894c7a4af5046215d07670ce746cdfa44a8dad2c0a247aeeb0d3c0ed7eca6  0750  f  tests/ci/verify-pcscd-version.sh
