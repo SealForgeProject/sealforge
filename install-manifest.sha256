@@ -1,6 +1,6 @@
 # SealForge v1.1.0 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-7eadb1a8f2c27970091991e56bed694f7f3d0ad2fbdb8ad824e1928410306201  0640  a  sealforge-v1.1.0.tar.gz
+3038bc293c52a2c529f813e0304dff8b2f1a5955ec5f8f5cd035cff8296d1930  0640  a  sealforge-v1.1.0.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -357,7 +357,7 @@ ee791754dc137c7ea8240dbe2e637bf7f8b24d4d8dac336551ae1fd2f852bdb2  0640  f  src/S
 c84e857bcd571fa24bfd4483d76c0455d66bf5f9e7d491a9a872581c6ba36dca  0640  f  src/SealForge.Web/Infrastructure/WorkerInternalAuthHandler.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Localization
 8cd951643d432e0a383301eb0c92a2871694499ecfb7e4555d8744fadf98f8b7  0640  f  src/SealForge.Web/Localization/CultureAwareSharedResourceLocalizer.cs
-c9bd4e6e91a82455c1ce568ef636bcc46c54ec7ed5d058b99efb189af2d32c4f  0640  f  src/SealForge.Web/Localization/ServiceMessageCatalog.cs
+d7b19078ce22def8c0694c9a91abcd6fcb6659db95dbb8cb9c1f20d3fd30d1f0  0640  f  src/SealForge.Web/Localization/ServiceMessageCatalog.cs
 4d4b97c6975b653b8ed94c3dee81b84f7bd8e4cfff4f1e895f6527b3157d4f5e  0640  f  src/SealForge.Web/Localization/UiCultureMiddleware.cs
 985e891fbcbb70c958c376eb88e05266ceaae22214df86fbe9d862f6c6f08030  0640  f  src/SealForge.Web/Localization/UiCultureState.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Middleware
@@ -369,8 +369,8 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 db90d4196b00e49a0981856465328525b942884461ae9e6c5ba381e276abf67e  0640  f  src/SealForge.Web/Properties/launchSettings.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Resources
 32727fc9ba3cd3b0451d1c11c6767643b5af084bbf26f19e6fed47c251aa0c59  0640  f  src/SealForge.Web/Resources/SharedResource.cs
-acf31496ccdc933eeccdf4d88552b420fd4f3de324ef2e604cc8e56a7e7ec74d  0640  f  src/SealForge.Web/Resources/SharedResource.resx
-7ecb604a33128e5bd6fc57d023e0348cff268f28f8420664011edc12ad6f6da2  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
+d55bb5e40f305a0a75dc0c6512f0ea4541137de6f1c9f62aaeb8f78a19c51b84  0640  f  src/SealForge.Web/Resources/SharedResource.resx
+4495a389b427e22465d06853d67483aed0d2495aaf544dd271670ccc2741f5b1  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
 4330c214c39a6619d77b42c678c3d007bdd87deb27a38401794e13ead5576e42  0640  f  src/SealForge.Web/SealForge.Web.csproj
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Security
 8972d575d9564b438131cb65861d58473d524d05da1cb9cc5f3ab3e05dd9f976  0640  f  src/SealForge.Web/Security/ClientRequestBinding.cs
