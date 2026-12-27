@@ -2222,6 +2222,7 @@ app.MapPost("/auth/mfa-reverify", async (
     SecurityStampRevocationFallback securityStampFallback,
     ILoggerFactory loggerFactory,
     MfaReVerificationRequest request,
+    Microsoft.Extensions.Localization.IStringLocalizer<SealForge.Web.SharedResource> localizer,
     CancellationToken cancellationToken) =>
 {
     var result = await mfaReVerificationService.VerifyAsync(
@@ -2280,7 +2281,7 @@ app.MapPost("/auth/mfa-reverify", async (
                     Terminated: false,
                     Attempt: result.AttemptCount,
                     AttemptsRemaining: 0,
-                    Message: "Session could not be terminated durably; retry when the database is available."),
+                    Message: localizer["Mfa.Reverify.SessionTerminationFailed"].Value),
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
@@ -2312,8 +2313,10 @@ app.MapPost("/auth/mfa-reverify", async (
     }
 
     var message = result.Outcome == MfaReVerificationOutcome.CredentialUnavailable
-        ? "MFA credential is unavailable."
-        : $"Invalid code. Attempt {result.AttemptCount}/{MfaReVerificationService.MaxAttempts}.";
+        ? localizer["Mfa.Reverify.CredentialUnavailable"].Value
+        : localizer["Mfa.Reverify.InvalidAttempt",
+            result.AttemptCount,
+            MfaReVerificationService.MaxAttempts].Value;
     return Results.Ok(new MfaReVerificationClientResult(
         Success: false,
         Terminated: false,

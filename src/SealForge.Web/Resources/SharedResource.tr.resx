@@ -181,7 +181,7 @@
     <value>İlk yöneticiyi Docker ana bilgisayarındaki SealForge TUI'de ayarlayın. Yönetici menüsünden</value>
   </data>
   <data name="Login.Setup.InstructionsAction" xml:space="preserve">
-    <value>Set up first administrator</value>
+    <value>İlk yöneticiyi ayarlayın</value>
   </data>
   <data name="Login.Setup.InstructionsSuffix" xml:space="preserve">
     <value>seçeneğini kullanın.</value>
@@ -837,14 +837,26 @@
   <data name="Mfa.Reverify.Title" xml:space="preserve">
     <value>MFA doğrulaması</value>
   </data>
+  <data name="Mfa.Reverify.Unreachable" xml:space="preserve">
+    <value>MFA doğrulama uç noktasına ulaşılamadı.</value>
+  </data>
   <data name="Mfa.Reverify.Close" xml:space="preserve">
     <value>MFA doğrulama penceresini kapat</value>
+  </data>
+  <data name="Mfa.Reverify.CredentialUnavailable" xml:space="preserve">
+    <value>MFA kimlik bilgisi kullanılamıyor.</value>
   </data>
   <data name="Mfa.Reverify.Instruction" xml:space="preserve">
     <value>Devam etmek için 6 haneli TOTP kodunu girin: {0}.</value>
   </data>
   <data name="Mfa.Reverify.InvalidAttempts" xml:space="preserve">
     <value>Geçersiz denemeler: {0}/{1}</value>
+  </data>
+  <data name="Mfa.Reverify.InvalidAttempt" xml:space="preserve">
+    <value>Geçersiz kod. Deneme {0}/{1}.</value>
+  </data>
+  <data name="Mfa.Reverify.SessionTerminationFailed" xml:space="preserve">
+    <value>Oturum kalıcı olarak sonlandırılamadı; veritabanı kullanılabilir olduğunda tekrar deneyin.</value>
   </data>
   <data name="Mfa.Reverify.Verify" xml:space="preserve">
     <value>Doğrula</value>
@@ -1019,6 +1031,18 @@
   </data>
   <data name="Jobs.Errors.Download" xml:space="preserve">
     <value>Tarayıcı indirmeyi başlatamadı. Tekrar deneyin.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadContactFailed" xml:space="preserve">
+    <value>İndirme uç noktasına ulaşılamadı. Bağlantınızı kontrol edin ve tekrar deneyin.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadInvalidId" xml:space="preserve">
+    <value>İmzalama işi kimliği geçersiz.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadPrepareFailed" xml:space="preserve">
+    <value>İndirme hazırlanamadı ({0}). Tekrar deneyin.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadSessionExpired" xml:space="preserve">
+    <value>Oturumunuzun süresi doldu. Yeniden oturum açın, ardından indirmeyi tekrar deneyin.</value>
   </data>
   <data name="Jobs.Errors.FileName" xml:space="preserve">
     <value>Seçilen dosyanın adı geçersiz.</value>
@@ -3087,6 +3111,9 @@
   <data name="AdminTokens.KeyAccess" xml:space="preserve">
     <value>Anahtar erişimi</value>
   </data>
+  <data name="AdminTokens.KeyAccessState.SoftLocked" xml:space="preserve">
+    <value>Yazılımsal kilitli</value>
+  </data>
   <data name="AdminTokens.OpenSigningDetailsAria" xml:space="preserve">
     <value>İmzalama ayrıntılarını aç: {0}</value>
   </data>
@@ -3233,6 +3260,15 @@
   </data>
   <data name="AdminTokens.PinState" xml:space="preserve">
     <value>PIN durumu</value>
+  </data>
+  <data name="AdminTokens.PinState.NeedsAttention" xml:space="preserve">
+    <value>İlgi gerekiyor</value>
+  </data>
+  <data name="AdminTokens.PinState.NotProvisioned" xml:space="preserve">
+    <value>Tanımlanmadı</value>
+  </data>
+  <data name="AdminTokens.PinState.Provisioned" xml:space="preserve">
+    <value>Tanımlandı</value>
   </data>
   <data name="AdminTokens.LastStatus" xml:space="preserve">
     <value>Son durum</value>
@@ -3707,6 +3743,12 @@
   </data>
   <data name="AdminTokenMigration.NoDifferentToken" xml:space="preserve">
     <value>Farklı bir token bulunamadı. Yeni token'ı takın ve yeniden tarayın.</value>
+  </data>
+  <data name="AdminTokenMigration.NoCertificateChange" xml:space="preserve">
+    <value>Sertifika değişikliği algılanmadı.</value>
+  </data>
+  <data name="AdminTokenMigration.NoEligibleCertificate" xml:space="preserve">
+    <value>Hedef token'da, eşlenmesi gereken izinler için kod imzalamaya uygun sertifika yok.</value>
   </data>
   <data name="AdminTokenMigration.PinTitle" xml:space="preserve">
     <value>Yeni token PIN'i ve ayarları</value>

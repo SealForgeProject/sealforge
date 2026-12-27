@@ -128,16 +128,16 @@
                         <MudChip T="string" Color="@context.PinColor" Size="Size.Small" Class="sf-token-pin-state"
                                  OnClick="@(() => ShowTokenDetails(context, 1))"
                                  Disabled="@IsTokenDetailsBusy"
-                                 aria-label="@Localizer["AdminTokens.OpenSigningDetailsAria", context.PinState]">
-                            @context.PinState
+                                 aria-label="@Localizer["AdminTokens.OpenSigningDetailsAria", PinStateLabel(context.PinState)]">
+                            @PinStateLabel(context.PinState)
                         </MudChip>
                     </MudTd>
                     <MudTd DataLabel="@Localizer["AdminTokens.KeyAccess"]">
                         <MudChip T="string" Color="@context.KeyAccessColor" Size="Size.Small" Class="sf-token-key-access-state"
                                  OnClick="@(() => ShowTokenDetails(context, 2))"
                                  Disabled="@IsTokenDetailsBusy"
-                                 aria-label="@Localizer["AdminTokens.OpenSecurityDetailsAria", context.KeyAccessState]">
-                            @context.KeyAccessState
+                                 aria-label="@Localizer["AdminTokens.OpenSecurityDetailsAria", KeyAccessStateLabel(context.KeyAccessState)]">
+                            @KeyAccessStateLabel(context.KeyAccessState)
                         </MudChip>
                     </MudTd>
                     <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
@@ -547,7 +547,7 @@
                             <DetailField Label="@Localizer["AdminTokens.TokenLabelField"]" Value="@DisplayValue(_selectedTokenRow.TokenLabel)" />
                             <DetailField Label="@Localizer["AdminTokens.SerialNumber"]" Value="@DisplayValue(_selectedTokenRow.TokenSerial)" Code="true" />
                             <DetailField Label="@Localizer["AdminTokens.Manufacturer"]" Value="@DisplayValue(_selectedTokenRow.TokenManufacturer)" />
-                            <DetailField Label="@Localizer["AdminTokens.PinState"]" Value="@_selectedTokenRow.PinState" ValueClass="@GetDetailValueClass(_selectedTokenRow.PinColor)" />
+                            <DetailField Label="@Localizer["AdminTokens.PinState"]" Value="@PinStateLabel(_selectedTokenRow.PinState)" ValueClass="@GetDetailValueClass(_selectedTokenRow.PinColor)" />
                             <DetailField Label="@Localizer["AdminTokens.LastStatus"]" Value="@GetLastStatusLabel()" />
                             <DetailField Label="@Localizer["AdminTokens.SourceLibrary"]" Value="@_selectedTokenRow.SourceLib" Code="true" Full="true" />
                         </div>
@@ -1219,7 +1219,7 @@
 
         _selectedTokenRow = _tokenRows.FirstOrDefault(candidate => candidate.RowKey == row.RowKey) ?? row;
         _showTokenDetails = true;
-        _detailsTabIndex = tabIndex ?? (row.KeyAccessState == "Soft-locked" ? 2 : 0);
+        _detailsTabIndex = tabIndex ?? (row.KeyAccessState == KeyAccessStateKind.SoftLocked ? 2 : 0);
         _detailsMessage = null;
         _detailsMessageTabIndex = 0;
         _detailsMessageIsError = false;
@@ -2259,7 +2259,7 @@
         return Localizer["AdminTokens.NoTokenPath"].Value;
     }
 
-    private (string State, Color Color, int LockedCount) GetKeyAccessState()
+    private (KeyAccessStateKind State, Color Color, int LockedCount) GetKeyAccessState()
     {
         var lockedCount = _keyStates?.Count(state => state.IsLocked) ?? 0;
         if (_tokenStatus is null ||
@@ -2267,43 +2267,59 @@
             _tokenStatus.Status != HardwareTokenStatus.Detected ||
             !_tokenStatus.TokenDetected)
         {
-            return ("Unavailable", Color.Default, lockedCount);
+            return (KeyAccessStateKind.Unavailable, Color.Default, lockedCount);
         }
 
         if (_keyStates is null)
-            return ("Unknown", Color.Default, 0);
+            return (KeyAccessStateKind.Unknown, Color.Default, 0);
 
         return lockedCount > 0
-            ? ("Soft-locked", Color.Warning, lockedCount)
-            : ("Healthy", Color.Success, 0);
+            ? (KeyAccessStateKind.SoftLocked, Color.Warning, lockedCount)
+            : (KeyAccessStateKind.Healthy, Color.Success, 0);
     }
 
-    private static string GetPinState(HardwareTokenStatusResponse? status)
+    private static PinStateKind GetPinState(HardwareTokenStatusResponse? status)
     {
         if (status is null ||
             status.IsTransportFailure ||
             status.Status != HardwareTokenStatus.Detected ||
             !status.TokenDetected)
         {
-            return "Unavailable";
+            return PinStateKind.Unavailable;
         }
 
         if (status.PinZeroized || NeedsPinAttention(status.PinLifecycleReason))
-            return "Needs attention";
+            return PinStateKind.NeedsAttention;
 
         return status.EncryptedPinBlobPresent && status.PinConfigured
-            ? "Provisioned"
-            : "Not provisioned";
+            ? PinStateKind.Provisioned
+            : PinStateKind.NotProvisioned;
     }
 
     private static Color GetPinColor(HardwareTokenStatusResponse? status)
         => GetPinState(status) switch
         {
-            "Provisioned" => Color.Success,
-            "Needs attention" => Color.Warning,
-            "Not provisioned" => Color.Warning,
+            PinStateKind.Provisioned => Color.Success,
+            PinStateKind.NeedsAttention => Color.Warning,
+            PinStateKind.NotProvisioned => Color.Warning,
             _ => Color.Default
         };
+
+    private string PinStateLabel(PinStateKind state) => Localizer[state switch
+    {
+        PinStateKind.NeedsAttention => "AdminTokens.PinState.NeedsAttention",
+        PinStateKind.Provisioned => "AdminTokens.PinState.Provisioned",
+        PinStateKind.NotProvisioned => "AdminTokens.PinState.NotProvisioned",
+        _ => "AdminHardwareToken.Status.Unavailable"
+    }].Value;
+
+    private string KeyAccessStateLabel(KeyAccessStateKind state) => Localizer[state switch
+    {
+        KeyAccessStateKind.Unknown => "Common.Unknown",
+        KeyAccessStateKind.SoftLocked => "AdminTokens.KeyAccessState.SoftLocked",
+        KeyAccessStateKind.Healthy => "Dashboard.Health.Healthy",
+        _ => "AdminHardwareToken.Status.Unavailable"
+    }].Value;
 
     private static bool NeedsPinAttention(string? lifecycleReason)
         => !string.IsNullOrWhiteSpace(lifecycleReason) &&
@@ -2316,16 +2332,16 @@
     private string GetKeyAccessSummary()
     {
         var (state, _, lockedCount) = GetKeyAccessState();
-        return lockedCount > 0 && state == "Soft-locked"
-            ? $"{lockedCount} locked"
-            : state;
+        return lockedCount > 0 && state == KeyAccessStateKind.SoftLocked
+            ? Localizer["AdminHealth.LockedCount", lockedCount].Value
+            : KeyAccessStateLabel(state);
     }
 
     private Color GetKeyAccessSummaryColor()
         => GetKeyAccessState().State switch
         {
-            "Healthy" => Color.Success,
-            "Soft-locked" => Color.Warning,
+            KeyAccessStateKind.Healthy => Color.Success,
+            KeyAccessStateKind.SoftLocked => Color.Warning,
             _ => Color.Default
         };
 
@@ -2351,7 +2367,9 @@
     }
 
     private string GetLastStatusLabel()
-        => DisplayTimeZone.Format(_tokenStatus?.CheckedAtUtc, missingValue: "Unavailable");
+        => DisplayTimeZone.Format(
+            _tokenStatus?.CheckedAtUtc,
+            missingValue: Localizer["AdminHardwareToken.Status.Unavailable"].Value);
 
     private static string BuildRowKey(TokenRegistration selection)
         => string.Join(
@@ -2364,6 +2382,22 @@
     private static IReadOnlyList<TokenCertificateInfo> GetTokenCertificates(TokenSlotInfo token)
         => token.Certificates ?? Array.Empty<TokenCertificateInfo>();
 
+    private enum PinStateKind
+    {
+        Unavailable,
+        NeedsAttention,
+        Provisioned,
+        NotProvisioned
+    }
+
+    private enum KeyAccessStateKind
+    {
+        Unavailable,
+        Unknown,
+        SoftLocked,
+        Healthy
+    }
+
     private sealed record TokenRow(
         string RowKey,
         ulong SlotId,
@@ -2373,9 +2407,9 @@
         string SourceLib,
         string PrimaryLabel,
         string SecondaryLabel,
-        string PinState,
+        PinStateKind PinState,
         Color PinColor,
-        string KeyAccessState,
+        KeyAccessStateKind KeyAccessState,
         Color KeyAccessColor);
 
     /// <summary>

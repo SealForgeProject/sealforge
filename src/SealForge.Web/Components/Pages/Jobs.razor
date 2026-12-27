@@ -758,7 +758,15 @@ else
             _downloadError = await JS.InvokeAsync<string?>(
                 "SealForge.downloadArtifact",
                 _lifetimeCts.Token,
-                _jobStatus.JobId);
+                _jobStatus.JobId,
+                new
+                {
+                    invalidId = Localizer["Jobs.Errors.DownloadInvalidId"].Value,
+                    sessionExpired = Localizer["Jobs.Errors.DownloadSessionExpired"].Value,
+                    prepareFailed = Localizer["Jobs.Errors.DownloadPrepareFailed"].Value,
+                    browserFailed = Localizer["Jobs.Errors.Download"].Value,
+                    contactFailed = Localizer["Jobs.Errors.DownloadContactFailed"].Value
+                });
         }
         catch (JSException ex)
         {

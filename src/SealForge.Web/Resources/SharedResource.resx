@@ -837,14 +837,26 @@
   <data name="Mfa.Reverify.Title" xml:space="preserve">
     <value>MFA verification</value>
   </data>
+  <data name="Mfa.Reverify.Unreachable" xml:space="preserve">
+    <value>Unable to contact the MFA verification endpoint.</value>
+  </data>
   <data name="Mfa.Reverify.Close" xml:space="preserve">
     <value>Close MFA verification dialog</value>
+  </data>
+  <data name="Mfa.Reverify.CredentialUnavailable" xml:space="preserve">
+    <value>MFA credential is unavailable.</value>
   </data>
   <data name="Mfa.Reverify.Instruction" xml:space="preserve">
     <value>Enter the 6-digit TOTP code to continue with {0}.</value>
   </data>
   <data name="Mfa.Reverify.InvalidAttempts" xml:space="preserve">
     <value>Invalid attempts: {0}/{1}</value>
+  </data>
+  <data name="Mfa.Reverify.InvalidAttempt" xml:space="preserve">
+    <value>Invalid code. Attempt {0}/{1}.</value>
+  </data>
+  <data name="Mfa.Reverify.SessionTerminationFailed" xml:space="preserve">
+    <value>Session could not be terminated durably; retry when the database is available.</value>
   </data>
   <data name="Mfa.Reverify.Verify" xml:space="preserve">
     <value>Verify</value>
@@ -1019,6 +1031,18 @@
   </data>
   <data name="Jobs.Errors.Download" xml:space="preserve">
     <value>The browser could not start the download. Try again.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadContactFailed" xml:space="preserve">
+    <value>Could not contact the download endpoint. Check your connection and try again.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadInvalidId" xml:space="preserve">
+    <value>The signing job ID is invalid.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadPrepareFailed" xml:space="preserve">
+    <value>Could not prepare the download ({0}). Try again.</value>
+  </data>
+  <data name="Jobs.Errors.DownloadSessionExpired" xml:space="preserve">
+    <value>Your session has expired. Sign in again, then retry the download.</value>
   </data>
   <data name="Jobs.Errors.FileName" xml:space="preserve">
     <value>The selected file name is not valid.</value>
@@ -3090,6 +3114,9 @@
   <data name="AdminTokens.KeyAccess" xml:space="preserve">
     <value>Key access</value>
   </data>
+  <data name="AdminTokens.KeyAccessState.SoftLocked" xml:space="preserve">
+    <value>Soft-locked</value>
+  </data>
   <data name="AdminTokens.OpenSigningDetailsAria" xml:space="preserve">
     <value>Open Signing details: {0}</value>
   </data>
@@ -3236,6 +3263,15 @@
   </data>
   <data name="AdminTokens.PinState" xml:space="preserve">
     <value>PIN state</value>
+  </data>
+  <data name="AdminTokens.PinState.NeedsAttention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="AdminTokens.PinState.NotProvisioned" xml:space="preserve">
+    <value>Not provisioned</value>
+  </data>
+  <data name="AdminTokens.PinState.Provisioned" xml:space="preserve">
+    <value>Provisioned</value>
   </data>
   <data name="AdminTokens.LastStatus" xml:space="preserve">
     <value>Last status</value>
@@ -3710,6 +3746,12 @@
   </data>
   <data name="AdminTokenMigration.NoDifferentToken" xml:space="preserve">
     <value>No different token was found. Attach the new token and rescan.</value>
+  </data>
+  <data name="AdminTokenMigration.NoCertificateChange" xml:space="preserve">
+    <value>No certificate change detected.</value>
+  </data>
+  <data name="AdminTokenMigration.NoEligibleCertificate" xml:space="preserve">
+    <value>The target token has no code-signing-eligible certificate for the permissions that need mapping.</value>
   </data>
   <data name="AdminTokenMigration.PinTitle" xml:space="preserve">
     <value>New token PIN and settings</value>

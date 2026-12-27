@@ -96,7 +96,7 @@
                                                    OnClick="() => ChooseModeAsync(TokenMigrationMode.CurrentTokenCertificates)"
                                                    Disabled="@(_busy || _scanning || Source is null)"
                                                    Class="sf-token-migration-current">
-                                            Review
+                                            @Localizer["AdminTokens.Review"]
                                         </MudButton>
                                     </MudPaper>
                                 </div>
@@ -882,7 +882,7 @@
         if (_preview.BlockingReason is not null &&
             _preview.BlockingReason.Contains("No certificate change detected", StringComparison.Ordinal))
         {
-            _message = _preview.BlockingReason;
+            _message = LocalizeBlockingReason(_preview.BlockingReason);
             _messageIsError = false;
             _step = Step.Entry;
             return;
@@ -890,11 +890,20 @@
 
         if (_preview.BlockingReason is not null)
         {
-            _message = _preview.BlockingReason;
+            _message = LocalizeBlockingReason(_preview.BlockingReason);
             _messageIsError = true;
         }
 
         _step = HasMappingContent ? Step.Mapping : Step.Review;
+    }
+
+    private string LocalizeBlockingReason(string reason)
+    {
+        if (reason.Contains("No certificate change detected", StringComparison.Ordinal))
+            return Localizer["AdminTokenMigration.NoCertificateChange"].Value;
+        if (reason.Contains("no code-signing-eligible certificate", StringComparison.OrdinalIgnoreCase))
+            return Localizer["AdminTokenMigration.NoEligibleCertificate"].Value;
+        return reason;
     }
 
     private bool IsMappingRequired(TokenMigrationOldCertificate certificate)
