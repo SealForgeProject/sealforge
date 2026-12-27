@@ -1,6 +1,6 @@
 # SealForge v1.1.0 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-3038bc293c52a2c529f813e0304dff8b2f1a5955ec5f8f5cd035cff8296d1930  0640  a  sealforge-v1.1.0.tar.gz
+c09abd572a4927b6a005c5bf7b5af84fe61770e5d6fc02ca99dbbcbf208cf5c5  0640  a  sealforge-v1.1.0.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -52,7 +52,7 @@ f9a0e97758a95cdde1f1e3262fdd7c8c3ce4386274e1330b94e8dac49eccce4b  0640  f  deplo
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs
 bcbdd8c3a8434cab84645f481831716706166d1b2266bbebd6c66b504afdf98b  0640  f  docs/README.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  docs/developer
-062cf7fc1b71eec028ca8eebc2f99e0ddf4146847aaa110659097a9d29959840  0640  f  docs/developer/api.md
+f749bc16517a9a7e6fdafb00ff304d870d8fe14620eb614c59b144f81469434c  0640  f  docs/developer/api.md
 9e4e15b18e35992fc2e5c292a16e72b7aacaa7c09d0bd3111a4a6c27393425f9  0640  f  docs/developer/architecture.md
 c7383569329480e4212bb2170c4cd72400f4b14c4790d049bdf738d8eca03bcb  0640  f  docs/developer/development.md
 25fa2d5a73ff6fdf5b96d6766e5e6df2f65685aee6b9b9152fea2805f46b2287  0640  f  docs/developer/localization.md
