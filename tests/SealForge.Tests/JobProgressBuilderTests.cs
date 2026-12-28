@@ -32,6 +32,29 @@ public sealed class JobProgressBuilderTests
     }
 
     [Fact]
+    public void Build_ExpiredStatusClearsStaleLiveProgress()
+    {
+        var job = new SigningJob("package.nupkg", ArtifactType.Nupkg);
+        job.SelectNupkgInnerEntries(["lib/A.dll"]);
+        job.Enqueue();
+        job.StartProcessing();
+        job.RecordSignSuccess();
+        job.RecordTimestampSuccess();
+        job.RecordVerifySuccess();
+        job.MarkReadyForDownload("output/package.nupkg");
+        job.Expire();
+
+        var progress = JobProgressBuilder.Build(job, [
+            new JobEvent(job.Id, "VerificationStarted"),
+            new JobEvent(job.Id, "NupkgInnerFileVerified", "lib/A.dll")
+        ]);
+
+        Assert.Equal(JobProgressStage.Expired, progress.Stage);
+        Assert.Null(progress.CurrentFile);
+        Assert.Equal(JobProgressAction.None, progress.CurrentAction);
+    }
+
+    [Fact]
     public void Build_CompletedStatusWinsOverLastStageEvent()
     {
         var job = new SigningJob("package.nupkg", ArtifactType.Nupkg);

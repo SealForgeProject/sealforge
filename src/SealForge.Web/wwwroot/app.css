@@ -518,22 +518,18 @@ html[data-theme-mode="light"] {
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    /* One fixed line for every card so the 24-hour line below always aligns. */
     min-height: 1.25rem;
     margin-top: auto;
     padding-top: 1rem;
     color: var(--sf-muted);
     font-size: 0.78rem;
     line-height: 1.35;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: break-word;
 }
 
 .sf-stat-card__meta > span {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 /* Secondary 24-hour figure: same muted tone, smaller than the description. */
@@ -819,13 +815,12 @@ html[data-theme-mode="light"] {
 }
 
 .sf-health-card__description {
-    display: -webkit-box;
+    display: block;
     margin-top: 0.5rem;
-    overflow: hidden;
+    overflow: visible;
     color: var(--sf-muted) !important;
     line-height: 1.4;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    overflow-wrap: break-word;
 }
 
 .sf-health-card__progress {
@@ -2500,7 +2495,7 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
 
     .sf-api-toc {
         position: sticky;
-        top: 1.5rem;
+        top: 5.25rem;
     }
 
     .sf-api-toc nav {
@@ -2536,7 +2531,8 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
     }
 
     .sf-api-section {
-        scroll-margin-top: 1.5rem;
+        /* Sticky appbar is 65px tall; keep the anchor target clear of it. */
+        scroll-margin-top: 5.25rem;
     }
 
     .sf-api-section + .sf-api-section {
@@ -2610,17 +2606,27 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
         margin-bottom: 1.35rem;
     }
 
-    .sf-auth-grid,
-    .sf-endpoint-grid {
+    .sf-auth-grid {
         display: grid;
         gap: 1.5rem;
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .sf-auth-grid > div + div,
-    .sf-endpoint-grid > div + div {
+    .sf-endpoint-grid {
+        display: grid;
+        gap: 0;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sf-auth-grid > div + div {
         border-left: 1px solid var(--sf-api-border);
         padding-left: 1.5rem;
+    }
+
+    .sf-endpoint-grid > div + div {
+        border-top: 1px solid var(--sf-api-border);
+        margin-top: 1.35rem;
+        padding-top: 1.35rem;
     }
 
     .sf-scope-list {
@@ -2699,6 +2705,24 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
     .sf-endpoint-description {
         color: var(--sf-api-muted);
         padding: 1.1rem 1.35rem 0;
+    }
+
+    /* Full-width notes inside an endpoint card share the card's content inset
+       instead of bleeding to the rounded border. */
+    .sf-endpoint-alerts {
+        display: grid;
+        gap: .6rem;
+        margin-top: .9rem;
+        padding: 0 1.35rem;
+    }
+
+    .sf-endpoint-alerts .mud-alert {
+        margin: 0;
+    }
+
+    .sf-endpoint-alerts--after-grid {
+        margin-top: 0;
+        padding-bottom: 1.2rem;
     }
 
     .sf-endpoint-grid {
@@ -2783,8 +2807,9 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
         line-height: 1.65;
         margin: .65rem 0 0;
         overflow-x: auto;
+        overflow-wrap: anywhere;
         padding: .9rem 1rem;
-        white-space: pre;
+        white-space: pre-wrap;
     }
 
     .sf-code-block code {
@@ -2842,10 +2867,6 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
         padding: 1rem;
     }
 
-    .sf-health-grid {
-        grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-    }
-
     .sf-health-status-list {
         display: grid;
         gap: .55rem;
@@ -2871,7 +2892,7 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
         margin-top: 1.5rem;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1100px) {
         .sf-api-layout {
             display: block;
         }
@@ -2922,14 +2943,11 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
             display: none;
         }
 
-        .sf-auth-grid,
-        .sf-endpoint-grid,
-        .sf-health-grid {
+        .sf-auth-grid {
             grid-template-columns: 1fr;
         }
 
-        .sf-auth-grid > div + div,
-        .sf-endpoint-grid > div + div {
+        .sf-auth-grid > div + div {
             border-left: 0;
             border-top: 1px solid var(--sf-api-border);
             padding-left: 0;
@@ -3025,28 +3043,28 @@ a:hover {
 
 .sf-param-table--nupkg th:nth-child(1),
 .sf-param-table--nupkg td:nth-child(1) {
-    width: 27%;
+    width: 28%;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .sf-param-table--nupkg th:nth-child(2),
 .sf-param-table--nupkg td:nth-child(2) {
-    width: 12%;
+    width: 17%;
 }
 
 .sf-param-table--nupkg th:nth-child(3),
 .sf-param-table--nupkg td:nth-child(3) {
-    width: 12%;
+    width: 13%;
 }
 
 .sf-param-table--nupkg th:nth-child(4),
 .sf-param-table--nupkg td:nth-child(4) {
-    width: 49%;
+    width: 42%;
 }
 
 .sf-param-table--nupkg td {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 /* Live job progress inside user/admin detail modals. */

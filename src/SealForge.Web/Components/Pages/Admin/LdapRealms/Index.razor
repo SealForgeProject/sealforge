@@ -468,7 +468,7 @@ else
                         <DetailField Label="@Localizer["AdminLdap.LdapServer"]" Value="@(_selectedRealm.LdapServer ?? "—")" />
                         <DetailField Label="@Localizer["AdminLdap.LdapPort"]" Value="@(_selectedRealm.LdapPort?.ToString() ?? "—")" />
                         <DetailField Label="@Localizer["AdminLdap.LdapTransport"]" Value="@_selectedRealm.LdapTransportMode.ToString()" />
-                        <DetailField Label="@Localizer["AdminLdap.BaseDn"]" Value="@(_selectedRealm.LdapBaseDn ?? "—")" />
+                        <DetailField Label="@Localizer["AdminLdap.BaseDn"]" Value="@(_selectedRealm.LdapBaseDn ?? "—")" ValueClass="sf-detail-value--wrap" />
                         <DetailField Label="@Localizer["AdminLdap.BindIdentity"]" Value="@(_selectedRealm.LdapBindIdentity ?? "—")" />
                         <DetailField Label="@Localizer["AdminLdap.SearchFilter"]" Value="@(_selectedRealm.LdapFilter ?? "—")" />
                         <DetailField Label="@Localizer["AdminLdap.BindSecret"]" Value="@(string.IsNullOrEmpty(_selectedRealm.LdapBindSecret) ? Localizer["AdminLdap.NotConfigured"].Value : Localizer["AdminLdap.ConfiguredEncrypted"].Value)" />

@@ -35,6 +35,7 @@ public sealed class NotificationService(
     ];
 
     private readonly SemaphoreSlim _updateLock = new(1);
+    private DateTimeOffset _lastRefreshCompletedAt = DateTimeOffset.MinValue;
 
     public IReadOnlyList<NotificationItem> Notifications { get; private set; } = [];
     public int UnreadCount { get; private set; }
@@ -42,14 +43,22 @@ public sealed class NotificationService(
 
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
+        var requestedAtUtc = DateTimeOffset.UtcNow;
         await _updateLock.WaitAsync(cancellationToken);
         try
         {
+            // The layout poll and the notifications page can ask at the same
+            // moment. Once a refresh that started after this request completed,
+            // share its result instead of repeating the token-status probe.
+            if (_lastRefreshCompletedAt >= requestedAtUtc)
+                return;
+
             var (userId, isAdmin) = await GetIdentityAsync();
             if (userId is null)
             {
                 Notifications = [];
                 UnreadCount = 0;
+                _lastRefreshCompletedAt = DateTimeOffset.UtcNow;
                 return;
             }
 
@@ -63,6 +72,8 @@ public sealed class NotificationService(
                 // Another tab created the same notice. Refresh from the committed rows.
                 await RefreshCoreAsync(userId.Value, isAdmin, cancellationToken);
             }
+
+            _lastRefreshCompletedAt = DateTimeOffset.UtcNow;
         }
         finally
         {

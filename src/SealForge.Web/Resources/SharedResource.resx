@@ -1713,7 +1713,7 @@
     <value>Disable automatic artifact deletion</value>
   </data>
   <data name="AdminSettings.Field.DisableDeletionHint" xml:space="preserve">
-    <value>Recommended: off. Artifacts are kept and never deleted automatically.</value>
+    <value>Recommended: off. Enable it to keep artifacts indefinitely and skip automatic deletion.</value>
   </data>
   <data name="AdminSettings.ResetNeverDownloadedTtl" xml:space="preserve">
     <value>Reset never-downloaded artifact TTL to recommended</value>
@@ -3330,7 +3330,10 @@
     <value>Worker status endpoint is unavailable.</value>
   </data>
   <data name="AdminTokens.CertificateCountAvailable" xml:space="preserve">
-    <value>{0} certificate(s) available</value>
+    <value>{0} certificates available</value>
+  </data>
+  <data name="AdminTokens.CertificateCountAvailableSingular" xml:space="preserve">
+    <value>1 certificate available</value>
   </data>
   <data name="AdminTokens.NoCertificateInventory" xml:space="preserve">
     <value>No certificate inventory available</value>
@@ -4260,7 +4263,7 @@
     <value>Exact paths</value>
   </data>
   <data name="ApiDocs.InnerModeNote" xml:space="preserve">
-    <value>Extension mode preserves signed files. Exact mode fails if a selected file already has a signature. Each permission may override entry, target, per-file, and total thresholds; the default target threshold is 64 and the hard technical ceiling is 256. Allow uses the hard ceilings; approval never exceeds them; numeric changes apply only to new jobs.</value>
+    <value>Extension mode keeps already-signed files; exact mode fails if a selected file is already signed. Permission thresholds override the defaults; numeric changes apply to new jobs only.</value>
   </data>
   <data name="Jobs.Progress.Title" xml:space="preserve">
     <value>Live progress</value>
@@ -4434,16 +4437,16 @@
     <value>Reset</value>
   </data>
   <data name="ApiDocs.LimitsNote" xml:space="preserve">
-    <value>Each API client has a 60-second sliding-window request limit (default 100 requests per minute). A client override in Admin → Clients stays authoritative even when it equals the system value. Admin → Settings → Limits also configures per-permission NuGet inner-signing thresholds; numeric changes apply only to newly submitted jobs.</value>
+    <value>Rate limit: 100 requests/minute per API client by default in a 60-second window; a client override in Admin → Clients wins. NuGet inner-signing thresholds live in Admin → Settings → Limits and apply to new jobs only.</value>
   </data>
   <data name="ApiDocs.IdempotencyDescription" xml:space="preserve">
-    <value>Optional request header: Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6". Generate a fresh key for every new artifact/build and reuse it only when retrying the same HTTP submission. Supply exactly one canonical quoted lowercase non-empty UUID. Replaying the same request returns 200 with Idempotency-Replayed: true; reusing the key for a different file, permission, or selection returns 422 with IDEMPOTENCY_KEY_REUSED; a submission still being processed may return 409 with IDEMPOTENCY_IN_PROGRESS and Retry-After. Before enabling automatic keyed retries, require SealForge-Job-Idempotency: v1 on GET /api/v1/signing-permissions; absent during mixed-version rollouts or on older servers. Raw API keys and idempotency keys are never logged.</value>
+    <value>Optional Idempotency-Key: one quoted lowercase UUID per artifact/build; reuse it only to retry the same submission. Replay → 200 with Idempotency-Replayed: true; a different payload → 422; in-progress → 409 with Retry-After. Require SealForge-Job-Idempotency: v1 on GET /api/v1/signing-permissions before automatic retries; keys are never logged.</value>
   </data>
   <data name="ApiDocs.OutputDigestNote" xml:space="preserve">
-    <value>outputSha256 is present only for an owned ReadyForDownload job whose output reference has not expired and has a valid recorded digest. Older jobs without a digest omit the field. A status query never reads the artifact or changes retention, and the digest does not grant download permission. Submit, cancel, and idempotent replay responses never include it.</value>
+    <value>outputSha256 is returned only for an owned ReadyForDownload job whose output and recorded digest are still valid. It never grants download permission and is omitted from submit, cancel, and replay responses.</value>
   </data>
   <data name="ApiDocs.DownloadVerification" xml:space="preserve">
-    <value>The response body is the signed binary; the original file name is returned in the Content-Disposition header. Before replacing a local file, read outputSha256 from the job status, stream the download into a unique temporary file in the same directory, compute SHA-256 over the bytes, and move it over the target atomically only on an exact match. On a missing or invalid digest, HTTP error, truncated transfer, or mismatch, delete the temporary file, keep the original file, and exit with an error. Never open a new job to recover a failed verification.</value>
+    <value>The response body is the signed binary; the original file name is in Content-Disposition. Verify outputSha256 into a temporary file and replace the target atomically only on an exact match — see the helper script below.</value>
   </data>
   <data name="Jobs.NewJob.InnerSelectionLimited" xml:space="preserve">
     <value>{0} signable inner files found. This permission allows at most {1} selected targets; {2} files remain unselected and cannot be added.</value>

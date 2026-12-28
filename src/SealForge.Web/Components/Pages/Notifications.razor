@@ -37,20 +37,21 @@
             <MudButton Variant="Variant.Outlined" Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)"
                        StartIcon="@Icons.Material.Filled.FilterAlt"
                        aria-expanded="@_showFilters.ToString().ToLowerInvariant()"
+                       Disabled="@(!_historyLoaded)"
                        OnClick="@(() => _showFilters = !_showFilters)">
                 @GetFilterButtonText()
             </MudButton>
             <MudButton Variant="Variant.Outlined" Color="Color.Default"
                        StartIcon="@Icons.Material.Filled.Refresh"
-                       Disabled="@_busy"
+                       Disabled="@(_busy || !_historyLoaded)"
                        OnClick="RefreshAsync">@Localizer["Common.Refresh"]</MudButton>
             <MudButton Variant="Variant.Outlined" Color="Color.Error"
                        StartIcon="@Icons.Material.Filled.Delete"
-                       Disabled="@_busy"
+                       Disabled="@(_busy || !_historyLoaded || _totalItems == 0)"
                        OnClick="ArmDelete">@Localizer["Common.Delete"]</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.DoneAll"
-                       Disabled="@_busy"
+                       Disabled="@(_busy || !_historyLoaded || _totalItems == 0)"
                        OnClick="MarkAllReadAsync">@Localizer["Notifications.MarkAllRead"]</MudButton>
         }
     </div>
@@ -169,7 +170,12 @@
             </MudText>
         }
     </NoRecordsContent>
-    <PagerContent><MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" /></PagerContent>
+    <PagerContent>
+        @if (_historyLoaded)
+        {
+            <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" />
+        }
+    </PagerContent>
 </MudTable>
 
 @code {
@@ -180,6 +186,7 @@
     private MudTable<NotificationItem>? _table;
     private bool _busy;
     private bool _initializedHistory;
+    private bool _historyLoaded;
     private bool _showFilters;
     private bool _loadError;
     private bool _deleteArmed;
@@ -232,14 +239,14 @@
             ? Localizer["Notifications.Delete.Warning.Filtered", _totalItems].Value
             : Localizer["Notifications.Delete.Warning.All", _totalItems].Value;
 
-    private bool CanDelete => _selectionTouched ? _selectedIds.Count > 0 : !_loadError;
+    private bool CanDelete => (_selectionTouched ? _selectedIds.Count > 0 : !_loadError) && _totalItems > 0;
 
     private bool IsSelected(NotificationItem notification) =>
         _selectionTouched ? _selectedIds.Contains(notification.Id) : true;
 
     private void ArmDelete()
     {
-        if (_busy)
+        if (_busy || _totalItems == 0)
             return;
         _deleteArmed = true;
         _selectionTouched = false;
@@ -282,6 +289,7 @@
         if (!TryGetDateRange(out var fromUtc, out var toUtc))
         {
             _loadError = false;
+            await MarkHistoryLoadedAsync();
             return new TableData<NotificationItem> { Items = [] };
         }
 
@@ -311,6 +319,16 @@
             _loadError = true;
             return new TableData<NotificationItem> { Items = [] };
         }
+        finally
+        {
+            await MarkHistoryLoadedAsync();
+        }
+    }
+
+    private async Task MarkHistoryLoadedAsync()
+    {
+        _historyLoaded = true;
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task RefreshAsync()

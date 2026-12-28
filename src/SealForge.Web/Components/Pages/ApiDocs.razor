@@ -138,12 +138,14 @@
                     <MudText Typo="Typo.body2" Class="sf-endpoint-description">
                         @((MarkupString)Localizer["ApiDocs.StandardIntro", "<code>Queued</code>", "<code>PendingApproval</code>"].Value)
                     </MudText>
-                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
-                        @Localizer["ApiDocs.LimitsNote"]
-                    </MudAlert>
-                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
-                        @Localizer["ApiDocs.IdempotencyDescription"]
-                    </MudAlert>
+                    <div class="sf-endpoint-alerts">
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            @Localizer["ApiDocs.LimitsNote"]
+                        </MudAlert>
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            @Localizer["ApiDocs.IdempotencyDescription"]
+                        </MudAlert>
+                    </div>
                     <div class="sf-endpoint-grid">
                         <div>
                             <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.Request"]</MudText>
@@ -317,9 +319,11 @@
 }</code></pre>
                         </div>
                     </div>
-                    <MudAlert Severity="Severity.Info" Dense="true" Class="my-4">
-                        @Localizer["ApiDocs.OutputDigestNote"]
-                    </MudAlert>
+                    <div class="sf-endpoint-alerts sf-endpoint-alerts--after-grid">
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            @Localizer["ApiDocs.OutputDigestNote"]
+                        </MudAlert>
+                    </div>
                     <div class="sf-response-footer">
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.AlsoReturns"]</MudText>
                         <span class="sf-status sf-status-error">401 Unauthorized</span>

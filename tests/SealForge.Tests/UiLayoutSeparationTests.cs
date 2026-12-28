@@ -313,6 +313,18 @@ public class UiLayoutSeparationTests
     }
 
     [Fact]
+    public async Task ApiDocsPage_WrapsCardAlertsInPaddedContainers()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context);
+        var cut = context.Render<ApiDocsPage>();
+
+        Assert.Empty(cut.FindAll(".sf-endpoint-card > .mud-alert"));
+        Assert.True(cut.FindAll(".sf-endpoint-alerts").Count >= 2);
+        Assert.True(cut.FindAll(".sf-endpoint-alerts .mud-alert").Count >= 3);
+    }
+
+    [Fact]
     public async Task ApiDocsPage_ShowsDecorativeSealMarksForBothThemes()
     {
         await using var context = UiRenderTestHelpers.CreateContext();

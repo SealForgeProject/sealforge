@@ -1149,9 +1149,12 @@
         var (keyAccessState, keyAccessColor, _) = GetKeyAccessState();
         var primaryLabel = DisplayValue(selection.TokenLabel);
         var certificateCount = selection.Certificates?.Count ?? 0;
-        var secondaryLabel = certificateCount > 0
-            ? Localizer["AdminTokens.CertificateCountAvailable", certificateCount].Value
-            : Localizer["AdminTokens.NoCertificateInventory"].Value;
+        var secondaryLabel = certificateCount switch
+        {
+            0 => Localizer["AdminTokens.NoCertificateInventory"].Value,
+            1 => Localizer["AdminTokens.CertificateCountAvailableSingular"].Value,
+            _ => Localizer["AdminTokens.CertificateCountAvailable", certificateCount].Value
+        };
 
         var row = new TokenRow(
             RowKey: BuildRowKey(selection),

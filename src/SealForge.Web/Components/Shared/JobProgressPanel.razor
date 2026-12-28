@@ -50,12 +50,16 @@
     {
         JobProgressStage.Completed => Color.Success,
         JobProgressStage.Failed or JobProgressStage.Blocked => Color.Error,
-        JobProgressStage.Cancelled => Color.Default,
+        JobProgressStage.Cancelled or JobProgressStage.Expired => Color.Default,
         JobProgressStage.Waiting => Color.Warning,
         _ => Color.Info
     };
 
-    private string StageText => Localizer[$"Jobs.Progress.Stage.{Progress?.Stage ?? JobProgressStage.Queued}"].Value;
+    private string StageText => Progress?.Stage switch
+    {
+        JobProgressStage.Expired => Localizer["Common.Expired"].Value,
+        _ => Localizer[$"Jobs.Progress.Stage.{Progress?.Stage ?? JobProgressStage.Queued}"].Value
+    };
 
     private string ActionText => Progress?.CurrentAction switch
     {
