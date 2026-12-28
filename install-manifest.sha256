@@ -1,6 +1,6 @@
 # SealForge v1.1.1 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-0e76a9f8510e1c53451d81e96981eab7bb7e52c10b4488643418a6457e39f87c  0640  a  sealforge-v1.1.1.tar.gz
+f6f27189683c5259c5c514071547854046a7efebeb0b6d1e11652822dbf5c9c3  0640  a  sealforge-v1.1.1.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -209,7 +209,7 @@ bdedc00cece5e710360e64350c3893d8f6781cbbcf62ae501b74caf3baa7f962  0640  f  src/S
 dcd66cae6cfe341fbde7c410277ed2ed54210859dc801575ec05b019e508b5a5  0640  f  src/SealForge.Infrastructure/Persistence/Configurations/SecretProtectorConverters.cs
 079a1462231c395c29d384206aca1be24a98e1931aad2bf7f4b06b472e7f44bb  0640  f  src/SealForge.Infrastructure/Persistence/Configurations/TokenConfigurations.cs
 bd0bea5370dd900a5bc0a0bd5155c09101d8fa33343822d72cea95783ceb7282  0640  f  src/SealForge.Infrastructure/Persistence/EfActiveRateLimitBlockStore.cs
-c5b151d21cd5cca1d2902260141c1815194bcb726850ad24c0cd6730ddcf9d8f  0640  f  src/SealForge.Infrastructure/Persistence/KeyAccessStateUpsert.cs
+919a75d8ba03d44439a68a2959d6ee20b84886dd8de27c0605f9f1c6a60c9357  0640  f  src/SealForge.Infrastructure/Persistence/KeyAccessStateUpsert.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Infrastructure/Persistence/Migrations
 eacdc1ac196deeaa09454bfd000c722180ef7a70820d08e5df5adc86c8ff1df2  0640  f  src/SealForge.Infrastructure/Persistence/Migrations/20261207225244_Initial.Designer.cs
 2524bf921bbe8c5374e008ae8a4f6bd26a5e70ba8ede995091ee2ed0f7265069  0640  f  src/SealForge.Infrastructure/Persistence/Migrations/20261207225244_Initial.cs
@@ -242,12 +242,12 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 ff33178256a6a16a9877ae9541d5cf06edbf6fb189ce787076bcd8696edc36a9  0640  f  src/SealForge.Infrastructure/Services/ArtifactTypeDetector.cs
 19566d873af0057223d0e9602199aa28e328d406a77ae3ff58be4dee47263cbc  0640  f  src/SealForge.Infrastructure/Services/AuditEventFactory.cs
 a46b93847412d32f5fb792748180016faafb97c1d81cacdba114e2ad8860d8f8  0640  f  src/SealForge.Infrastructure/Services/DefaultAuditService.cs
-acb8510abaeb1ff1cc19a2481c7ad7eae2e2183cd3c60511904170adb251f902  0640  f  src/SealForge.Infrastructure/Services/EfSessionRevocationStore.cs
+e3c619fba30ad49928b2610dadbb6a7d6230b8e3ea9c0788804ce01e67f1a324  0640  f  src/SealForge.Infrastructure/Services/EfSessionRevocationStore.cs
 57014f66c2953140f29e0015085e581b399198df33171359d7427f4a01eb9e14  0640  f  src/SealForge.Infrastructure/Services/HealthWarningDataProvider.cs
 e24fbafb0146cfabe289da62ff005f20694b19b00f0ae9684d08ec742c79f315  0640  f  src/SealForge.Infrastructure/Services/LoginRateLimitAuditPublisher.cs
 8c9588900be48c16153c4ad94fdf1c2c8db52c1410058683863c7177f6187571  0640  f  src/SealForge.Infrastructure/Services/RateLimitBlockPersistenceService.cs
 e84f2ee39e51852e187b55be6d8c8c45d5a2ce8d162b36afed1dff57b1814b28  0640  f  src/SealForge.Infrastructure/Services/RateLimitPersistenceHealthState.cs
-3297ef36810f2526435ddee4aeaeb3c742e45f90c33386391a6e4e0e71856c43  0640  f  src/SealForge.Infrastructure/Services/RuntimeConfigurationService.cs
+2253d3ac76de8f819314dd280e651c8324f3ea09fdb95ef8f57c95cce9ab0ec0  0640  f  src/SealForge.Infrastructure/Services/RuntimeConfigurationService.cs
 10b3935fbc8a22f73b30d4613fdbdceae160621b8a48448633ec74fc01e7abcd  0640  f  src/SealForge.Infrastructure/Services/ScopedAuditService.cs
 e136c22e8a5a05e4ebc8db1b95a38b19c05386708fadbd17bdb4fdbc4ce03431  0640  f  src/SealForge.Infrastructure/Services/SigningJobQueueService.cs
 63226a5a113a621cd86a5457773ebf851ea724088e496b99efafc2de11caae31  0640  f  src/SealForge.Infrastructure/Services/SigningPermissionAuthorizationService.cs
@@ -370,7 +370,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 1c21052cab1b144c6352de6c7cc356ee4ae05637116ab7f56592f3ef2a3a935c  0640  f  src/SealForge.Web/Middleware/BootstrapRedirectMiddleware.cs
 272b2bd3d33b546cb9336dfea459fae059b3cd866e389a91e75b10d87a209370  0640  f  src/SealForge.Web/Middleware/CorrelationIdMiddleware.cs
 45d37511eaedd2d0f58afdd61882c8eceb9af1d524933e70b04ee9bb5a9e37ec  0640  f  src/SealForge.Web/Middleware/DatabaseUnavailableMiddleware.cs
-b147e06c609541f9e5d5b1431d370c9193c5f0df689ea33c0801d6fdca825701  0640  f  src/SealForge.Web/Program.cs
+7ab89bb50e86700a9edc669a9b6f45c0981f29a5dbb6d06216205f12d5beb73e  0640  f  src/SealForge.Web/Program.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Properties
 db90d4196b00e49a0981856465328525b942884461ae9e6c5ba381e276abf67e  0640  f  src/SealForge.Web/Properties/launchSettings.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Resources
@@ -502,7 +502,7 @@ e38225d0e0deb9e914d9a7d931f7d4a2b33cc82cef49125eb2163ef4252d3a2a  0640  f  src/S
 90ae5599bd955dc9afa51f4fa20c8b22b2a4b8a3a536752d007e3cddff863719  0640  f  src/SealForge.Worker.Jsign/VstoTimestampClient.cs
 f764adfc7d3ae99758f79237eb57413d128042d1f90001d15f687eb42bd8a3b4  0640  f  src/SealForge.Worker.Jsign/VstoTrust.cs
 05fc656142a1f51e6130209aa052a733920383d6ca95809ebe5204e2f8c4c4fc  0640  f  src/SealForge.Worker.Jsign/VstoXmlCrypto.cs
-a39a28687dac3a50e10edc27ae2a7bd3b2a256ec56e78a6fc97bb5eb5a2f66c7  0640  f  src/SealForge.Worker.Jsign/Worker.cs
+7fb33b37ac150be43eb05ecaa349646cf8b011896e8a40594247393f4552366e  0640  f  src/SealForge.Worker.Jsign/Worker.cs
 c96471ae1bd4a0e79541f77938c64783f51916738599ca3d1f0825402a55c8b2  0640  f  src/SealForge.Worker.Jsign/WorkerTokenConfigurationResolver.cs
 4fa48ed62f4916b83224c5145e05aa3d29da799569ab2eedc7e1c6bdd88ee08b  0640  f  src/SealForge.Worker.Jsign/appsettings.Development.json
 0fa57ce24869f94e6ccea3b9fa6306ba11b18eda8df7b0297d8cdc006c01e8a7  0640  f  src/SealForge.Worker.Jsign/appsettings.json
