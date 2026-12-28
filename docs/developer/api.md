@@ -49,6 +49,10 @@ cancelling, polling status, downloading, and authenticated `/health` requests
 the limit or rotating the key does not reset request history. Invalid keys
 (`401`), missing scopes (`403`), and anonymous `/health` probes do not consume
 quota. Rejected calls do not enter history and do not extend the window.
+Accepted-request history is stored in PostgreSQL, so the sliding window
+survives Web restarts and is shared by every Web instance serving the same
+database. An administrator can review exhausted windows in **Admin → Rate
+Limits** and clear one with fresh MFA; the unlock is audited.
 
 When the limit is exceeded the response is `429 Too Many Requests` with
 `Retry-After` in whole seconds (at least 1) and:
@@ -207,6 +211,10 @@ authorized (inactive, expired, revoked, unsuitable certificate, etc.), the
 request is rejected with `403 Forbidden`. The permission is re-validated when
 the upload completes; if it has changed in the meantime (revision difference),
 the request also returns `403 Forbidden`.
+
+`clientCorrelationId` is optional and limited to 255 characters; longer values
+return `400 Bad Request`. It is echoed on status responses and excluded from the
+idempotency request digest.
 
 ### Optional idempotency key
 
@@ -517,7 +525,9 @@ Invoke-RestMethod -Uri "https://sealforge.example.com/api/v1/jobs/a1b2c3d4-e5f6-
   "createdAt": "2026-06-15T10:30:00Z",
   "completedAt": null,
   "failureReason": null,
-  "errorCode": null
+  "errorCode": null,
+  "innerExtensions": [],
+  "innerEntries": []
 }
 ```
 
@@ -534,6 +544,8 @@ Invoke-RestMethod -Uri "https://sealforge.example.com/api/v1/jobs/a1b2c3d4-e5f6-
   "completedAt": "2026-06-15T10:30:45Z",
   "failureReason": null,
   "errorCode": null,
+  "innerExtensions": [],
+  "innerEntries": [],
   "outputSha256": "6252bcc5e752a4e2b028c67545cfafec628f49c2d7c9a4b636f01fa122222418"
 }
 ```
@@ -562,7 +574,9 @@ idempotent replay responses never expose it.
   "createdAt": "2026-06-15T10:30:00Z",
   "completedAt": "2026-06-15T10:30:10Z",
   "failureReason": "Authenticode signer certificate-chain verification failed.",
-  "errorCode": "CHAIN_BROKEN"
+  "errorCode": "CHAIN_BROKEN",
+  "innerExtensions": [],
+  "innerEntries": []
 }
 ```
 
@@ -933,11 +947,19 @@ Health page forces an immediate re-check and cache update.
 
 ### Error Responses
 
-Rate-limited API keys receive `429 Too Many Requests` with
-`{"error":"Rate limit exceeded"}`. No other error responses are returned — the
-endpoint never produces `401` or `403`.
+Rate-limited API keys receive `429 Too Many Requests` with `Retry-After` in
+whole seconds and:
 
-The response also includes `Cache-Control: no-store`.
+```json
+{
+  "error": "Rate limit exceeded.",
+  "errorCode": "API_RATE_LIMITED"
+}
+```
+
+The response also includes `Content-Type: application/json` and
+`Cache-Control: no-store`. No other error responses are returned — the endpoint
+never produces `401` or `403`.
 
 ### Behavior When the Database Is Down
 
@@ -995,7 +1017,10 @@ Query parameters:
 GET /admin/rate-limits
 ```
 
-Lists all locked IPs and usernames with their lock expiry and failure counts.
+Lists active login IP/username blocks, password-reset blocks, and API clients
+whose 60-second traffic window is currently exhausted. The response contains
+`entries` (login blocks), `passwordResetEntries`, and `apiClientEntries`
+(`clientId`, `name`, `blockedUntil`, `acceptedRequests`, `effectiveLimit`).
 
 ### Rate Limit Unlock
 
@@ -1009,8 +1034,12 @@ Content-Type: application/json
 }
 ```
 
-Manually unlocks a locked IP or username. This action is recorded as a
-`LoginRateLimitUnlocked` audit event.
+`type` is one of `ip`, `username`, `consume`, `generate`, or `apiClient`; for
+`apiClient`, `value` is the API client UUID. Login and password-reset unlocks
+record a `LoginRateLimitUnlocked` audit event. An API-client unlock clears that
+client's accepted-request window so its next request is allowed, and records an
+`ApiClientRateLimitUnlocked` audit event. An invalid API client UUID returns
+`400 Bad Request`.
 
 Unlocking weakens an active brute-force protection, so it requires **fresh
 MFA**: the caller's last MFA verification must be inside the runtime
@@ -1037,8 +1066,9 @@ System backup and recovery are [host TUI operations](../operator/tui-installer.m
 | `503 Service Unavailable` | Temporary service issue |
 | `507 Insufficient Storage` | Storage volume does not have enough capacity to process this artifact |
 
-Application-level error responses use a consistent JSON format. An unexpected
-`500 Internal Server Error` may use ASP.NET Core `ProblemDetails` instead:
+Application-level error responses use `Content-Type: application/json` and a
+consistent JSON format. An unexpected `500 Internal Server Error` may use
+ASP.NET Core `ProblemDetails` instead:
 
 ```json
 {
@@ -1183,7 +1213,7 @@ All status queries are idempotent and safe to repeat. Use the `jobId` returned
 at submission for all subsequent polls. Status queries do not read artifact
 storage, do not start or extend retention, and do not expose `outputSha256`
 outside the eligible `ReadyForDownload` case. Optional submission idempotency
-is described in [Optional idempotency key](#submit-signing-job); status
+is described in [Optional idempotency key](#optional-idempotency-key); status
 queries and replays both count toward the client's API traffic limit.
 
 ### Timeout

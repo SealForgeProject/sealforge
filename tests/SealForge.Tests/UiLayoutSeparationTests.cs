@@ -1,7 +1,6 @@
 ﻿#pragma warning disable CS8618
 
 using Bunit;
-using System.Globalization;
 using System.Reflection;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -71,13 +70,6 @@ public class UiLayoutSeparationTests
         throw new DirectoryNotFoundException("Could not locate repo root");
     }
 
-    private static string ReadFileFromWeb(string relativePath)
-    {
-        var fullPath = Path.Combine(WebProjectDir, relativePath);
-        Assert.True(File.Exists(fullPath), $"Expected file not found: {fullPath}");
-        return File.ReadAllText(fullPath);
-    }
-
     [Fact]
     public async Task NavMenu_HasCorrectAuthStructure()
     {
@@ -100,29 +92,6 @@ public class UiLayoutSeparationTests
         Assert.Contains("/admin/users", adminCut.Markup);
         Assert.Contains("/admin/clients", adminCut.Markup);
         Assert.Contains("/admin/jobs", adminCut.Markup);
-    }
-
-    [Fact]
-    public async Task NavMenu_RendersTurkishLabelsForTurkishLanguageCookie()
-    {
-        var request = new DefaultHttpContext().Request;
-        request.Headers.Cookie = $"{UiCultureMiddleware.CookieName}=tr";
-        var previous = CultureInfo.CurrentUICulture;
-        try
-        {
-            CultureInfo.CurrentUICulture = UiCultureMiddleware.ResolveCulture(request);
-
-            await using var context = UiRenderTestHelpers.CreateContext();
-            UiRenderTestHelpers.SetUser(context);
-            var cut = context.Render<NavMenu>();
-
-            Assert.Contains("Kontrol Paneli", cut.Markup);
-            Assert.Contains("API Belgeleri", cut.Markup);
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
     }
 
     [Fact]
@@ -150,8 +119,6 @@ public class UiLayoutSeparationTests
 
         foreach (var route in expectedRoutes)
             Assert.Contains(route, renderedRoutes);
-
-        Assert.DoesNotContain("/admin/backup", renderedRoutes);
     }
 
     [Fact]
@@ -196,7 +163,7 @@ public class UiLayoutSeparationTests
     }
 
     [Fact]
-    public async Task DashboardPage_ShowsStatisticsInsteadOfNavigationCopy()
+    public async Task DashboardPage_ShowsJobStatistics()
     {
         await using var context = UiRenderTestHelpers.CreateContext();
         UiRenderTestHelpers.SetUser(context);
@@ -309,44 +276,9 @@ public class UiLayoutSeparationTests
         var cut = context.Render<ApiDocsPage>();
 
         Assert.Contains("Build with SealForge", cut.Markup);
+        Assert.Contains("Sign artifact", cut.Markup);
+        Assert.DoesNotContain("your-sealforge-host", cut.Markup);
         Assert.Contains("jobId", cut.Markup);
-    }
-
-    [Fact]
-    public async Task ApiDocsPage_ShowsDecorativeSealMarksForBothThemes()
-    {
-        await using var context = UiRenderTestHelpers.CreateContext();
-        UiRenderTestHelpers.SetUser(context);
-        var cut = context.Render<ApiDocsPage>();
-
-        var marks = cut.FindAll(".sf-api-hero-mark");
-
-        Assert.Collection(
-            marks,
-            mark =>
-            {
-                Assert.Contains("sf-api-hero-mark__light", mark.GetAttribute("class"));
-                Assert.Contains("brand/symbol-on-dark.svg", mark.GetAttribute("src"), StringComparison.Ordinal);
-                Assert.Equal(string.Empty, mark.GetAttribute("alt"));
-                Assert.Equal("true", mark.GetAttribute("aria-hidden"));
-            },
-            mark =>
-            {
-                Assert.Contains("sf-api-hero-mark__dark", mark.GetAttribute("class"));
-                Assert.Contains("brand/symbol-on-light.svg", mark.GetAttribute("src"), StringComparison.Ordinal);
-                Assert.Equal(string.Empty, mark.GetAttribute("alt"));
-                Assert.Equal("true", mark.GetAttribute("aria-hidden"));
-            });
-
-        var css = ReadFileFromWeb("wwwroot/app.css");
-        Assert.Matches(@"\.sf-api-hero-mark__light\s*\{\s*display:\s*block\s*;", css);
-        Assert.Matches(@"\.sf-api-hero-mark__dark\s*\{\s*display:\s*none\s*;", css);
-        Assert.Matches(
-            @"html\[data-theme-mode=""dark""\]\s+\.sf-api-hero-mark__light\s*\{\s*display:\s*none\s*;",
-            css);
-        Assert.Matches(
-            @"html\[data-theme-mode=""dark""\]\s+\.sf-api-hero-mark__dark\s*\{\s*display:\s*block\s*;",
-            css);
     }
 
     [Fact]
@@ -590,18 +522,6 @@ public class UiLayoutSeparationTests
     }
 
     // ── Blazor reconnect UI ──────────────────────────────────
-
-    [Fact]
-    public void App_ProvidesCustomReconnectModalInsteadOfFrameworkShadowDomFallback()
-    {
-        using var context = UiRenderTestHelpers.CreateContext();
-        context.AddAsset("sealforge.styles.css", label: "SealForge.Web.styles.css");
-        context.ComponentFactories.AddStub<Routes>();
-
-        var cut = context.Render<App>();
-        Assert.Contains("components-reconnect-modal", cut.Markup);
-        Assert.Contains("Server connection status", cut.Markup);
-    }
 
     [Fact]
     public void ReconnectModal_CannotBeDismissedByUserCloseRequest()

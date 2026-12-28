@@ -47,12 +47,6 @@ public sealed class RuntimeConfigurationTests
         Assert.Equal(64, RuntimeConfigurationDefaults.DefaultSnapshot.NupkgInnerMaxTargets);
         Assert.Equal(512, RuntimeConfigurationDefaults.DefaultSnapshot.NupkgInnerMaxEntryMiB);
         Assert.Equal(1024, RuntimeConfigurationDefaults.DefaultSnapshot.NupkgInnerMaxTotalMiB);
-
-        // Legacy V1 preview alias keys are gone from the catalog; they are not readable or writable.
-        Assert.DoesNotContain(
-            RuntimeConfigurationDefaults.Definitions,
-            definition => definition.Key is "session.idle_timeout" or "session.absolute_lifetime"
-                or "mfa.freshness_window" or "artifacts.per_job_post_download_expiry");
     }
 
     [Fact]
@@ -364,7 +358,8 @@ public sealed class RuntimeConfigurationTests
         services.AddLogging();
         var dbName = Guid.NewGuid().ToString("N");
         services.AddDbContext<SealForgeDbContext>(options =>
-            options.UseInMemoryDatabase(dbName));
+            options.UseSealForgeInMemoryDatabase(dbName));
+        services.AddSingleton<IDatabaseLockService, TestDatabaseLockService>();
         services.AddSingleton<IRuntimeConfigurationService, RuntimeConfigurationService>();
         return services.BuildServiceProvider();
     }

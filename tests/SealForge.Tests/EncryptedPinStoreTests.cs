@@ -784,7 +784,7 @@ public sealed class EncryptedPinStoreTests
             var databaseName = $"pin-policy-{Guid.NewGuid():N}";
             var services = new ServiceCollection();
             services.AddDbContext<SealForgeDbContext>(options =>
-                options.UseInMemoryDatabase(databaseName));
+                options.UseSealForgeInMemoryDatabase(databaseName));
             await using var provider = services.BuildServiceProvider();
             await using (var scope = provider.CreateAsyncScope())
             {

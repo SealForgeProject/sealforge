@@ -18,7 +18,7 @@ public sealed class SessionRevocationStoreTests
     public async Task PersistedRevocation_SurvivesAMissingActivityEntry()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"RevokedSessions-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"RevokedSessions-{Guid.NewGuid()}")
             .Options;
         await using var db = new SealForgeDbContext(options);
         var store = new EfSessionRevocationStore(db);
@@ -83,7 +83,7 @@ public sealed class SessionRevocationStoreTests
     public async Task SecurityStampFallback_RotatesTheUsersDurableStamp()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"SecurityStampFallback-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"SecurityStampFallback-{Guid.NewGuid()}")
             .Options;
         await using var db = new SealForgeDbContext(options);
         var user = new User("Fallback User");

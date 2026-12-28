@@ -401,6 +401,33 @@ internal static class UiTestData
     public static Guid RegisteredTokenId { get; } = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
 }
 
+internal sealed class UiApiClientRateLimitAdministration : IApiClientRateLimitAdministration
+{
+    private readonly List<BlockedApiClientRateLimit> _entries;
+
+    public UiApiClientRateLimitAdministration(
+        IEnumerable<BlockedApiClientRateLimit>? entries = null)
+    {
+        _entries = entries?.ToList() ?? [];
+    }
+
+    public List<(Guid ApiClientId, AuditRecord Audit)> Unlocks { get; } = [];
+
+    public Task<IReadOnlyList<BlockedApiClientRateLimit>> GetBlockedEntriesAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<BlockedApiClientRateLimit>>(_entries.ToList());
+
+    public Task UnlockAsync(
+        Guid apiClientId,
+        AuditRecord auditRecord,
+        CancellationToken cancellationToken = default)
+    {
+        Unlocks.Add((apiClientId, auditRecord));
+        _entries.RemoveAll(entry => entry.ApiClientId == apiClientId);
+        return Task.CompletedTask;
+    }
+}
+
 internal sealed class UiClientIpAccessor : IClientIpAccessor
 {
     public string? ClientIp => "127.0.0.1";

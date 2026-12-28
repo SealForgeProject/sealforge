@@ -10,6 +10,7 @@
     <MudTooltip Text="@Localizer["AdminSettings.ResetToRecommended"]">
         <MudButton Variant="Variant.Outlined" Color="Color.Default"
                    Class="flex-shrink-0 sf-field-icon-button"
+                   Disabled="@Disabled"
                    OnClick="@OnReset" aria-label="@ResolvedResetLabel">
             <MudIcon Icon="@Icons.Material.Filled.RestartAlt" Size="Size.Small" />
         </MudButton>
@@ -20,6 +21,8 @@
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
 
     [Parameter] public EventCallback OnReset { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
 
     [Parameter] public string ResetLabel { get; set; } = string.Empty;
 

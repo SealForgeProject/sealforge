@@ -33,7 +33,7 @@ public sealed class HardwareTokenStatusProbeTests
             // PostgreSQL registration is the only source for the token module path; the
             // database name must be stable because the options lambda runs per scope.
             services.AddDbContext<SealForgeDbContext>(o =>
-                o.UseInMemoryDatabase(databaseName));
+                o.UseSealForgeInMemoryDatabase(databaseName));
         }
 
         var sp = services.BuildServiceProvider();
@@ -427,7 +427,7 @@ public sealed class HardwareTokenStatusProbeTests
         {
             var services = new ServiceCollection();
             var databaseName = Guid.NewGuid().ToString();
-            services.AddDbContext<SealForgeDbContext>(o => o.UseInMemoryDatabase(databaseName));
+            services.AddDbContext<SealForgeDbContext>(o => o.UseSealForgeInMemoryDatabase(databaseName));
             services.AddHttpClient("TimestampProbe");
             using var provider = services.BuildServiceProvider();
             using var scope = provider.CreateScope();

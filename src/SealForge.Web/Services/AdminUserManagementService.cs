@@ -19,6 +19,7 @@ public sealed class AdminUserManagementService : IUserManagementService
     private readonly IAuditService _auditService;
     private readonly ISessionActivityStore _sessionStore;
     private readonly ILdapDirectoryService? _ldapDirectoryService;
+    private readonly IDatabaseLockService _databaseLocks;
     private readonly PasswordHasher<User> _passwordHasher = new();
 
     public AdminUserManagementService(
@@ -27,6 +28,7 @@ public sealed class AdminUserManagementService : IUserManagementService
         ISessionAuthorizationGuard sessionGuard,
         IAuditService auditService,
         ISessionActivityStore sessionStore,
+        IDatabaseLockService databaseLocks,
         ILdapDirectoryService? ldapDirectoryService = null)
     {
         _db = db;
@@ -34,6 +36,7 @@ public sealed class AdminUserManagementService : IUserManagementService
         _sessionGuard = sessionGuard;
         _auditService = auditService;
         _sessionStore = sessionStore;
+        _databaseLocks = databaseLocks;
         _ldapDirectoryService = ldapDirectoryService;
     }
 
@@ -621,18 +624,13 @@ public sealed class AdminUserManagementService : IUserManagementService
     /// transaction-scoped, so the count re-read after it sees every committed
     /// disable/demote/delete that entered this critical section first.
     /// </summary>
-    private async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction?> BeginAdminMutationGuardAsync(
+    private async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginAdminMutationGuardAsync(
         CancellationToken cancellationToken)
     {
-        if (!_db.Database.IsRelational())
-            return null;
-
         var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            await _db.Database.ExecuteSqlRawAsync(
-                "SELECT pg_advisory_xact_lock(hashtext('sealforge:admin-user-management'))",
-                cancellationToken);
+            await _databaseLocks.AcquireAdminUserManagementAsync(_db, cancellationToken);
             return transaction;
         }
         catch
@@ -649,7 +647,7 @@ public sealed class AdminUserManagementService : IUserManagementService
         IReadOnlyCollection<AuditRecord> records,
         CancellationToken cancellationToken)
     {
-        await using var transaction = _db.Database.IsRelational() && _db.Database.CurrentTransaction is null
+        await using var transaction = _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(cancellationToken)
             : null;
         try

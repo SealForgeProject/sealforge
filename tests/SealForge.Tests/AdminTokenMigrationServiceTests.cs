@@ -884,7 +884,7 @@ public sealed class AdminTokenMigrationServiceTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"AdminTokenMigration-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"AdminTokenMigration-{Guid.NewGuid()}")
             .Options;
         return new SealForgeDbContext(options);
     }
@@ -970,7 +970,8 @@ public sealed class AdminTokenMigrationServiceTests
             keyVerifier ?? new StubCertificateKeyVerifier(),
             transientKeyVerifier ?? new StubCertificateKeyVerifierWithPin(),
             pinSecrets,
-            new TestScopeFactory(db, audit));
+            new TestScopeFactory(db, audit),
+            new TestDatabaseLockService());
     }
 
     private sealed class TestScopeFactory(SealForgeDbContext db, IAuditService audit)

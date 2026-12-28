@@ -877,7 +877,7 @@ public class SigningJobQueueServiceTests
     private static async Task<SealForgeDbContext> CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"SigningJobQueueTests-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"SigningJobQueueTests-{Guid.NewGuid()}")
             .Options;
         var context = new SealForgeDbContext(options);
         await context.Database.EnsureCreatedAsync();
@@ -1097,7 +1097,7 @@ public class StaleProcessingJobRecoveryTests
         try
         {
             var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                .UseInMemoryDatabase($"stale-recovery-signed-{Guid.NewGuid():N}")
+                .UseSealForgeInMemoryDatabase($"stale-recovery-signed-{Guid.NewGuid():N}")
                 .Options;
             await using var db = new SealForgeDbContext(options);
             var authorization = new TestSigningPermissionAuthorization();
@@ -1126,7 +1126,7 @@ public class StaleProcessingJobRecoveryTests
                 storage,
                 new FakeVerificationTool(true),
                 authorization,
-                new FakeLogger<StaleProcessingJobRecoveryService>());
+                new FakeLogger<StaleProcessingJobRecoveryService>(), new TestDatabaseLockService());
 
             var recovered = await service.RecoverAsync(CancellationToken.None);
 
@@ -1147,7 +1147,7 @@ public class StaleProcessingJobRecoveryTests
         try
         {
             var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                .UseInMemoryDatabase($"stale-recovery-inner-{Guid.NewGuid():N}")
+                .UseSealForgeInMemoryDatabase($"stale-recovery-inner-{Guid.NewGuid():N}")
                 .Options;
             await using var db = new SealForgeDbContext(options);
             var authorization = new TestSigningPermissionAuthorization();
@@ -1170,7 +1170,7 @@ public class StaleProcessingJobRecoveryTests
                 storage,
                 new FakeVerificationTool(true),
                 authorization,
-                new FakeLogger<StaleProcessingJobRecoveryService>());
+                new FakeLogger<StaleProcessingJobRecoveryService>(), new TestDatabaseLockService());
 
             var recovered = await service.RecoverAsync(CancellationToken.None);
 
@@ -1191,7 +1191,7 @@ public class StaleProcessingJobRecoveryTests
         try
         {
             var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                .UseInMemoryDatabase($"stale-recovery-inner-exact-{Guid.NewGuid():N}")
+                .UseSealForgeInMemoryDatabase($"stale-recovery-inner-exact-{Guid.NewGuid():N}")
                 .Options;
             await using var db = new SealForgeDbContext(options);
             var authorization = new TestSigningPermissionAuthorization();
@@ -1214,7 +1214,7 @@ public class StaleProcessingJobRecoveryTests
                 storage,
                 new FakeVerificationTool(true),
                 authorization,
-                new FakeLogger<StaleProcessingJobRecoveryService>());
+                new FakeLogger<StaleProcessingJobRecoveryService>(), new TestDatabaseLockService());
 
             var recovered = await service.RecoverAsync(CancellationToken.None);
 
@@ -1235,7 +1235,7 @@ public class StaleProcessingJobRecoveryTests
         try
         {
             var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                .UseInMemoryDatabase($"stale-recovery-inner-cleanup-{Guid.NewGuid():N}")
+                .UseSealForgeInMemoryDatabase($"stale-recovery-inner-cleanup-{Guid.NewGuid():N}")
                 .Options;
             await using var db = new SealForgeDbContext(options);
             var authorization = new TestSigningPermissionAuthorization();
@@ -1266,6 +1266,7 @@ public class StaleProcessingJobRecoveryTests
                 new FakeVerificationTool(true),
                 authorization,
                 new FakeLogger<StaleProcessingJobRecoveryService>(),
+                new TestDatabaseLockService(),
                 workspaceRoot);
 
             var recovered = await service.RecoverAsync(CancellationToken.None);
@@ -1285,7 +1286,7 @@ public class StaleProcessingJobRecoveryTests
     public async Task Recovery_KeepsTheCopyWhenTheTerminalStateCannotBePersisted()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"stale-recovery-unpersisted-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"stale-recovery-unpersisted-{Guid.NewGuid():N}")
             .Options;
         await using var db = new SealForgeDbContext(options);
         var authorization = new TestSigningPermissionAuthorization();
@@ -1304,7 +1305,7 @@ public class StaleProcessingJobRecoveryTests
             storage,
             new FakeVerificationTool(true),
             new ThrowingAuthorization(),
-            new FakeLogger<StaleProcessingJobRecoveryService>());
+            new FakeLogger<StaleProcessingJobRecoveryService>(), new TestDatabaseLockService());
 
         var recovered = await service.RecoverAsync(CancellationToken.None);
 
@@ -1316,7 +1317,7 @@ public class StaleProcessingJobRecoveryTests
     public async Task Recovery_RechecksPermissionBeforePublishing()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"stale-recovery-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"stale-recovery-{Guid.NewGuid():N}")
             .Options;
         await using var db = new SealForgeDbContext(options);
 
@@ -1336,7 +1337,7 @@ public class StaleProcessingJobRecoveryTests
             storage,
             new FakeVerificationTool(true),
             new DenyAfterCallsAuthorization(authorization, denyAtCall: 2),
-            new FakeLogger<StaleProcessingJobRecoveryService>());
+            new FakeLogger<StaleProcessingJobRecoveryService>(), new TestDatabaseLockService());
 
         var recovered = await service.RecoverAsync(CancellationToken.None);
 
@@ -2116,7 +2117,7 @@ public class RetentionCleanupTests
     private static async Task<SealForgeDbContext> CreateRetentionDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"RetentionTests-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"RetentionTests-{Guid.NewGuid()}")
             .Options;
         var context = new SealForgeDbContext(options);
         await context.Database.EnsureCreatedAsync();
@@ -2845,7 +2846,7 @@ internal sealed class TestSigningPermissionAuthorization : ISigningPermissionAut
         // Rehydrate through a real context so the certificate's RegisteredToken navigation is
         // populated exactly as the production authorization service returns it.
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"test-permission-{Guid.NewGuid():N}").Options;
+            .UseSealForgeInMemoryDatabase($"test-permission-{Guid.NewGuid():N}").Options;
         using var db = new SealForgeDbContext(options);
         var token = SigningTestInventory.Token();
         var certificate = SigningTestInventory.Certificate(token);

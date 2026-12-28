@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Localization;
 using SealForge.Domain.Enums;
+using SealForge.Web.Localization;
 
 namespace SealForge.Web.Services;
 
@@ -26,7 +27,7 @@ public sealed class NotificationMessageFormatter(IStringLocalizer<SharedResource
     {
         var key = KeyFor(status);
         if (key is null)
-            return message;
+            return localizer.LocalizeServiceMessage(message) ?? message;
 
         var separator = message.IndexOf(": ", StringComparison.Ordinal);
         var detail = separator >= 0 ? message[(separator + 2)..] : message;

@@ -887,7 +887,8 @@ public sealed class UserActionLockTests
 
         private AdminUserManagementService ManagementService(SealForgeDbContext db) =>
             new(db, new StubAdminActionAuthorizationService(AdminAuth.Current),
-                new StubSessionAuthorizationGuard(), Audit, new StubSessionActivityStore());
+                new StubSessionAuthorizationGuard(), Audit, new StubSessionActivityStore(),
+                new TestDatabaseLockService());
 
         public static AdminActionAuthorization FreshAuthorization(Guid adminId) => new()
         {

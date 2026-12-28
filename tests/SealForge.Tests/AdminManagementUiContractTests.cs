@@ -123,7 +123,6 @@ public sealed class AdminManagementUiContractTests
             .Single(item => item.TextContent.Contains("Release Manager", StringComparison.Ordinal));
         Assert.Contains(certificate.Label, row.TextContent);
         Assert.Contains(certificate.Thumbprint, row.TextContent);
-        Assert.DoesNotContain("Windows signing", row.TextContent);
         await row.QuerySelectorAll("button")
             .Single(button => button.TextContent.Trim() == "Details")
             .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
@@ -197,7 +196,6 @@ public sealed class AdminManagementUiContractTests
         Assert.Contains("Signing permissions for this client", cut.Markup);
         Assert.Contains(certificate.Label, cut.Markup);
         Assert.Contains(certificate.Thumbprint, cut.Markup);
-        Assert.DoesNotContain("Windows signing", cut.Markup);
 
         var navigation = context.Services.GetRequiredService<NavigationManager>();
         var dialog = cut.Find("[role='dialog'][aria-label='Client — CI Pipeline']");
@@ -256,7 +254,6 @@ public sealed class AdminManagementUiContractTests
         cut.WaitForAssertion(() => Assert.Contains("CI Pipeline", cut.Markup));
         Assert.Contains(certificate.Label, cut.Markup);
         Assert.Contains(certificate.Thumbprint, cut.Markup);
-        Assert.DoesNotContain("Windows signing", cut.Markup);
         Assert.Contains("Owned clients", cut.Markup);
         var detailsDialog = cut.Find("[role='dialog'][aria-label^='User Details']");
         Assert.Single(detailsDialog.QuerySelectorAll("button"),

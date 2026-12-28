@@ -60,20 +60,23 @@ exists.
   `${TRUST_DIR:-./trust}`; those who write to either directory are therefore
   security administrators. The two stores are never merged automatically, and
   the importer ignores `trust/*.crt`.
-- The current deployment model is single-host, single-worker. Active interactive-login and
-  password-reset rate-limit blocks are persisted in PostgreSQL and restored
-  after a Web restart; successful login or reset-code consumption clears its
-  matching durable block. Below-threshold failure counters and the API client
-  and MFA step-up limiters are in-memory and reset when the Web process restarts;
-  an MFA lockout additionally persists a per-session revocation before the
-  cookie is cleared.
-  In a multi-instance deployment, same-process unlocks, successful clears, and
-  block writes are serialized, but cross-process fencing is not implemented:
-  one instance can delete a persisted row while another keeps its in-memory
-  copy until expiry, and an in-flight write on another process can still land
-  after deletion. This is a bounded stale-deny, at most the configured block
-  duration; immediate cross-instance clearing requires durable cross-process
-  fencing.
+- The current deployment model is single-host, single-worker. API client
+  traffic entries and active interactive-login/password-reset blocks are
+  stored in PostgreSQL (`rate_limit_entries`) and survive a Web restart;
+  successful login or reset-code consumption clears its matching durable
+  block. Below-threshold interactive-login/password-reset failure counters
+  and the MFA step-up limiter are in-memory and reset when the Web process
+  restarts; an MFA lockout additionally persists a per-session revocation
+  before the cookie is cleared.
+  For the process-local interactive-login/password-reset limiters, a
+  multi-instance deployment serializes same-process unlocks, successful
+  clears, and block writes, but cross-process fencing is not implemented: one
+  instance can delete a persisted row while another keeps its in-memory copy
+  until expiry, and an in-flight write on another process can still land after
+  deletion. This is a bounded stale-deny, at most the configured block duration;
+  immediate cross-instance clearing requires durable cross-process fencing.
+  API client traffic and its admin unlock use PostgreSQL directly and are
+  shared by all Web instances.
 - Disk encryption for the artifact volume and PostgreSQL is a deployment
   responsibility; SealForge does not provide transparent volume/database
   encryption.
@@ -213,15 +216,16 @@ exists.
 - API traffic is rate-limited per API client ID in a 60-second sliding window
   (default 100 requests/minute, bounded 1–10,000; zero is not unlimited). Each
   client may set an optional override; an explicit override remains
-  authoritative even when equal to the system setting. Counters are
-  in-process for a single web instance and are shared by all authenticated API
-  scopes (including authenticated `/health`). Key rotation or limit changes
-  retain that client's accepted-request history; denied requests are not
-  stored and cannot extend the window. Invalid keys (`401`), missing scopes
-  (`403`), and anonymous health probes do not consume quota. Exceeded requests
-  return `429`, `API_RATE_LIMITED`, and a rounded-up `Retry-After` of at least
-  one second. The map is bounded per client by the configured maximum and
-  prunes entries outside the window on each call.
+  authoritative even when equal to the system setting. Counters are stored in
+  PostgreSQL and shared by all Web instances and all authenticated API scopes
+  (including authenticated `/health`), so accepted-request history survives
+  Web restarts. Key rotation or limit changes retain that client's
+  accepted-request history; denied requests are not stored and cannot extend
+  the window. Invalid keys (`401`), missing scopes (`403`), and anonymous health
+  probes do not consume quota. Exceeded requests return `429`,
+  `API_RATE_LIMITED`, and a rounded-up `Retry-After` of at least one second.
+  Accepted request timestamps are pruned from `rate_limit_entries` once they
+  leave the window.
 - Runtime configuration batch saves validate every edit before writing,
   serialize with a PostgreSQL transaction advisory lock, write only changed
   keys, and commit their audit rows in the same transaction. A stale form
@@ -229,7 +233,7 @@ exists.
   overwriting the other administrator's change. Admin UI settings saves reload
   effective values after success.
 - API client settings forms send only changed fields with the values loaded
-  when the dialog opened. Relational saves lock the client row (and the selected
+  when the dialog opened. Saves lock the client row (and the selected
   owner row), compare each changed field under that lock, and commit settings,
   owner assignment, and all audit records in one transaction; a same-field
   concurrent edit conflicts, unrelated field edits are preserved, and an
@@ -397,8 +401,8 @@ exists.
 - Raw API keys are shown only at creation time and stored as hashes. API
   clients never receive an interactive admin claim.
 - Authentication checks the key format/hash, enabled state, expiry, the IP
-  allowlist, and a per-client in-memory limit of 100 requests per 60
-  seconds.
+  allowlist, and the per-client API traffic limit (default 100 requests per
+  60-second sliding window, stored in PostgreSQL).
 - API key authentication success/failure, malformed or missing Bearer
   credentials, rate-limit rejection, and IP allowlist rejection are
   recorded as access events.
@@ -595,8 +599,11 @@ elevated privileges.
   `PasswordResetCodeGeneratedDenied`.
 - Manual rate-limit unlock (`POST /admin/rate-limits/unlock`, and the Admin →
   Rate Limits page) requires a fresh MFA verification: a stale verification is
-  rejected and the block is kept. Successful unlocks are published as a
-  `LoginRateLimitUnlocked` audit event.
+  rejected and the block is kept. Login and password-reset unlocks publish a
+  `LoginRateLimitUnlocked` audit event; API-client traffic unlocks clear the
+  client's accepted-request window and publish an `ApiClientRateLimitUnlocked`
+  audit event. The page lists and filters login blocks, password-reset blocks,
+  and exhausted API-client traffic windows in one table.
 - Artifact retention sweeps are audited with system-level
   `RetentionSweepStarted`/`RetentionSweepCompleted` events carrying
   deletion/expiry/stale counts; sweep failures are recorded as

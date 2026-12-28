@@ -205,7 +205,7 @@ public sealed class SigningJobActionsTests
     {
         var database = Guid.NewGuid().ToString();
         return new ServiceCollection()
-            .AddDbContext<SealForgeDbContext>(options => options.UseInMemoryDatabase(database))
+            .AddDbContext<SealForgeDbContext>(options => options.UseSealForgeInMemoryDatabase(database))
             .AddScoped<ISigningPermissionAuthorizationService, SigningPermissionAuthorizationService>()
             .AddSingleton<ISessionAuthorizationGuard, StubSessionAuthorizationGuard>()
             .AddSingleton<SigningJobActions>()

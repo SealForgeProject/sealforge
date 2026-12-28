@@ -10,21 +10,25 @@ using SealForge.Infrastructure.Persistence;
 namespace SealForge.Infrastructure.Services;
 
 /// <summary>
-/// Database-backed runtime configuration provider with safe in-process fallbacks.
-/// The latest valid snapshot is shared by request, circuit, and worker consumers.
+/// Database-backed runtime configuration provider. The latest valid snapshot is
+/// cached in-process and retained when a refresh fails; request, circuit, and
+/// worker consumers share it.
 /// </summary>
 public sealed class RuntimeConfigurationService : IRuntimeConfigurationService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<RuntimeConfigurationService> _logger;
+    private readonly IDatabaseLockService _databaseLocks;
     private RuntimeConfigurationSnapshot _current = RuntimeConfigurationDefaults.DefaultSnapshot;
 
     public RuntimeConfigurationService(
         IServiceScopeFactory scopeFactory,
-        ILogger<RuntimeConfigurationService> logger)
+        ILogger<RuntimeConfigurationService> logger,
+        IDatabaseLockService databaseLocks)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _databaseLocks = databaseLocks;
     }
 
     public RuntimeConfigurationSnapshot Current => Volatile.Read(ref _current);
@@ -128,18 +132,11 @@ public sealed class RuntimeConfigurationService : IRuntimeConfigurationService
 
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-        await using var transaction = db.Database.IsRelational()
-            ? await db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            if (db.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL" && transaction is not null)
-            {
-                // Serialize config mutations even when a key row does not exist yet.
-                await db.Database.ExecuteSqlRawAsync(
-                    "SELECT pg_advisory_xact_lock(1836412520)",
-                    cancellationToken);
-            }
+            // Serialize config mutations even when a key row does not exist yet.
+            await _databaseLocks.AcquireRuntimeConfigurationAsync(db, cancellationToken);
 
             var rows = await db.RuntimeConfigurations.ToListAsync(cancellationToken);
             var current = BuildSnapshot(rows);
@@ -152,8 +149,7 @@ public sealed class RuntimeConfigurationService : IRuntimeConfigurationService
                         edit.Expected,
                         StringComparison.Ordinal))
                 {
-                    if (transaction is not null)
-                        await transaction.RollbackAsync(CancellationToken.None);
+                    await transaction.RollbackAsync(CancellationToken.None);
                     Volatile.Write(ref _current, current);
                     return new RuntimeConfigurationBatchSaveResult(
                         false,
@@ -204,16 +200,14 @@ public sealed class RuntimeConfigurationService : IRuntimeConfigurationService
             }
 
             await db.SaveChangesAsync(cancellationToken);
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             Volatile.Write(ref _current, BuildSnapshot(rows));
             return new RuntimeConfigurationBatchSaveResult(true, false, changes, null);
         }
         catch
         {
-            if (transaction is not null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             db.ChangeTracker.Clear();
             throw;
         }

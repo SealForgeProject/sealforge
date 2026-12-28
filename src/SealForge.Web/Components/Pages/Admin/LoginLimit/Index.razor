@@ -47,6 +47,7 @@
                 <MudSelectItem T="string" Value="@string.Empty">@Localizer["AdminLoginLimit.AllTypes"]</MudSelectItem>
                 <MudSelectItem T="string" Value="@LoginType">@Localizer["AdminLoginLimit.Kind.Login"]</MudSelectItem>
                 <MudSelectItem T="string" Value="@PasswordResetType">@Localizer["PasswordReset.Title"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@ApiClientType">@Localizer["AdminLoginLimit.Kind.ApiClient"]</MudSelectItem>
             </MudSelect>
             <MudAutocomplete T="LimitKindOption" @bind-Value="kindFilter" Label="@Localizer["AdminLoginLimit.LimitKind"]"
                              Variant="Variant.Outlined" Class="sf-filter-field"
@@ -119,6 +120,7 @@ else
 @code {
     private const string LoginType = "Login";
     private const string PasswordResetType = "Password Reset";
+    private const string ApiClientType = "API Client";
 
     private List<IRateLimitEntry>? entries;
     private string entryFilter = string.Empty;
@@ -149,7 +151,9 @@ else
         (string.IsNullOrEmpty(typeFilter) ? 0 : 1) +
         (kindFilter?.Kind.HasValue == true ? 1 : 0);
 
-    private string GetFilterButtonText() => ActiveFilterCount > 0 ? $"Filter ({ActiveFilterCount})" : "Filter";
+    private string GetFilterButtonText() => ActiveFilterCount > 0
+        ? Localizer["Notifications.Filter.WithCount", ActiveFilterCount].Value
+        : Localizer["Notifications.Filter.Button"].Value;
 
     private void ClearFilters()
     {
@@ -187,6 +191,7 @@ else
         {
             LoginType => kind is RateLimitKind.LoginIp or RateLimitKind.LoginUsername,
             PasswordResetType => kind is RateLimitKind.PasswordResetConsume or RateLimitKind.PasswordResetGenerate,
+            ApiClientType => kind == RateLimitKind.ApiClientTraffic,
             _ => true,
         };
 
@@ -203,20 +208,21 @@ else
         return Task.FromResult(matches);
     }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         _mfaActionDescription = Localizer["AdminLoginLimit.MfaActionGeneric"].Value;
-        if (_serviceProvider is not { } sp) return;
+        if (_serviceProvider is not { } sp) { entries = []; return; }
         using var scope = sp.CreateScope();
         _blazorServer = new BlazorServices
         {
             LoginRateLimiter = scope.ServiceProvider.GetRequiredService<IInteractiveLoginRateLimiter>(),
             PasswordResetRateLimiter = scope.ServiceProvider.GetRequiredService<IPasswordResetRateLimiter>(),
+            ApiClientRateLimits = sp.GetRequiredService<IApiClientRateLimitAdministration>(),
         };
-        LoadEntries();
+        await LoadEntriesAsync();
     }
 
-    private void LoadEntries()
+    private async Task LoadEntriesAsync()
     {
         var blazor = _blazorServer;
         if (blazor == null) { entries = []; return; }
@@ -227,7 +233,12 @@ else
         var passwordResetEntries = blazor.PasswordResetRateLimiter.GetAllEntries()
             .Select(e => new PasswordResetUnifiedEntry(e.Ip, e.Type, e.BlockedUntil, e.FailureCount));
 
-        entries = loginEntries.Cast<IRateLimitEntry>().Concat(passwordResetEntries.Cast<IRateLimitEntry>())
+        var apiClientEntries = (await blazor.ApiClientRateLimits.GetBlockedEntriesAsync())
+            .Select(e => new ApiClientUnifiedEntry(e));
+
+        entries = loginEntries.Cast<IRateLimitEntry>()
+            .Concat(passwordResetEntries.Cast<IRateLimitEntry>())
+            .Concat(apiClientEntries)
             .OrderByDescending(e => e.BlockedUntil)
             .ToList();
     }
@@ -257,7 +268,9 @@ else
 
     private async Task UnlockCoreAsync(IRateLimitEntry entry)
     {
-        var result = await RateLimitAdmin.UnlockAsync(entry.Kind, entry.Key);
+        var result = entry is ApiClientUnifiedEntry apiClient
+            ? await RateLimitAdmin.UnlockApiClientAsync(apiClient.ApiClientId, entry.Key)
+            : await RateLimitAdmin.UnlockAsync(entry.Kind, entry.Key);
         if (!result.Succeeded)
         {
             StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminLoginLimit.UnlockFailed"].Value;
@@ -265,7 +278,7 @@ else
             return;
         }
 
-        LoadEntries();
+        await LoadEntriesAsync();
         StatusMessage = Localizer["AdminLoginLimit.Unlocked", GetKindLabel(entry.Kind), entry.Key].Value;
         StatusMessageIsError = false;
     }
@@ -296,13 +309,13 @@ else
         RateLimitKind.LoginUsername => Localizer["AdminLoginLimit.Kind.Login"].Value,
         RateLimitKind.PasswordResetConsume => Localizer["PasswordReset.Title"].Value,
         RateLimitKind.PasswordResetGenerate => Localizer["PasswordReset.Title"].Value,
+        RateLimitKind.ApiClientTraffic => Localizer["AdminLoginLimit.Kind.ApiClient"].Value,
         _ => kind.ToString(),
     };
 
     private async Task RefreshAsync()
     {
-        LoadEntries();
-        await Task.CompletedTask;
+        await LoadEntriesAsync();
     }
 
     // ── Unified entry models ────────────────────────────────────
@@ -325,6 +338,17 @@ else
             : RateLimitKind.PasswordResetGenerate;
     }
 
+    private sealed record ApiClientUnifiedEntry(BlockedApiClientRateLimit Entry) : IRateLimitEntry
+    {
+        public Guid ApiClientId => Entry.ApiClientId;
+        public string Key => string.IsNullOrWhiteSpace(Entry.ClientName)
+            ? Entry.ApiClientId.ToString()
+            : $"{Entry.ClientName} ({Entry.ApiClientId})";
+        public DateTimeOffset BlockedUntil => Entry.BlockedUntil;
+        public int FailureCount => Entry.AcceptedRequests;
+        public RateLimitKind Kind => RateLimitKind.ApiClientTraffic;
+    }
+
     // ── Blazor DI workaround ────────────────────────────────────
     // Program.cs registers both limiters as singletons; we resolve
     // them via a scoped helper to avoid direct service location.
@@ -335,6 +359,7 @@ else
     {
         public required IInteractiveLoginRateLimiter LoginRateLimiter { get; init; }
         public required IPasswordResetRateLimiter PasswordResetRateLimiter { get; init; }
+        public required IApiClientRateLimitAdministration ApiClientRateLimits { get; init; }
     }
 
     private BlazorServices? _blazorServer;

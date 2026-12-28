@@ -78,7 +78,7 @@ public sealed class Pkcs11UiTokenSelectionTests
         var databaseName = $"token-ui-selection-{Guid.NewGuid():N}";
         var services = new ServiceCollection();
         services.AddDbContext<SealForgeDbContext>(options =>
-            options.UseInMemoryDatabase(databaseName));
+            options.UseSealForgeInMemoryDatabase(databaseName));
         await using var provider = services.BuildServiceProvider();
 
         var token = SigningTestInventory.Token();
@@ -119,7 +119,7 @@ public sealed class Pkcs11UiTokenSelectionTests
         var databaseName = $"token-ui-selection-{Guid.NewGuid():N}";
         var services = new ServiceCollection();
         services.AddDbContext<SealForgeDbContext>(options =>
-            options.UseInMemoryDatabase(databaseName));
+            options.UseSealForgeInMemoryDatabase(databaseName));
         await using var provider = services.BuildServiceProvider();
 
         var options = new JsignOptions
@@ -145,7 +145,7 @@ public sealed class Pkcs11UiTokenSelectionTests
         var databaseName = $"token-ui-selection-{Guid.NewGuid():N}";
         var services = new ServiceCollection();
         services.AddDbContext<SealForgeDbContext>(options =>
-            options.UseInMemoryDatabase(databaseName));
+            options.UseSealForgeInMemoryDatabase(databaseName));
         await using var provider = services.BuildServiceProvider();
         await using (var scope = provider.CreateAsyncScope())
         {

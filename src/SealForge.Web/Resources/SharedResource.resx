@@ -724,13 +724,13 @@
     <value>All statuses</value>
   </data>
   <data name="Notifications.Delete.Warning.Selected" xml:space="preserve">
-    <value>Only the {0} notification(s) you select will be deleted. The filter is ignored for a manual selection.</value>
+    <value>Only the {0} notifications you select will be deleted. The filter is ignored for a manual selection.</value>
   </data>
   <data name="Notifications.Delete.Warning.Filtered" xml:space="preserve">
-    <value>All {0} notification(s) matching the current filter will be deleted.</value>
+    <value>All {0} notifications matching the current filter will be deleted.</value>
   </data>
   <data name="Notifications.Delete.Warning.All" xml:space="preserve">
-    <value>All {0} notification(s) will be deleted.</value>
+    <value>All {0} notifications will be deleted.</value>
   </data>
   <data name="Notifications.Column.Notification" xml:space="preserve">
     <value>Notification</value>
@@ -1135,7 +1135,7 @@
     <value>Errors</value>
   </data>
   <data name="ApiDocs.Reference" xml:space="preserve">
-    <value>Need the full operational reference? See {0} in the repository.</value>
+    <value>Need the full operational reference? See {0} on GitHub.</value>
   </data>
   <data name="ApiDocs.Flow" xml:space="preserve">
     <value>Integration flow</value>
@@ -1257,13 +1257,13 @@
     <value>read-only</value>
   </data>
   <data name="ApiDocs.CancelIntro" xml:space="preserve">
-    <value>Requires the {0} scope. Only the submitting API client can cancel a job before a worker lease is acquired.</value>
+    <value>Only the submitting API client can cancel a job before a worker lease is acquired.</value>
   </data>
   <data name="ApiDocs.CancelId" xml:space="preserve">
     <value>The signing job to cancel.</value>
   </data>
   <data name="ApiDocs.NoBody" xml:space="preserve">
-    <value>no request body</value>
+    <value>No request body</value>
   </data>
   <data name="ApiDocs.DownloadTitle" xml:space="preserve">
     <value>Download signed artifact</value>
@@ -1294,9 +1294,6 @@
   </data>
   <data name="ApiDocs.DetailedRequest" xml:space="preserve">
     <value>Detailed request (API key)</value>
-  </data>
-  <data name="ApiDocs.HealthScope" xml:space="preserve">
-    <value>Requires {0} scope on the client's API key.</value>
   </data>
   <data name="ApiDocs.DetailedResponse" xml:space="preserve">
     <value>Detailed response</value>
@@ -1363,9 +1360,6 @@
   </data>
   <data name="ApiDocs.ErrorBody" xml:space="preserve">
     <value>Standard error body</value>
-  </data>
-  <data name="ApiDocs.ForbiddenBody" xml:space="preserve">
-    <value>{0} responses also use this standard JSON body.</value>
   </data>
   <data name="Common.RowsPerPage" xml:space="preserve">
     <value>Rows per page:</value>
@@ -1617,7 +1611,7 @@
     <value>Rate Limits — SealForge</value>
   </data>
   <data name="AdminLoginLimit.Description" xml:space="preserve">
-    <value>Review and clear temporarily blocked IP addresses and users.</value>
+    <value>Review and clear temporarily blocked IP addresses, users, and API clients.</value>
   </data>
   <data name="AdminLoginLimit.RateLimitType" xml:space="preserve">
     <value>Rate Limit Type</value>
@@ -1632,7 +1626,7 @@
     <value>Limit Kind</value>
   </data>
   <data name="AdminLoginLimit.Empty.None" xml:space="preserve">
-    <value>No IPs or users are currently blocked.</value>
+    <value>No IPs, users, or API clients are currently blocked.</value>
   </data>
   <data name="AdminLoginLimit.Empty.Filtered" xml:space="preserve">
     <value>No blocked entries match the filter.</value>
@@ -1713,7 +1707,7 @@
     <value>Disable automatic artifact deletion</value>
   </data>
   <data name="AdminSettings.Field.DisableDeletionHint" xml:space="preserve">
-    <value>Recommended: off. Artifacts are kept and never deleted automatically.</value>
+    <value>Recommended: off. When on, automatic deletion is skipped and artifacts are retained indefinitely.</value>
   </data>
   <data name="AdminSettings.ResetNeverDownloadedTtl" xml:space="preserve">
     <value>Reset never-downloaded artifact TTL to recommended</value>
@@ -2625,7 +2619,7 @@
     <value>LDAP synchronization failed.</value>
   </data>
   <data name="AdminLdap.SyncSummary" xml:space="preserve">
-    <value>LDAP sync: {0} updated, {1} unchanged, {2} missing, {3} conflict(s).</value>
+    <value>LDAP sync: {0} updated, {1} unchanged, {2} missing, {3} conflicts.</value>
   </data>
   <data name="AdminLdap.UpdateException" xml:space="preserve">
     <value>Realm update failed. Please try again.</value>
@@ -3168,7 +3162,7 @@
     <value>Certificates visible before login</value>
   </data>
   <data name="AdminTokens.CertificateCount" xml:space="preserve">
-    <value>{0} certificate(s)</value>
+    <value>{0} certificates</value>
   </data>
   <data name="AdminTokens.TimestampAuthority" xml:space="preserve">
     <value>Timestamp authority</value>
@@ -3330,7 +3324,10 @@
     <value>Worker status endpoint is unavailable.</value>
   </data>
   <data name="AdminTokens.CertificateCountAvailable" xml:space="preserve">
-    <value>{0} certificate(s) available</value>
+    <value>{0} certificates available</value>
+  </data>
+  <data name="AdminTokens.CertificateCountAvailableSingular" xml:space="preserve">
+    <value>1 certificate available</value>
   </data>
   <data name="AdminTokens.NoCertificateInventory" xml:space="preserve">
     <value>No certificate inventory available</value>
@@ -3867,13 +3864,82 @@
     <value>CA count</value>
   </data>
   <data name="AdminHealth.CaCountValue" xml:space="preserve">
-    <value>{0} CA(s)</value>
+    <value>{0} CAs</value>
   </data>
   <data name="AdminHealth.CertificateSelection" xml:space="preserve">
     <value>Certificate selection</value>
   </data>
   <data name="AdminHealth.Check" xml:space="preserve">
     <value>Check</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerLivenessUnavailable" xml:space="preserve">
+    <value>Worker liveness information could not be read.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerLeasesExpired" xml:space="preserve">
+    <value>One or more worker leases have expired; worker may be unresponsive.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerIdle" xml:space="preserve">
+    <value>Worker queue is empty or worker is idle.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerActiveLeases" xml:space="preserve">
+    <value>Worker is running with active leases.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TrustBundleUnavailable" xml:space="preserve">
+    <value>Trust bundle is unavailable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TrustBundleAvailable" xml:space="preserve">
+    <value>Trust bundle is available ({0} CAs).</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenWorkerUnavailable" xml:space="preserve">
+    <value>Signing worker status is unavailable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenTsaUnreachableDetail" xml:space="preserve">
+    <value>Timestamp authority is unreachable: {0}</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenTsaUnreachable" xml:space="preserve">
+    <value>Timestamp authority is unreachable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenTsaNotConfigured" xml:space="preserve">
+    <value>Timestamp authority is not configured.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenToolsUnavailable" xml:space="preserve">
+    <value>Signing or verification tools are unavailable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenPinAttention" xml:space="preserve">
+    <value>Token PIN requires administrator attention.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenNotRegistered" xml:space="preserve">
+    <value>Token is not registered. Signing readiness remains blocked.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenNotAvailable" xml:space="preserve">
+    <value>Signing token is not available.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenNoPcscReader" xml:space="preserve">
+    <value>No PC/SC reader is visible to the signing worker. Check USB passthrough and whether the host pcscd service holds the reader.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenModuleUnavailable" xml:space="preserve">
+    <value>PKCS#11 module is missing or cannot be loaded.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenMetadataUnavailable" xml:space="preserve">
+    <value>Signing worker component metadata is unavailable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenLockedInstances" xml:space="preserve">
+    <value>{0} token key access instances are locked.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenChecksPassed" xml:space="preserve">
+    <value>All token health checks passed.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresHealthy" xml:space="preserve">
+    <value>PostgreSQL connection is healthy.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresDataVolumeHigh" xml:space="preserve">
+    <value>PostgreSQL data volume usage is at {0}% (threshold {1}%).</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresConnectionFailed" xml:space="preserve">
+    <value>PostgreSQL connection could not be established.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresCheckFailed" xml:space="preserve">
+    <value>PostgreSQL connection could not be checked.</value>
   </data>
   <data name="AdminHealth.ComponentDataUnavailable" xml:space="preserve">
     <value>Component health data is unavailable.</value>
@@ -3936,7 +4002,7 @@
     <value>{0} locked</value>
   </data>
   <data name="AdminHealth.LockedInstancesWarning" xml:space="preserve">
-    <value>{0} key access instance(s) are locked and require admin review.</value>
+    <value>{0} key access instances are locked and require admin review.</value>
   </data>
   <data name="AdminHealth.LockedKeyAccess" xml:space="preserve">
     <value>Locked key access</value>
@@ -3972,7 +4038,10 @@
     <value>Not observed</value>
   </data>
   <data name="AdminHealth.NoticeCount" xml:space="preserve">
-    <value>{0} notice(s)</value>
+    <value>{0} notices</value>
+  </data>
+  <data name="AdminHealth.NoticeCountOne" xml:space="preserve">
+    <value>1 notice</value>
   </data>
   <data name="AdminHealth.OpenModuleSettings" xml:space="preserve">
     <value>Open module settings</value>
@@ -4019,8 +4088,128 @@
   <data name="AdminHealth.ReachableReaders" xml:space="preserve">
     <value>Reachable ({0} readers)</value>
   </data>
+  <data name="AdminHealth.Reason.TokenSlotPinAuthRequired" xml:space="preserve">
+    <value>PKCS#11 token requires PIN authentication for certificate metadata.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSlotNotInitialized" xml:space="preserve">
+    <value>PKCS#11 token is not initialized.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSlotCertificateReadFailed" xml:space="preserve">
+    <value>PKCS#11 certificate metadata could not be read.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSlotCertificateQueryFailed" xml:space="preserve">
+    <value>PKCS#11 certificate metadata could not be queried.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleUnavailableDisabled" xml:space="preserve">
+    <value>PKCS#11 module is unavailable. Enable the bundled OpenSC module or select a vendor module in Settings → PKCS#11 Modules.</value>
+  </data>
+  <data name="AdminHealth.Reason.VerificationUnavailable" xml:space="preserve">
+    <value>Verification tool is not available on the worker.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenStateNotQueried" xml:space="preserve">
+    <value>PKCS#11 token state was not queried.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSoftLocked" xml:space="preserve">
+    <value>One or more signing token key access instances are soft-locked.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenQueryFailed" xml:space="preserve">
+    <value>PKCS#11 token information could not be queried.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenNotPresent" xml:space="preserve">
+    <value>No PKCS#11 token is present in the configured module.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenNotInitialized" xml:space="preserve">
+    <value>No initialized PKCS#11 token is present.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenDuplicate" xml:space="preserve">
+    <value>Multiple PKCS#11 tokens report the registered serial and manufacturer. Remove the duplicate token.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenDifferent" xml:space="preserve">
+    <value>A different PKCS#11 token is attached and the registered token is not present. Attach only the registered token.</value>
+  </data>
+  <data name="AdminHealth.Reason.TimestampNotConfigured" xml:space="preserve">
+    <value>Timestamp authority is not configured. Configure it in Token Configuration before signing.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinZeroizedReview" xml:space="preserve">
+    <value>PIN zeroized — re-enter it in the token review panel.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinZeroized" xml:space="preserve">
+    <value>PIN zeroized — re-enter required.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinStoredSession" xml:space="preserve">
+    <value>PIN stored for this worker session.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinStoredPersist" xml:space="preserve">
+    <value>PIN stored (persist).</value>
+  </data>
+  <data name="AdminHealth.Reason.PinSecretMissing" xml:space="preserve">
+    <value>PIN secret provider is not configured or the secret file is inaccessible.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinRequiredRestart" xml:space="preserve">
+    <value>PIN required — worker restarted with an ephemeral RSA key; re-enter it in the token review panel.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinRequiredPersisted" xml:space="preserve">
+    <value>PIN required — persisted PIN key/blob could not be opened; re-enter it in the token review panel.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinReentryRestart" xml:space="preserve">
+    <value>PIN re-entry required after worker restart — key persistence is disabled.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinReentryRequired" xml:space="preserve">
+    <value>PIN required — re-enter.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinReentryPersistedUnavailable" xml:space="preserve">
+    <value>PIN re-entry required — persisted key/blob is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinPermissionsTooBroad" xml:space="preserve">
+    <value>PIN secret file permissions are too broad.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleUnavailableNoOpenSc" xml:space="preserve">
+    <value>PKCS#11 module is unavailable. No OpenSC library was found in the worker image.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleUnavailable" xml:space="preserve">
+    <value>PKCS#11 module is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleSlotQueryFailed" xml:space="preserve">
+    <value>PKCS#11 module slot information could not be queried.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModulePermissionDenied" xml:space="preserve">
+    <value>Permission to load the PKCS#11 module was denied.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleLoadFailed" xml:space="preserve">
+    <value>PKCS#11 module could not be loaded.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleInvalidBinary" xml:space="preserve">
+    <value>Configured PKCS#11 module is not a valid native library.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleInitializationFailed" xml:space="preserve">
+    <value>PKCS#11 module initialization failed.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleFileUnreadable" xml:space="preserve">
+    <value>Configured PKCS#11 module file cannot be read.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleFileNotFound" xml:space="preserve">
+    <value>Configured PKCS#11 module file was not found.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleEntryPointMissing" xml:space="preserve">
+    <value>Configured PKCS#11 module does not expose the required PKCS#11 entry point.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleDependencyMissing" xml:space="preserve">
+    <value>A required PKCS#11 module dependency is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleArchitectureMismatch" xml:space="preserve">
+    <value>PKCS#11 module architecture does not match worker architecture.</value>
+  </data>
+  <data name="AdminHealth.Reason.JsignUnavailable" xml:space="preserve">
+    <value>Jsign signing tool is not available on the worker.</value>
+  </data>
   <data name="AdminHealth.ReportedAt" xml:space="preserve">
     <value>Reported: {0}</value>
+  </data>
+  <data name="AdminHealth.Service.TokenStatusEmptyBody" xml:space="preserve">
+    <value>Worker token status returned an empty response body.</value>
+  </data>
+  <data name="AdminHealth.Service.TimestampProbeTimeout" xml:space="preserve">
+    <value>Timed out after 5 seconds.</value>
   </data>
   <data name="AdminHealth.SeverityCritical" xml:space="preserve">
     <value>Critical</value>
@@ -4075,6 +4264,63 @@
   </data>
   <data name="AdminHealth.Verification" xml:space="preserve">
     <value>Verification</value>
+  </data>
+  <data name="AdminHealth.Warning.VerificationUnavailable" xml:space="preserve">
+    <value>Verification tool is unavailable on the worker (neither osslsigncode nor dotnet verification is usable). Post-sign verification cannot be performed.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenStatusUnreachableDetail" xml:space="preserve">
+    <value>Unable to reach token status endpoint — hardware token health cannot be assessed.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenStatusQueryFailed" xml:space="preserve">
+    <value>PKCS#11 token status could not be queried.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenSoftLockAdminReviewOne" xml:space="preserve">
+    <value>1 signing token key access instance is soft-locked and requires admin review for re-enablement.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenSoftLockAdminReviewMany" xml:space="preserve">
+    <value>{0} signing token key access instances are soft-locked and require admin review for re-enablement.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenProviderUnavailable" xml:space="preserve">
+    <value>Token health provider is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenNotDetected" xml:space="preserve">
+    <value>Hardware token not detected. Ensure the device is connected and accessible to the PKCS#11 module.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenNotConfigured" xml:space="preserve">
+    <value>Signing token configuration is incomplete.</value>
+  </data>
+  <data name="AdminHealth.Warning.TimestampUnavailable" xml:space="preserve">
+    <value>Timestamp authority (TSA) is unreachable. Signed artifacts cannot be timestamped until it responds.</value>
+  </data>
+  <data name="AdminHealth.Warning.TimestampNotConfigured" xml:space="preserve">
+    <value>Timestamp authority (TSA) is not configured. Set it in Admin → Tokens → Details; signing remains blocked without mandatory timestamping.</value>
+  </data>
+  <data name="AdminHealth.Warning.SwapDetected" xml:space="preserve">
+    <value>Active swap detected on the deployment host. Container swap is restricted via cgroup memory limits, but host swap may still page out process memory (including PIN plaintext) to disk under memory pressure.</value>
+  </data>
+  <data name="AdminHealth.Warning.Pkcs11ModuleMissingUnloadable" xml:space="preserve">
+    <value>PKCS#11 module is missing, unloadable, or does not expose the expected interface. Key access via hardware token is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Warning.PinSecretMissing" xml:space="preserve">
+    <value>PIN secret provider is not configured or the secret file is inaccessible. Signing operations that require PIN will fail.</value>
+  </data>
+  <data name="AdminHealth.Warning.PinRequiredReentry" xml:space="preserve">
+    <value>PIN required — re-enter it in the token review panel. The worker has no usable encrypted PIN material.</value>
+  </data>
+  <data name="AdminHealth.Warning.PinPermissionsTooBroad" xml:space="preserve">
+    <value>PIN secret file permissions are too broad — tighten them to owner-only. The file must be readable only by the worker process owner.</value>
+  </data>
+  <data name="AdminHealth.Warning.LdapInsecureTransport" xml:space="preserve">
+    <value>An enabled LDAP realm uses unencrypted transport. Bind credentials travel in clear text; switch the realm to LDAPS or StartTLS.</value>
+  </data>
+  <data name="AdminHealth.Warning.JsignUnavailable" xml:space="preserve">
+    <value>Jsign signing tool (jsign) is not found or not executable on the worker. Artifact signing is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Warning.DebugRetentionEnabled" xml:space="preserve">
+    <value>Debug-level artifact retention is enabled (artifacts.debug_retention). Artifacts are never cleaned up — review retention settings to mitigate storage and compliance risk.</value>
+  </data>
+  <data name="AdminHealth.Warning.ApiClientIpAllowlistMissing" xml:space="preserve">
+    <value>One or more clients have no IP allowlist configured. Consider restricting their access by source IP.</value>
   </data>
   <data name="AdminHealth.WarningCountMany" xml:space="preserve">
     <value>{0} warnings</value>
@@ -4233,10 +4479,7 @@
     <value>The batch was already committed; refresh the job list.</value>
   </data>
   <data name="ApiDocs.StandardTitle" xml:space="preserve">
-    <value>Sign EXE, DLL, MSI, or VSTO bundle</value>
-  </data>
-  <data name="ApiDocs.StandardShort" xml:space="preserve">
-    <value>Sign: EXE / DLL / MSI / VSTO</value>
+    <value>Sign artifact</value>
   </data>
   <data name="ApiDocs.NupkgTitle" xml:space="preserve">
     <value>Sign a NuGet package</value>
@@ -4260,7 +4503,7 @@
     <value>Exact paths</value>
   </data>
   <data name="ApiDocs.InnerModeNote" xml:space="preserve">
-    <value>Extension mode preserves signed files. Exact mode fails if a selected file already has a signature. Each permission may override entry, target, per-file, and total thresholds; the default target threshold is 64 and the hard technical ceiling is 256. Allow uses the hard ceilings; approval never exceeds them; numeric changes apply only to new jobs.</value>
+    <value>Extension mode keeps already-signed files; exact mode fails if a selected file is already signed. Permission thresholds override the defaults (Admin → Settings → Limits); numeric changes apply to new jobs only.</value>
   </data>
   <data name="Jobs.Progress.Title" xml:space="preserve">
     <value>Live progress</value>
@@ -4433,17 +4676,14 @@
   <data name="AdminPermissions.Reset" xml:space="preserve">
     <value>Reset</value>
   </data>
-  <data name="ApiDocs.LimitsNote" xml:space="preserve">
-    <value>Each API client has a 60-second sliding-window request limit (default 100 requests per minute). A client override in Admin → Clients stays authoritative even when it equals the system value. Admin → Settings → Limits also configures per-permission NuGet inner-signing thresholds; numeric changes apply only to newly submitted jobs.</value>
-  </data>
-  <data name="ApiDocs.IdempotencyDescription" xml:space="preserve">
-    <value>Optional request header: Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6". Generate a fresh key for every new artifact/build and reuse it only when retrying the same HTTP submission. Supply exactly one canonical quoted lowercase non-empty UUID. Replaying the same request returns 200 with Idempotency-Replayed: true; reusing the key for a different file, permission, or selection returns 422 with IDEMPOTENCY_KEY_REUSED; a submission still being processed may return 409 with IDEMPOTENCY_IN_PROGRESS and Retry-After. Before enabling automatic keyed retries, require SealForge-Job-Idempotency: v1 on GET /api/v1/signing-permissions; absent during mixed-version rollouts or on older servers. Raw API keys and idempotency keys are never logged.</value>
-  </data>
   <data name="ApiDocs.OutputDigestNote" xml:space="preserve">
-    <value>outputSha256 is present only for an owned ReadyForDownload job whose output reference has not expired and has a valid recorded digest. Older jobs without a digest omit the field. A status query never reads the artifact or changes retention, and the digest does not grant download permission. Submit, cancel, and idempotent replay responses never include it.</value>
+    <value>outputSha256 is returned only for an owned ReadyForDownload job with a valid recorded digest. It never grants download permission and is omitted from submit, cancel, and replay responses.</value>
   </data>
   <data name="ApiDocs.DownloadVerification" xml:space="preserve">
-    <value>The response body is the signed binary; the original file name is returned in the Content-Disposition header. Before replacing a local file, read outputSha256 from the job status, stream the download into a unique temporary file in the same directory, compute SHA-256 over the bytes, and move it over the target atomically only on an exact match. On a missing or invalid digest, HTTP error, truncated transfer, or mismatch, delete the temporary file, keep the original file, and exit with an error. Never open a new job to recover a failed verification.</value>
+    <value>The response body is the signed binary; Content-Disposition carries the original file name. Download to a temporary file, verify outputSha256, and replace the target atomically only on an exact match — see the helper script below.</value>
+  </data>
+  <data name="ApiDocs.VerifyScriptCaption" xml:space="preserve">
+    <value>Download + verify</value>
   </data>
   <data name="Jobs.NewJob.InnerSelectionLimited" xml:space="preserve">
     <value>{0} signable inner files found. This permission allows at most {1} selected targets; {2} files remain unselected and cannot be added.</value>
@@ -4840,7 +5080,7 @@
     <value>Worker PIN cleanup was rejected. Re-enter the PIN before signing, or restart the worker.</value>
   </data>
   <data name="AdminTokens.Service.BlockedJobsRequeued" xml:space="preserve">
-    <value>{0} token-blocked job(s) requeued.</value>
+    <value>{0} token-blocked jobs requeued.</value>
   </data>
   <data name="AdminTokens.Service.PinStoreEmpty" xml:space="preserve">
     <value>Worker encrypted PIN store returned an empty response.</value>
@@ -4999,7 +5239,7 @@
     <value>PIN activation failed; the new token is active but signing is blocked until the PIN is re-entered.</value>
   </data>
   <data name="AdminTokenMigration.Service.TokenReplaced" xml:space="preserve">
-    <value>Token replaced: {0} certificate(s) added, {1} permission(s) updated.</value>
+    <value>Token replaced: {0} certificates added, {1} permissions updated.</value>
   </data>
   <data name="AdminTokenMigration.Service.NoReadableInventory" xml:space="preserve">
     <value>The token has no readable certificate inventory.</value>
@@ -5174,5 +5414,98 @@
   </data>
   <data name="Common.ServiceHttpError" xml:space="preserve">
     <value>{0}: HTTP {1} {2}.</value>
+  </data>
+  <data name="ApiDocs.RequiresScope" xml:space="preserve">
+    <value>Requires the {0} scope on the client's API key.</value>
+  </data>
+  <data name="ApiDocs.Replay" xml:space="preserve">
+    <value>Replay</value>
+  </data>
+  <data name="ApiDocs.Conflict" xml:space="preserve">
+    <value>Conflict</value>
+  </data>
+  <data name="ApiDocs.ConflictCause" xml:space="preserve">
+    <value>Job state conflict, or a keyed submission with the same Idempotency-Key is still in progress.</value>
+  </data>
+  <data name="ApiDocs.Unprocessable" xml:space="preserve">
+    <value>Unprocessable Entity</value>
+  </data>
+  <data name="ApiDocs.UnprocessableCause" xml:space="preserve">
+    <value>Idempotency-Key was reused with a different payload.</value>
+  </data>
+  <data name="ApiDocs.TooMany" xml:space="preserve">
+    <value>Too Many Requests</value>
+  </data>
+  <data name="ApiDocs.TooManyCause" xml:space="preserve">
+    <value>API traffic limit exceeded; honor Retry-After.</value>
+  </data>
+  <data name="Login.Heading" xml:space="preserve">
+    <value>Sign in to SealForge</value>
+  </data>
+  <data name="Common.ShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="Common.HidePassword" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+  <data name="AdminHealth.CaCountValueOne" xml:space="preserve">
+    <value>1 CA</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenLockedInstancesOne" xml:space="preserve">
+    <value>1 token key access instance is locked.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TrustBundleAvailableOne" xml:space="preserve">
+    <value>Trust bundle is available (1 CA).</value>
+  </data>
+  <data name="AdminHealth.LockedInstancesWarningOne" xml:space="preserve">
+    <value>1 key access instance is locked and requires admin review.</value>
+  </data>
+  <data name="AdminLdap.SyncSummaryOneConflict" xml:space="preserve">
+    <value>LDAP sync: {0} updated, {1} unchanged, {2} missing, {3} conflict.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplacedOneCertificate" xml:space="preserve">
+    <value>Token replaced: {0} certificate added, {1} permissions updated.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplacedOnePermission" xml:space="preserve">
+    <value>Token replaced: {0} certificates added, {1} permission updated.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplacedOneEach" xml:space="preserve">
+    <value>Token replaced: {0} certificate added, {1} permission updated.</value>
+  </data>
+  <data name="AdminTokens.CertificateCountOne" xml:space="preserve">
+    <value>1 certificate</value>
+  </data>
+  <data name="AdminTokens.Service.BlockedJobsRequeuedOne" xml:space="preserve">
+    <value>1 token-blocked job requeued.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.AllOne" xml:space="preserve">
+    <value>1 notification will be deleted.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.FilteredOne" xml:space="preserve">
+    <value>The 1 notification matching the current filter will be deleted.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.SelectedOne" xml:space="preserve">
+    <value>Only the 1 notification you select will be deleted. The filter is ignored for a manual selection.</value>
+  </data>
+  <data name="AdminLdap.DeleteAccountOne" xml:space="preserve">
+    <value>Remove 1 SealForge account.</value>
+  </data>
+  <data name="AdminLdap.AccountsLosingIdentityOne" xml:space="preserve">
+    <value>1 account will keep its SealForge account but will lose this sign-in method.</value>
+  </data>
+  <data name="Jobs.Progress.CountSingular" xml:space="preserve">
+    <value>{0} of {1} file verified</value>
+  </data>
+  <data name="Jobs.Detail.InnerSelectionCountSingular" xml:space="preserve">
+    <value>1 file selected</value>
+  </data>
+  <data name="Layout.Notifications.UnreadCountSingular" xml:space="preserve">
+    <value>1 unread notification</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.ApiClient" xml:space="preserve">
+    <value>API Client</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.ApiClientTraffic" xml:space="preserve">
+    <value>API Client · Requests</value>
   </data>
 </root>

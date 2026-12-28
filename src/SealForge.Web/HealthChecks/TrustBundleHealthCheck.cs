@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using SealForge.Web.Localization;
 using SealForge.Web.Services;
 
 namespace SealForge.Web.HealthChecks;
@@ -23,16 +24,28 @@ public sealed class TrustBundleHealthCheck : IHealthCheck
     {
         var summary = await _service.GetSummaryAsync(cancellationToken);
 
+        var available = summary.Available;
         var data = new Dictionary<string, object>
         {
             ["caCount"] = summary.CaCount,
             ["fingerprintSha256"] = summary.FingerprintSha256 ?? string.Empty,
             ["lastReloadUtc"] = summary.LastReloadUtc?.ToString("O") ?? string.Empty,
             ["bundlePath"] = summary.BundlePath ?? string.Empty,
-            ["reason"] = summary.Reason ?? string.Empty
+            ["reason"] = summary.Reason ?? string.Empty,
+            [HealthTextCatalog.DescriptionCodeKey] = available
+                ? HealthTextCatalog.TrustBundleAvailable
+                : HealthTextCatalog.TrustBundleUnavailable
         };
+        if (available)
+        {
+            data[HealthTextCatalog.DescriptionArgumentsKey] = new object[] { summary.CaCount };
+        }
+        else if (!string.IsNullOrWhiteSpace(summary.Reason))
+        {
+            data[HealthTextCatalog.DescriptionArgumentsKey] = new object[] { summary.Reason };
+        }
 
-        return summary.Available
+        return available
             ? HealthCheckResult.Healthy(
                 $"Trust bundle is available ({summary.CaCount} CA(s)).",
                 data: data)

@@ -242,7 +242,8 @@ public sealed class AdminUserManagementServiceTests
             new StubAdminActionAuthorizationService(FreshAdmin(admin.Id)),
             new StubSessionAuthorizationGuard(),
             audit,
-            sessionStore);
+            sessionStore,
+            new TestDatabaseLockService());
 
         var result = await service.ResetMfaAsync(admin.Id);
 
@@ -722,7 +723,8 @@ public sealed class AdminUserManagementServiceTests
             new StubAdminActionAuthorizationService(FreshAdmin(admin.Id)),
             new StubSessionAuthorizationGuard(),
             audit,
-            sessions);
+            sessions,
+            new TestDatabaseLockService());
 
         var result = await service.UpdateUserAsync(target.Id, "  New Name  ", null);
 
@@ -758,7 +760,8 @@ public sealed class AdminUserManagementServiceTests
             new StubAdminActionAuthorizationService(FreshAdmin(admin.Id)),
             new StubSessionAuthorizationGuard(),
             audit,
-            sessions);
+            sessions,
+            new TestDatabaseLockService());
 
         var result = await service.UpdateUserAsync(target.Id, "Target", "new.user");
 
@@ -1007,7 +1010,7 @@ public sealed class AdminUserManagementServiceTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"AdminUserManagement-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"AdminUserManagement-{Guid.NewGuid()}")
             .Options;
         return new SealForgeDbContext(options);
     }
@@ -1032,7 +1035,7 @@ public sealed class AdminUserManagementServiceTests
         ILdapDirectoryService? ldapDirectoryService = null) =>
         new(db, new StubAdminActionAuthorizationService(authorization),
             new StubSessionAuthorizationGuard(), auditService,
-            new StubSessionActivityStore(), ldapDirectoryService);
+            new StubSessionActivityStore(), new TestDatabaseLockService(), ldapDirectoryService);
 
     private static AdminActionAuthorization FreshAdmin(Guid adminId) => new()
     {

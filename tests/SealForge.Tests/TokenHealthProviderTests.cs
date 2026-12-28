@@ -113,7 +113,7 @@ public sealed class TokenHealthProviderTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"token-health-provider-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"token-health-provider-{Guid.NewGuid():N}")
             .Options;
         return new SealForgeDbContext(options);
     }

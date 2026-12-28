@@ -7,8 +7,10 @@ namespace SealForge.Infrastructure.Services;
 
 /// <summary>
 /// Coordinates persisted active rate-limit blocks with the process-local
-/// limiters. Only active blocks are stored: below-threshold counters are
-/// intentionally process-local and may reset on restart.
+/// limiters. Only active blocks are stored for these kinds; below-threshold
+/// counters are intentionally process-local and may reset on restart. API
+/// client traffic entries share the same table but are managed by
+/// PostgresApiClientRateLimiter.
 ///
 /// Writes happen exactly once, at the threshold transition, and are awaited by
 /// the calling request. The periodic loop only hydrates blocks created by other

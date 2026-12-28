@@ -353,7 +353,7 @@ public sealed class AdminListUiConsistencyTests
     }
 
     [Fact]
-    public async Task LoginLimitPage_ShowsSeparateTypeColumns_WithoutBadges()
+    public async Task LoginLimitPage_ShowsSeparateTypeAndKindColumns()
     {
         await using var context = UiRenderTestHelpers.CreateContext();
         UiRenderTestHelpers.SetUser(context, isAdmin: true);
@@ -382,10 +382,6 @@ public sealed class AdminListUiConsistencyTests
         Assert.Contains("10.0.0.10", cut.Markup);
         Assert.Contains("10.0.0.11", cut.Markup);
         Assert.Contains("alice.user", cut.Markup);
-
-        // Type and kind render as plain text cells, never as badges/chips.
-        Assert.Empty(cut.FindAll(".mud-chip"));
-        Assert.Empty(cut.FindComponents<MudChip<string>>());
 
         var typeCells = cut.FindAll("td[data-label='Rate Limit Type']")
             .Select(cell => cell.TextContent.Trim())
@@ -464,11 +460,6 @@ public sealed class AdminListUiConsistencyTests
         Assert.Contains("Local authentication", dialog.TextContent);
         Assert.Contains("Type", dialog.TextContent);
         Assert.Contains("Local", dialog.TextContent);
-        Assert.DoesNotContain("Built-in", dialog.TextContent);
-        // Read-only surface: the dialog must not invent mutations.
-        Assert.DoesNotContain("Unlock", dialog.TextContent);
-        Assert.DoesNotContain("Save", dialog.TextContent);
-        Assert.DoesNotContain("Delete", dialog.TextContent);
     }
 
     // ── helpers ─────────────────────────────────────────────

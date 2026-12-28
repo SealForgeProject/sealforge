@@ -208,7 +208,11 @@
         : NotificationService.UnreadCount.ToString();
 
     private string UnreadNotificationLabel =>
-        Localizer["Layout.Notifications.UnreadCount", NotificationService.UnreadCount];
+        Localizer[
+            NotificationService.UnreadCount == 1
+                ? "Layout.Notifications.UnreadCountSingular"
+                : "Layout.Notifications.UnreadCount",
+            NotificationService.UnreadCount];
 
     private IEnumerable<(string Title, IReadOnlyList<NotificationItem> Items)> NotificationGroups
     {

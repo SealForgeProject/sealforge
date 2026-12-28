@@ -110,7 +110,7 @@ public sealed class AccountServiceTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"AccountService-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"AccountService-{Guid.NewGuid()}")
             .Options;
         return new SealForgeDbContext(options);
     }

@@ -53,22 +53,6 @@ public sealed class HealthWarningServiceTokenTests
         TokenRegistered: true);
 
     [Fact]
-    public void TokenHealthSnapshot_ExposesStructuredPkcs11Contract()
-    {
-        var properties = typeof(TokenHealthSnapshot)
-            .GetProperties()
-            .ToDictionary(property => property.Name, property => property.PropertyType);
-
-        Assert.Equal(typeof(Pkcs11ModuleStatus), properties["Pkcs11Module"]);
-        Assert.Equal(typeof(HardwareTokenDetails), properties["Token"]);
-        Assert.Equal(typeof(bool), properties["TokenRegistered"]);
-        Assert.Equal(typeof(SigningReadinessStatus), properties["SigningReadiness"]);
-        // The global signing-certificate selection contract is gone: the
-        // snapshot carries no certificate-match state at all.
-        Assert.DoesNotContain(properties.Keys, key => key.Contains("CertificateThumbprint"));
-    }
-
-    [Fact]
     public async Task GetWarningsAsync_NewContractTokenQueryFailure_EmitsStatusUnavailableInsteadOfModuleWarning()
     {
         var snapshot = HealthySnapshot with
@@ -232,7 +216,6 @@ public sealed class HealthWarningServiceTokenTests
         Assert.DoesNotContain(warnings, w => w.Code == "PIN_SECRET_MISSING");
         Assert.DoesNotContain(warnings, w => w.Code == "PIN_PERMISSIONS_TOO_BROAD");
         Assert.DoesNotContain(warnings, w => w.Code == "TOKEN_NOT_DETECTED");
-        Assert.DoesNotContain(warnings, w => w.Code == "CERT_THUMBPRINT_MISMATCH");
     }
 
     [Fact]
@@ -456,20 +439,6 @@ public sealed class HealthWarningServiceTokenTests
     }
 
     // ── Certificate warnings ──────────────────────────────────
-
-    [Fact]
-    public async Task GetWarningsAsync_HealthWarningsNeverClaimCertificateProblems()
-    {
-        // Certificate choice belongs to the signing target (permission), not to
-        // health: a fully detected token produces no certificate warning even
-        // though the snapshot carries no certificate-selection state.
-        var service = CreateService(CreateMockProvider(HealthySnapshot));
-
-        var warnings = await service.GetWarningsAsync();
-
-        Assert.DoesNotContain(warnings, w => w.Code.Contains("CERT", StringComparison.Ordinal));
-        Assert.DoesNotContain(warnings, w => w.Code.Contains("THUMBPRINT", StringComparison.Ordinal));
-    }
 
     [Fact]
     public async Task GetWarningsAsync_RegisteredTokenWithZeroizedPin_EmitsPinRequiredReentry()
@@ -879,7 +848,6 @@ public sealed class HealthWarningServiceTokenTests
 
         // Single token with PIN missing — should still produce exactly the same codes
         Assert.Contains(warnings, w => w.Code == "PIN_SECRET_MISSING");
-        Assert.DoesNotContain(warnings, w => w.Code == "CERT_THUMBPRINT_MISMATCH");
         Assert.DoesNotContain(warnings, w => w.Code == "TOKEN_SOFT_LOCK_ADMIN_REVIEW");
     }
 

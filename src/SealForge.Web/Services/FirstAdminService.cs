@@ -83,11 +83,9 @@ public static class FirstAdminService
             return FirstAdminResult.Failure("The Local authentication realm is not initialized.");
 
         // Serializable closes the two-operator race; the unique SetupCompleted key
-        // is the database backstop. Non-relational providers (tests only) cannot
-        // open transactions and carry no concurrency guarantee.
-        await using var transaction = db.Database.IsRelational()
-            ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
-            : null;
+        // is the database backstop.
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, cancellationToken);
         try
         {
             if (await db.RuntimeConfigurations.AnyAsync(
@@ -142,20 +140,17 @@ public static class FirstAdminService
                 data: $"First Local administrator '{username}' created; MFA enrollment pending."));
 
             await db.SaveChangesAsync(cancellationToken);
-            if (transaction != null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             return FirstAdminResult.Created(user.Id, identity.Username);
         }
         catch (Exception ex) when (IsBootstrapRace(ex))
         {
-            if (transaction != null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             return FirstAdminResult.Failure("Setup has already been completed.");
         }
         catch
         {
-            if (transaction != null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             throw;
         }
     }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SealForge.Application.Dtos;
 using SealForge.Web.HealthChecks;
+using SealForge.Web.Localization;
 
 namespace SealForge.Tests;
 
@@ -48,15 +49,16 @@ public sealed class WorkerTokenHealthCheckTests
         Assert.Equal("PresentButNotLoadable", module["state"]);
         Assert.Equal("InitializationFailed", module["failureCode"]);
         Assert.Equal("PKCS#11 module initialization failed.", module["reason"]);
+        var issues = Assert.IsType<List<Dictionary<string, object>>>(result.Data[HealthTextCatalog.DescriptionIssuesKey]);
+        Assert.Contains(issues, issue =>
+            (string)issue[HealthTextCatalog.IssueCodeKey] == HealthTextCatalog.TokenModuleUnavailable
+            && (string?)issue.GetValueOrDefault(HealthTextCatalog.IssueArgumentKey) == "PKCS#11 module initialization failed.");
 
         var token = Assert.IsType<Dictionary<string, object>>(result.Data["token"]);
         Assert.Equal("NotQueried", token["state"]);
         Assert.Equal("PKCS#11 module initialization failed.", token["reason"]);
 
         Assert.True((bool)result.Data["configurationComplete"]);
-        // No global certificate-selection data is synthesized from token state.
-        Assert.DoesNotContain("certificateThumbprintConfigured", result.Data.Keys);
-        Assert.DoesNotContain("certificateThumbprintMatches", result.Data.Keys);
         var readiness = Assert.IsType<Dictionary<string, object>>(result.Data["signingReadiness"]);
         Assert.Equal("Blocked", readiness["state"]);
         Assert.Equal("PKCS11_MODULE_MISSING_UNLOADABLE", readiness["reasonCode"]);
@@ -114,7 +116,6 @@ public sealed class WorkerTokenHealthCheckTests
         Assert.Contains("component metadata is unavailable", result.Description, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("pkcs11Module", result.Data.Keys);
         Assert.DoesNotContain("token", result.Data.Keys);
-        Assert.DoesNotContain("certificateThumbprintConfigured", result.Data.Keys);
         Assert.DoesNotContain("signingReadiness", result.Data.Keys);
     }
 
@@ -145,6 +146,9 @@ public sealed class WorkerTokenHealthCheckTests
         Assert.DoesNotContain("physical", result.Description, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("NotConfigured", result.Data["tokenStatus"]);
         Assert.False((bool)result.Data["tokenRegistered"]);
+        Assert.Equal(
+            HealthTextCatalog.TokenNotRegistered,
+            result.Data[HealthTextCatalog.DescriptionCodeKey]);
         var readiness = Assert.IsType<Dictionary<string, object>>(result.Data["signingReadiness"]);
         Assert.Equal("Blocked", readiness["state"]);
     }

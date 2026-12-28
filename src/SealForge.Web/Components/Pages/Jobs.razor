@@ -1969,7 +1969,11 @@ else
         IReadOnlyList<string>? entries)
     {
         if (entries is { Count: > 0 })
-            return Localizer["Jobs.Detail.InnerSelectionCount", entries.Count].Value;
+            return Localizer[
+                entries.Count == 1
+                    ? "Jobs.Detail.InnerSelectionCountSingular"
+                    : "Jobs.Detail.InnerSelectionCount",
+                entries.Count].Value;
         return extensions is { Count: > 0 }
             ? string.Join(", ", extensions)
             : Localizer["Jobs.NewJob.PackageOnly"].Value;

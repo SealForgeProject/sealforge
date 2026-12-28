@@ -54,7 +54,7 @@ public class AuditLogExportIntegrationTests : IAsyncLifetime
                     services.RemoveAll<DbContextOptions>();
 
                     var dbOptions = new DbContextOptionsBuilder<SealForgeDbContext>()
-                        .UseInMemoryDatabase($"audit-export-{Guid.NewGuid():N}")
+                        .UseSealForgeInMemoryDatabase($"audit-export-{Guid.NewGuid():N}")
                         .Options;
                     services.AddScoped<SealForgeDbContext>(_ =>
                         new SealForgeDbContext(dbOptions));

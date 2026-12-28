@@ -85,8 +85,9 @@ public class MfaState
 
     /// <summary>
     /// Consumes a matched time step only for the expected credential version and
-    /// protected value. Relational callers must use a database-guarded update;
-    /// this method supports the non-relational test-provider fallback.
+    /// protected value. ReplayStateVersion and LastAcceptedTimeStep are EF
+    /// concurrency tokens, so SaveChanges serializes concurrent consumers and
+    /// throws on a stale read.
     /// </summary>
     public bool TryConsumeTimeStep(
         Guid expectedReplayStateVersion,

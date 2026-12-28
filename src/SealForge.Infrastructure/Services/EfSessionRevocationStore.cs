@@ -21,48 +21,18 @@ public sealed class EfSessionRevocationStore(SealForgeDbContext db) : ISessionRe
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
 
         var now = DateTimeOffset.UtcNow;
-        await using var transaction = db.Database.IsRelational()
-            ? await db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
-        try
-        {
-            if (db.Database.IsRelational())
-            {
-                await db.RevokedSessions
-                    .Where(entry => entry.ExpiresAt <= now)
-                    .ExecuteDeleteAsync(cancellationToken);
-            }
-            else
-            {
-                var expired = await db.RevokedSessions
-                    .Where(entry => entry.ExpiresAt <= now)
-                    .ToListAsync(cancellationToken);
-                db.RevokedSessions.RemoveRange(expired);
-            }
+        var existing = await db.RevokedSessions.FindAsync([sessionId], cancellationToken);
+        var expired = await db.RevokedSessions
+            .Where(entry => entry.ExpiresAt <= now && entry.SessionId != sessionId)
+            .ToListAsync(cancellationToken);
 
-            var existing = await db.RevokedSessions.FindAsync([sessionId], cancellationToken);
-            if (existing is null)
-            {
-                db.RevokedSessions.Add(new RevokedSession(
-                    sessionId, userId, reason, now, expiresAt));
-            }
-            else
-            {
-                db.RevokedSessions.Remove(existing);
-                db.RevokedSessions.Add(new RevokedSession(
-                    sessionId, userId, reason, now, expiresAt));
-            }
+        db.RevokedSessions.RemoveRange(expired);
+        if (existing is not null)
+            db.RevokedSessions.Remove(existing);
 
-            await db.SaveChangesAsync(cancellationToken);
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
-        }
-        catch
-        {
-            if (transaction is not null)
-                await transaction.RollbackAsync(CancellationToken.None);
-            throw;
-        }
+        db.RevokedSessions.Add(new RevokedSession(
+            sessionId, userId, reason, now, expiresAt));
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<bool> IsRevokedAsync(

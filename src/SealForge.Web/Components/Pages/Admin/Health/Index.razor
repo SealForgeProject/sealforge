@@ -9,6 +9,7 @@
 @using SealForge.Application.Dtos
 @using SealForge.Application.Interfaces
 @using SealForge.Web.Auth
+@using SealForge.Web.Localization
 @using SealForge.Web.Services
 @attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
 @inject HealthSnapshotService HealthSnapshotService
@@ -282,7 +283,9 @@
             @if (_warnings is not null && !_warningsFailed)
             {
                 <MudChip T="string" Color="@GetWarningsChipColor()" Size="Size.Small">
-                    @Localizer["AdminHealth.NoticeCount", _warnings.Count]
+                    @(_warnings.Count == 1
+                        ? Localizer["AdminHealth.NoticeCountOne"].Value
+                        : Localizer["AdminHealth.NoticeCount", _warnings.Count].Value)
                 </MudChip>
             }
         </div>
@@ -348,7 +351,7 @@
                                         <code>@warning.Code</code>
                                     </MudText>
                                     <MudText Typo="Typo.body2">
-                                        @warning.Message
+                                        @Localizer.LocalizeServiceMessage(warning.Message)
                                     </MudText>
                                     <MudText Typo="Typo.caption" Class="mud-text-secondary">
                                         @Localizer["AdminHealth.ReportedAt", DisplayTimeZone.Format(warning.Timestamp)]
@@ -689,7 +692,9 @@
     }
 
     private string GetDescription(HealthReportEntry? entry) =>
-        entry?.Description ?? Localizer["AdminHealth.ComponentDataUnavailable"].Value;
+        entry is null
+            ? Localizer["AdminHealth.ComponentDataUnavailable"].Value
+            : HealthTextCatalog.LocalizeDescription(Localizer, entry.Value);
 
     private static string GetNeutralCardClass() =>
         "sf-health-card sf-health-card--neutral sf-health-card--equal";
@@ -715,7 +720,9 @@
     {
         var caCount = GetDataLong(TrustBundleEntry, "caCount");
         return caCount.HasValue
-            ? Localizer["AdminHealth.CaCountValue", caCount.Value].Value
+            ? Localizer[
+                caCount.Value == 1 ? "AdminHealth.CaCountValueOne" : "AdminHealth.CaCountValue",
+                caCount.Value].Value
             : Localizer["AdminHardwareToken.Status.Unavailable"].Value;
     }
 
@@ -1548,12 +1555,17 @@
         details.Add(new(Localizer["AdminHealth.TimestampUrl"].Value, GetDataString(TokenEntry, "timestampUrl")));
         var timestampError = GetDataString(TokenEntry, "timestampError");
         if (!string.IsNullOrWhiteSpace(timestampError))
-            details.Add(new(Localizer["AdminHealth.TimestampError"].Value, timestampError));
+            details.Add(new(Localizer["AdminHealth.TimestampError"].Value,
+                Localizer.LocalizeServiceMessage(timestampError) ?? timestampError));
         details.Add(new(Localizer["AdminHealth.LockedKeyAccess"].Value, GetLockedKeyAccessValue(lockedInstances)));
         details.Add(new(Localizer["AdminHealth.LastChecked"].Value, GetTokenLastCheckedLabel()));
 
         var inlineAlert = lockedInstances.Count > 0
-            ? Localizer["AdminHealth.LockedInstancesWarning", lockedInstances.Count].Value
+            ? Localizer[
+                lockedInstances.Count == 1
+                    ? "AdminHealth.LockedInstancesWarningOne"
+                    : "AdminHealth.LockedInstancesWarning",
+                lockedInstances.Count].Value
             : null;
 
         await ShowCardDetailsDialogAsync(
@@ -1587,7 +1599,7 @@
                     : string.IsNullOrWhiteSpace(module.FailureCode)
                         ? Localizer["Dashboard.Health.NotReported"].Value
                         : module.FailureCode,
-                loaded ? null : module.Reason));
+                loaded ? null : Localizer.LocalizeServiceMessage(module.Reason)));
         }
 
         var details = new List<DetailItem>

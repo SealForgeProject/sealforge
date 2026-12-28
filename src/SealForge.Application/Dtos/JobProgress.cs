@@ -16,7 +16,8 @@ public enum JobProgressStage
     Completed,
     Failed,
     Blocked,
-    Cancelled
+    Cancelled,
+    Expired
 }
 
 public enum NupkgInnerFileState
@@ -70,6 +71,7 @@ public static class JobProgressBuilder
         {
             SigningJobStatus.PendingApproval or SigningJobStatus.AwaitingPin => JobProgressStage.Waiting,
             SigningJobStatus.Cancelled => JobProgressStage.Cancelled,
+            SigningJobStatus.Expired => JobProgressStage.Expired,
             SigningJobStatus.BlockedByTokenState => JobProgressStage.Blocked,
             SigningJobStatus.Failed or SigningJobStatus.Rejected => JobProgressStage.Failed,
             SigningJobStatus.ReadyForDownload => JobProgressStage.Completed,
@@ -141,6 +143,8 @@ public static class JobProgressBuilder
             stage = JobProgressStage.Failed;
         else if (job.Status == SigningJobStatus.Cancelled)
             stage = JobProgressStage.Cancelled;
+        else if (job.Status == SigningJobStatus.Expired)
+            stage = JobProgressStage.Expired;
         else if (job.Status == SigningJobStatus.BlockedByTokenState)
             stage = JobProgressStage.Blocked;
 
@@ -150,7 +154,7 @@ public static class JobProgressBuilder
             .ToArray();
         var completed = files.Count(item => item.State == NupkgInnerFileState.Verified);
 
-        if (stage is JobProgressStage.Completed or JobProgressStage.Cancelled)
+        if (stage is JobProgressStage.Completed or JobProgressStage.Cancelled or JobProgressStage.Expired)
         {
             currentFile = null;
             currentAction = JobProgressAction.None;

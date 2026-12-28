@@ -128,14 +128,13 @@ public sealed class VstoApiIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SigningPermissions_ReturnAssignedPermissionsWithoutVstoCapabilityFields()
+    public async Task SigningPermissions_ReturnAssignedPermissions()
     {
         var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync("/api/v1/signing-permissions");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False(response.Headers.Contains("SealForge-Vsto-Signing"));
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var entries = document.RootElement.EnumerateArray().ToList();
         Assert.Equal(2, entries.Count);

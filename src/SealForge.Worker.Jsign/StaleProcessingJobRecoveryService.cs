@@ -20,6 +20,7 @@ public sealed class StaleProcessingJobRecoveryService(
     IVerificationTool verification,
     ISigningPermissionAuthorizationService permissions,
     ILogger<StaleProcessingJobRecoveryService> logger,
+    IDatabaseLockService databaseLocks,
     string? nupkgWorkspaceRoot = null)
 {
     private readonly string _nupkgWorkspaceRoot =
@@ -102,33 +103,6 @@ public sealed class StaleProcessingJobRecoveryService(
         DateTimeOffset nullLeaseCutoff,
         CancellationToken cancellationToken)
     {
-        var claimNow = DateTimeOffset.UtcNow;
-        var claimUntil = claimNow.AddMinutes(30);
-        if (db.Database.IsRelational())
-        {
-            var claimed = await db.SigningJobs
-                .Where(job =>
-                    job.Id == jobId &&
-                    job.Status == SigningJobStatus.Processing &&
-                    // A live recovery claim excludes other recoverers; a
-                    // crashed claim becomes reclaimable when it expires.
-                    (job.LeasedBy == null ||
-                     !job.LeasedBy.StartsWith(RecoveryLeasePrefix) ||
-                     (job.LeaseExpiresAt != null && job.LeaseExpiresAt <= now)) &&
-                    ((job.LeaseExpiresAt != null && job.LeaseExpiresAt <= now) ||
-                     (job.LeaseExpiresAt == null &&
-                      (job.LeasedAt ?? job.CreatedAt) <= nullLeaseCutoff)))
-                .ExecuteUpdateAsync(
-                    setters => setters
-                        .SetProperty(job => job.LeasedBy, recoveryOwner)
-                        .SetProperty(job => job.LeasedAt, claimNow)
-                        .SetProperty(job => job.LeaseExpiresAt, claimUntil),
-                    cancellationToken);
-            return claimed == 1;
-        }
-
-        // In-memory tests: the provider supports neither ExecuteUpdate nor
-        // multi-process updates, so the expiry check is sufficient.
         var candidate = await db.SigningJobs.SingleOrDefaultAsync(
             job => job.Id == jobId, cancellationToken);
         if (candidate is null || candidate.Status != SigningJobStatus.Processing)
@@ -141,8 +115,16 @@ public sealed class StaleProcessingJobRecoveryService(
             return false;
         if (!expired || !candidate.TryClaimExpiredLease(recoveryOwner, TimeSpan.FromMinutes(30)))
             return false;
-        await db.SaveChangesAsync(cancellationToken);
-        return true;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.Entry(candidate).State = EntityState.Detached;
+            return false;
+        }
     }
 
     private async Task<bool> RecoverJobAsync(
@@ -286,37 +268,31 @@ public sealed class StaleProcessingJobRecoveryService(
         // Lock the job row first so another recovery attempt cannot publish or
         // delete this job's output while this one is finalizing. The ownership
         // read after the lock is stable for the whole transaction.
-        await using var publishTransaction = db.Database.IsRelational()
-            ? await db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
-        string? outputReference = null;
-        if (publishTransaction is not null)
+        await using var publishTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await databaseLocks.LockSigningJobForUpdateAsync(db, job.Id, cancellationToken);
+        var dbLease = await db.SigningJobs
+            .AsNoTracking()
+            .Where(candidate => candidate.Id == job.Id)
+            .Select(candidate => new { candidate.Status, candidate.LeasedBy })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (dbLease is not { Status: SigningJobStatus.Processing } ||
+            !string.Equals(dbLease.LeasedBy, recoveryOwner, StringComparison.Ordinal))
         {
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $@"SELECT 1 FROM signing_jobs WHERE ""Id"" = {job.Id} FOR UPDATE",
-                cancellationToken);
-            var dbLease = await db.SigningJobs
-                .AsNoTracking()
-                .Where(candidate => candidate.Id == job.Id)
-                .Select(candidate => new { candidate.Status, candidate.LeasedBy })
-                .SingleOrDefaultAsync(cancellationToken);
-            if (dbLease is not { Status: SigningJobStatus.Processing } ||
-                !string.Equals(dbLease.LeasedBy, recoveryOwner, StringComparison.Ordinal))
-            {
-                logger.LogInformation(
-                    "Skipped recovered job {JobId}; its recovery claim was taken over.",
-                    job.Id);
-                await publishTransaction.RollbackAsync(cancellationToken);
-                return RecoveryOutcome.LostClaim;
-            }
-
-            await SigningAuthorizationLock.AcquireAsync(
-                db,
-                job.SigningAssignmentId,
-                job.TokenCertificateId,
-                job.RegisteredTokenId,
-                cancellationToken);
+            logger.LogInformation(
+                "Skipped recovered job {JobId}; its recovery claim was taken over.",
+                job.Id);
+            await publishTransaction.RollbackAsync(cancellationToken);
+            return RecoveryOutcome.LostClaim;
         }
+
+        await databaseLocks.AcquireSigningAuthorizationAsync(
+            db,
+            job.SigningAssignmentId,
+            job.TokenCertificateId,
+            job.RegisteredTokenId,
+            cancellationToken);
+
+        string? outputReference = null;
 
         outputReference = await storage.StoreForJobAsync(
             processingPath,
@@ -335,8 +311,7 @@ public sealed class StaleProcessingJobRecoveryService(
                 "The signing permission was revoked, changed or is unavailable.",
                 publishPermission.Error,
                 cancellationToken);
-            if (publishTransaction is not null)
-                await publishTransaction.CommitAsync(cancellationToken);
+            await publishTransaction.CommitAsync(cancellationToken);
             try
             {
                 if (outputReference is not null)
@@ -374,8 +349,7 @@ public sealed class StaleProcessingJobRecoveryService(
             ClientCorrelationId: job.ClientCorrelationId,
             Metadata: evidenceMetadata)));
         await db.SaveChangesAsync(cancellationToken);
-        if (publishTransaction is not null)
-            await publishTransaction.CommitAsync(cancellationToken);
+        await publishTransaction.CommitAsync(cancellationToken);
 
         try
         {

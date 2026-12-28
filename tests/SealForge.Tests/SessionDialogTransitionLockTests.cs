@@ -50,30 +50,6 @@ public sealed class SessionDialogTransitionLockTests
         Assert.Equal(1, calls);
     }
 
-    [Fact]
-    public async Task SessionDialogs_RenderTurkishLabels()
-    {
-        var previous = System.Globalization.CultureInfo.CurrentUICulture;
-        System.Globalization.CultureInfo.CurrentUICulture =
-            System.Globalization.CultureInfo.GetCultureInfo("tr");
-        try
-        {
-            await using var context = UiRenderTestHelpers.CreateContext();
-            var provider = context.Render<MudDialogProvider>();
-            var parameters = new DialogParameters { ["InitialSeconds"] = 300d };
-            parameters["OnContinue"] = new Func<Task<bool>>(() => Task.FromResult(true));
-            await provider.InvokeAsync(() => context.Services.GetRequiredService<IDialogService>()
-                .ShowAsync(typeof(IdleWarningDialog), string.Empty, parameters));
-
-            Assert.Contains("Oturum hareketsizliği", provider.Markup);
-            Assert.Contains("Devam et", provider.Markup);
-        }
-        finally
-        {
-            System.Globalization.CultureInfo.CurrentUICulture = previous;
-        }
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

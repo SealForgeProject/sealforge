@@ -1234,8 +1234,12 @@ public class ApiIntegrationTests : IAsyncLifetime
 
 internal class TestPermissiveRateLimiter : IApiClientRateLimiter
 {
-    public bool IsAllowed(Guid clientId) => true;
-    public void Reset(Guid clientId) { }
+    public ValueTask<ApiClientRateLimitDecision> AcquireAsync(
+        Guid clientId,
+        int maxRequests,
+        TimeSpan window,
+        CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(ApiClientRateLimitDecision.Allowed);
 }
 
 internal class TestArtifactStorage : IArtifactStorage

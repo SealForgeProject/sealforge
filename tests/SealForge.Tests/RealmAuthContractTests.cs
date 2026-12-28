@@ -297,7 +297,7 @@ public sealed class RealmAuthContractTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         return new SealForgeDbContext(options);
     }

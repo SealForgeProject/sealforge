@@ -77,16 +77,31 @@ else
                 else
                 {
                     <MudTextField @bind-Value="_currentPassword" Label="@Localizer["Profile.CurrentPasswordLabel"]"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  InputType="@(_showCurrentPassword ? InputType.Text : InputType.Password)"
+                                  Adornment="Adornment.End"
+                                  AdornmentIcon="@(_showCurrentPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                                  AdornmentAriaLabel="@(_showCurrentPassword ? Localizer["Common.HidePassword"].Value : Localizer["Common.ShowPassword"].Value)"
+                                  OnAdornmentClick="@((MouseEventArgs _) => _showCurrentPassword = !_showCurrentPassword)"
                                   Immediate="true" OnKeyDown="OnPasswordKeyDown" Class="mb-4"
                                   UserAttributes='PasswordManagerAttributes.Create()' />
                     <MudTextField @bind-Value="_newPassword" Label="@Localizer["Common.NewPassword"]"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  InputType="@(_showNewPassword ? InputType.Text : InputType.Password)"
+                                  Adornment="Adornment.End"
+                                  AdornmentIcon="@(_showNewPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                                  AdornmentAriaLabel="@(_showNewPassword ? Localizer["Common.HidePassword"].Value : Localizer["Common.ShowPassword"].Value)"
+                                  OnAdornmentClick="@((MouseEventArgs _) => _showNewPassword = !_showNewPassword)"
                                   Immediate="true"
                                   OnKeyDown="OnPasswordKeyDown" Class="mb-4"
                                   UserAttributes='PasswordManagerAttributes.Create()' />
                     <MudTextField @bind-Value="_confirmPassword" Label="@Localizer["Common.ConfirmNewPassword"]"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  InputType="@(_showConfirmPassword ? InputType.Text : InputType.Password)"
+                                  Adornment="Adornment.End"
+                                  AdornmentIcon="@(_showConfirmPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                                  AdornmentAriaLabel="@(_showConfirmPassword ? Localizer["Common.HidePassword"].Value : Localizer["Common.ShowPassword"].Value)"
+                                  OnAdornmentClick="@((MouseEventArgs _) => _showConfirmPassword = !_showConfirmPassword)"
                                   Immediate="true" OnKeyDown="OnPasswordKeyDown" Class="mb-4"
                                   UserAttributes='PasswordManagerAttributes.Create()' />
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
@@ -125,6 +140,9 @@ else
     private AccountProfile? _profile;
     private bool _isLoading = true;
     private bool _isChangingPassword;
+    private bool _showCurrentPassword;
+    private bool _showNewPassword;
+    private bool _showConfirmPassword;
     private string? _currentPassword;
     private string? _newPassword;
     private string? _confirmPassword;

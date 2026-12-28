@@ -58,7 +58,6 @@ public sealed class MigrationSafetyTests
     private static readonly string[] CurrentSchemaTables =
     [
         "access_events",
-        "active_rate_limit_blocks",
         "api_clients",
         "audit_events",
         "auth_realms",
@@ -67,6 +66,7 @@ public sealed class MigrationSafetyTests
         "mfa_states",
         "notifications",
         "password_reset_codes",
+        "rate_limit_entries",
         "recovery_codes",
         "registered_tokens",
         "revoked_sessions",
@@ -115,6 +115,7 @@ public sealed class MigrationSafetyTests
         "SealForge.Domain.Entities.AuthRealm",
         "SealForge.Domain.Entities.KeyAccessState",
         "SealForge.Domain.Entities.MfaState",
+        "SealForge.Domain.Entities.RateLimitEntry",
         "SealForge.Domain.Entities.RegisteredToken",
         "SealForge.Domain.Entities.SigningAssignment",
         "SealForge.Domain.Entities.SigningJob",
@@ -256,6 +257,11 @@ public sealed class MigrationSafetyTests
         // The pre-permissions schema is historic only; the snapshot must not
         // still map the obsolete signing_assignments table.
         Assert.DoesNotContain("ToTable(\"signing_assignments\"", snapshotContent);
+
+        // Rate-limit state is consolidated in rate_limit_entries; the old split
+        // tables live only in historical migrations.
+        Assert.DoesNotContain("ToTable(\"active_rate_limit_blocks\"", snapshotContent);
+        Assert.DoesNotContain("ToTable(\"api_client_rate_limit_entries\"", snapshotContent);
     }
 
     /// <summary>
@@ -385,6 +391,63 @@ public sealed class MigrationSafetyTests
     // ───────────────────────────────────────────────────────────────────
     // Helpers
     // ───────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ConsolidateRateLimitTablesMigration_PreservesExistingData()
+    {
+        await using var container = PostgreSqlFixture.CreateContainer();
+        await container.StartAsync();
+        var options = PostgreSqlFixture.CreateOptions(container.GetConnectionString());
+        await using var db = new SealForgeDbContext(options);
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261228172317_AddApiClientRateLimitEntries");
+
+        var clientId = Guid.NewGuid();
+        var until = TruncateToMicroseconds(DateTimeOffset.UtcNow.AddMinutes(5));
+        var requestedAt = TruncateToMicroseconds(DateTimeOffset.UtcNow.AddSeconds(-10));
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO api_clients ("Id", "Name", "KeyPrefix", "KeyHash", "Enabled", "CreatedAt")
+            VALUES ({clientId}, 'legacy-client', 'sf_test', 'hash-value', TRUE, now())
+            """);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO active_rate_limit_blocks ("Kind", "KeyNormalized", "Key", "FailureCount", "BlockedUntil")
+            VALUES ('LoginIp', '203.0.113.9', '203.0.113.9', 5, {until})
+            """);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO api_client_rate_limit_entries ("Id", "ApiClientId", "RequestedAt")
+            VALUES ({Guid.NewGuid()}, {clientId}, {requestedAt})
+            """);
+
+        await migrator.MigrateAsync();
+
+        var rows = await db.RateLimitEntries.AsNoTracking().ToListAsync();
+        Assert.Equal(2, rows.Count);
+        var block = Assert.Single(rows, row => row.ApiClientId == null);
+        Assert.Equal("LoginIp", block.Kind);
+        Assert.Equal("203.0.113.9", block.Key);
+        Assert.Equal(5, block.FailureCount);
+        Assert.Equal(until, block.BlockedUntil);
+        Assert.Null(block.RecordedAt);
+
+        var traffic = Assert.Single(rows, row => row.ApiClientId == clientId);
+        Assert.Equal(RateLimitEntry.ApiClientTrafficKind, traffic.Kind);
+        Assert.Equal(RateLimitEntry.NormalizeApiClientId(clientId), traffic.KeyNormalized);
+        Assert.Equal(requestedAt, traffic.RecordedAt);
+        Assert.Null(traffic.BlockedUntil);
+
+        var legacyTables = await db.Database
+            .SqlQuery<int>($"""
+                SELECT COUNT(*)::int AS "Value"
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                  AND table_name IN ('active_rate_limit_blocks', 'api_client_rate_limit_entries')
+                """)
+            .SingleAsync();
+        Assert.Equal(0, legacyTables);
+    }
+
+    private static DateTimeOffset TruncateToMicroseconds(DateTimeOffset value) =>
+        value.AddTicks(-(value.Ticks % 10));
 
     private static string FindRepositoryRoot()
     {

@@ -69,7 +69,7 @@ public interface IRateLimitEntry
 }
 
 /// <summary>Describes the kind of rate limit entry for unified admin listing.</summary>
-public enum RateLimitKind { LoginIp, LoginUsername, PasswordResetConsume, PasswordResetGenerate }
+public enum RateLimitKind { LoginIp, LoginUsername, PasswordResetConsume, PasswordResetGenerate, ApiClientTraffic }
 
 /// <summary>Type of blocked entry.</summary>
 public enum BlockedEntryType { Ip, Username }

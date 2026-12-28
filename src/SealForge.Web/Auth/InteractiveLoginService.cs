@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication;
@@ -78,8 +77,6 @@ public class InteractiveLoginService
     private readonly ISessionActivityStore? _sessionActivityStore;
 
     private const string RateLimitedFailureMessage = "Too many login attempts. Please try again later.";
-    private const string InMemoryProviderName = "Microsoft.EntityFrameworkCore.InMemory";
-    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> NonRelationalRecoveryCodeConsumptionLocks = new();
 
     /// <summary>
     /// Formats a rate-limit failure message with the remaining block time.
@@ -802,39 +799,32 @@ public class InteractiveLoginService
         AuthRealm realm,
         CancellationToken cancellationToken)
     {
-        // EF Core's InMemory provider does not implement ExecuteUpdate. Preserve
-        // deterministic unit-test behavior without weakening relational production
-        // semantics, where the guarded update below is the authoritative operation.
-        if (string.Equals(_db.Database.ProviderName, InMemoryProviderName, StringComparison.Ordinal))
-        {
-            return await ConsumeRecoveryCodeForInMemoryProviderAsync(
-                matchedCode,
-                user,
-                realm,
-                cancellationToken);
-        }
-
-        // A non-relational provider cannot make this one-time-use operation safe
-        // across application instances, so fail closed rather than issuing access.
-        if (!_db.Database.IsRelational())
-        {
-            return false;
-        }
-
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var usedAt = DateTimeOffset.UtcNow;
-            var consumed = await _db.RecoveryCodes
-                .Where(code =>
+            var currentCode = await _db.RecoveryCodes.SingleOrDefaultAsync(
+                code =>
                     code.Id == matchedCode.Id &&
                     code.UserId == user.Id &&
-                    code.UsedAt == null)
-                .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(code => code.UsedAt, (DateTimeOffset?)usedAt),
-                    cancellationToken);
-            if (consumed != 1)
+                    code.UsedAt == null,
+                cancellationToken);
+            if (currentCode is null)
             {
+                await transaction.RollbackAsync(CancellationToken.None);
+                return false;
+            }
+
+            // UsedAt is a concurrency token, so SaveChanges is an atomic
+            // compare-and-set even across application instances.
+            currentCode.MarkUsed();
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _db.Entry(currentCode).State = EntityState.Detached;
+                await transaction.RollbackAsync(CancellationToken.None);
                 return false;
             }
 
@@ -848,41 +838,6 @@ public class InteractiveLoginService
         {
             await transaction.RollbackAsync(CancellationToken.None);
             throw;
-        }
-    }
-
-    private async Task<bool> ConsumeRecoveryCodeForInMemoryProviderAsync(
-        RecoveryCode matchedCode,
-        User user,
-        AuthRealm realm,
-        CancellationToken cancellationToken)
-    {
-        var consumptionLock = NonRelationalRecoveryCodeConsumptionLocks.GetOrAdd(
-            matchedCode.Id,
-            _ => new SemaphoreSlim(1, 1));
-        await consumptionLock.WaitAsync(cancellationToken);
-        try
-        {
-            var currentCode = await _db.RecoveryCodes.SingleOrDefaultAsync(
-                code =>
-                    code.Id == matchedCode.Id &&
-                    code.UserId == user.Id &&
-                    code.UsedAt == null,
-                cancellationToken);
-            if (currentCode == null)
-            {
-                return false;
-            }
-
-            currentCode.MarkUsed();
-            await StartMfaReenrollmentAndRotateSecurityStampAsync(user, cancellationToken);
-            await _db.SaveChangesAsync(cancellationToken);
-            await RecordRecoverySuccessAsync(user, realm, cancellationToken);
-            return true;
-        }
-        finally
-        {
-            consumptionLock.Release();
         }
     }
 

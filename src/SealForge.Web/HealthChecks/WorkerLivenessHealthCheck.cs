@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SealForge.Domain.Enums;
 using SealForge.Infrastructure.Persistence;
+using SealForge.Web.Localization;
 
 namespace SealForge.Web.HealthChecks;
 
@@ -55,11 +56,13 @@ public sealed class WorkerLivenessHealthCheck : IHealthCheck
             {
                 ["activeLeases"] = activeLeases,
                 ["staleLeases"] = staleLeases.Count,
-                ["lastHeartbeat"] = lastLeaseAt?.ToString("O") ?? string.Empty
+                ["lastHeartbeat"] = lastLeaseAt?.ToString("O") ?? string.Empty,
+                [HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.WorkerIdle
             };
 
             if (staleLeases.Count > 0)
             {
+                data[HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.WorkerLeasesExpired;
                 return HealthCheckResult.Degraded(
                     "One or more worker leases have expired; worker may be unresponsive.",
                     data: data);
@@ -67,6 +70,7 @@ public sealed class WorkerLivenessHealthCheck : IHealthCheck
 
             if (activeLeases > 0)
             {
+                data[HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.WorkerActiveLeases;
                 return HealthCheckResult.Healthy(
                     "Worker is running with active leases.",
                     data: data);
@@ -87,7 +91,8 @@ public sealed class WorkerLivenessHealthCheck : IHealthCheck
                 exception: exception,
                 data: new Dictionary<string, object>
                 {
-                    ["errorType"] = exception.GetType().Name
+                    ["errorType"] = exception.GetType().Name,
+                    [HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.WorkerLivenessUnavailable
                 });
         }
     }

@@ -361,7 +361,7 @@ public sealed class AdminSigningAssignmentManagementServiceTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"SigningAssignmentManagement-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"SigningAssignmentManagement-{Guid.NewGuid()}")
             .Options;
         return new SealForgeDbContext(options);
     }
@@ -371,7 +371,8 @@ public sealed class AdminSigningAssignmentManagementServiceTests
         AdminActionAuthorization authorization,
         IAuditService auditService) =>
         new(db, new StubAdminActionAuthorizationService(authorization),
-            new StubSessionAuthorizationGuard(), auditService, new StubCertificateKeyVerifier());
+            new StubSessionAuthorizationGuard(), auditService, new StubCertificateKeyVerifier(),
+            new TestDatabaseLockService());
 
     /// <summary>
     /// Seeds one real enrolled token and code-signing certificate (real X.509 DER)

@@ -145,7 +145,7 @@ public sealed class InteractiveLoginRecoveryCodeRateLimitTests
         out string recoveryCodeValue)
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         var db = new SealForgeDbContext(options);
 

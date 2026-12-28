@@ -325,7 +325,7 @@ public class HealthEndpointIntegrationTests
     {
         // Factory with a tight rate limit: 2 requests per 60s
         var (factory, healthKey, _) = CreateFactoryWithApiKeys(
-            allHealthy: true, maxRequests: 2, windowSeconds: 60);
+            allHealthy: true, maxRequests: 2);
         await factory.Services.GetRequiredService<IRuntimeConfigurationService>()
             .RefreshAsync();
         using var client = factory.CreateClient();
@@ -368,7 +368,7 @@ public class HealthEndpointIntegrationTests
                     // ── Use InMemory database so tests don't need PostgreSQL ──
                     services.RemoveAll<SealForgeDbContext>();
                     var dbOptions = new DbContextOptionsBuilder<SealForgeDbContext>()
-                        .UseInMemoryDatabase($"health-test-{Guid.NewGuid():N}")
+                        .UseSealForgeInMemoryDatabase($"health-test-{Guid.NewGuid():N}")
                         .Options;
                     services.AddScoped(_ => new SealForgeDbContext(dbOptions));
 
@@ -419,7 +419,6 @@ public class HealthEndpointIntegrationTests
             bool allHealthy = false,
             Dictionary<string, HealthStatus>? componentStatuses = null,
             int maxRequests = 100,
-            int windowSeconds = 60,
             Dictionary<string, Dictionary<string, object>>? componentData = null)
     {
         componentStatuses ??= new Dictionary<string, HealthStatus>();
@@ -448,7 +447,7 @@ public class HealthEndpointIntegrationTests
                     // ── Use InMemory database ──
                     services.RemoveAll<SealForgeDbContext>();
                     var dbOptions = new DbContextOptionsBuilder<SealForgeDbContext>()
-                        .UseInMemoryDatabase($"health-test-{Guid.NewGuid():N}")
+                        .UseSealForgeInMemoryDatabase($"health-test-{Guid.NewGuid():N}")
                         .Options;
                     services.AddScoped(_ => new SealForgeDbContext(dbOptions));
 
@@ -456,10 +455,10 @@ public class HealthEndpointIntegrationTests
                     services.RemoveAll<IAuditService>();
                     services.AddSingleton<IAuditService, StubAuditService>();
 
-                    // ── Override rate limiter for rate-limit tests ──
+                    // ── Fixed-limit limiter for /health 429 contract tests ──
                     services.RemoveAll<IApiClientRateLimiter>();
                     services.AddSingleton<IApiClientRateLimiter>(
-                        new InMemoryApiClientRateLimiter(maxRequests, windowSeconds));
+                        new FixedLimitRateLimiter(maxRequests));
 
                     // ── Replace health checks with stubs ──
                     services.RemoveAll<IHealthCheck>();
@@ -543,6 +542,20 @@ public class HealthEndpointIntegrationTests
                     ["stub"] = true
                 }));
         }
+    }
+
+    private sealed class FixedLimitRateLimiter(int maxRequests) : IApiClientRateLimiter
+    {
+        private int _accepted;
+
+        public ValueTask<ApiClientRateLimitDecision> AcquireAsync(
+            Guid clientId,
+            int requestedMaxRequests,
+            TimeSpan window,
+            CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Interlocked.Increment(ref _accepted) <= maxRequests
+                ? ApiClientRateLimitDecision.Allowed
+                : new ApiClientRateLimitDecision(false, TimeSpan.FromSeconds(1)));
     }
 
     private sealed class StubAuditService : IAuditService

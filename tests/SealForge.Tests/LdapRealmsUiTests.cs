@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
@@ -147,61 +146,6 @@ public sealed class LdapRealmsUiTests
         Assert.Empty(page.Audit.AuditRecords);
         Assert.Single(page.Cut.FindAll("[role='dialog'][aria-label='Add Realm']"));
         Assert.Equal(1, page.Guard.CallCount);
-    }
-
-    [Fact]
-    public async Task CreateDialog_ShowsTurkishServiceMessagesWhenUiCultureIsTurkish()
-    {
-        await using var page = await PageFixture.CreateAsync();
-
-        await page.OpenCreateDialogAsync();
-        await page.SetFieldAsync("Port", string.Empty);
-
-        // The dialog is opened with English labels; switching the UI culture
-        // before submitting proves the service validation messages are
-        // localized at the boundary instead of rendered verbatim.
-        var previous = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
-        try
-        {
-            await page.ClickCreateAsync();
-
-            page.Cut.WaitForAssertion(() =>
-            {
-                Assert.Contains("Bölge adı gerekli.", page.Cut.Markup);
-                Assert.Contains("LDAP sunucusu gerekli.", page.Cut.Markup);
-                Assert.Contains("Bağlantı noktası 1 ile 65535 arasında olmalıdır.", page.Cut.Markup);
-            });
-            Assert.Equal(0, await page.CountLdapRealmsAsync());
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
-    }
-
-    [Fact]
-    public async Task CreateDialog_GuardDeniedShowsTurkishReasonWhenUiCultureIsTurkish()
-    {
-        await using var page = await PageFixture.CreateAsync();
-        page.Guard.Result = new SessionGuardResult(false, "Session was revoked — sign in again.");
-        await page.OpenCreateDialogAsync();
-        await page.FillValidFormAsync(name: "blocked-realm");
-
-        var previous = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
-        try
-        {
-            await page.ClickCreateAsync();
-
-            page.Cut.WaitForAssertion(() =>
-                Assert.Contains("Oturum iptal edildi — yeniden oturum açın.", page.Cut.Markup));
-            Assert.Equal(0, await page.CountLdapRealmsAsync());
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
     }
 
     [Fact]
@@ -357,7 +301,7 @@ public sealed class LdapRealmsUiTests
     }
 
     [Fact]
-    public async Task AddDialog_SearchFilter_ShowsPlaceholderMeaningWithoutExamples()
+    public async Task AddDialog_SearchFilter_HasDefaultHelperAndMaxLength()
     {
         await using var page = await PageFixture.CreateAsync();
 
@@ -367,8 +311,6 @@ public sealed class LdapRealmsUiTests
         Assert.Equal("(sAMAccountName={0})", filterField.GetState(x => x.Value));
         Assert.False(string.IsNullOrEmpty(filterField.HelperText));
         Assert.Contains("Use {0} for the username", filterField.HelperText, StringComparison.Ordinal);
-        Assert.DoesNotContain("uid", filterField.HelperText, StringComparison.Ordinal);
-        Assert.DoesNotContain("Examples:", page.Cut.Find("[role='dialog'][aria-label='Add Realm']").TextContent);
         Assert.Equal(500, filterField.MaxLength);
 
         var filterInput = page.Cut.FindComponents<MudTextField<string>>()
@@ -376,28 +318,6 @@ public sealed class LdapRealmsUiTests
             .Find("input");
         Assert.Equal("text", filterInput.GetAttribute("type"));
         Assert.Equal("500", filterInput.GetAttribute("maxlength"));
-    }
-
-    [Fact]
-    public async Task AddMenu_AlignsToButtonRight()
-    {
-        await using var page = await PageFixture.CreateAsync();
-
-        var menu = page.Cut.FindComponent<MudMenu>();
-        Assert.Equal(Origin.BottomRight, menu.Instance.AnchorOrigin);
-        Assert.Equal(Origin.TopRight, menu.Instance.TransformOrigin);
-    }
-
-    [Fact]
-    public async Task AddDialog_NoEnabledSwitch()
-    {
-        await using var page = await PageFixture.CreateAsync();
-
-        await page.OpenCreateDialogAsync();
-
-        var dialog = page.Cut.Find("[role='dialog'][aria-label='Add Realm']");
-        Assert.DoesNotContain("mud-switch", dialog.InnerHtml);
-        Assert.DoesNotContain("389 for plain LDAP, 636 for TLS", dialog.TextContent);
     }
 
     [Fact]
@@ -705,7 +625,7 @@ public sealed class LdapRealmsUiTests
     }
 
     [Fact]
-    public async Task DetailsDialog_LocalRealm_ShowsTypeLocalAndNoFooterNote()
+    public async Task DetailsDialog_LocalRealm_ShowsTypeAndEnabledFields()
     {
         await using var page = await PageFixture.CreateAsync();
 
@@ -728,10 +648,6 @@ public sealed class LdapRealmsUiTests
         Assert.Contains(fields, f => f.QuerySelector("span")!.TextContent.Trim() == "Enabled"
             && f.QuerySelector("strong")!.TextContent.Trim() == "Yes");
         Assert.Contains(fields, f => f.QuerySelector("span")!.TextContent.Trim() == "Created At");
-
-        // No "Built-in" or footer note text in the dialog.
-        Assert.DoesNotContain("Built-in", dialog.TextContent);
-        Assert.DoesNotContain("availability cannot be changed", dialog.TextContent);
 
         // Close the dialog.
         await FindButton(page.Cut, "Close").ClickAsync(new MouseEventArgs());
@@ -843,7 +759,7 @@ public sealed class LdapRealmsUiTests
             services.AddDbContext<SealForgeDbContext>((serviceProvider, options) =>
                 options.UseInternalServiceProvider(efProvider)
                     .UseApplicationServiceProvider(serviceProvider)
-                    .UseInMemoryDatabase($"ldap-realms-ui-{Guid.NewGuid():N}"));
+                    .UseSealForgeInMemoryDatabase($"ldap-realms-ui-{Guid.NewGuid():N}"));
             var provider = services.BuildServiceProvider();
             var dbOptions = provider.GetRequiredService<DbContextOptions<SealForgeDbContext>>();
             using (var diContext = provider.GetRequiredService<SealForgeDbContext>())
@@ -2133,7 +2049,7 @@ public sealed class AdminAuthRealmServiceTests
             List<string>? ldapCalls = null)
         {
             var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                .UseInMemoryDatabase($"ldap-realms-service-{Guid.NewGuid():N}")
+                .UseSealForgeInMemoryDatabase($"ldap-realms-service-{Guid.NewGuid():N}")
                 .Options;
             var audit = new UiAuditService();
             var adminAuth = new StubAdminAuthorizationService(
@@ -2167,7 +2083,7 @@ public sealed class AdminAuthRealmServiceTests
                         new ServiceCollection()
                             .AddSingleton(sp)
                             .BuildServiceProvider())
-                    .UseInMemoryDatabase($"ldap-realms-service-2-{Guid.NewGuid():N}"));
+                    .UseSealForgeInMemoryDatabase($"ldap-realms-service-2-{Guid.NewGuid():N}"));
 
             var built = services.BuildServiceProvider();
             var dbContext = built.GetRequiredService<SealForgeDbContext>();

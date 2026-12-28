@@ -140,7 +140,7 @@ public sealed class UserLifecyclePostgreSqlTests : IAsyncLifetime
             IsMfaAuthenticated = true,
             IsMfaFresh = true,
             AdminUserId = adminId.ToString()
-        }), new StubSessionAuthorizationGuard(), audit, sessions, resolver);
+        }), new StubSessionAuthorizationGuard(), audit, sessions, new PostgresDatabaseLockService(), resolver);
 
     private sealed class FailingAuditService : IAuditService
     {

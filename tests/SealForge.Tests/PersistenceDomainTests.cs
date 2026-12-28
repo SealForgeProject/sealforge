@@ -511,7 +511,7 @@ public class EfModelNoPinPropertyTests
     public async Task DbContext_Model_PersistsPolicyBooleanButNoPinSecretColumn()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase("test-no-pin")
+            .UseSealForgeInMemoryDatabase("test-no-pin")
             .Options;
 
         await using var context = new SealForgeDbContext(options);
@@ -817,7 +817,7 @@ public class MfaStateTests
     public async Task MfaState_DbModel_DoesNotContainSecretOrPin()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase("test-mfa-no-secret")
+            .UseSealForgeInMemoryDatabase("test-mfa-no-secret")
             .Options;
 
         await using var context = new SealForgeDbContext(options);
@@ -839,7 +839,7 @@ public class MfaStateTests
     public async Task MfaState_IsRegisteredInDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase("test-mfa-exists")
+            .UseSealForgeInMemoryDatabase("test-mfa-exists")
             .Options;
 
         await using var context = new SealForgeDbContext(options);
@@ -1081,7 +1081,7 @@ public class SigningAssignmentConcurrencyModelTests
     public async Task Revision_IsAConcurrencyToken()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"SigningAssignmentConcurrency-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"SigningAssignmentConcurrency-{Guid.NewGuid()}")
             .Options;
         await using var context = new SealForgeDbContext(options);
 
@@ -1097,7 +1097,7 @@ public class SigningAssignmentConcurrencyModelTests
     public async Task SigningJobCompletionMetadata_IsNotPersisted()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"SigningJobCompletion-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"SigningJobCompletion-{Guid.NewGuid()}")
             .Options;
         await using var context = new SealForgeDbContext(options);
 

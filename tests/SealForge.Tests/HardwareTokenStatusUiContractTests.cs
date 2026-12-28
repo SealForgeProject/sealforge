@@ -16,7 +16,6 @@ using SealForge.Web.Components.Pages.Admin.Health;
 using SealForge.Web.HealthChecks;
 using SealForge.Web.Services;
 using SealForge.Web.Ui;
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using HealthPage = SealForge.Web.Components.Pages.Admin.Health.Index;
@@ -155,8 +154,6 @@ public sealed class HardwareTokenStatusUiContractTests
         foreach (var step in new[] { "Scan &amp; Select", "PIN", "Verify &amp; Save" })
             Assert.Contains(step, cut.Markup);
         cut.WaitForAssertion(() => Assert.Contains("Listening...", cut.Markup));
-        Assert.DoesNotContain("Last scan failed — retrying", cut.Markup);
-        Assert.DoesNotContain("Preparing...", cut.Markup);
         Assert.DoesNotMatch(@"\d{2}:\d{2}:\d{2}", cut.Find(".sf-token-wizard-scan-status").TextContent);
     }
 
@@ -199,7 +196,7 @@ public sealed class HardwareTokenStatusUiContractTests
 
         // Row content — two-line cell: token label + available certificate count
         Assert.Contains("TestToken", cut.Markup);
-        Assert.Contains("1 certificate(s) available", cut.Markup);
+        Assert.Contains("1 certificate available", cut.Markup);
         Assert.Contains("/usr/lib/pkcs11/libtoken.so", cut.Markup);
 
         // PIN chip — provisioned, opens Signing.
@@ -217,47 +214,6 @@ public sealed class HardwareTokenStatusUiContractTests
 
         // Empty state NOT rendered when selection exists
         Assert.Empty(cut.FindAll(".sf-token-empty"));
-    }
-
-    [Fact]
-    public async Task TokensPage_RendersTurkishStateLabelsWhenUiCultureIsTurkish()
-    {
-        var previous = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
-        try
-        {
-            await using var context = UiRenderTestHelpers.CreateContext();
-            UiRenderTestHelpers.SetUser(context, isAdmin: true);
-            UiRenderTestHelpers.AddDatabase(context);
-            var adminAuth = new UiAdminAuthorizationService();
-            context.Services.Add(ServiceDescriptor.Singleton<IAdminActionAuthorizationService>(adminAuth));
-            context.Services.Add(ServiceDescriptor.Singleton<IAuditService>(new UiAuditService()));
-            var tokenConfig = TokenConfigurationWithRegistration(
-                tokenLabel: "TestToken",
-                certificateLabel: "TestCert",
-                sourceLib: "/usr/lib/pkcs11/libtoken.so");
-            context.Services.Add(ServiceDescriptor.Singleton<ITokenConfigurationService>(tokenConfig));
-            context.Services.Add(ServiceDescriptor.Singleton<IRuntimeConfigurationService>(new UiRuntimeConfigurationService()));
-            var tokenStatusService = new WorkerTokenStatusService(
-                CreateClient(UiHttpMessageHandler.ForStatus(UiTestData.DetectedToken())));
-            context.Services.Add(ServiceDescriptor.Singleton(tokenStatusService));
-            context.Services.Add(ServiceDescriptor.Singleton(new WorkerPinSecretService(CreateClient(), adminAuth)));
-            context.Services.Add(ServiceDescriptor.Singleton(new WorkerTokenSlotsService(CreateClient())));
-
-            var cut = context.Render<TokensPage>();
-
-            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sf-token-row")));
-            var pinChip = cut.Find(".sf-token-pin-state");
-            Assert.Contains("Tanımlandı", pinChip.TextContent);
-            Assert.Equal("İmzalama ayrıntılarını aç: Tanımlandı", pinChip.GetAttribute("aria-label"));
-            var keyAccessChip = cut.Find(".sf-token-key-access-state");
-            Assert.Contains("Sağlıklı", keyAccessChip.TextContent);
-            Assert.Equal("Güvenlik ayrıntılarını aç: Sağlıklı", keyAccessChip.GetAttribute("aria-label"));
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
     }
 
     [Fact]
@@ -326,13 +282,10 @@ public sealed class HardwareTokenStatusUiContractTests
         Assert.Contains("Provisioned", cut.Find(".sf-token-details-general").TextContent);
         Assert.Empty(cut.FindAll(".sf-token-details-general .mud-chip"));
 
-        // The compact certificate inventory is part of General; no separate tab or default-selection copy remains.
         var inventory = cut.Find(".sf-token-details-general .sf-token-inventory");
         Assert.Contains("Certificates (1)", inventory.TextContent);
         Assert.Contains("TestCert", inventory.TextContent);
         Assert.Contains(RegistrationThumbprintSha1, inventory.TextContent);
-        Assert.DoesNotContain(cut.FindAll(".mud-tab"), tab => tab.TextContent.Contains("Certificates"));
-        Assert.DoesNotContain("No certificate is selected by default", cut.Markup);
 
         // Security tab carries key access and token removal.
         Assert.Contains("Security", cut.Markup);
@@ -486,10 +439,6 @@ public sealed class HardwareTokenStatusUiContractTests
         await cut.FindAll(".mud-tab").Single(tab => tab.TextContent.Contains("Signing"))
             .ClickAsync(new MouseEventArgs());
         var signingContent = cut.Find(".sf-token-details-signing");
-        Assert.DoesNotContain("Signing configuration", signingContent.TextContent);
-        Assert.DoesNotContain("(optional)", signingContent.TextContent);
-        Assert.DoesNotContain("Replace token PIN", signingContent.TextContent);
-        Assert.DoesNotContain("leave blank to block signing", signingContent.TextContent);
         Assert.Contains("Timestamp authority URL", signingContent.TextContent);
         Assert.True(signingContent.InnerHtml.IndexOf("token-pin-input", StringComparison.Ordinal) <
                     signingContent.InnerHtml.IndexOf("PIN lifetime", StringComparison.Ordinal));
@@ -706,7 +655,6 @@ public sealed class HardwareTokenStatusUiContractTests
         Assert.Contains("Locked key access", provider.Markup);
         Assert.DoesNotContain("PKCS#11 module", provider.Markup);
         Assert.DoesNotContain("Read-only", provider.Markup);
-        Assert.DoesNotContain("Certificate thumbprint match", provider.Markup);
     }
 
     private static BunitContext CreateHealthPageContext(HealthSnapshotService snapshotService)

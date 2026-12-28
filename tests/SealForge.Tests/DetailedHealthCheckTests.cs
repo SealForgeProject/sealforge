@@ -7,6 +7,7 @@ using SealForge.Domain.Entities;
 using SealForge.Domain.Enums;
 using SealForge.Infrastructure.Persistence;
 using SealForge.Web.HealthChecks;
+using SealForge.Web.Localization;
 
 namespace SealForge.Tests;
 
@@ -26,6 +27,9 @@ public class DetailedHealthCheckTests
 
         Assert.Equal(HealthStatus.Healthy, result.Status);
         Assert.Equal("Npgsql", result.Data["provider"]);
+        Assert.Equal(
+            HealthTextCatalog.PostgresHealthy,
+            result.Data[HealthTextCatalog.DescriptionCodeKey]);
     }
 
     [Fact]
@@ -46,6 +50,9 @@ public class DetailedHealthCheckTests
         Assert.Equal(HealthStatus.Healthy, result.Status);
         Assert.Equal(1, result.Data["activeLeases"]);
         Assert.Equal(0, result.Data["staleLeases"]);
+        Assert.Equal(
+            HealthTextCatalog.WorkerActiveLeases,
+            result.Data[HealthTextCatalog.DescriptionCodeKey]);
     }
 
     [Fact]
@@ -67,6 +74,9 @@ public class DetailedHealthCheckTests
         Assert.Equal(HealthStatus.Degraded, result.Status);
         Assert.Equal(0, result.Data["activeLeases"]);
         Assert.Equal(1, result.Data["staleLeases"]);
+        Assert.Equal(
+            HealthTextCatalog.WorkerLeasesExpired,
+            result.Data[HealthTextCatalog.DescriptionCodeKey]);
     }
 
     [Fact]
@@ -116,7 +126,7 @@ public class DetailedHealthCheckTests
     {
         var services = new ServiceCollection();
         var databaseName = $"DetailedHealthChecks-{Guid.NewGuid():N}";
-        services.AddDbContext<SealForgeDbContext>(options => options.UseInMemoryDatabase(databaseName));
+        services.AddDbContext<SealForgeDbContext>(options => options.UseSealForgeInMemoryDatabase(databaseName));
         var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<SealForgeDbContext>().Database.EnsureCreated();

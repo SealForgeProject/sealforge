@@ -162,10 +162,11 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             var systemLimit = _runtimeConfiguration?.Current.ApiRateLimitRequestsPerMinute
                 ?? RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault;
             var effectiveLimit = matchedClient.ResolveRequestsPerMinute(systemLimit, out _);
-            var rateLimitDecision = _rateLimiter.Acquire(
+            var rateLimitDecision = await _rateLimiter.AcquireAsync(
                 matchedClient.Id,
                 effectiveLimit,
-                TimeSpan.FromSeconds(RuntimeConfigurationDefaults.ApiRateLimitWindowSeconds));
+                TimeSpan.FromSeconds(RuntimeConfigurationDefaults.ApiRateLimitWindowSeconds),
+                Context.RequestAborted);
             if (!rateLimitDecision.IsAllowed)
             {
                 var retryAfterSeconds = Math.Max(

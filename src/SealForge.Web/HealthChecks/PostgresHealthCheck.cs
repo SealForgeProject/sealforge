@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using SealForge.Infrastructure.Persistence;
+using SealForge.Web.Localization;
 
 namespace SealForge.Web.HealthChecks;
 
@@ -42,14 +43,16 @@ public sealed class NpgsqlHealthCheck : IHealthCheck
                     "PostgreSQL connection could not be established.",
                     data: new Dictionary<string, object>
                     {
-                        ["provider"] = "Npgsql"
+                        ["provider"] = "Npgsql",
+                        [HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.PostgresConnectionFailed
                     });
             }
 
             // Connection is healthy — optionally inspect pgdata volume
             var data = new Dictionary<string, object>
             {
-                ["provider"] = "Npgsql"
+                ["provider"] = "Npgsql",
+                [HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.PostgresHealthy
             };
 
             if (!string.IsNullOrWhiteSpace(_diskOptions.PgDataPath))
@@ -69,6 +72,12 @@ public sealed class NpgsqlHealthCheck : IHealthCheck
 
                     if (usedFraction >= _diskOptions.DegradedUsageThreshold)
                     {
+                        data[HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.PostgresDataVolumeHigh;
+                        data[HealthTextCatalog.DescriptionArgumentsKey] = new object[]
+                        {
+                            usedPercentage,
+                            Math.Round(_diskOptions.DegradedUsageThreshold * 100d)
+                        };
                         return HealthCheckResult.Degraded(
                             $"PostgreSQL data volume usage is at {usedPercentage}% (threshold {_diskOptions.DegradedUsageThreshold * 100:0}%).",
                             data: data);
@@ -97,7 +106,8 @@ public sealed class NpgsqlHealthCheck : IHealthCheck
                 data: new Dictionary<string, object>
                 {
                     ["provider"] = "Npgsql",
-                    ["errorType"] = exception.GetType().Name
+                    ["errorType"] = exception.GetType().Name,
+                    [HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.PostgresCheckFailed
                 });
         }
     }

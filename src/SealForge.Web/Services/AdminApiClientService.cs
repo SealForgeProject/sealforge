@@ -61,19 +61,22 @@ public sealed class AdminApiClientService
     private readonly IAdminActionAuthorizationService _authorizationService;
     private readonly ISessionAuthorizationGuard _sessionGuard;
     private readonly IAuditService _auditService;
+    private readonly IDatabaseLockService _databaseLocks;
 
     public AdminApiClientService(
         SealForgeDbContext db,
         IApiKeyCredentialService credentialService,
         IAdminActionAuthorizationService authorizationService,
         ISessionAuthorizationGuard sessionGuard,
-        IAuditService auditService)
+        IAuditService auditService,
+        IDatabaseLockService databaseLocks)
     {
         _db = db;
         _credentialService = credentialService;
         _authorizationService = authorizationService;
         _sessionGuard = sessionGuard;
         _auditService = auditService;
+        _databaseLocks = databaseLocks;
     }
 
     /// <summary>
@@ -399,25 +402,14 @@ public sealed class AdminApiClientService
             (patch.OwnerUserId is not Guid requestedOwnerId || requestedOwnerId == Guid.Empty))
             return ApiClientSettingsUpdateResult.Failure(OwnerAssignmentError);
 
-        await using var transaction = _db.Database.IsRelational()
-            ? await _db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            if (_db.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
-            {
-                // Serialize patches on the client row so the expected-value
-                // checks and the write are one atomic decision per field.
-                await _db.Database.ExecuteSqlInterpolatedAsync(
-                    $"SELECT 1 FROM api_clients WHERE \"Id\" = {clientId} AND \"DeletedAt\" IS NULL FOR UPDATE",
-                    cancellationToken);
-                if (patch.OwnerChanged)
-                {
-                    await _db.Database.ExecuteSqlInterpolatedAsync(
-                        $"SELECT 1 FROM users WHERE \"Id\" = {patch.OwnerUserId!.Value} AND \"Enabled\" = TRUE FOR SHARE",
-                        cancellationToken);
-                }
-            }
+            // Serialize patches on the client row so the expected-value
+            // checks and the write are one atomic decision per field.
+            await _databaseLocks.LockApiClientForUpdateAsync(_db, clientId, cancellationToken);
+            if (patch.OwnerChanged)
+                await _databaseLocks.LockUserForShareAsync(_db, patch.OwnerUserId!.Value, cancellationToken);
 
             var current = await _db.ApiClients.AsNoTracking()
                 .SingleOrDefaultAsync(c => c.Id == clientId && c.DeletedAt == null, cancellationToken);
@@ -520,22 +512,18 @@ public sealed class AdminApiClientService
                     }),
                     cancellationToken);
             }
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return ApiClientSettingsUpdateResult.Success(true);
         }
         catch
         {
-            if (transaction is not null)
+            try
             {
-                try
-                {
-                    await transaction.RollbackAsync(CancellationToken.None);
-                }
-                catch
-                {
-                }
+                await transaction.RollbackAsync(CancellationToken.None);
+            }
+            catch
+            {
             }
             _db.ChangeTracker.Clear();
             throw;
@@ -724,20 +712,16 @@ public sealed class AdminApiClientService
     /// </summary>
     private async Task SaveWithAuditAsync(AuditRecord record, CancellationToken cancellationToken)
     {
-        await using var transaction = _db.Database.IsRelational()
-            ? await _db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             await _db.SaveChangesAsync(cancellationToken);
             await _auditService.RecordAuditAsync(record, cancellationToken);
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch
         {
-            if (transaction is not null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             _db.ChangeTracker.Clear();
             throw;
         }

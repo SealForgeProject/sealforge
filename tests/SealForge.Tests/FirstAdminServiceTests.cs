@@ -121,7 +121,7 @@ public sealed class FirstAdminServiceTests
     private static SealForgeDbContext CreateDatabase()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"first-admin-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"first-admin-{Guid.NewGuid():N}")
             .Options;
         return new SealForgeDbContext(options);
     }

@@ -11,7 +11,8 @@ public sealed class AdminSigningAssignmentManagementService(
     IAdminActionAuthorizationService authorizationService,
     ISessionAuthorizationGuard sessionGuard,
     IAuditService auditService,
-    ICertificateKeyVerifier keyVerifier) : ISigningAssignmentManagementService
+    ICertificateKeyVerifier keyVerifier,
+    IDatabaseLockService databaseLocks) : ISigningAssignmentManagementService
 {
     public Task<SigningAssignmentManagementResult> CreateAsync(SigningAssignmentChange change, CancellationToken cancellationToken = default)
         => SaveAsync(null, change, null, cancellationToken);
@@ -39,10 +40,8 @@ public sealed class AdminSigningAssignmentManagementService(
 
         try
         {
-            await using var transaction = db.Database.IsRelational()
-                ? await db.Database.BeginTransactionAsync(cancellationToken)
-                : null;
-            await TokenMigrationLock.AcquireAsync(
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await databaseLocks.AcquireTokenMigrationAsync(
                 db, assignment.TokenCertificate.RegisteredTokenId, cancellationToken);
             if (!await db.SigningAssignments.AnyAsync(
                     permission => permission.Id == assignmentId, cancellationToken))
@@ -64,8 +63,7 @@ public sealed class AdminSigningAssignmentManagementService(
                     ["certificateId"] = assignment.TokenCertificateId
                 }), cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
@@ -167,9 +165,7 @@ public sealed class AdminSigningAssignmentManagementService(
         assignment ??= new SigningAssignment(change.Name);
         try
         {
-            await using var transaction = db.Database.IsRelational()
-                ? await db.Database.BeginTransactionAsync(ct)
-                : null;
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
             var sourceIds = new SortedSet<Guid> { certificate.RegisteredTokenId };
             if (assignment.TokenCertificateId != certificate.Id)
             {
@@ -181,7 +177,7 @@ public sealed class AdminSigningAssignmentManagementService(
                     sourceIds.Add(oldSourceId.Value);
             }
             foreach (var sourceId in sourceIds)
-                await TokenMigrationLock.AcquireAsync(db, sourceId, ct);
+                await databaseLocks.AcquireTokenMigrationAsync(db, sourceId, ct);
 
             var lockedCertificate = await db.TokenCertificates.AsNoTracking()
                 .Include(item => item.RegisteredToken)
@@ -228,8 +224,7 @@ public sealed class AdminSigningAssignmentManagementService(
                     ["nupkgInnerMaxEntryMiB"] = assignment.NupkgInnerMaxEntryMiB,
                     ["nupkgInnerMaxTotalMiB"] = assignment.NupkgInnerMaxTotalMiB,
                     ["numericLimitRevisionPreserved"] = previousRevision == assignment.Revision }), ct);
-            if (transaction is not null)
-                await transaction.CommitAsync(ct);
+            await transaction.CommitAsync(ct);
         }
         catch (DbUpdateException)
         {

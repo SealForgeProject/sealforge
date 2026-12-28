@@ -541,7 +541,7 @@ public sealed class RateLimitBlockPersistenceTests : IAsyncLifetime
 
     private SealForgeDbContext CreateInMemoryDb() =>
         new(new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"rate-limit-persistence-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"rate-limit-persistence-{Guid.NewGuid():N}")
             .Options);
 
     private async Task<int> CountRowsAsync(string key)
@@ -549,7 +549,8 @@ public sealed class RateLimitBlockPersistenceTests : IAsyncLifetime
         await using var scope = _provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
         var normalized = RateLimitKeys.Normalize(key);
-        return await db.ActiveRateLimitBlocks.CountAsync(row => row.KeyNormalized == normalized);
+        return await db.RateLimitEntries.CountAsync(row =>
+            row.ApiClientId == null && row.KeyNormalized == normalized);
     }
 
     private async Task<int> CountAuditAsync(string eventType)

@@ -239,12 +239,9 @@ public sealed class AdminAuthRealmService
         realm.ConfigureLdap(server, port, baseDn, bindIdentity, request.BindSecret, filter, transportMode);
         realm.SetEnabled(request.Enabled);
 
-        // The name check, insert and audit share one serializable transaction on
-        // relational providers; InMemory has no transactions and skips this
-        // without pretending otherwise.
-        IDbContextTransaction? transaction = null;
-        if (_db.Database.IsRelational())
-            transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        // The name check, insert and audit share one serializable transaction.
+        await using var transaction = await _db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, cancellationToken);
 
         try
         {
@@ -281,8 +278,7 @@ public sealed class AdminAuthRealmService
                 return LdapRealmCreationResult.Failure(SaveError);
             }
 
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return LdapRealmCreationResult.Success(realm);
         }
@@ -309,11 +305,6 @@ public sealed class AdminAuthRealmService
         {
             _db.Entry(realm).State = EntityState.Detached;
             return LdapRealmCreationResult.Failure(ConflictError);
-        }
-        finally
-        {
-            if (transaction is not null)
-                await transaction.DisposeAsync();
         }
     }
 
@@ -451,10 +442,9 @@ public sealed class AdminAuthRealmService
 
         var secretChanged = hasNewSecret || (bindIdentity is null && oldBindIdentity is not null);
 
-        IDbContextTransaction? transaction = null;
+        await using var transaction = await _db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, cancellationToken);
         var committed = false;
-        if (_db.Database.IsRelational())
-            transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
         try
         {
@@ -502,8 +492,7 @@ public sealed class AdminAuthRealmService
                 }),
                 cancellationToken);
 
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             committed = true;
         }
         catch (DbUpdateException ex)
@@ -526,8 +515,6 @@ public sealed class AdminAuthRealmService
         }
         finally
         {
-            if (transaction is not null)
-                await transaction.DisposeAsync();
             if (!committed)
                 _db.ChangeTracker.Clear();
         }
@@ -577,10 +564,9 @@ public sealed class AdminAuthRealmService
         if (previousEnabled == enabled)
             return LdapRealmCreationResult.Success(realm);
 
-        IDbContextTransaction? transaction = null;
+        await using var transaction = await _db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, cancellationToken);
         var committed = false;
-        if (_db.Database.IsRelational())
-            transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
         var affectedUserIds = new List<Guid>();
         try
@@ -640,8 +626,7 @@ public sealed class AdminAuthRealmService
                     ["Enabled"] = realm.Enabled
                 }), cancellationToken);
 
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             committed = true;
         }
         catch (DbUpdateException)
@@ -660,8 +645,6 @@ public sealed class AdminAuthRealmService
         }
         finally
         {
-            if (transaction is not null)
-                await transaction.DisposeAsync();
             if (!committed)
                 _db.ChangeTracker.Clear();
         }
@@ -920,11 +903,10 @@ public sealed class AdminAuthRealmService
 
         var adminUserId = Guid.TryParse(authorization.AdminUserId, out var parsed) ? parsed : Guid.Empty;
 
-        // Open serializable transaction on relational providers.
-        IDbContextTransaction? transaction = null;
+        // Open a serializable transaction for the realm deletion.
+        await using var transaction = await _db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, cancellationToken);
         var committed = false;
-        if (_db.Database.IsRelational())
-            transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
         try
         {
@@ -1084,8 +1066,7 @@ public sealed class AdminAuthRealmService
                 cancellationToken);
 
             // Commit transaction.
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             committed = true;
 
             // 7. Post-commit: revoke session activity for every affected user.
@@ -1114,8 +1095,6 @@ public sealed class AdminAuthRealmService
         }
         finally
         {
-            if (transaction is not null)
-                await transaction.DisposeAsync();
             if (!committed)
                 _db.ChangeTracker.Clear();
         }

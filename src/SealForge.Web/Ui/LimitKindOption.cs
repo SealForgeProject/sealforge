@@ -17,6 +17,7 @@ public sealed record LimitKindOption(RateLimitKind? Kind, string Label)
         new(RateLimitKind.LoginUsername, "Login · Username"),
         new(RateLimitKind.PasswordResetConsume, "Password Reset · Code use"),
         new(RateLimitKind.PasswordResetGenerate, "Password Reset · Code creation"),
+        new(RateLimitKind.ApiClientTraffic, "API Client · Requests"),
     ];
 
     public static string LabelKeyFor(RateLimitKind? kind) => kind switch
@@ -26,6 +27,7 @@ public sealed record LimitKindOption(RateLimitKind? Kind, string Label)
         RateLimitKind.LoginUsername => "AdminLoginLimit.Kind.LoginUsername",
         RateLimitKind.PasswordResetConsume => "AdminLoginLimit.Kind.PasswordResetConsume",
         RateLimitKind.PasswordResetGenerate => "AdminLoginLimit.Kind.PasswordResetGenerate",
+        RateLimitKind.ApiClientTraffic => "AdminLoginLimit.Kind.ApiClientTraffic",
         _ => "Common.Unknown"
     };
 }

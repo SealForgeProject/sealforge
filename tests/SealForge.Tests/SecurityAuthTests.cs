@@ -1118,7 +1118,7 @@ public class InteractiveLoginServiceContractTests
     private static SealForgeDbContext CreateEmptyDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         return new SealForgeDbContext(options);
     }
@@ -1592,7 +1592,7 @@ public class InteractiveLoginClaimsTests
     private static SealForgeDbContext CreateEmptyDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         return new SealForgeDbContext(options);
     }
@@ -1744,7 +1744,7 @@ public class SecurityStampClaimTests
     private static SealForgeDbContext CreateSeededDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         var db = new SealForgeDbContext(options);
 
@@ -1923,7 +1923,7 @@ public class SecurityStampValidatorTests
     private static SealForgeDbContext CreateDbWithUser()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         var db = new SealForgeDbContext(options);
 
@@ -2230,6 +2230,17 @@ public class TestInMemoryApiClientRateLimiter : IApiClientRateLimiter
         _maxRequests = maxRequests;
         _windowSeconds = windowSeconds;
     }
+
+    public ValueTask<ApiClientRateLimitDecision> AcquireAsync(
+        Guid clientId,
+        int maxRequests,
+        TimeSpan window,
+        CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(IsAllowed(clientId)
+            ? ApiClientRateLimitDecision.Allowed
+            : new ApiClientRateLimitDecision(
+                false,
+                TimeSpan.FromSeconds(Math.Max(1, _windowSeconds))));
 
     public bool IsAllowed(Guid clientId)
     {
@@ -2861,7 +2872,7 @@ public class AdminPasswordResetServiceTests
     private static SealForgeDbContext CreateSeededDbContextForReset()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         var db = new SealForgeDbContext(options);
 
@@ -3102,7 +3113,7 @@ public class AdminRecoveryCommandTests
         bool withMfa = false)
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         var db = new SealForgeDbContext(options);
 
@@ -3266,7 +3277,7 @@ public class InteractiveLoginServicePasswordFlowTests
     private static SealForgeDbContext CreateEmptyDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         return new SealForgeDbContext(options);
     }
@@ -3465,7 +3476,7 @@ public class InteractiveLoginServiceRecoveryCodeFlowTests
     private static SealForgeDbContext CreateSeededDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         var db = new SealForgeDbContext(options);
 
@@ -3853,7 +3864,7 @@ public class ApiKeyAuthenticationHandlerTests
     private static SealForgeDbContext CreateEmptyDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         return new SealForgeDbContext(options);
     }

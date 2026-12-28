@@ -468,7 +468,7 @@ else
                         <DetailField Label="@Localizer["AdminLdap.LdapServer"]" Value="@(_selectedRealm.LdapServer ?? "—")" />
                         <DetailField Label="@Localizer["AdminLdap.LdapPort"]" Value="@(_selectedRealm.LdapPort?.ToString() ?? "—")" />
                         <DetailField Label="@Localizer["AdminLdap.LdapTransport"]" Value="@_selectedRealm.LdapTransportMode.ToString()" />
-                        <DetailField Label="@Localizer["AdminLdap.BaseDn"]" Value="@(_selectedRealm.LdapBaseDn ?? "—")" />
+                        <DetailField Label="@Localizer["AdminLdap.BaseDn"]" Value="@(_selectedRealm.LdapBaseDn ?? "—")" ValueClass="sf-detail-value--wrap" Full="true" />
                         <DetailField Label="@Localizer["AdminLdap.BindIdentity"]" Value="@(_selectedRealm.LdapBindIdentity ?? "—")" />
                         <DetailField Label="@Localizer["AdminLdap.SearchFilter"]" Value="@(_selectedRealm.LdapFilter ?? "—")" />
                         <DetailField Label="@Localizer["AdminLdap.BindSecret"]" Value="@(string.IsNullOrEmpty(_selectedRealm.LdapBindSecret) ? Localizer["AdminLdap.NotConfigured"].Value : Localizer["AdminLdap.ConfiguredEncrypted"].Value)" />
@@ -579,10 +579,18 @@ else
         @Localizer["AdminLdap.DeleteIrreversible"]
     </MudAlert>
     <MudText Typo="Typo.body1" Class="mb-2">
-        @Localizer["AdminLdap.DeleteAccounts", _deleteImpact?.AccountsToDelete ?? 0]
+        @Localizer[
+            (_deleteImpact?.AccountsToDelete ?? 0) == 1
+                ? "AdminLdap.DeleteAccountOne"
+                : "AdminLdap.DeleteAccounts",
+            _deleteImpact?.AccountsToDelete ?? 0]
     </MudText>
     <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">
-        @Localizer["AdminLdap.AccountsLosingIdentity", _deleteImpact?.AccountsLosingIdentity ?? 0]
+        @Localizer[
+            (_deleteImpact?.AccountsLosingIdentity ?? 0) == 1
+                ? "AdminLdap.AccountsLosingIdentityOne"
+                : "AdminLdap.AccountsLosingIdentity",
+            _deleteImpact?.AccountsLosingIdentity ?? 0]
     </MudText>
     <MudText Typo="Typo.body2" Class="mud-text-secondary">
         @Localizer["AdminLdap.DirectoryUnchanged"]
@@ -1153,7 +1161,8 @@ else
                 return;
             }
 
-            StatusMessage = Localizer["AdminLdap.SyncSummary",
+            StatusMessage = Localizer[
+                result.Conflicts == 1 ? "AdminLdap.SyncSummaryOneConflict" : "AdminLdap.SyncSummary",
                 result.Updated, result.Unchanged, result.Missing, result.Conflicts].Value;
             StatusMessageIsError = result.Missing > 0 || result.Conflicts > 0;
         }

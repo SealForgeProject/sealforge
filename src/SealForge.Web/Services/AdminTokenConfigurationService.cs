@@ -260,9 +260,7 @@ public sealed class AdminTokenConfigurationService(
             if (registration is null)
                 return TokenConfigurationResult.Failure("No enabled token registration is available.");
 
-            await using var transaction = commandDb.Database.IsRelational()
-                ? await commandDb.Database.BeginTransactionAsync(cancellationToken)
-                : null;
+            await using var transaction = await commandDb.Database.BeginTransactionAsync(cancellationToken);
             try
             {
                 var keyInstanceId = $"token:{registration.Id:N}";
@@ -304,8 +302,7 @@ public sealed class AdminTokenConfigurationService(
                         ["mfaFresh"] = true,
                         ["requeuedJobCount"] = blockedJobs.Count
                     }), cancellationToken);
-                if (transaction is not null)
-                    await transaction.CommitAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
 
                 return new TokenConfigurationResult(
                     true,
@@ -315,16 +312,14 @@ public sealed class AdminTokenConfigurationService(
             }
             catch (DbUpdateConcurrencyException)
             {
-                if (transaction is not null)
-                    await transaction.RollbackAsync(CancellationToken.None);
+                await transaction.RollbackAsync(CancellationToken.None);
                 commandDb.ChangeTracker.Clear();
                 return TokenConfigurationResult.Failure(
                     "The token lock state changed concurrently. Reload and retry.");
             }
             catch
             {
-                if (transaction is not null)
-                    await transaction.RollbackAsync(CancellationToken.None);
+                await transaction.RollbackAsync(CancellationToken.None);
                 commandDb.ChangeTracker.Clear();
                 throw;
             }
@@ -349,17 +344,17 @@ public sealed class AdminTokenConfigurationService(
     private static async Task SaveAuditedAsync(SealForgeDbContext commandDb, IAuditService commandAudit,
         string eventType, Guid adminId, RegisteredToken token, CancellationToken ct, Action? commitStarting = null)
     {
-        await using var transaction = commandDb.Database.IsRelational() ? await commandDb.Database.BeginTransactionAsync(ct) : null;
+        await using var transaction = await commandDb.Database.BeginTransactionAsync(ct);
         try
         {
             await commandDb.SaveChangesAsync(ct);
             await AuditAsync(commandAudit, eventType, adminId, token, ct);
             commitStarting?.Invoke();
-            if (transaction is not null) await transaction.CommitAsync(ct);
+            await transaction.CommitAsync(ct);
         }
         catch
         {
-            if (transaction is not null) await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             throw;
         }
     }

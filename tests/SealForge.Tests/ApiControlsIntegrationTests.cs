@@ -152,6 +152,84 @@ public sealed class ApiControlsIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ApiTraffic_CounterIsSharedAcrossLimiterInstances()
+    {
+        Guid clientId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            var client = new ApiClient($"shared-{Guid.NewGuid():N}", "sf_test", new string('x', 32));
+            db.ApiClients.Add(client);
+            await db.SaveChangesAsync();
+            clientId = client.Id;
+        }
+        var scopeFactory = _factory.Services.GetRequiredService<IServiceScopeFactory>();
+        var first = new PostgresApiClientRateLimiter(scopeFactory, TimeProvider.System);
+        var second = new PostgresApiClientRateLimiter(scopeFactory, TimeProvider.System);
+        var window = TimeSpan.FromSeconds(60);
+
+        Assert.True((await first.AcquireAsync(clientId, 2, window)).IsAllowed);
+        Assert.True((await first.AcquireAsync(clientId, 2, window)).IsAllowed);
+
+        var rejected = await second.AcquireAsync(clientId, 2, window);
+        Assert.False(rejected.IsAllowed);
+        Assert.InRange(rejected.RetryAfter, TimeSpan.FromSeconds(1), window);
+    }
+
+    [Fact]
+    public async Task ApiTraffic_BlockedWindowIsListedAndUnlockedByAdmin()
+    {
+        var scopeFactory = _factory.Services.GetRequiredService<IServiceScopeFactory>();
+        Guid clientId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            var client = new ApiClient($"admin-listed-{Guid.NewGuid():N}", "sf_test", new string('x', 32));
+            client.SetRequestsPerMinuteOverride(2);
+            db.ApiClients.Add(client);
+            await db.SaveChangesAsync();
+            clientId = client.Id;
+        }
+
+        var limiter = new PostgresApiClientRateLimiter(
+            scopeFactory,
+            TimeProvider.System,
+            _factory.Services.GetRequiredService<IRuntimeConfigurationService>());
+        var admin = _factory.Services.GetRequiredService<IApiClientRateLimitAdministration>();
+        var window = TimeSpan.FromSeconds(60);
+
+        Assert.True((await limiter.AcquireAsync(clientId, 2, window)).IsAllowed);
+        Assert.True((await limiter.AcquireAsync(clientId, 2, window)).IsAllowed);
+        Assert.False((await limiter.AcquireAsync(clientId, 2, window)).IsAllowed);
+
+        var blocked = Assert.Single(
+            await admin.GetBlockedEntriesAsync(),
+            entry => entry.ApiClientId == clientId);
+        Assert.Equal(2, blocked.AcceptedRequests);
+        Assert.Equal(2, blocked.EffectiveLimit);
+        Assert.True(blocked.BlockedUntil > DateTimeOffset.UtcNow);
+
+        await admin.UnlockAsync(clientId, new AuditRecord(
+            "ApiClientManagement",
+            AuditEventTypes.ApiClientRateLimitUnlocked,
+            AuditOutcomes.Success,
+            AuditActorTypes.AdminUser,
+            ActorUserId: Guid.NewGuid(),
+            Metadata: new Dictionary<string, object?> { ["ApiClientId"] = clientId.ToString() }));
+
+        Assert.DoesNotContain(await admin.GetBlockedEntriesAsync(), entry => entry.ApiClientId == clientId);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            Assert.Equal(0, await db.RateLimitEntries.CountAsync(entry => entry.ApiClientId == clientId));
+            Assert.True(await db.AuditEvents.AnyAsync(
+                entry => entry.EventType == AuditEventTypes.ApiClientRateLimitUnlocked));
+        }
+
+        Assert.True((await limiter.AcquireAsync(clientId, 2, window)).IsAllowed);
+    }
+
+    [Fact]
     public async Task Idempotency_ReplaysSameRequestAndRejectsDifferentRequest()
     {
         var (clientId, key, assignmentId) = await CreateAuthorizedClientAsync("idem-replay");

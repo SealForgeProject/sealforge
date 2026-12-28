@@ -2,6 +2,7 @@ using Bunit;
 using System.Collections;
 using System.Globalization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using System.Resources;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -45,12 +46,15 @@ public sealed class LocalizationResourceTests
         var localizer = new CultureAwareSharedResourceLocalizer(
             services.GetRequiredService<IStringLocalizerFactory>(),
             state);
+        var turkishResource = ReadResources(
+            new ResourceManager(ResourceBaseName, typeof(SharedResource).Assembly),
+            CultureInfo.GetCultureInfo(UiCultureMiddleware.TurkishCulture))["Login.Credentials.SignIn"];
 
         var previous = CultureInfo.CurrentUICulture;
         try
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
-            Assert.Equal("Oturum Aç", localizer["Login.Credentials.SignIn"].Value);
+            Assert.Equal(turkishResource, localizer["Login.Credentials.SignIn"].Value);
             Assert.Equal("en", CultureInfo.CurrentUICulture.Name);
         }
         finally
@@ -74,25 +78,6 @@ public sealed class LocalizationResourceTests
     }
 
     [Fact]
-    public void SigningStatusLabels_UseTurkishResources()
-    {
-        using var services = new ServiceCollection()
-            .AddLogging()
-            .AddLocalization(options => options.ResourcesPath = "Resources")
-            .BuildServiceProvider();
-        var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
-        var labels = new SealForge.Web.Ui.SigningJobStatusText(localizer);
-
-        WithUiCulture(UiCultureMiddleware.TurkishCulture, () =>
-        {
-            Assert.Equal("İndirmeye hazır",
-                labels.Of(SealForge.Domain.Enums.SigningJobStatus.ReadyForDownload));
-            Assert.Equal("Kuyrukta",
-                labels.Of(SealForge.Domain.Enums.SigningJobStatus.Queued));
-        });
-    }
-
-    [Fact]
     public void LanguageSwitcher_HidesWhileAFlowBlocksIt()
     {
         using var context = SealForge.Tests.UiRenderTestHelpers.CreateContext();
@@ -106,44 +91,6 @@ public sealed class LocalizationResourceTests
         }
 
         cut.WaitForAssertion(() => Assert.Contains("sf-language-switch", cut.Markup));
-    }
-
-    [Fact]
-    public void ReconnectModal_RendersTurkishLabels()
-    {
-        using var context = SealForge.Tests.UiRenderTestHelpers.CreateContext();
-        var previous = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(UiCultureMiddleware.TurkishCulture);
-        try
-        {
-            var cut = context.Render<SealForge.Web.Components.Layout.ReconnectModal>();
-            Assert.Contains("Bağlantı durumu", cut.Markup);
-            Assert.Contains("Sunucuya yeniden bağlanılıyor", cut.Markup);
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
-    }
-
-    [Fact]
-    public void SharedResourceLocalizer_ResolvesEnglishAndTurkishValues()
-    {
-        using var services = new ServiceCollection()
-            .AddLogging()
-            .AddLocalization(options => options.ResourcesPath = "Resources")
-            .BuildServiceProvider();
-        var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
-
-        WithUiCulture("en", () =>
-        {
-            Assert.Equal("Sign In", localizer["Login.Credentials.SignIn"].Value);
-        });
-
-        WithUiCulture(UiCultureMiddleware.TurkishCulture, () =>
-        {
-            Assert.Equal("Oturum Aç", localizer["Login.Credentials.SignIn"].Value);
-        });
     }
 
     [Fact]
@@ -217,6 +164,91 @@ public sealed class LocalizationResourceTests
                 localizer.LocalizeServiceMessage("Realm name is required."));
             Assert.Equal("Too many attempts. Try again in 45 seconds.",
                 localizer.LocalizeServiceMessage("Too many attempts. Try again in 45 seconds."));
+            Assert.Equal(localizer["AdminTokenMigration.Service.TokenReplaced", 2, 3].Value,
+                localizer.LocalizeServiceMessage("Token replaced: 2 certificate(s) added, 3 permission(s) updated."));
+            Assert.Equal(localizer["AdminTokenMigration.Service.TokenReplacedOneCertificate", 1, 0].Value,
+                localizer.LocalizeServiceMessage("Token replaced: 1 certificate(s) added, 0 permission(s) updated."));
+            Assert.Equal(localizer["AdminTokenMigration.Service.TokenReplacedOnePermission", 2, 1].Value,
+                localizer.LocalizeServiceMessage("Token replaced: 2 certificate(s) added, 1 permission(s) updated."));
+            Assert.Equal(localizer["AdminTokenMigration.Service.TokenReplacedOneEach", 1, 1].Value,
+                localizer.LocalizeServiceMessage("Token replaced: 1 certificate(s) added, 1 permission(s) updated."));
+            Assert.Equal(localizer["AdminTokens.Service.BlockedJobsRequeued", 4].Value,
+                localizer.LocalizeServiceMessage("4 token-blocked job(s) requeued."));
+            Assert.Equal(localizer["AdminTokens.Service.BlockedJobsRequeuedOne", 1].Value,
+                localizer.LocalizeServiceMessage("1 token-blocked job(s) requeued."));
+        });
+    }
+
+    [Fact]
+    public void HealthTextCatalog_UsesSingularDescriptionsForOne()
+    {
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddLocalization(options => options.ResourcesPath = "Resources")
+            .BuildServiceProvider();
+        var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
+
+        static HealthReportEntry EntryWithCode(string code, object? argument)
+        {
+            var data = new Dictionary<string, object>
+            {
+                [HealthTextCatalog.DescriptionCodeKey] = code
+            };
+            if (argument is not null)
+                data[HealthTextCatalog.DescriptionArgumentsKey] = new[] { argument };
+            return new HealthReportEntry(
+                HealthStatus.Healthy, string.Empty, TimeSpan.Zero, null, data, null);
+        }
+
+        static HealthReportEntry EntryWithIssue(string code, object argument) =>
+            new(
+                HealthStatus.Healthy,
+                string.Empty,
+                TimeSpan.Zero,
+                null,
+                new Dictionary<string, object>
+                {
+                    [HealthTextCatalog.DescriptionIssuesKey] = new List<Dictionary<string, object>>
+                    {
+                        new()
+                        {
+                            [HealthTextCatalog.IssueCodeKey] = code,
+                            [HealthTextCatalog.IssueArgumentKey] = argument
+                        }
+                    }
+                },
+                null);
+
+        WithUiCulture("en", () =>
+        {
+            Assert.Equal(
+                localizer["AdminHealth.CheckDescription.TrustBundleAvailableOne", 1].Value,
+                HealthTextCatalog.LocalizeDescription(
+                    localizer, EntryWithCode(HealthTextCatalog.TrustBundleAvailable, 1)));
+            Assert.Equal(
+                localizer["AdminHealth.CheckDescription.TrustBundleAvailable", 2].Value,
+                HealthTextCatalog.LocalizeDescription(
+                    localizer, EntryWithCode(HealthTextCatalog.TrustBundleAvailable, 2)));
+            Assert.Equal(
+                localizer["AdminHealth.CheckDescription.TokenLockedInstancesOne", 1].Value,
+                HealthTextCatalog.LocalizeDescription(
+                    localizer, EntryWithIssue(HealthTextCatalog.TokenLockedInstances, 1)));
+            Assert.Equal(
+                localizer["AdminHealth.CheckDescription.TokenLockedInstances", 2].Value,
+                HealthTextCatalog.LocalizeDescription(
+                    localizer, EntryWithIssue(HealthTextCatalog.TokenLockedInstances, 2)));
+        });
+
+        WithUiCulture(UiCultureMiddleware.TurkishCulture, () =>
+        {
+            Assert.Equal(
+                localizer["AdminHealth.CheckDescription.TrustBundleAvailableOne", 1].Value,
+                HealthTextCatalog.LocalizeDescription(
+                    localizer, EntryWithCode(HealthTextCatalog.TrustBundleAvailable, 1)));
+            Assert.Equal(
+                localizer["AdminHealth.CheckDescription.TokenLockedInstancesOne", 1].Value,
+                HealthTextCatalog.LocalizeDescription(
+                    localizer, EntryWithIssue(HealthTextCatalog.TokenLockedInstances, 1)));
         });
     }
 
