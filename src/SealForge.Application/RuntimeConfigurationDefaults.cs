@@ -80,7 +80,7 @@ public static class RuntimeConfigurationDefaults
     public const int ApiRateLimitWindowSeconds = 60;
     public const int ApiRateLimitRequestsPerMinuteDefault = 100;
     public const int ApiRateLimitRequestsPerMinuteMinimum = 1;
-    // Bounds per-client in-process history and keeps one client from starving
+    // Bounds per-client window entries and keeps one client from starving
     // shared CPU while still accommodating high-volume CI runners (100 req/s).
     public const int ApiRateLimitRequestsPerMinuteMaximum = 10_000;
 

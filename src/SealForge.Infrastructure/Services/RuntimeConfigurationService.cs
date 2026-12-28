@@ -10,8 +10,9 @@ using SealForge.Infrastructure.Persistence;
 namespace SealForge.Infrastructure.Services;
 
 /// <summary>
-/// Database-backed runtime configuration provider with safe in-process fallbacks.
-/// The latest valid snapshot is shared by request, circuit, and worker consumers.
+/// Database-backed runtime configuration provider. The latest valid snapshot is
+/// cached in-process and retained when a refresh fails; request, circuit, and
+/// worker consumers share it.
 /// </summary>
 public sealed class RuntimeConfigurationService : IRuntimeConfigurationService
 {

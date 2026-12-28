@@ -60,20 +60,23 @@ exists.
   `${TRUST_DIR:-./trust}`; those who write to either directory are therefore
   security administrators. The two stores are never merged automatically, and
   the importer ignores `trust/*.crt`.
-- The current deployment model is single-host, single-worker. Active interactive-login and
-  password-reset rate-limit blocks are persisted in PostgreSQL and restored
-  after a Web restart; successful login or reset-code consumption clears its
-  matching durable block. Below-threshold failure counters and the API client
-  and MFA step-up limiters are in-memory and reset when the Web process restarts;
-  an MFA lockout additionally persists a per-session revocation before the
-  cookie is cleared.
-  In a multi-instance deployment, same-process unlocks, successful clears, and
-  block writes are serialized, but cross-process fencing is not implemented:
-  one instance can delete a persisted row while another keeps its in-memory
-  copy until expiry, and an in-flight write on another process can still land
-  after deletion. This is a bounded stale-deny, at most the configured block
-  duration; immediate cross-instance clearing requires durable cross-process
-  fencing.
+- The current deployment model is single-host, single-worker. API client
+  traffic entries and active interactive-login/password-reset blocks are
+  stored in PostgreSQL (`rate_limit_entries`) and survive a Web restart;
+  successful login or reset-code consumption clears its matching durable
+  block. Below-threshold interactive-login/password-reset failure counters
+  and the MFA step-up limiter are in-memory and reset when the Web process
+  restarts; an MFA lockout additionally persists a per-session revocation
+  before the cookie is cleared.
+  For the process-local interactive-login/password-reset limiters, a
+  multi-instance deployment serializes same-process unlocks, successful
+  clears, and block writes, but cross-process fencing is not implemented: one
+  instance can delete a persisted row while another keeps its in-memory copy
+  until expiry, and an in-flight write on another process can still land after
+  deletion. This is a bounded stale-deny, at most the configured block duration;
+  immediate cross-instance clearing requires durable cross-process fencing.
+  API client traffic and its admin unlock use PostgreSQL directly and are
+  shared by all Web instances.
 - Disk encryption for the artifact volume and PostgreSQL is a deployment
   responsibility; SealForge does not provide transparent volume/database
   encryption.
@@ -230,7 +233,7 @@ exists.
   overwriting the other administrator's change. Admin UI settings saves reload
   effective values after success.
 - API client settings forms send only changed fields with the values loaded
-  when the dialog opened. Relational saves lock the client row (and the selected
+  when the dialog opened. Saves lock the client row (and the selected
   owner row), compare each changed field under that lock, and commit settings,
   owner assignment, and all audit records in one transaction; a same-field
   concurrent edit conflicts, unrelated field edits are preserved, and an
@@ -398,8 +401,8 @@ exists.
 - Raw API keys are shown only at creation time and stored as hashes. API
   clients never receive an interactive admin claim.
 - Authentication checks the key format/hash, enabled state, expiry, the IP
-  allowlist, and a per-client in-memory limit of 100 requests per 60
-  seconds.
+  allowlist, and the per-client API traffic limit (default 100 requests per
+  60-second sliding window, stored in PostgreSQL).
 - API key authentication success/failure, malformed or missing Bearer
   credentials, rate-limit rejection, and IP allowlist rejection are
   recorded as access events.
