@@ -67,16 +67,16 @@
                             <MudText Typo="Typo.subtitle2">@Localizer["ApiDocs.Submit"]</MudText>
                             <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.Upload"]</MudText>
                         </div>
+                        <span class="sf-api-flow-arrow" aria-hidden="true">→</span>
                     </div>
-                    <span class="sf-api-flow-arrow" aria-hidden="true">→</span>
                     <div class="sf-api-flow-step">
                         <span class="sf-api-flow-number">2</span>
                         <div>
                             <MudText Typo="Typo.subtitle2">@Localizer["ApiDocs.Poll"]</MudText>
                             <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["ApiDocs.ReadStatus"]</MudText>
                         </div>
+                        <span class="sf-api-flow-arrow" aria-hidden="true">→</span>
                     </div>
-                    <span class="sf-api-flow-arrow" aria-hidden="true">→</span>
                     <div class="sf-api-flow-step">
                         <span class="sf-api-flow-number">3</span>
                         <div>
@@ -423,7 +423,8 @@
                                 <MudIcon Icon="@Icons.Material.Filled.Download" Color="Color.Primary" />
                                 <MudText Typo="Typo.body2">@Localizer["ApiDocs.DownloadVerification"]</MudText>
                             </div>
-                            <pre class="sf-code-block mt-3"><code>python3 scripts/ci/download-verified-artifact.py \
+                            <div class="sf-code-caption mt-3"><span>@Localizer["ApiDocs.VerifyScriptCaption"]</span></div>
+                            <pre class="sf-code-block"><code>python3 scripts/ci/download-verified-artifact.py \
   --base-url "@(BaseUrl)" \
   --job-id "a1b2c3d4-e5f6-7890-abcd-ef1234567890" \
   --output "my-app-signed.exe"</code></pre>

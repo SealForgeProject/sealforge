@@ -4263,7 +4263,7 @@
     <value>Exact paths</value>
   </data>
   <data name="ApiDocs.InnerModeNote" xml:space="preserve">
-    <value>Extension mode keeps already-signed files; exact mode fails if a selected file is already signed. Permission thresholds override the defaults; numeric changes apply to new jobs only.</value>
+    <value>Extension mode keeps already-signed files; exact mode fails if a selected file is already signed. Permission thresholds override the defaults (Admin → Settings → Limits); numeric changes apply to new jobs only.</value>
   </data>
   <data name="Jobs.Progress.Title" xml:space="preserve">
     <value>Live progress</value>
@@ -4437,16 +4437,19 @@
     <value>Reset</value>
   </data>
   <data name="ApiDocs.LimitsNote" xml:space="preserve">
-    <value>Rate limit: 100 requests/minute per API client by default in a 60-second window; a client override in Admin → Clients wins. NuGet inner-signing thresholds live in Admin → Settings → Limits and apply to new jobs only.</value>
+    <value>Rate limit: 100 requests/minute per API client in a 60-second window. A client override in Admin → Clients takes precedence.</value>
   </data>
   <data name="ApiDocs.IdempotencyDescription" xml:space="preserve">
-    <value>Optional Idempotency-Key: one quoted lowercase UUID per artifact/build; reuse it only to retry the same submission. Replay → 200 with Idempotency-Replayed: true; a different payload → 422; in-progress → 409 with Retry-After. Require SealForge-Job-Idempotency: v1 on GET /api/v1/signing-permissions before automatic retries; keys are never logged.</value>
+    <value>Optional Idempotency-Key: one quoted lowercase UUID per artifact/build, for identical retries only. Replay → 200 (Idempotency-Replayed: true); changed payload → 422; in progress → 409 (Retry-After). Require SealForge-Job-Idempotency: v1 on GET /api/v1/signing-permissions before automatic retries; keys are never logged.</value>
   </data>
   <data name="ApiDocs.OutputDigestNote" xml:space="preserve">
-    <value>outputSha256 is returned only for an owned ReadyForDownload job whose output and recorded digest are still valid. It never grants download permission and is omitted from submit, cancel, and replay responses.</value>
+    <value>outputSha256 is returned only for an owned ReadyForDownload job with a valid recorded digest. It never grants download permission and is omitted from submit, cancel, and replay responses.</value>
   </data>
   <data name="ApiDocs.DownloadVerification" xml:space="preserve">
-    <value>The response body is the signed binary; the original file name is in Content-Disposition. Verify outputSha256 into a temporary file and replace the target atomically only on an exact match — see the helper script below.</value>
+    <value>The response body is the signed binary; Content-Disposition carries the original file name. Download to a temporary file, verify outputSha256, and replace the target atomically only on an exact match — see the helper script below.</value>
+  </data>
+  <data name="ApiDocs.VerifyScriptCaption" xml:space="preserve">
+    <value>Download + verify</value>
   </data>
   <data name="Jobs.NewJob.InnerSelectionLimited" xml:space="preserve">
     <value>{0} signable inner files found. This permission allows at most {1} selected targets; {2} files remain unselected and cannot be added.</value>
