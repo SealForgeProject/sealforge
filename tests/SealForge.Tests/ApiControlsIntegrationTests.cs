@@ -152,6 +152,23 @@ public sealed class ApiControlsIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ApiTraffic_CounterIsSharedAcrossLimiterInstances()
+    {
+        var clientId = Guid.NewGuid();
+        var scopeFactory = _factory.Services.GetRequiredService<IServiceScopeFactory>();
+        var first = new PostgresApiClientRateLimiter(scopeFactory, TimeProvider.System);
+        var second = new PostgresApiClientRateLimiter(scopeFactory, TimeProvider.System);
+        var window = TimeSpan.FromSeconds(60);
+
+        Assert.True((await first.AcquireAsync(clientId, 2, window)).IsAllowed);
+        Assert.True((await first.AcquireAsync(clientId, 2, window)).IsAllowed);
+
+        var rejected = await second.AcquireAsync(clientId, 2, window);
+        Assert.False(rejected.IsAllowed);
+        Assert.InRange(rejected.RetryAfter, TimeSpan.FromSeconds(1), window);
+    }
+
+    [Fact]
     public async Task Idempotency_ReplaysSameRequestAndRejectsDifferentRequest()
     {
         var (clientId, key, assignmentId) = await CreateAuthorizedClientAsync("idem-replay");

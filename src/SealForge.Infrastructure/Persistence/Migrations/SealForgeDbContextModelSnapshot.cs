@@ -184,6 +184,27 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SealForge.Domain.Entities.ApiClientRateLimitEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ApiClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestedAt");
+
+                    b.HasIndex("ApiClientId", "RequestedAt");
+
+                    b.ToTable("api_client_rate_limit_entries", (string)null);
+                });
+
             modelBuilder.Entity("SealForge.Domain.Entities.AuditEvent", b =>
                 {
                     b.Property<Guid>("Id")

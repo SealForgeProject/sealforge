@@ -396,6 +396,19 @@ public class ActiveRateLimitBlockConfiguration : IEntityTypeConfiguration<Active
     }
 }
 
+public class ApiClientRateLimitEntryConfiguration : IEntityTypeConfiguration<ApiClientRateLimitEntry>
+{
+    public void Configure(EntityTypeBuilder<ApiClientRateLimitEntry> builder)
+    {
+        builder.ToTable("api_client_rate_limit_entries");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.ApiClientId).IsRequired();
+        builder.Property(e => e.RequestedAt).IsRequired();
+        builder.HasIndex(e => new { e.ApiClientId, e.RequestedAt });
+        builder.HasIndex(e => e.RequestedAt);
+    }
+}
+
 public class RuntimeConfigurationConfiguration : IEntityTypeConfiguration<RuntimeConfiguration>
 {
     public void Configure(EntityTypeBuilder<RuntimeConfiguration> builder)

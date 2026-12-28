@@ -22,6 +22,18 @@ public interface IApiClientRateLimiter
             ? ApiClientRateLimitDecision.Allowed
             : new ApiClientRateLimitDecision(false, TimeSpan.FromSeconds(1));
 
+    /// <summary>
+    /// Async variant used by the request pipeline. Implementations that keep
+    /// durable history override it; process-local implementations inherit the
+    /// default forwarder to <see cref="Acquire"/>.
+    /// </summary>
+    ValueTask<ApiClientRateLimitDecision> AcquireAsync(
+        Guid clientId,
+        int maxRequests,
+        TimeSpan window,
+        CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(Acquire(clientId, maxRequests, window));
+
     /// <summary>Resets the rate limit counter for the given client.</summary>
     void Reset(Guid clientId);
 }

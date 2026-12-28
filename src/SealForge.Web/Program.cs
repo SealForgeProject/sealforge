@@ -173,12 +173,10 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<MfaReVerificationTicketStore>();
 builder.Services.AddSingleton<JobDownloadTicketStore>();
 builder.Services.AddSingleton<ISessionActivityStore, SessionActivityStore>();
-builder.Services.AddSingleton<IApiClientRateLimiter>(_ =>
-    new InMemoryApiClientRateLimiter(
-        maxRequests: RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault,
-        windowSeconds: RuntimeConfigurationDefaults.ApiRateLimitWindowSeconds));
-// Active blocks survive restarts through IActiveRateLimitBlockStore; the
-// counters behind those blocks stay process-local.
+builder.Services.AddSingleton<IApiClientRateLimiter, PostgresApiClientRateLimiter>();
+// Active login/password-reset blocks survive restarts through
+// IActiveRateLimitBlockStore; API traffic counters are durable separately in
+// api_client_rate_limit_entries through IApiClientRateLimiter.
 builder.Services.AddSingleton<IActiveRateLimitBlockStore, EfActiveRateLimitBlockStore>();
 builder.Services.AddSingleton<InMemoryInteractiveLoginRateLimiter>(_ =>
     new InMemoryInteractiveLoginRateLimiter(
