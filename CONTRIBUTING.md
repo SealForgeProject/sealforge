@@ -30,6 +30,5 @@ imperative, without a trailing period, and add a body when the change needs
 context. Mark a breaking change with `!` after the type or scope, or with a
 `BREAKING CHANGE:` footer. Release commits use `chore(release): <version>`.
 
-Pull requests are squash-merged and the pull request title becomes the commit
-subject, so the title follows the same format. Do not put tracking or work-item
-numbers in commit messages or pull request titles.
+Pull request titles follow the same format: a squash merge uses the pull request
+title as the commit subject, while a rebase merge keeps each commit's own title.
