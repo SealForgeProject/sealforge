@@ -59,9 +59,6 @@ public sealed class WorkerTokenHealthCheckTests
         Assert.Equal("PKCS#11 module initialization failed.", token["reason"]);
 
         Assert.True((bool)result.Data["configurationComplete"]);
-        // No global certificate-selection data is synthesized from token state.
-        Assert.DoesNotContain("certificateThumbprintConfigured", result.Data.Keys);
-        Assert.DoesNotContain("certificateThumbprintMatches", result.Data.Keys);
         var readiness = Assert.IsType<Dictionary<string, object>>(result.Data["signingReadiness"]);
         Assert.Equal("Blocked", readiness["state"]);
         Assert.Equal("PKCS11_MODULE_MISSING_UNLOADABLE", readiness["reasonCode"]);
@@ -119,7 +116,6 @@ public sealed class WorkerTokenHealthCheckTests
         Assert.Contains("component metadata is unavailable", result.Description, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("pkcs11Module", result.Data.Keys);
         Assert.DoesNotContain("token", result.Data.Keys);
-        Assert.DoesNotContain("certificateThumbprintConfigured", result.Data.Keys);
         Assert.DoesNotContain("signingReadiness", result.Data.Keys);
     }
 

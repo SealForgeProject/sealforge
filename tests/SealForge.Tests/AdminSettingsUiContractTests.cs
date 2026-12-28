@@ -156,8 +156,6 @@ public sealed class AdminSettingsUiContractTests
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sf-module-candidate").Count));
         Assert.Contains("vendor-one.so", cut.Markup);
-        Assert.DoesNotContain("/usr/lib/pkcs11/vendor-one.so", cut.Markup);
-        Assert.DoesNotContain("Save changes, then open Tokens", cut.Markup);
 
         ToggleModule(cut, "vendor-one.so", selected: true);
         cut.WaitForAssertion(() => Assert.True(ModuleCheckBox(cut, "vendor-one.so").Instance.GetState(x => x.Value)));

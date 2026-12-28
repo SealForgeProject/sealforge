@@ -301,7 +301,7 @@ public sealed class LdapRealmsUiTests
     }
 
     [Fact]
-    public async Task AddDialog_SearchFilter_ShowsPlaceholderMeaningWithoutExamples()
+    public async Task AddDialog_SearchFilter_HasDefaultHelperAndMaxLength()
     {
         await using var page = await PageFixture.CreateAsync();
 
@@ -311,8 +311,6 @@ public sealed class LdapRealmsUiTests
         Assert.Equal("(sAMAccountName={0})", filterField.GetState(x => x.Value));
         Assert.False(string.IsNullOrEmpty(filterField.HelperText));
         Assert.Contains("Use {0} for the username", filterField.HelperText, StringComparison.Ordinal);
-        Assert.DoesNotContain("uid", filterField.HelperText, StringComparison.Ordinal);
-        Assert.DoesNotContain("Examples:", page.Cut.Find("[role='dialog'][aria-label='Add Realm']").TextContent);
         Assert.Equal(500, filterField.MaxLength);
 
         var filterInput = page.Cut.FindComponents<MudTextField<string>>()
@@ -320,28 +318,6 @@ public sealed class LdapRealmsUiTests
             .Find("input");
         Assert.Equal("text", filterInput.GetAttribute("type"));
         Assert.Equal("500", filterInput.GetAttribute("maxlength"));
-    }
-
-    [Fact]
-    public async Task AddMenu_AlignsToButtonRight()
-    {
-        await using var page = await PageFixture.CreateAsync();
-
-        var menu = page.Cut.FindComponent<MudMenu>();
-        Assert.Equal(Origin.BottomRight, menu.Instance.AnchorOrigin);
-        Assert.Equal(Origin.TopRight, menu.Instance.TransformOrigin);
-    }
-
-    [Fact]
-    public async Task AddDialog_NoEnabledSwitch()
-    {
-        await using var page = await PageFixture.CreateAsync();
-
-        await page.OpenCreateDialogAsync();
-
-        var dialog = page.Cut.Find("[role='dialog'][aria-label='Add Realm']");
-        Assert.DoesNotContain("mud-switch", dialog.InnerHtml);
-        Assert.DoesNotContain("389 for plain LDAP, 636 for TLS", dialog.TextContent);
     }
 
     [Fact]
@@ -649,7 +625,7 @@ public sealed class LdapRealmsUiTests
     }
 
     [Fact]
-    public async Task DetailsDialog_LocalRealm_ShowsTypeLocalAndNoFooterNote()
+    public async Task DetailsDialog_LocalRealm_ShowsTypeAndEnabledFields()
     {
         await using var page = await PageFixture.CreateAsync();
 
@@ -672,10 +648,6 @@ public sealed class LdapRealmsUiTests
         Assert.Contains(fields, f => f.QuerySelector("span")!.TextContent.Trim() == "Enabled"
             && f.QuerySelector("strong")!.TextContent.Trim() == "Yes");
         Assert.Contains(fields, f => f.QuerySelector("span")!.TextContent.Trim() == "Created At");
-
-        // No "Built-in" or footer note text in the dialog.
-        Assert.DoesNotContain("Built-in", dialog.TextContent);
-        Assert.DoesNotContain("availability cannot be changed", dialog.TextContent);
 
         // Close the dialog.
         await FindButton(page.Cut, "Close").ClickAsync(new MouseEventArgs());

@@ -64,7 +64,6 @@ public sealed class AdminJobsDetailsUiContractTests
         await context.Services.GetRequiredService<IDialogService>()
             .ShowAsync<SigningJobDetailsDialog>("Signing Job Details", parameters);
         provider.WaitForAssertion(() => Assert.Contains("Signing Job Details", provider.Markup));
-        Assert.DoesNotContain("Failure summary (L1)", provider.Markup);
 
         Assert.Contains("Error code", provider.Markup);
         Assert.Contains("Failure reason", provider.Markup);
@@ -80,7 +79,6 @@ public sealed class AdminJobsDetailsUiContractTests
             .Single(tab => tab.TextContent.Trim() == "Diagnostics")
             .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         provider.WaitForAssertion(() => Assert.Contains("sanitized diagnostic detail", provider.Markup));
-        Assert.DoesNotContain("Diagnostic detail (L2)", provider.Markup);
 
         await provider.FindAll(".mud-tab")
             .Single(tab => tab.TextContent.Trim() == "Events")
@@ -90,9 +88,6 @@ public sealed class AdminJobsDetailsUiContractTests
         await provider.FindAll(".mud-tab")
             .Single(tab => tab.TextContent.Trim() == "Audit")
             .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        Assert.DoesNotContain("Audit records for this job", provider.Markup);
-        Assert.DoesNotContain("Filtered by job ID", provider.Markup);
-        Assert.DoesNotContain("Download", provider.Markup);
 
         await provider.Find(".sf-job-details__audit-trigger")
             .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());

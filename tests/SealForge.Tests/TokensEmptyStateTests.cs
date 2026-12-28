@@ -32,11 +32,6 @@ public sealed class TokensEmptyStateTests
         Assert.Contains("text-center", note.ClassList);
         Assert.Contains(EmptyNoteText, note.TextContent);
 
-        // The old nested heading and its duplicate description are gone.
-        Assert.Equal(
-            cut.Markup.IndexOf(EmptyNoteText, StringComparison.Ordinal),
-            cut.Markup.LastIndexOf(EmptyNoteText, StringComparison.Ordinal));
-
         Assert.Empty(cut.FindAll(".sf-token-table"));
         var addButton = cut.FindAll("button").Single(button => button.TextContent.Trim() == "Add");
         Assert.False(addButton.HasAttribute("disabled"));

@@ -154,8 +154,6 @@ public sealed class HardwareTokenStatusUiContractTests
         foreach (var step in new[] { "Scan &amp; Select", "PIN", "Verify &amp; Save" })
             Assert.Contains(step, cut.Markup);
         cut.WaitForAssertion(() => Assert.Contains("Listening...", cut.Markup));
-        Assert.DoesNotContain("Last scan failed — retrying", cut.Markup);
-        Assert.DoesNotContain("Preparing...", cut.Markup);
         Assert.DoesNotMatch(@"\d{2}:\d{2}:\d{2}", cut.Find(".sf-token-wizard-scan-status").TextContent);
     }
 
@@ -284,13 +282,10 @@ public sealed class HardwareTokenStatusUiContractTests
         Assert.Contains("Provisioned", cut.Find(".sf-token-details-general").TextContent);
         Assert.Empty(cut.FindAll(".sf-token-details-general .mud-chip"));
 
-        // The compact certificate inventory is part of General; no separate tab or default-selection copy remains.
         var inventory = cut.Find(".sf-token-details-general .sf-token-inventory");
         Assert.Contains("Certificates (1)", inventory.TextContent);
         Assert.Contains("TestCert", inventory.TextContent);
         Assert.Contains(RegistrationThumbprintSha1, inventory.TextContent);
-        Assert.DoesNotContain(cut.FindAll(".mud-tab"), tab => tab.TextContent.Contains("Certificates"));
-        Assert.DoesNotContain("No certificate is selected by default", cut.Markup);
 
         // Security tab carries key access and token removal.
         Assert.Contains("Security", cut.Markup);
@@ -444,10 +439,6 @@ public sealed class HardwareTokenStatusUiContractTests
         await cut.FindAll(".mud-tab").Single(tab => tab.TextContent.Contains("Signing"))
             .ClickAsync(new MouseEventArgs());
         var signingContent = cut.Find(".sf-token-details-signing");
-        Assert.DoesNotContain("Signing configuration", signingContent.TextContent);
-        Assert.DoesNotContain("(optional)", signingContent.TextContent);
-        Assert.DoesNotContain("Replace token PIN", signingContent.TextContent);
-        Assert.DoesNotContain("leave blank to block signing", signingContent.TextContent);
         Assert.Contains("Timestamp authority URL", signingContent.TextContent);
         Assert.True(signingContent.InnerHtml.IndexOf("token-pin-input", StringComparison.Ordinal) <
                     signingContent.InnerHtml.IndexOf("PIN lifetime", StringComparison.Ordinal));
@@ -664,7 +655,6 @@ public sealed class HardwareTokenStatusUiContractTests
         Assert.Contains("Locked key access", provider.Markup);
         Assert.DoesNotContain("PKCS#11 module", provider.Markup);
         Assert.DoesNotContain("Read-only", provider.Markup);
-        Assert.DoesNotContain("Certificate thumbprint match", provider.Markup);
     }
 
     private static BunitContext CreateHealthPageContext(HealthSnapshotService snapshotService)

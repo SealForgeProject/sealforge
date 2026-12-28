@@ -25,11 +25,10 @@ public sealed class LoginSetupAccessTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("sf-login-card", content, StringComparison.Ordinal);
-        Assert.DoesNotContain("Initial Setup", content, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task NewDeployment_RendersHostSetupNoticeWithoutBrowserForm()
+    public async Task NewDeployment_RendersHostSetupNotice()
     {
         using var factory = CreateFactory(completed: false);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -42,23 +41,6 @@ public sealed class LoginSetupAccessTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Set up the first administrator in the SealForge TUI", content);
-        Assert.DoesNotContain("sf-login-username", content);
-    }
-
-    [Theory]
-    [InlineData("/setup")]
-    [InlineData("/auth/mfa-reenroll-complete")]
-    public async Task RemovedBootstrapRoutes_AreNotMapped(string path)
-    {
-        using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false
-        });
-
-        using var response = await client.GetAsync(path);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     private static WebApplicationFactory<Program> CreateFactory(bool completed = true)

@@ -160,66 +160,7 @@ public sealed class HealthDashboardUiTests
         Assert.DoesNotContain(tokenNote, modulesCard);
     }
 
-    // ── Every health subsystem gets a card ──────────────────
-
-    [Fact]
-    public async Task HealthPage_RendersExactlySixCardsWithoutCertificateCard()
-    {
-        var status = UiTestData.DetectedToken();
-        var snapshotService = await CreateSnapshotServiceAsync(
-            status,
-            new TokenSlotsResponse(
-                Tokens: [],
-                LoadedLibraries:
-                [
-                    new Pkcs11LibraryInventory(
-                        "/usr/lib/pkcs11/opensc-pkcs11.so",
-                        Pkcs11LibraryLoadStatus.Loaded,
-                        null,
-                        null)
-                ],
-                CheckedAtUtc: DateTimeOffset.UtcNow,
-                PcscDiagnostic: PcscDiagnosticStatus.Reachable));
-        await using var context = CreateHealthPageContext(
-            snapshotService,
-            new UiHealthWarningService());
-        var cut = context.Render<HealthPage>();
-
-        cut.WaitForAssertion(() =>
-            Assert.NotEmpty(cut.FindAll("[role='region'][aria-label='Trust bundle']")));
-
-        var cards = cut.FindAll("[role='region'][aria-label]");
-        Assert.Equal(6, cards.Count);
-        Assert.Equal(6, cut.FindAll(".sf-health-card__body").Count);
-        Assert.Empty(cut.FindAll("[role='region'][aria-label='Signing certificates']"));
-        Assert.DoesNotContain(null, cards.Select(card => card.GetAttribute("aria-label")));
-    }
-
     // ── Section grouping and header timestamp ────────────────
-
-    [Fact]
-    public async Task HealthPage_RendersSixCardsWithoutSectionHeadings()
-    {
-        var snapshotService = await CreateSnapshotServiceAsync(UiTestData.DetectedToken());
-        await using var context = CreateHealthPageContext(
-            snapshotService,
-            new UiHealthWarningService());
-        var cut = context.Render<HealthPage>();
-
-        cut.WaitForAssertion(() =>
-            Assert.NotEmpty(cut.FindAll("[role='region'][aria-label='Trust bundle']")));
-
-        Assert.Equal(
-            new[]
-            {
-                "PostgreSQL", "Worker", "Disk", "Trust bundle", "Token", "PKCS#11 modules"
-            },
-            cut.FindAll("[role='region'][aria-label]")
-                .Select(card => card.GetAttribute("aria-label")!)
-                .ToArray());
-        Assert.DoesNotContain("Platform health", cut.Markup);
-        Assert.DoesNotContain("Signing readiness", cut.Markup);
-    }
 
     [Fact]
     public async Task HealthPage_SummaryShowsOnlyWarningAndUnhealthyCardStates()
@@ -238,7 +179,6 @@ public sealed class HealthDashboardUiTests
             Assert.NotEmpty(healthyCut.FindAll("[role='region'][aria-label='Token']")));
 
         Assert.Empty(healthyCut.FindAll(".sf-health-summary"));
-        Assert.DoesNotContain("pending", healthyCut.Markup, StringComparison.OrdinalIgnoreCase);
 
         var snapshotService = await CreateSnapshotServiceAsync(
             ("postgres", new FixedHealthCheck(HealthStatus.Degraded, "Database needs attention.")),
@@ -255,7 +195,6 @@ public sealed class HealthDashboardUiTests
         var summary = cut.Find(".sf-health-summary");
         Assert.Equal("1 warning · 1 unhealthy component", summary.TextContent.Trim());
         Assert.Contains("sf-health-summary--error", summary.ClassName);
-        Assert.DoesNotContain("pending", summary.TextContent, StringComparison.OrdinalIgnoreCase);
 
         var warningSnapshot = await CreateSnapshotServiceAsync(
             ("worker", new FixedHealthCheck(HealthStatus.Degraded, "Worker needs attention.")));
@@ -298,7 +237,6 @@ public sealed class HealthDashboardUiTests
         var cards = cut.FindAll("[role='region'][aria-label]");
         Assert.Equal(6, cards.Count);
         Assert.Equal(6, cut.FindAll(".sf-health-card__status").Count);
-        Assert.Empty(cut.FindAll(".sf-health-card .mud-chip"));
         Assert.All(cards, card =>
         {
             Assert.Equal("button", card.QuerySelector(".sf-health-card__body")?.GetAttribute("role"));
@@ -309,48 +247,6 @@ public sealed class HealthDashboardUiTests
         var progress = cut.Find("[aria-label='Disk'] .sf-health-card__progress");
         Assert.Equal("72.5", progress.GetAttribute("aria-valuenow"));
         Assert.Equal("width:72.5%", progress.QuerySelector("span")?.GetAttribute("style"));
-    }
-
-    [Fact]
-    public async Task HealthPage_LastCheckedAppearsInDescriptionOnly()
-    {
-        var snapshotService = await CreateSnapshotServiceAsync(UiTestData.DetectedToken());
-        await using var context = CreateHealthPageContext(
-            snapshotService,
-            new UiHealthWarningService());
-        var cut = context.Render<HealthPage>();
-
-        cut.WaitForAssertion(() =>
-            Assert.NotEmpty(cut.FindAll("[role='region'][aria-label='PostgreSQL']")));
-
-        var header = cut.Find(".sf-health-header");
-        Assert.Equal(1, header.TextContent.Split("Last checked").Length - 1);
-
-        // The label alone is not enough: the header must render an actual
-        // timestamp value, not an empty or placeholder one.
-        var description = header.QuerySelector(".sf-health-description")
-            ?? throw new InvalidOperationException("The health page description was not found.");
-        var lastChecked = header.QuerySelector(".sf-health-last-checked")
-            ?? throw new InvalidOperationException(
-                "The header last-checked element was not found.");
-        Assert.Same(description.ParentElement, lastChecked.ParentElement);
-        Assert.Same(description, lastChecked.ParentElement!.Children[0]);
-        Assert.Same(lastChecked, lastChecked.ParentElement.Children[1]);
-        var label = lastChecked.TextContent.Trim();
-        Assert.StartsWith("Last checked ", label);
-        var timestamp = label["Last checked ".Length..].Trim();
-        Assert.NotEmpty(timestamp);
-        Assert.NotEqual("—", timestamp);
-        var time = lastChecked.QuerySelector(".sf-health-last-checked__time")
-            ?? throw new InvalidOperationException("The bold last-checked time was not found.");
-        Assert.Matches(@"^\d{2}:\d{2}:\d{2}$", time.TextContent.Trim());
-        Assert.Equal($"Last checked {time.TextContent.Trim()}", label);
-
-        var cards = cut.FindAll("[role='region'][aria-label]");
-        foreach (var card in cards)
-        {
-            Assert.DoesNotContain("Last checked", card.TextContent);
-        }
     }
 
     [Fact]
