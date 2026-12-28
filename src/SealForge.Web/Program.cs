@@ -1588,8 +1588,7 @@ v1Api.MapPost("/jobs", async (
 
     try
     {
-        if (idempotencyKey.HasValue && apiClientId.HasValue &&
-            db.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
+        if (idempotencyKey.HasValue && apiClientId.HasValue)
         {
             await using var insertTransaction = await db.Database.BeginTransactionAsync(ct);
             var lockKey = $"{apiClientId!.Value:N}:{idempotencyKey.Value:N}";

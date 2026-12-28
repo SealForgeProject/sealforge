@@ -23,16 +23,13 @@ public static class KeyAccessStateUpsert
         if (tracked is not null)
             return tracked;
 
-        if (db.Database.IsRelational())
-        {
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"""
-                INSERT INTO key_access_states ("Id", "KeyInstanceId", "DisplayName", "IsLocked", "CreatedAt", "ConcurrencyToken")
-                VALUES ({Guid.NewGuid()}, {keyInstanceId}, {displayName}, {false}, {DateTimeOffset.UtcNow}, {Guid.NewGuid()})
-                ON CONFLICT ("KeyInstanceId") DO NOTHING
-                """,
-                cancellationToken);
-        }
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO key_access_states ("Id", "KeyInstanceId", "DisplayName", "IsLocked", "CreatedAt", "ConcurrencyToken")
+            VALUES ({Guid.NewGuid()}, {keyInstanceId}, {displayName}, {false}, {DateTimeOffset.UtcNow}, {Guid.NewGuid()})
+            ON CONFLICT ("KeyInstanceId") DO NOTHING
+            """,
+            cancellationToken);
 
         var state = await db.KeyAccessStates
             .FirstOrDefaultAsync(candidate => candidate.KeyInstanceId == keyInstanceId, cancellationToken);

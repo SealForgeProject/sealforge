@@ -133,7 +133,7 @@ public sealed class RuntimeConfigurationService : IRuntimeConfigurationService
             : null;
         try
         {
-            if (db.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL" && transaction is not null)
+            if (transaction is not null)
             {
                 // Serialize config mutations even when a key row does not exist yet.
                 await db.Database.ExecuteSqlRawAsync(

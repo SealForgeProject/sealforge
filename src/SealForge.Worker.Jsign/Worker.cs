@@ -216,42 +216,38 @@ public class Worker : BackgroundService
             // for the duration of the authorization and the status write, so a
             // concurrent revoke either lands before the check or after the
             // commit, never inside the window.
-            await using var finalTransaction = dbContext.Database.IsRelational()
-                ? await dbContext.Database.BeginTransactionAsync(CancellationToken.None)
-                : null;
-            if (finalTransaction is not null)
+            await using var finalTransaction =
+                await dbContext.Database.BeginTransactionAsync(CancellationToken.None);
+
+            // Lock the job row first: stale recovery claims and final writes
+            // serialize on it, and the ownership read below is then stable
+            // for the whole transaction.
+            await dbContext.Database.ExecuteSqlInterpolatedAsync(
+                $@"SELECT 1 FROM signing_jobs WHERE ""Id"" = {job.Id} FOR UPDATE",
+                CancellationToken.None);
+            var dbLease = await dbContext.SigningJobs
+                .AsNoTracking()
+                .Where(candidate => candidate.Id == job.Id)
+                .Select(candidate => new { candidate.Status, candidate.LeasedBy })
+                .SingleOrDefaultAsync(CancellationToken.None);
+            if (dbLease is not { Status: SigningJobStatus.Processing } ||
+                !string.Equals(dbLease.LeasedBy, _workerId, StringComparison.Ordinal))
             {
-                // Lock the job row first: stale recovery claims and final writes
-                // serialize on it, and the ownership read below is then stable
-                // for the whole transaction.
-                await dbContext.Database.ExecuteSqlInterpolatedAsync(
-                    $@"SELECT 1 FROM signing_jobs WHERE ""Id"" = {job.Id} FOR UPDATE",
-                    CancellationToken.None);
-                var dbLease = await dbContext.SigningJobs
-                    .AsNoTracking()
-                    .Where(candidate => candidate.Id == job.Id)
-                    .Select(candidate => new { candidate.Status, candidate.LeasedBy })
-                    .SingleOrDefaultAsync(CancellationToken.None);
-                if (dbLease is not { Status: SigningJobStatus.Processing } ||
-                    !string.Equals(dbLease.LeasedBy, _workerId, StringComparison.Ordinal))
-                {
-                    _logger.LogWarning(
-                        "Job {JobId} lost its lease before the final write; abandoning it. WorkerId: {WorkerId}",
-                        job.Id, _workerId);
-                    return;
-                }
-
-                // Lock the authorization rows through the SECURITY DEFINER
-                // function. The worker role has no table UPDATE privilege, so a
-                // direct FOR SHARE would fail. Locks are held until commit.
-                await SigningAuthorizationLock.AcquireAsync(
-                    dbContext,
-                    job.SigningAssignmentId,
-                    job.TokenCertificateId,
-                    job.RegisteredTokenId,
-                    CancellationToken.None);
-
+                _logger.LogWarning(
+                    "Job {JobId} lost its lease before the final write; abandoning it. WorkerId: {WorkerId}",
+                    job.Id, _workerId);
+                return;
             }
+
+            // Lock the authorization rows through the SECURITY DEFINER
+            // function. The worker role has no table UPDATE privilege, so a
+            // direct FOR SHARE would fail. Locks are held until commit.
+            await SigningAuthorizationLock.AcquireAsync(
+                dbContext,
+                job.SigningAssignmentId,
+                job.TokenCertificateId,
+                job.RegisteredTokenId,
+                CancellationToken.None);
 
             if (finalStatus == SigningJobStatus.ReadyForDownload)
             {
@@ -338,8 +334,7 @@ public class Worker : BackgroundService
                     dbContext, job, _workerId, SigningJobStatus.Processing, CancellationToken.None))
                 return;
             await dbContext.SaveChangesAsync(CancellationToken.None);
-            if (finalTransaction is not null)
-                await finalTransaction.CommitAsync(CancellationToken.None);
+            await finalTransaction.CommitAsync(CancellationToken.None);
             releaseAllowed = true;
 
             // Delete the uploaded input and the job-keyed processing copy only
