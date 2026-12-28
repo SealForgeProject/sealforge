@@ -1,6 +1,6 @@
 # SealForge v1.1.1 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-4374efb5fb7a645dd4d9c7bc52ec0bfc457294407e991cd12e4af9a6575e6976  0640  a  sealforge-v1.1.1.tar.gz
+71b967fc0972f8bea28e5e5472e082c539cc7e15edf92b7c47542484ac248621  0640  a  sealforge-v1.1.1.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -207,7 +207,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 bdedc00cece5e710360e64350c3893d8f6781cbbcf62ae501b74caf3baa7f962  0640  f  src/SealForge.Infrastructure/Persistence/Configurations/EntityConfigurations.cs
 dcd66cae6cfe341fbde7c410277ed2ed54210859dc801575ec05b019e508b5a5  0640  f  src/SealForge.Infrastructure/Persistence/Configurations/SecretProtectorConverters.cs
 079a1462231c395c29d384206aca1be24a98e1931aad2bf7f4b06b472e7f44bb  0640  f  src/SealForge.Infrastructure/Persistence/Configurations/TokenConfigurations.cs
-ba55ee214a168e48ec2edbbc0c7fa7b7cf2cf3ee58f285df749801c4967eb95c  0640  f  src/SealForge.Infrastructure/Persistence/EfActiveRateLimitBlockStore.cs
+bd0bea5370dd900a5bc0a0bd5155c09101d8fa33343822d72cea95783ceb7282  0640  f  src/SealForge.Infrastructure/Persistence/EfActiveRateLimitBlockStore.cs
 c5b151d21cd5cca1d2902260141c1815194bcb726850ad24c0cd6730ddcf9d8f  0640  f  src/SealForge.Infrastructure/Persistence/KeyAccessStateUpsert.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Infrastructure/Persistence/Migrations
 eacdc1ac196deeaa09454bfd000c722180ef7a70820d08e5df5adc86c8ff1df2  0640  f  src/SealForge.Infrastructure/Persistence/Migrations/20261207225244_Initial.Designer.cs
@@ -233,7 +233,7 @@ cf1fc8ef6c0e496c5a8e3180c3496b904cc02c76a17aacd1be17e627f792c2f8  0640  f  src/S
 10f7f2755ce5f445fee66178eab1792e31443669feb7243c927f67a268d4b3a9  0640  f  src/SealForge.Infrastructure/Security/InMemoryAdminMfaStepUpRateLimiter.cs
 9aa30cb9c9d40d8f90ca3d38692513085a5c07e59ccb842bb0932aa92566f65a  0640  f  src/SealForge.Infrastructure/Security/InMemoryInteractiveLoginRateLimiter.cs
 0228ea47c3479b19f73628840b675e52d76c8f0a8018dd38794f4989e754a4ce  0640  f  src/SealForge.Infrastructure/Security/InMemoryPasswordResetRateLimiter.cs
-6e58023b9834f9f5d186acae2e83b759ccb795deb418b7bea35b872fd16b1e2f  0640  f  src/SealForge.Infrastructure/Security/PostgresApiClientRateLimiter.cs
+6874be22755c21b7dc7adedadd50c671a6488cf583e6701fbc6d511c3a3c485f  0640  f  src/SealForge.Infrastructure/Security/PostgresApiClientRateLimiter.cs
 da7f336570db447f865280f09cdc2a98be7c30c84a6f797451ed00159c82267b  0640  f  src/SealForge.Infrastructure/Security/RecoveryCodeGenerator.cs
 54eeb844dbc29a2b3c70bc6c751b393d96c11a670fe7347c9546669f88be2e6a  0640  f  src/SealForge.Infrastructure/Security/SecretProtector.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Infrastructure/Services
@@ -522,7 +522,7 @@ ce1ad06c83d35c116420cbf147955d3d37fab1faeeb17d278ca591bd749147a1  0640  f  tests
 3f1bd48e0bb6bc67f6db94d5cc766701b0fea3b6d7dd6867ee0e9ca53a30ce5f  0640  f  tests/SealForge.Tests/AdminManagementUiContractTests.cs
 6250704d3af77e53c5b2cc95e6240d839d900cb8b159ca0a739990c262181227  0640  f  tests/SealForge.Tests/AdminMutationGuardTests.cs
 cad9e4bf620e96c8090f22b5cf45d827612c4a6334177ca6512f9d7872aa707e  0640  f  tests/SealForge.Tests/AdminPinJobFlowTests.cs
-fb00b72de1866d3d5965656bd1e2fbd310e6f1b5b88872ddeecbf2c2caa6f6bc  0640  f  tests/SealForge.Tests/AdminRateLimitEndpointsTests.cs
+cc37226189d6b7cf64f806b56412f38d9f50b803a2894dc22359d98cfccde461  0640  f  tests/SealForge.Tests/AdminRateLimitEndpointsTests.cs
 16912aa322939908f0e79d380896109bd7c1e72b801b3adabc9c266b4239c50e  0640  f  tests/SealForge.Tests/AdminSettingsUiContractTests.cs
 1dc117a437fa54b1a811a8ee9d6288d1bedf5ee5889f61bc3c6017bb4eb578f7  0640  f  tests/SealForge.Tests/AdminSigningAssignmentManagementServiceTests.cs
 61cf4e5d536c1c3968e2b6d2c38c3a12d5a85e49cf2f39415e14110c6d9933e5  0640  f  tests/SealForge.Tests/AdminTokenConfigurationServiceTests.cs
@@ -534,7 +534,7 @@ e32d3ff17894bfe9f323aca6b08803ee954fa606a94864b2834337254a691bee  0640  f  tests
 fbd1808df3d1068935ec3eab546535cba1e35b0a1ba664128aa2183ed4ecd34b  0640  f  tests/SealForge.Tests/ApiControlsIntegrationTests.cs
 87d13eb81c89d3ce39f70d0b444674ae2e9ea36e9ddd4e545368eb31952a4bfc  0640  f  tests/SealForge.Tests/ApiControlsPostgreSqlTests.cs
 0d4098f77890a0a668b8a0c68b749112da7054e055f5f44eb7f84cbcc095906e  0640  f  tests/SealForge.Tests/ApiIntegrationTests.cs
-c914e808f72f1bf3a53ce887951409da19ce552755eebce0cf6bd10e54863645  0640  f  tests/SealForge.Tests/ApiRateLimitControlsTests.cs
+8f8618e5b453658d674bcf6d31b9d3d2117dae90bdfc14e30cbeb7220a733287  0640  f  tests/SealForge.Tests/ApiRateLimitControlsTests.cs
 53bb20926e34a7d2074129986c4a27d174c2038512bb5a6c0fdbb1d0017f0be6  0640  f  tests/SealForge.Tests/ArtifactTypeDetectorTests.cs
 b26529a523ee33f678feb7fb44dd8b97c194165d6c2d2100dc13bcec9e9d8bf3  0640  f  tests/SealForge.Tests/AsyncJobApiAndOrchestrationTests.cs
 0075106ff47aa1646ab40aaff5140abb1c612bd3dfe8b17283d69ff11289199c  0640  f  tests/SealForge.Tests/AuditLogExportIntegrationTests.cs
@@ -561,7 +561,7 @@ bd20bc15f9c927be3e1c8ec6028363545d7ebd1f43d5b633eca2ba145d3377a3  0640  f  tests
 25823384e57d45b1a75d42581e7778814494ccd2dbc5cf41365d8a2cbdf20f65  0640  f  tests/SealForge.Tests/HardwareTokenStatusProbeTests.cs
 a0b15878cc1d6b7110a8da02950ed3dd1115bb82b23cfb97fcb8b7e87ecb12e4  0640  f  tests/SealForge.Tests/HardwareTokenStatusUiContractTests.cs
 c67d4f9ca8cba30dd5b79ec167dceda1a524fe09c946e28140cc05dc364d8665  0640  f  tests/SealForge.Tests/HealthDashboardUiTests.cs
-ba3782761c5d1f17ad4b90a3a0f1de9658eafe6f442c8bdab2577f2a634cdacf  0640  f  tests/SealForge.Tests/HealthEndpointIntegrationTests.cs
+ee8a5a4ebed52e5a0f9c143a4378b4c55dc7c24813b5ce0a08eee4f631fc55ed  0640  f  tests/SealForge.Tests/HealthEndpointIntegrationTests.cs
 c667c6c6c9bb5676ff9696f63ace558fb3d3fb93e5c49e41243945b7dee3fdc6  0640  f  tests/SealForge.Tests/HealthPkcs11ModulesUiContractTests.cs
 a3ba93719b60c513d82720e5ea1b794aa9853803378f5dd27973bca98ddc11cc  0640  f  tests/SealForge.Tests/HealthWarningServiceTokenTests.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tests/SealForge.Tests/Infrastructure
@@ -657,7 +657,6 @@ e190e61a2ffe4419034811463cec1fa2ad2860eadd80db499e5dd848cfa2c9df  0640  f  tests
 2b6e33b7c078250854d288e05789be02d86abb5529efb189980b0e5ba73cfb81  0640  f  tests/SealForge.Tests/StubReleaseUpdateService.cs
 8e79d1474dbae7158d3f4fa464e774b7fb9458c3e9f2199894fe31982af63548  0640  f  tests/SealForge.Tests/SuccessfulTransitionLockTests.cs
 917f2845e4f216d75e67f9bbbf1b4ebeceb23cca1e0177adeb9a9dc7ce5870f7  0640  f  tests/SealForge.Tests/TestModulePaths.cs
-131cde9fdfc7f2f4e1e73080e72e314696db8694bf0dc67ccd12bdd0571a0051  0640  f  tests/SealForge.Tests/TestSlidingWindowApiClientRateLimiter.cs
 bd039fdca805b3c11343d582b4310f0463385f239c9ce788ebf1987e33740dc9  0640  f  tests/SealForge.Tests/TimeZoneConversionTests.cs
 91ed811c8d0ab8d74982f99de13eee14d237110c4dd6c1532c1bf89bc76ec3e8  0640  f  tests/SealForge.Tests/TokenActionLockTests.cs
 2c68904c2e2c2f917ae2fc3e83b5666c89b714d1c7f6f1cba933bd56d0e4af65  0640  f  tests/SealForge.Tests/TokenAutoRefreshUiContractTests.cs
