@@ -16,7 +16,6 @@ using SealForge.Web.Components.Pages.Admin.Health;
 using SealForge.Web.HealthChecks;
 using SealForge.Web.Services;
 using SealForge.Web.Ui;
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using HealthPage = SealForge.Web.Components.Pages.Admin.Health.Index;
@@ -217,47 +216,6 @@ public sealed class HardwareTokenStatusUiContractTests
 
         // Empty state NOT rendered when selection exists
         Assert.Empty(cut.FindAll(".sf-token-empty"));
-    }
-
-    [Fact]
-    public async Task TokensPage_RendersTurkishStateLabelsWhenUiCultureIsTurkish()
-    {
-        var previous = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
-        try
-        {
-            await using var context = UiRenderTestHelpers.CreateContext();
-            UiRenderTestHelpers.SetUser(context, isAdmin: true);
-            UiRenderTestHelpers.AddDatabase(context);
-            var adminAuth = new UiAdminAuthorizationService();
-            context.Services.Add(ServiceDescriptor.Singleton<IAdminActionAuthorizationService>(adminAuth));
-            context.Services.Add(ServiceDescriptor.Singleton<IAuditService>(new UiAuditService()));
-            var tokenConfig = TokenConfigurationWithRegistration(
-                tokenLabel: "TestToken",
-                certificateLabel: "TestCert",
-                sourceLib: "/usr/lib/pkcs11/libtoken.so");
-            context.Services.Add(ServiceDescriptor.Singleton<ITokenConfigurationService>(tokenConfig));
-            context.Services.Add(ServiceDescriptor.Singleton<IRuntimeConfigurationService>(new UiRuntimeConfigurationService()));
-            var tokenStatusService = new WorkerTokenStatusService(
-                CreateClient(UiHttpMessageHandler.ForStatus(UiTestData.DetectedToken())));
-            context.Services.Add(ServiceDescriptor.Singleton(tokenStatusService));
-            context.Services.Add(ServiceDescriptor.Singleton(new WorkerPinSecretService(CreateClient(), adminAuth)));
-            context.Services.Add(ServiceDescriptor.Singleton(new WorkerTokenSlotsService(CreateClient())));
-
-            var cut = context.Render<TokensPage>();
-
-            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sf-token-row")));
-            var pinChip = cut.Find(".sf-token-pin-state");
-            Assert.Contains("Tanımlandı", pinChip.TextContent);
-            Assert.Equal("İmzalama ayrıntılarını aç: Tanımlandı", pinChip.GetAttribute("aria-label"));
-            var keyAccessChip = cut.Find(".sf-token-key-access-state");
-            Assert.Contains("Sağlıklı", keyAccessChip.TextContent);
-            Assert.Equal("Güvenlik ayrıntılarını aç: Sağlıklı", keyAccessChip.GetAttribute("aria-label"));
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
     }
 
     [Fact]

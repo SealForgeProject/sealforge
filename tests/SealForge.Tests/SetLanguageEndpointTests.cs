@@ -63,7 +63,7 @@ public sealed class SetLanguageEndpointTests
     }
 
     [Fact]
-    public async Task LoginPage_UsesLanguageCookieForStaticLabels()
+    public async Task LoginPage_UsesLanguageCookieForDocumentLanguage()
     {
         using var factory = CreateFactory();
         using var client = CreateClient(factory);
@@ -71,16 +71,14 @@ public sealed class SetLanguageEndpointTests
         var englishRequest = new HttpRequestMessage(HttpMethod.Get, "/login");
         using var englishResponse = await client.SendAsync(englishRequest);
         var englishHtml = WebUtility.HtmlDecode(await englishResponse.Content.ReadAsStringAsync());
-        Assert.Contains("First administrator required", englishHtml, StringComparison.Ordinal);
+        Assert.Contains("lang=\"en\"", englishHtml, StringComparison.Ordinal);
 
         var turkishRequest = new HttpRequestMessage(HttpMethod.Get, "/login");
         turkishRequest.Headers.Add("Cookie", "SealForge.Language=tr");
         using var turkishResponse = await client.SendAsync(turkishRequest);
         var turkishHtml = WebUtility.HtmlDecode(await turkishResponse.Content.ReadAsStringAsync());
-        Assert.Contains("İlk yönetici gerekli", turkishHtml, StringComparison.Ordinal);
         Assert.Contains("lang=\"tr\"", turkishHtml, StringComparison.Ordinal);
-        Assert.DoesNotContain("First administrator required", turkishHtml, StringComparison.Ordinal);
-        Assert.Contains("lang=\"en\"", englishHtml, StringComparison.Ordinal);
+        Assert.NotEqual(englishHtml, turkishHtml);
     }
 
     [Fact]

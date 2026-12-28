@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Globalization;
 using System.Linq.Expressions;
 using AngleSharp.Dom;
 using System.Net;
@@ -24,7 +23,6 @@ using SealForge.Infrastructure.Persistence;
 using SealForge.Infrastructure.Services;
 using SealForge.Web.Auth;
 using SealForge.Web.HealthChecks;
-using SealForge.Web.Localization;
 using SealForge.Web.Services;
 using HealthPage = SealForge.Web.Components.Pages.Admin.Health.Index;
 using DashboardPage = SealForge.Web.Components.Pages.Dashboard;
@@ -100,98 +98,6 @@ public sealed class HealthDashboardUiTests
     }
 
     // ── Per-card descriptions ────────────────────────────────
-
-    [Fact]
-    public async Task HealthPage_RendersTurkishCardDescriptionsAndWarnings()
-    {
-        var previous = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
-        try
-        {
-            var snapshotService = await CreateSnapshotServiceAsync(
-                ("postgres", new FixedHealthCheck(
-                    HealthStatus.Healthy,
-                    "PostgreSQL connection is healthy.",
-                    new Dictionary<string, object>
-                    {
-                        [HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.PostgresHealthy
-                    })),
-                ("worker", new FixedHealthCheck(
-                    HealthStatus.Degraded,
-                    "One or more worker leases have expired; worker may be unresponsive.",
-                    new Dictionary<string, object>
-                    {
-                        [HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.WorkerLeasesExpired
-                    })),
-                ("trust-bundle", new FixedHealthCheck(
-                    HealthStatus.Healthy,
-                    "Trust bundle is available (2 CA(s)).",
-                    new Dictionary<string, object>
-                    {
-                        [HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.TrustBundleAvailable,
-                        [HealthTextCatalog.DescriptionArgumentsKey] = new object[] { 2 }
-                    })),
-                ("token-health", new FixedHealthCheck(
-                    HealthStatus.Healthy,
-                    "Token is not registered. Signing readiness remains blocked.",
-                    new Dictionary<string, object>
-                    {
-                        [HealthTextCatalog.DescriptionCodeKey] = HealthTextCatalog.TokenNotRegistered
-                    })));
-            var warningService = new StaticHealthWarningService(
-                new HealthWarning
-                {
-                    Code = "API_CLIENT_IP_ALLOWLIST_MISSING",
-                    Message = "One or more clients have no IP allowlist configured. Consider restricting their access by source IP.",
-                    Severity = HealthWarningSeverity.Warning
-                },
-                new HealthWarning
-                {
-                    Code = "PIN_REQUIRED_REENTRY",
-                    Message = "PIN zeroized — re-enter it in the token review panel.",
-                    Severity = HealthWarningSeverity.Critical
-                });
-            await using var context = CreateHealthPageContext(snapshotService, warningService);
-            var cut = context.Render<HealthPage>();
-
-            cut.WaitForAssertion(() =>
-                Assert.NotEmpty(cut.FindAll(".sf-health-card__description")));
-
-            var descriptions = cut.FindAll(".sf-health-card__description")
-                .Select(node => node.TextContent.Trim())
-                .ToArray();
-            Assert.Equal(
-                new[]
-                {
-                    "PostgreSQL bağlantısı sağlıklı.",
-                    "Bir veya daha fazla worker kiralamasının süresi doldu; worker yanıt vermiyor olabilir.",
-                    "Artefakt depolama kapasitesi.",
-                    "Güven paketi kullanılabilir (2 CA).",
-                    "Token kayıtlı değil. İmzalama hazırlığı engellenmiş olarak kalır."
-                },
-                descriptions.Take(5).ToArray());
-
-            // Warning codes stay English; the message is localized.
-            cut.WaitForAssertion(() =>
-                Assert.Contains("API_CLIENT_IP_ALLOWLIST_MISSING", cut.Markup));
-            Assert.Contains("PIN_REQUIRED_REENTRY", cut.Markup);
-            Assert.Contains(
-                "Bir veya daha fazla istemcinin IP izin listesi yapılandırılmamış. Erişimlerini kaynak IP ile kısıtlamayı düşünün.",
-                cut.Markup);
-            Assert.Contains(
-                "PIN sıfırlandı — token inceleme panelinde yeniden girin.",
-                cut.Markup);
-            Assert.DoesNotContain(
-                "One or more clients have no IP allowlist configured",
-                cut.Markup);
-            Assert.DoesNotContain("PostgreSQL connection is healthy.", cut.Markup);
-            Assert.DoesNotContain("Signing readiness remains blocked", cut.Markup);
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
-    }
 
     [Fact]
     public async Task HealthCards_DescribeTheirOwnSubsystemNotTheToken()

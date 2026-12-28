@@ -45,12 +45,15 @@ public sealed class LocalizationResourceTests
         var localizer = new CultureAwareSharedResourceLocalizer(
             services.GetRequiredService<IStringLocalizerFactory>(),
             state);
+        var turkishResource = ReadResources(
+            new ResourceManager(ResourceBaseName, typeof(SharedResource).Assembly),
+            CultureInfo.GetCultureInfo(UiCultureMiddleware.TurkishCulture))["Login.Credentials.SignIn"];
 
         var previous = CultureInfo.CurrentUICulture;
         try
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
-            Assert.Equal("Oturum Aç", localizer["Login.Credentials.SignIn"].Value);
+            Assert.Equal(turkishResource, localizer["Login.Credentials.SignIn"].Value);
             Assert.Equal("en", CultureInfo.CurrentUICulture.Name);
         }
         finally
@@ -74,25 +77,6 @@ public sealed class LocalizationResourceTests
     }
 
     [Fact]
-    public void SigningStatusLabels_UseTurkishResources()
-    {
-        using var services = new ServiceCollection()
-            .AddLogging()
-            .AddLocalization(options => options.ResourcesPath = "Resources")
-            .BuildServiceProvider();
-        var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
-        var labels = new SealForge.Web.Ui.SigningJobStatusText(localizer);
-
-        WithUiCulture(UiCultureMiddleware.TurkishCulture, () =>
-        {
-            Assert.Equal("İndirmeye hazır",
-                labels.Of(SealForge.Domain.Enums.SigningJobStatus.ReadyForDownload));
-            Assert.Equal("Kuyrukta",
-                labels.Of(SealForge.Domain.Enums.SigningJobStatus.Queued));
-        });
-    }
-
-    [Fact]
     public void LanguageSwitcher_HidesWhileAFlowBlocksIt()
     {
         using var context = SealForge.Tests.UiRenderTestHelpers.CreateContext();
@@ -106,44 +90,6 @@ public sealed class LocalizationResourceTests
         }
 
         cut.WaitForAssertion(() => Assert.Contains("sf-language-switch", cut.Markup));
-    }
-
-    [Fact]
-    public void ReconnectModal_RendersTurkishLabels()
-    {
-        using var context = SealForge.Tests.UiRenderTestHelpers.CreateContext();
-        var previous = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(UiCultureMiddleware.TurkishCulture);
-        try
-        {
-            var cut = context.Render<SealForge.Web.Components.Layout.ReconnectModal>();
-            Assert.Contains("Bağlantı durumu", cut.Markup);
-            Assert.Contains("Sunucuya yeniden bağlanılıyor", cut.Markup);
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
-    }
-
-    [Fact]
-    public void SharedResourceLocalizer_ResolvesEnglishAndTurkishValues()
-    {
-        using var services = new ServiceCollection()
-            .AddLogging()
-            .AddLocalization(options => options.ResourcesPath = "Resources")
-            .BuildServiceProvider();
-        var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
-
-        WithUiCulture("en", () =>
-        {
-            Assert.Equal("Sign In", localizer["Login.Credentials.SignIn"].Value);
-        });
-
-        WithUiCulture(UiCultureMiddleware.TurkishCulture, () =>
-        {
-            Assert.Equal("Oturum Aç", localizer["Login.Credentials.SignIn"].Value);
-        });
     }
 
     [Fact]

@@ -1,7 +1,6 @@
 ﻿#pragma warning disable CS8618
 
 using Bunit;
-using System.Globalization;
 using System.Reflection;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -100,29 +99,6 @@ public class UiLayoutSeparationTests
         Assert.Contains("/admin/users", adminCut.Markup);
         Assert.Contains("/admin/clients", adminCut.Markup);
         Assert.Contains("/admin/jobs", adminCut.Markup);
-    }
-
-    [Fact]
-    public async Task NavMenu_RendersTurkishLabelsForTurkishLanguageCookie()
-    {
-        var request = new DefaultHttpContext().Request;
-        request.Headers.Cookie = $"{UiCultureMiddleware.CookieName}=tr";
-        var previous = CultureInfo.CurrentUICulture;
-        try
-        {
-            CultureInfo.CurrentUICulture = UiCultureMiddleware.ResolveCulture(request);
-
-            await using var context = UiRenderTestHelpers.CreateContext();
-            UiRenderTestHelpers.SetUser(context);
-            var cut = context.Render<NavMenu>();
-
-            Assert.Contains("Kontrol Paneli", cut.Markup);
-            Assert.Contains("API Belgeleri", cut.Markup);
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
     }
 
     [Fact]

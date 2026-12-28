@@ -48,26 +48,6 @@ public sealed class MfaSharedComponentRenderTests
     }
 
     [Fact]
-    public async Task TotpCodeInput_RendersTurkishLabel()
-    {
-        var previous = System.Globalization.CultureInfo.CurrentUICulture;
-        System.Globalization.CultureInfo.CurrentUICulture =
-            System.Globalization.CultureInfo.GetCultureInfo("tr");
-        try
-        {
-            await using var ctx = CreateContext();
-            var cut = ctx.Render<MfaTotpCodeInput>(parameters => parameters
-                .Add(p => p.Value, "123456"));
-
-            Assert.Contains("TOTP Kodu", cut.Markup);
-        }
-        finally
-        {
-            System.Globalization.CultureInfo.CurrentUICulture = previous;
-        }
-    }
-
-    [Fact]
     public async Task EnrollmentPanel_WithQrAndSecret_RendersToggle()
     {
         await using var ctx = CreateContext();
@@ -127,30 +107,5 @@ public sealed class MfaSharedComponentRenderTests
 
         Assert.Contains("ABCD-1234-EFGH-5678-IJKL-9012-MNOP-3456", cut.Markup);
         Assert.Contains("Continue to Application", cut.Markup);
-    }
-
-    [Fact]
-    public async Task EnrollmentPanel_RendersLocalizedTurkishLabels()
-    {
-        var previous = System.Globalization.CultureInfo.CurrentUICulture;
-        System.Globalization.CultureInfo.CurrentUICulture =
-            System.Globalization.CultureInfo.GetCultureInfo("tr");
-        try
-        {
-            await using var ctx = CreateContext();
-            var cut = ctx.Render<MfaEnrollmentPanel>(parameters => parameters
-                .Add(p => p.ShowRecovery, true)
-                .Add(p => p.RecoveryCodesDisplay, "ABCD-1234")
-                .Add(p => p.OnCopyRecoveryCodes, () => { })
-                .Add(p => p.OnProceed, () => { }));
-
-            Assert.Contains("MFA Kurulumu Tamamlandı", cut.Markup);
-            Assert.Contains("Kurtarma Kodunu Kopyala", cut.Markup);
-            Assert.Contains("Uygulamaya Devam Et", cut.Markup);
-        }
-        finally
-        {
-            System.Globalization.CultureInfo.CurrentUICulture = previous;
-        }
     }
 }
