@@ -18,7 +18,7 @@
             </MudText>
             <div class="sf-api-hero-meta">
                 <span class="sf-api-version">v1</span>
-                <span><code>https://your-sealforge-host:your-sealforge-port</code></span>
+                <span><code>@(BaseUrl)</code></span>
             </div>
         </div>
         <div class="sf-api-hero-icon" aria-hidden="true">
@@ -37,7 +37,7 @@
             <nav>
                 <a href="@SectionHref("overview")">@Localizer["ApiDocs.Overview"]</a>
                 <a href="@SectionHref("authentication")">@Localizer["ApiDocs.Authentication"]</a>
-                <a href="@SectionHref("submit-signing-job")">@Localizer["ApiDocs.StandardShort"]</a>
+                <a href="@SectionHref("submit-signing-job")">@Localizer["ApiDocs.StandardTitle"]</a>
                 <a href="@SectionHref("nupkg-inner-files")">@Localizer["ApiDocs.NupkgShort"]</a>
                 <a href="@SectionHref("get-signing-job")">@Localizer["ApiDocs.GetStatus"]</a>
                 <a href="@SectionHref("cancel-signing-job")">@Localizer["Jobs.Details.CancelJob"]</a>
@@ -162,7 +162,7 @@
                             </table>
                             <div class="sf-code-caption"><span>cURL</span><span>multipart/form-data</span></div>
                             <pre class="sf-code-block"><code>curl --request POST \
-  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs \
+  --url @(BaseUrl)/api/v1/jobs \
   --header "Authorization: Bearer YOUR_API_KEY" \
   --header 'Idempotency-Key: "ea33b744-f128-4a99-bdab-53ac302610b6"' \
   --form "artifact=&#64;my-app.exe" \
@@ -227,7 +227,7 @@
                             </table>
                             <div class="sf-code-caption"><span>cURL</span><span>@Localizer["ApiDocs.NupkgExtensionCaption"]</span></div>
                             <pre class="sf-code-block"><code>curl --request POST \
-  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs \
+  --url @(BaseUrl)/api/v1/jobs \
   --header "Authorization: Bearer YOUR_API_KEY" \
   --form "artifact=&#64;my-package.nupkg" \
   --form "assignmentId=YOUR_ASSIGNMENT_ID" \
@@ -235,7 +235,7 @@
   --form "innerExtensions=.dll"</code></pre>
                             <div class="sf-code-caption mt-4"><span>cURL</span><span>@Localizer["ApiDocs.NupkgExactCaption"]</span></div>
                             <pre class="sf-code-block"><code>curl --request POST \
-  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs \
+  --url @(BaseUrl)/api/v1/jobs \
   --header "Authorization: Bearer YOUR_API_KEY" \
   --form "artifact=&#64;my-package.nupkg" \
   --form "assignmentId=YOUR_ASSIGNMENT_ID" \
@@ -299,7 +299,7 @@
                             </table>
                             <div class="sf-code-caption"><span>cURL</span><span>@Localizer["ApiDocs.ReadOnly"]</span></div>
                             <pre class="sf-code-block"><code>curl --request GET \
-  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs/a1b2c3d4-e5f6-7890-abcd-ef1234567890 \
+  --url @(BaseUrl)/api/v1/jobs/a1b2c3d4-e5f6-7890-abcd-ef1234567890 \
   --header "Authorization: Bearer YOUR_API_KEY"</code></pre>
                         </div>
                         <div>
@@ -361,7 +361,7 @@
                             </table>
                             <div class="sf-code-caption"><span>cURL</span><span>@Localizer["ApiDocs.NoBody"]</span></div>
                             <pre class="sf-code-block"><code>curl --request POST \
-  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs/a1b2c3d4-e5f6-7890-abcd-ef1234567890/cancel \
+  --url @(BaseUrl)/api/v1/jobs/a1b2c3d4-e5f6-7890-abcd-ef1234567890/cancel \
   --header "Authorization: Bearer YOUR_API_KEY"</code></pre>
                         </div>
                         <div>
@@ -412,7 +412,7 @@
                             </table>
                             <div class="sf-code-caption"><span>cURL</span><span>@Localizer["ApiDocs.BinaryResponse"]</span></div>
                             <pre class="sf-code-block"><code>curl --request GET \
-  --url https://your-sealforge-host:your-sealforge-port/api/v1/jobs/a1b2c3d4-e5f6-7890-abcd-ef1234567890/download \
+  --url @(BaseUrl)/api/v1/jobs/a1b2c3d4-e5f6-7890-abcd-ef1234567890/download \
   --header "Authorization: Bearer YOUR_API_KEY" \
   --output my-app-signed.exe</code></pre>
                         </div>
@@ -424,7 +424,7 @@
                                 <MudText Typo="Typo.body2">@Localizer["ApiDocs.DownloadVerification"]</MudText>
                             </div>
                             <pre class="sf-code-block mt-3"><code>python3 scripts/ci/download-verified-artifact.py \
-  --base-url "https://your-sealforge-host:your-sealforge-port" \
+  --base-url "@(BaseUrl)" \
   --job-id "a1b2c3d4-e5f6-7890-abcd-ef1234567890" \
   --output "my-app-signed.exe"</code></pre>
                         </div>
@@ -456,7 +456,7 @@
                         <div>
                             <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.PublicRequest"]</MudText>
                             <pre class="sf-code-block"><code>curl --request GET \
-  --url https://your-sealforge-host:your-sealforge-port/health</code></pre>
+  --url @(BaseUrl)/health</code></pre>
                             <div class="sf-health-status-list">
                                 <div><span class="sf-status sf-status-success">200 OK</span><span>@Localizer["ApiDocs.HealthyOrWarning"]</span></div>
                                 <div><span class="sf-status sf-status-error">503 Service Unavailable</span><span>@Localizer["Dashboard.Health.Unhealthy"]</span></div>
@@ -476,7 +476,7 @@
                         <div>
                             <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["ApiDocs.DetailedRequest"]</MudText>
                             <pre class="sf-code-block"><code>curl --request GET \
-  --url https://your-sealforge-host:your-sealforge-port/health \
+  --url @(BaseUrl)/health \
   --header "Authorization: Bearer YOUR_API_KEY"</code></pre>
                             <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2">
                                 @((MarkupString)Localizer["ApiDocs.HealthScope", "<code>health:read</code>"].Value)
@@ -547,4 +547,20 @@
     // The document base is "/", so a bare "#section" would navigate to the
     // homepage instead of scrolling this page.
     private string SectionHref(string id) => $"{Navigation.Uri.Split('#')[0]}#{id}";
+
+    // The public origin this page is being served on; per-installation and
+    // per-request, so the docs show the real address instead of a placeholder.
+    private string BaseUrl
+    {
+        get
+        {
+            if (Uri.TryCreate(Navigation.Uri, UriKind.Absolute, out var uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                return uri.GetLeftPart(UriPartial.Authority);
+            }
+
+            return "https://your-sealforge-host:your-sealforge-port";
+        }
+    }
 }

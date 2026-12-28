@@ -309,6 +309,8 @@ public class UiLayoutSeparationTests
         var cut = context.Render<ApiDocsPage>();
 
         Assert.Contains("Build with SealForge", cut.Markup);
+        Assert.Contains("Sign artifact", cut.Markup);
+        Assert.DoesNotContain("your-sealforge-host", cut.Markup);
         Assert.Contains("jobId", cut.Markup);
     }
 

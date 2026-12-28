@@ -4239,10 +4239,7 @@
     <value>The batch was already committed; refresh the job list.</value>
   </data>
   <data name="ApiDocs.StandardTitle" xml:space="preserve">
-    <value>Sign EXE, DLL, MSI, or VSTO bundle</value>
-  </data>
-  <data name="ApiDocs.StandardShort" xml:space="preserve">
-    <value>Sign: EXE / DLL / MSI / VSTO</value>
+    <value>Sign artifact</value>
   </data>
   <data name="ApiDocs.NupkgTitle" xml:space="preserve">
     <value>Sign a NuGet package</value>

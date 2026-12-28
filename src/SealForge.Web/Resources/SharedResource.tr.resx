@@ -4237,10 +4237,7 @@
     <value>Toplu iş zaten tamamlanmıştı; iş listesini yenileyin.</value>
   </data>
   <data name="ApiDocs.StandardTitle" xml:space="preserve">
-    <value>EXE, DLL, MSI veya VSTO paketi imzalama</value>
-  </data>
-  <data name="ApiDocs.StandardShort" xml:space="preserve">
-    <value>İmzalama: EXE / DLL / MSI / VSTO</value>
+    <value>İmzalama</value>
   </data>
   <data name="ApiDocs.NupkgTitle" xml:space="preserve">
     <value>NuGet paketi imzalama</value>
