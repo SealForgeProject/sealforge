@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using SealForge.Application.Interfaces;
 using SealForge.Web.Ui;
+using System.Globalization;
 using LoginLimitPage = SealForge.Web.Components.Pages.Admin.LoginLimit.Index;
 
 namespace SealForge.Tests;
@@ -264,6 +265,36 @@ public sealed class AdminLoginLimitFilterTests
         Assert.Equal(
             ["All kinds", "Login · IP", "Login · Username", "Password Reset · Code use", "Password Reset · Code creation"],
             (await SearchKindsAsync(cut, string.Empty)).Select(option => option.Label));
+    }
+
+    [Fact]
+    public async Task FilterToggle_UsesTurkishResourceLabels()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
+        try
+        {
+            await using var context = CreateContext(LoginEntries, PasswordResetEntries);
+            var cut = context.Render<LoginLimitPage>();
+            cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button"),
+                button => button.TextContent.Trim().StartsWith("Filtrele", StringComparison.Ordinal)));
+
+            await cut.FindAll("button")
+                .Single(button => button.TextContent.Trim().StartsWith("Filtrele", StringComparison.Ordinal))
+                .ClickAsync(new MouseEventArgs());
+
+            var typeSelect = cut.FindComponents<MudSelect<string>>().Single();
+            await cut.InvokeAsync(() => typeSelect.Instance.ValueChanged.InvokeAsync("Login"));
+
+            cut.WaitForAssertion(() =>
+                Assert.Contains("Filtrele (1)", cut.FindAll("button")
+                    .Single(button => button.TextContent.Trim().StartsWith("Filtrele", StringComparison.Ordinal))
+                    .TextContent));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [Fact]

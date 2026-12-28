@@ -149,7 +149,9 @@ else
         (string.IsNullOrEmpty(typeFilter) ? 0 : 1) +
         (kindFilter?.Kind.HasValue == true ? 1 : 0);
 
-    private string GetFilterButtonText() => ActiveFilterCount > 0 ? $"Filter ({ActiveFilterCount})" : "Filter";
+    private string GetFilterButtonText() => ActiveFilterCount > 0
+        ? Localizer["Notifications.Filter.WithCount", ActiveFilterCount].Value
+        : Localizer["Notifications.Filter.Button"].Value;
 
     private void ClearFilters()
     {
