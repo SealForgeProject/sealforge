@@ -1,6 +1,6 @@
 # SealForge v1.1.1 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-3e20ca664d5602c20caa713d583ce746d0ffeedececc37ebe53aee61d4bd8dec  0640  a  sealforge-v1.1.1.tar.gz
+1abd3468fbf99b0c6522fc821609493f7ab8f77c7451ef65706df5cae46c5f50  0640  a  sealforge-v1.1.1.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -305,7 +305,7 @@ b08ca988715cf790415be1408b01a2560fc2bb357ea711053fefc5ffac618fb9  0640  f  src/S
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Components/Pages/Admin/LdapRealms
 7b9fb83081b4f6375e9e3ceeb0d86aae971d3882e20e9063083151c58c517ee6  0640  f  src/SealForge.Web/Components/Pages/Admin/LdapRealms/Index.razor
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Components/Pages/Admin/LoginLimit
-7b105876bf02d9e9408c34f98343020e74dc197e7d45eaffe72453b4d5ca79ac  0640  f  src/SealForge.Web/Components/Pages/Admin/LoginLimit/Index.razor
+64ec65a8d10c0436143bf1e60e62dfee2a8f5a72bf764fad713aab6b6a233d6a  0640  f  src/SealForge.Web/Components/Pages/Admin/LoginLimit/Index.razor
 bbc4e6dc321357d50609eb1e9b773e27a028ca5ed19fc0c25d593a8980f25404  0640  f  src/SealForge.Web/Components/Pages/Admin/MfaReVerificationModal.razor
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Components/Pages/Admin/Settings
 1957c3e2852a0f0f9eff4edce44ca5b9d67d9d24f02422c9a2285c782a50ac3b  0640  f  src/SealForge.Web/Components/Pages/Admin/Settings/Index.razor
@@ -513,7 +513,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tests
 33da4ad49d6dced3da218060c35f7c7a95278568cdfb2d43ed00f0d7a210467e  0640  f  tests/SealForge.Tests/AdminJobsDetailsUiContractTests.cs
 f904a2473d6940b08c524186fd70ee585d61dcf1c463872dcbf8d0b21648d6da  0640  f  tests/SealForge.Tests/AdminJobsFilterTests.cs
 93f3f96e4ab4c6dde89a2e1f1a6cb131ff6739f50d525208bf833bc4f6888689  0640  f  tests/SealForge.Tests/AdminListUiConsistencyTests.cs
-edde2ffbe24b7b51e8155b8952ee0264d36da71b9d6afeac8a9a5ef6c1697e8a  0640  f  tests/SealForge.Tests/AdminLoginLimitFilterTests.cs
+c3f665aa45c05ae2cb431885143128787ba008f2880b827ec66aa50755a9dd82  0640  f  tests/SealForge.Tests/AdminLoginLimitFilterTests.cs
 525812236b8e30284214df0030c1605052edf62e1e0469afb210f472cb208ae7  0640  f  tests/SealForge.Tests/AdminManagementTests.cs
 d8435e894185fbb4d180195c5e9372c5d27a0421538bb15de2dfea2e4a344c2b  0640  f  tests/SealForge.Tests/AdminManagementUiContractTests.cs
 6250704d3af77e53c5b2cc95e6240d839d900cb8b159ca0a739990c262181227  0640  f  tests/SealForge.Tests/AdminMutationGuardTests.cs
