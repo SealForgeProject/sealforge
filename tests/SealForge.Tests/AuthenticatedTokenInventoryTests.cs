@@ -636,7 +636,7 @@ public sealed class AdminTokenRegistrationInventoryTests
 
     private static SealForgeDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"AuthenticatedTokenInventory-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"AuthenticatedTokenInventory-{Guid.NewGuid()}")
             .Options);
 
     private static HttpClient CreateWorkerClient(HttpMessageHandler handler) =>

@@ -40,6 +40,7 @@ internal static class UiRenderTestHelpers
         context.Services.AddSingleton<IAdminActionAuthorizationService, UiAdminAuthorizationService>();
         context.Services.AddSingleton<IPasswordResetRateLimiter>(new UiPasswordResetRateLimiter());
         context.Services.AddSingleton<IApiClientRateLimitAdministration>(new UiApiClientRateLimitAdministration());
+        context.Services.AddSingleton<IDatabaseLockService>(new TestDatabaseLockService());
         context.Services.AddSingleton<IRateLimitBlockPersistence>(new UiRateLimitBlockPersistence());
         context.Services.AddScoped<AdminRuntimeConfigurationService>();
         context.Services.AddSingleton<LoginResultCache>();
@@ -101,7 +102,7 @@ internal static class UiRenderTestHelpers
     public static DbContextOptions<SealForgeDbContext> AddDatabase(BunitContext context)
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"ui-render-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"ui-render-{Guid.NewGuid():N}")
             .Options;
         context.Services.Add(ServiceDescriptor.Scoped<SealForgeDbContext>(_ => new SealForgeDbContext(options)));
         return options;

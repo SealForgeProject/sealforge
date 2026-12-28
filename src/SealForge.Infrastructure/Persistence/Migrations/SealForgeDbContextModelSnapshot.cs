@@ -360,6 +360,7 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<long?>("LastAcceptedTimeStep")
+                        .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
                     b.Property<string>("MfaProtectedData")
@@ -370,6 +371,7 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<Guid>("ReplayStateVersion")
+                        .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
                     b.Property<bool>("ResetRequired")
@@ -559,6 +561,7 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset?>("UsedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("UserId")

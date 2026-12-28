@@ -209,7 +209,7 @@ public sealed class InteractiveLoginTwoStepTests
     private static SealForgeDbContext CreateSeededDbContext()
     {
         var db = new SealForgeDbContext(new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
         var realm = new AuthRealm("Local Realm", AuthRealmProviderType.Local);
         db.AuthRealms.Add(realm);

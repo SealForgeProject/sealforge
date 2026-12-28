@@ -389,7 +389,7 @@ public sealed class SessionCLayerTests
     private static SealForgeDbContext CreateInMemoryDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"SessionCLayer-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"SessionCLayer-{Guid.NewGuid()}")
             .Options;
         return new SealForgeDbContext(options);
     }

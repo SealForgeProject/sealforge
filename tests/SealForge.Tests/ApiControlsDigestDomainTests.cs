@@ -153,7 +153,7 @@ public sealed class OutputDigestDomainTests
         try
         {
             var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                .UseInMemoryDatabase($"stale-recovery-digest-{Guid.NewGuid():N}").Options;
+                .UseSealForgeInMemoryDatabase($"stale-recovery-digest-{Guid.NewGuid():N}").Options;
             await using var db = new SealForgeDbContext(options);
             var authorization = new TestSigningPermissionAuthorization();
             var storage = new LocalArtifactStorage(root.FullName);
@@ -173,7 +173,7 @@ public sealed class OutputDigestDomainTests
 
             var service = new StaleProcessingJobRecoveryService(
                 db, storage, new FakeVerificationTool(true), authorization,
-                new FakeLogger<StaleProcessingJobRecoveryService>());
+                new FakeLogger<StaleProcessingJobRecoveryService>(), new TestDatabaseLockService());
 
             Assert.Equal(1, await service.RecoverAsync(CancellationToken.None));
             Assert.Equal(SigningJobStatus.ReadyForDownload, job.Status);

@@ -183,7 +183,7 @@ public sealed class PermissionPersistenceIntegrationTests : IAsyncLifetime
         await locker.OpenAsync();
         await using var lockerDb = ContextOn(locker);
         await using var transaction = await lockerDb.Database.BeginTransactionAsync();
-        await SigningAuthorizationLock.AcquireAsync(
+        await new PostgresDatabaseLockService().AcquireSigningAuthorizationAsync(
             lockerDb, assignmentId, certificateId, null);
 
         await using var disabler = new NpgsqlConnection(_container.GetConnectionString());
@@ -217,7 +217,8 @@ public sealed class PermissionPersistenceIntegrationTests : IAsyncLifetime
         await locker.OpenAsync();
         await using var lockerDb = ContextOn(locker);
         await using var transaction = await lockerDb.Database.BeginTransactionAsync();
-        await SigningAuthorizationLock.AcquireForUpdateAsync(
+        var locks = new PostgresDatabaseLockService();
+        await locks.AcquireSigningAuthorizationForUpdateAsync(
             lockerDb, permission.Id, certificate.Id, null);
 
         await using var worker = new NpgsqlConnection(_container.GetConnectionString());
@@ -225,12 +226,12 @@ public sealed class PermissionPersistenceIntegrationTests : IAsyncLifetime
         await using var workerDb = ContextOn(worker);
         await workerDb.Database.ExecuteSqlRawAsync("SET lock_timeout = '500ms'");
         var blocked = await Assert.ThrowsAsync<PostgresException>(
-            () => SigningAuthorizationLock.AcquireAsync(
+            () => locks.AcquireSigningAuthorizationAsync(
                 workerDb, permission.Id, certificate.Id, null));
         Assert.Equal(PostgresErrorCodes.LockNotAvailable, blocked.SqlState);
 
         await transaction.CommitAsync();
-        await SigningAuthorizationLock.AcquireAsync(
+        await locks.AcquireSigningAuthorizationAsync(
             workerDb, permission.Id, certificate.Id, null);
     }
 

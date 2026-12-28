@@ -396,7 +396,7 @@ public sealed class AdminRateLimitEndpointsTests
                     services.RemoveAll<DbContextOptions<SealForgeDbContext>>();
                     services.RemoveAll<DbContextOptions>();
                     var dbOptions = new DbContextOptionsBuilder<SealForgeDbContext>()
-                        .UseInMemoryDatabase($"rate-limit-admin-{Guid.NewGuid():N}")
+                        .UseSealForgeInMemoryDatabase($"rate-limit-admin-{Guid.NewGuid():N}")
                         .Options;
                     services.AddScoped(_ => new SealForgeDbContext(dbOptions));
 

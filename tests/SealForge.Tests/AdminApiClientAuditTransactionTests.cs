@@ -47,7 +47,8 @@ public sealed class AdminApiClientAuditTransactionTests : IAsyncLifetime
                 AdminUserId = admin.Id.ToString()
             }),
             new StubSessionAuthorizationGuard(),
-            new FailingAuditService());
+            new FailingAuditService(),
+            new PostgresDatabaseLockService());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.CreateAsync("CI Pipeline", owner.Id, "submit", null, null));
@@ -195,7 +196,8 @@ public sealed class AdminApiClientAuditTransactionTests : IAsyncLifetime
                 AdminUserId = adminId.ToString()
             }),
             new StubSessionAuthorizationGuard(),
-            auditService);
+            auditService,
+            new PostgresDatabaseLockService());
 
     private sealed class CredentialService : IApiKeyCredentialService
     {

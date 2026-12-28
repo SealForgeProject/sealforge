@@ -117,5 +117,5 @@ public sealed class SigningPermissionAuthorizationTests
     }
 
     private static SealForgeDbContext Db() => new(new DbContextOptionsBuilder<SealForgeDbContext>()
-        .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 }

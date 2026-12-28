@@ -135,7 +135,7 @@ public sealed class SetLanguageEndpointTests
                     services.RemoveAll<DbContextOptions>();
 
                     var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                        .UseInMemoryDatabase(databaseName)
+                        .UseSealForgeInMemoryDatabase(databaseName)
                         .Options;
                     services.AddScoped(_ => new SealForgeDbContext(options));
                 });

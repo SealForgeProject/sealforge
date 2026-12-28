@@ -56,7 +56,7 @@ public sealed class SigningJobAccessTests
 
     private static SealForgeDbContext NewDb() =>
         new(new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"visibility-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"visibility-{Guid.NewGuid():N}")
             .Options);
 
     private static async Task<Fixture> SeedAsync(SealForgeDbContext db)

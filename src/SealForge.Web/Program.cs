@@ -86,6 +86,7 @@ var sealForgeConnectionString = builder.Configuration.GetConnectionString("SealF
 builder.Services.AddDbContext<SealForgeDbContext>((serviceProvider, options) =>
     options.UseNpgsql(sealForgeConnectionString)
         .UseApplicationServiceProvider(serviceProvider));
+builder.Services.AddSingleton<IDatabaseLockService, PostgresDatabaseLockService>();
 builder.Services.AddSingleton<IRuntimeConfigurationService, RuntimeConfigurationService>();
 builder.Services.AddSingleton<DisplayTimeZoneFormatter>();
 

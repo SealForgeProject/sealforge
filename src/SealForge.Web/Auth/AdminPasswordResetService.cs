@@ -272,9 +272,7 @@ public class AdminPasswordResetService
             purpose,
             lookupHash);
 
-        await using var transaction = _db.Database.IsRelational()
-            ? await _db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             var now = DateTimeOffset.UtcNow;
@@ -302,15 +300,13 @@ public class AdminPasswordResetService
                     ["InvalidatedPreviousCodeCount"] = previousCodes.Count
                 }),
                 cancellationToken);
-            if (transaction != null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return new GenerateResetCodeResult(plaintextCode, resetCode);
         }
         catch
         {
-            if (transaction != null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             _db.ChangeTracker.Clear();
             throw;
         }
@@ -387,9 +383,7 @@ public class AdminPasswordResetService
                 return new ConsumeResetCodeResult(false, "Invalid or expired reset code.");
         }
 
-        await using var transaction = _db.Database.IsRelational()
-            ? await _db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             var claimedCode = await _db.PasswordResetCodes
@@ -400,8 +394,7 @@ public class AdminPasswordResetService
                     cancellationToken);
             if (claimedCode is null)
             {
-                if (transaction != null)
-                    await transaction.RollbackAsync(CancellationToken.None);
+                await transaction.RollbackAsync(CancellationToken.None);
                 return new ConsumeResetCodeResult(false, "This reset code has already been used or expired.");
             }
 
@@ -411,8 +404,7 @@ public class AdminPasswordResetService
                     cancellationToken);
             if (trackedUser is null)
             {
-                if (transaction != null)
-                    await transaction.RollbackAsync(CancellationToken.None);
+                await transaction.RollbackAsync(CancellationToken.None);
                 return new ConsumeResetCodeResult(false, "Invalid or expired reset code.");
             }
 
@@ -426,8 +418,7 @@ public class AdminPasswordResetService
                     cancellationToken);
             if (identity is null)
             {
-                if (transaction != null)
-                    await transaction.RollbackAsync(CancellationToken.None);
+                await transaction.RollbackAsync(CancellationToken.None);
                 return new ConsumeResetCodeResult(false, "This account has no local password to reset.");
             }
 
@@ -454,30 +445,26 @@ public class AdminPasswordResetService
                     ["Purpose"] = claimedCode.Purpose ?? "password_reset"
                 }),
                 cancellationToken);
-            if (transaction != null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return new ConsumeResetCodeResult(true, null);
         }
         catch (DbUpdateConcurrencyException)
         {
-            if (transaction != null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             _db.ChangeTracker.Clear();
             return new ConsumeResetCodeResult(false, "This reset code has already been used.");
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
             { SqlState: Npgsql.PostgresErrorCodes.SerializationFailure })
         {
-            if (transaction != null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             _db.ChangeTracker.Clear();
             return new ConsumeResetCodeResult(false, "This reset code has already been used.");
         }
         catch
         {
-            if (transaction != null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             _db.ChangeTracker.Clear();
             throw;
         }

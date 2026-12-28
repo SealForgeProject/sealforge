@@ -13,7 +13,7 @@ public sealed class DatabaseStartupInitializerTests
     public async Task InitializeAsync_PropagatesEveryBootstrapFailure(string stage)
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"StartupInitializer-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"StartupInitializer-{Guid.NewGuid()}")
             .Options;
         await using var db = new SealForgeDbContext(options);
 

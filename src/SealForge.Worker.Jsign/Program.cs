@@ -67,6 +67,7 @@ if (!string.IsNullOrEmpty(connectionString))
     builder.Services.AddDbContext<SealForgeDbContext>(options =>
         options.UseNpgsql(connectionString));
 }
+builder.Services.AddSingleton<IDatabaseLockService, PostgresDatabaseLockService>();
 builder.Services.AddSingleton<IRuntimeConfigurationService, RuntimeConfigurationService>();
 
 // ── Queue ────────────────────────────────────────────────────
@@ -78,6 +79,7 @@ builder.Services.AddScoped(serviceProvider => new StaleProcessingJobRecoveryServ
     serviceProvider.GetRequiredService<IVerificationTool>(),
     serviceProvider.GetRequiredService<ISigningPermissionAuthorizationService>(),
     serviceProvider.GetRequiredService<ILogger<StaleProcessingJobRecoveryService>>(),
+    serviceProvider.GetRequiredService<IDatabaseLockService>(),
     serviceProvider.GetRequiredService<IConfiguration>()["Worker:NupkgWorkspacePath"]
         ?? Path.Combine(
             serviceProvider.GetRequiredService<IConfiguration>()["Worker:ProcessingStoragePath"]

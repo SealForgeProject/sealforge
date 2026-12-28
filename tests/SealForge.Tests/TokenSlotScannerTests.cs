@@ -202,7 +202,7 @@ public sealed class TokenSlotScannerTests
             var services = new ServiceCollection();
             var databaseName = $"token-slots-config-{Guid.NewGuid():N}";
             services.AddDbContext<SealForgeDbContext>(options =>
-                options.UseInMemoryDatabase(databaseName));
+                options.UseSealForgeInMemoryDatabase(databaseName));
             await using var serviceProvider = services.BuildServiceProvider();
             await using (var scope = serviceProvider.CreateAsyncScope())
             {
@@ -706,7 +706,7 @@ public sealed class TokenSlotScannerTests
         var services = new ServiceCollection();
         var databaseName = $"token-slot-scanner-{Guid.NewGuid():N}";
         services.AddDbContext<SealForgeDbContext>(builder =>
-            builder.UseInMemoryDatabase(databaseName));
+            builder.UseSealForgeInMemoryDatabase(databaseName));
         var provider = services.BuildServiceProvider();
         if (configuredModules.Length > 0 || !includeOpenSc)
         {

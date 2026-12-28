@@ -78,7 +78,7 @@ public sealed class LoginSetupAccessTests
                     services.RemoveAll<DbContextOptions>();
 
                     var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                        .UseInMemoryDatabase(dbName)
+                        .UseSealForgeInMemoryDatabase(dbName)
                         .Options;
 
                     // Register DbContext directly — avoids EF Core provider conflict
@@ -120,7 +120,7 @@ public sealed class LoginSetupAccessTests
         public SealForgeDbContext CreateDbContext()
         {
             var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                .UseInMemoryDatabase(_dbName)
+                .UseSealForgeInMemoryDatabase(_dbName)
                 .Options;
             return new SealForgeDbContext(options);
         }

@@ -759,7 +759,7 @@ public sealed class LdapRealmsUiTests
             services.AddDbContext<SealForgeDbContext>((serviceProvider, options) =>
                 options.UseInternalServiceProvider(efProvider)
                     .UseApplicationServiceProvider(serviceProvider)
-                    .UseInMemoryDatabase($"ldap-realms-ui-{Guid.NewGuid():N}"));
+                    .UseSealForgeInMemoryDatabase($"ldap-realms-ui-{Guid.NewGuid():N}"));
             var provider = services.BuildServiceProvider();
             var dbOptions = provider.GetRequiredService<DbContextOptions<SealForgeDbContext>>();
             using (var diContext = provider.GetRequiredService<SealForgeDbContext>())
@@ -2049,7 +2049,7 @@ public sealed class AdminAuthRealmServiceTests
             List<string>? ldapCalls = null)
         {
             var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                .UseInMemoryDatabase($"ldap-realms-service-{Guid.NewGuid():N}")
+                .UseSealForgeInMemoryDatabase($"ldap-realms-service-{Guid.NewGuid():N}")
                 .Options;
             var audit = new UiAuditService();
             var adminAuth = new StubAdminAuthorizationService(
@@ -2083,7 +2083,7 @@ public sealed class AdminAuthRealmServiceTests
                         new ServiceCollection()
                             .AddSingleton(sp)
                             .BuildServiceProvider())
-                    .UseInMemoryDatabase($"ldap-realms-service-2-{Guid.NewGuid():N}"));
+                    .UseSealForgeInMemoryDatabase($"ldap-realms-service-2-{Guid.NewGuid():N}"));
 
             var built = services.BuildServiceProvider();
             var dbContext = built.GetRequiredService<SealForgeDbContext>();

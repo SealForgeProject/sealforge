@@ -126,7 +126,7 @@ public class DetailedHealthCheckTests
     {
         var services = new ServiceCollection();
         var databaseName = $"DetailedHealthChecks-{Guid.NewGuid():N}";
-        services.AddDbContext<SealForgeDbContext>(options => options.UseInMemoryDatabase(databaseName));
+        services.AddDbContext<SealForgeDbContext>(options => options.UseSealForgeInMemoryDatabase(databaseName));
         var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<SealForgeDbContext>().Database.EnsureCreated();

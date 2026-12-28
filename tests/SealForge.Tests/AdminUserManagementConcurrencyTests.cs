@@ -72,5 +72,6 @@ public sealed class AdminUserManagementConcurrencyTests : IAsyncLifetime
             }),
             new StubSessionAuthorizationGuard(),
             new StubAuditService(),
-            new StubSessionActivityStore());
+            new StubSessionActivityStore(),
+            new PostgresDatabaseLockService());
 }

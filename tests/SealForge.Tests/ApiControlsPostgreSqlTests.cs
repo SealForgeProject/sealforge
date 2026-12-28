@@ -107,6 +107,7 @@ public sealed class ApiControlsPostgreSqlTests : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
         services.AddDbContext<SealForgeDbContext>(options => options.UseNpgsql(_container.GetConnectionString()));
+        services.AddSingleton<IDatabaseLockService, PostgresDatabaseLockService>();
         services.AddSingleton<IRuntimeConfigurationService, RuntimeConfigurationService>();
         await using var provider = services.BuildServiceProvider();
         await using (var scope = provider.CreateAsyncScope())

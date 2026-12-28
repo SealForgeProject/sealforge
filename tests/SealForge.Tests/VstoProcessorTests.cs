@@ -156,7 +156,7 @@ public sealed class VstoProcessorTests
     private static TestVstoAuthorization CreateAuthorization()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"vsto-permission-{Guid.NewGuid():N}").Options;
+            .UseSealForgeInMemoryDatabase($"vsto-permission-{Guid.NewGuid():N}").Options;
         using var db = new SealForgeDbContext(options);
         var token = SigningTestInventory.Token();
         var certificate = SigningTestInventory.Certificate(token);

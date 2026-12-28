@@ -116,7 +116,7 @@ public class BootstrapRedirectMiddlewareTests
     private static SealForgeDbContext CreateDatabase(string prefix)
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"setup-{prefix}-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"setup-{prefix}-{Guid.NewGuid():N}")
             .Options;
         return new SealForgeDbContext(options);
     }
@@ -149,7 +149,7 @@ public class BootstrapRedirectMiddlewareTests
                     services.RemoveAll<DbContextOptions>();
 
                     var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-                        .UseInMemoryDatabase(dbName)
+                        .UseSealForgeInMemoryDatabase(dbName)
                         .Options;
                     services.AddScoped(_ => new SealForgeDbContext(options));
                 });

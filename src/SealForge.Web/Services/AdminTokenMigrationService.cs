@@ -23,7 +23,8 @@ public sealed class AdminTokenMigrationService(
     ICertificateKeyVerifier keyVerifier,
     ICertificateKeyVerifierWithPin transientKeyVerifier,
     WorkerPinSecretService pinSecretService,
-    IServiceScopeFactory scopeFactory) : ITokenMigrationService
+    IServiceScopeFactory scopeFactory,
+    IDatabaseLockService databaseLocks) : ITokenMigrationService
 {
     private static readonly TokenMigrationAssignmentSummary EmptySummary =
         new(0, 0, Array.Empty<string>(), Array.Empty<string>());
@@ -564,9 +565,7 @@ public sealed class AdminTokenMigrationService(
             return TokenConfigurationResult.Failure(
                 "Administrator authorization changed during certificate migration. No changes were saved.");
 
-        await using var transaction = commandDb.Database.IsRelational()
-            ? await commandDb.Database.BeginTransactionAsync(cancellationToken)
-            : null;
+        await using var transaction = await commandDb.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             await AcquireSourceMigrationLockAsync(
@@ -605,20 +604,17 @@ public sealed class AdminTokenMigrationService(
                         pair => oldById[pair.Key].Fingerprint,
                         pair => pair.Value)
                 }), cancellationToken);
-            if (transaction is not null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
-            if (transaction is not null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             return TokenConfigurationResult.Failure(
                 "The certificate migration conflicted with another operation. Migration was not applied.");
         }
         catch
         {
-            if (transaction is not null)
-                await transaction.RollbackAsync(CancellationToken.None);
+            await transaction.RollbackAsync(CancellationToken.None);
             throw;
         }
 
@@ -873,9 +869,7 @@ public sealed class AdminTokenMigrationService(
         var activePinInvalidated = false;
         try
         {
-            await using var transaction = commandDb.Database.IsRelational()
-                ? await commandDb.Database.BeginTransactionAsync(cancellationToken)
-                : null;
+            await using var transaction = await commandDb.Database.BeginTransactionAsync(cancellationToken);
             try
             {
                 await AcquireSourceMigrationLockAsync(
@@ -961,13 +955,11 @@ public sealed class AdminTokenMigrationService(
                             pair => oldById[pair.Key].Fingerprint,
                             pair => pair.Value)
                     }), cancellationToken);
-                if (transaction is not null)
-                    await transaction.CommitAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
             }
             catch (DbUpdateException)
             {
-                if (transaction is not null)
-                    await transaction.RollbackAsync(CancellationToken.None);
+                await transaction.RollbackAsync(CancellationToken.None);
                 await DiscardPreparedPinAsync(migrationId);
                 return TokenConfigurationResult.Failure(
                     activePinInvalidated
@@ -976,8 +968,7 @@ public sealed class AdminTokenMigrationService(
             }
             catch
             {
-                if (transaction is not null)
-                    await transaction.RollbackAsync(CancellationToken.None);
+                await transaction.RollbackAsync(CancellationToken.None);
                 await DiscardPreparedPinAsync(migrationId);
                 throw;
             }
@@ -1136,23 +1127,21 @@ public sealed class AdminTokenMigrationService(
             target.SourceLib,
             StringComparison.Ordinal);
 
-    private static Task AcquireSourceMigrationLockAsync(
+    private Task AcquireSourceMigrationLockAsync(
         SealForgeDbContext db,
         Guid sourceRegistrationId,
         CancellationToken cancellationToken) =>
-        TokenMigrationLock.AcquireAsync(db, sourceRegistrationId, cancellationToken);
+        databaseLocks.AcquireTokenMigrationAsync(db, sourceRegistrationId, cancellationToken);
 
-    private static async Task LockAssignmentsForMigrationAsync(
+    private async Task LockAssignmentsForMigrationAsync(
         SealForgeDbContext db,
         IEnumerable<SigningAssignment> assignments,
         Guid registrationId,
         CancellationToken cancellationToken)
     {
-        if (!db.Database.IsRelational())
-            return;
         foreach (var assignment in assignments.OrderBy(item => item.Id))
         {
-            await SigningAuthorizationLock.AcquireForUpdateAsync(
+            await databaseLocks.AcquireSigningAuthorizationForUpdateAsync(
                 db,
                 assignment.Id,
                 assignment.TokenCertificateId,
@@ -1161,17 +1150,11 @@ public sealed class AdminTokenMigrationService(
         }
     }
 
-    private static Task LockActingAdministratorAsync(
+    private Task LockActingAdministratorAsync(
         SealForgeDbContext db,
         Guid adminId,
-        CancellationToken cancellationToken)
-    {
-        if (!db.Database.IsRelational())
-            return Task.CompletedTask;
-        return db.Database.ExecuteSqlInterpolatedAsync(
-            $@"SELECT 1 FROM public.users WHERE ""Id"" = {adminId} FOR SHARE",
-            cancellationToken);
-    }
+        CancellationToken cancellationToken) =>
+        databaseLocks.LockAdministratorForShareAsync(db, adminId, cancellationToken);
 
     private static async Task<bool> SnapshotStillMatchesAsync(
         SealForgeDbContext commandDb,

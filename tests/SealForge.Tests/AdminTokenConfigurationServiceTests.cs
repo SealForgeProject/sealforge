@@ -361,7 +361,7 @@ public sealed class AdminTokenConfigurationServiceTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"AdminTokenConfiguration-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"AdminTokenConfiguration-{Guid.NewGuid()}")
             .Options;
         return new SealForgeDbContext(options);
     }

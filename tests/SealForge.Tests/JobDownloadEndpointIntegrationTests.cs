@@ -197,7 +197,7 @@ public sealed class JobDownloadEndpointIntegrationTests
     {
         var databaseName = $"job-download-{Guid.NewGuid():N}";
         dbOptions = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(databaseName)
+            .UseSealForgeInMemoryDatabase(databaseName)
             .Options;
         storage = new TestArtifactStorage();
         audit = new RecordingAuditService();

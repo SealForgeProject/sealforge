@@ -358,7 +358,8 @@ public sealed class RuntimeConfigurationTests
         services.AddLogging();
         var dbName = Guid.NewGuid().ToString("N");
         services.AddDbContext<SealForgeDbContext>(options =>
-            options.UseInMemoryDatabase(dbName));
+            options.UseSealForgeInMemoryDatabase(dbName));
+        services.AddSingleton<IDatabaseLockService, TestDatabaseLockService>();
         services.AddSingleton<IRuntimeConfigurationService, RuntimeConfigurationService>();
         return services.BuildServiceProvider();
     }

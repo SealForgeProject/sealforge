@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using OtpNet;
 using SealForge.Application.Interfaces;
@@ -15,9 +14,7 @@ namespace SealForge.Web.Auth;
 /// </summary>
 public sealed class TotpVerificationService : ITotpVerificationService
 {
-    private const string InMemoryProviderName = "Microsoft.EntityFrameworkCore.InMemory";
     private static readonly VerificationWindow VerificationWindow = new(previous: 1, future: 0);
-    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> NonRelationalConsumptionLocks = new();
 
     private readonly SealForgeDbContext _db;
     private readonly ISecretProtector _secretProtector;
@@ -85,78 +82,32 @@ public sealed class TotpVerificationService : ITotpVerificationService
         var matchedTimeStep = verification.MatchedTimeStep.Value;
         var now = _timeProvider.GetUtcNow();
 
-        // EF Core's InMemory provider intentionally does not implement
-        // ExecuteUpdate. Existing unit tests use it, so preserve deterministic
-        // test semantics without weakening production, where the relational
-        // guarded UPDATE below is always used across application instances.
-        if (string.Equals(_db.Database.ProviderName, InMemoryProviderName, StringComparison.Ordinal))
-        {
-            return await ConsumeForNonRelationalProviderAsync(
-                credential.Id,
+        // The guarded update runs as an EF concurrency-token update so both
+        // PostgreSQL and the InMemory unit-test provider serialize consumers.
+        var state = await _db.MfaStates.SingleOrDefaultAsync(
+            candidate => candidate.Id == credential.Id,
+            cancellationToken);
+        if (state is null ||
+            !state.TryConsumeTimeStep(
                 credential.ReplayStateVersion,
                 credential.MfaProtectedData,
                 matchedTimeStep,
-                now,
-                verification,
-                cancellationToken);
-        }
-
-        // A non-relational runtime cannot provide this feature's required
-        // cross-instance compare-and-set semantics, so fail closed.
-        if (!_db.Database.IsRelational())
+                now))
         {
-            return new TotpVerificationResult(TotpVerificationOutcome.CredentialUnavailable, null);
+            return new TotpVerificationResult(TotpVerificationOutcome.ReplayDetected, matchedTimeStep);
         }
 
-        var consumed = await _db.MfaStates
-            .Where(state =>
-                state.Id == credential.Id &&
-                state.ReplayStateVersion == credential.ReplayStateVersion &&
-                state.MfaProtectedData == credential.MfaProtectedData &&
-                (state.LastAcceptedReplayStateVersion != credential.ReplayStateVersion ||
-                 state.LastAcceptedTimeStep == null ||
-                 state.LastAcceptedTimeStep < matchedTimeStep))
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(state => state.LastAcceptedTimeStep, matchedTimeStep)
-                    .SetProperty(state => state.LastAcceptedReplayStateVersion, credential.ReplayStateVersion)
-                    .SetProperty(state => state.UpdatedAt, now),
-                cancellationToken);
-
-        return consumed == 1
-            ? verification
-            : new TotpVerificationResult(TotpVerificationOutcome.ReplayDetected, matchedTimeStep);
-    }
-
-    private async Task<TotpVerificationResult> ConsumeForNonRelationalProviderAsync(
-        Guid mfaStateId,
-        Guid replayStateVersion,
-        string protectedTotpData,
-        long matchedTimeStep,
-        DateTimeOffset now,
-        TotpVerificationResult acceptedVerification,
-        CancellationToken cancellationToken)
-    {
-        var stateLock = NonRelationalConsumptionLocks.GetOrAdd(mfaStateId, _ => new SemaphoreSlim(1, 1));
-        await stateLock.WaitAsync(cancellationToken);
         try
         {
-            var state = await _db.MfaStates.SingleOrDefaultAsync(
-                candidate => candidate.Id == mfaStateId,
-                cancellationToken);
-            if (state is null ||
-                !state.TryConsumeTimeStep(replayStateVersion, protectedTotpData, matchedTimeStep, now))
-            {
-                return new TotpVerificationResult(TotpVerificationOutcome.ReplayDetected, matchedTimeStep);
-            }
-
             await _db.SaveChangesAsync(cancellationToken);
-            return acceptedVerification;
         }
-        finally
+        catch (DbUpdateConcurrencyException)
         {
-            stateLock.Release();
+            _db.Entry(state).State = EntityState.Detached;
+            return new TotpVerificationResult(TotpVerificationOutcome.ReplayDetected, matchedTimeStep);
         }
+
+        return verification;
     }
 
     private TotpVerificationResult VerifyCode(string base32Secret, string totpCode)

@@ -222,9 +222,8 @@ public class Worker : BackgroundService
             // Lock the job row first: stale recovery claims and final writes
             // serialize on it, and the ownership read below is then stable
             // for the whole transaction.
-            await dbContext.Database.ExecuteSqlInterpolatedAsync(
-                $@"SELECT 1 FROM signing_jobs WHERE ""Id"" = {job.Id} FOR UPDATE",
-                CancellationToken.None);
+            await services.GetRequiredService<IDatabaseLockService>()
+                .LockSigningJobForUpdateAsync(dbContext, job.Id, CancellationToken.None);
             var dbLease = await dbContext.SigningJobs
                 .AsNoTracking()
                 .Where(candidate => candidate.Id == job.Id)
@@ -242,12 +241,13 @@ public class Worker : BackgroundService
             // Lock the authorization rows through the SECURITY DEFINER
             // function. The worker role has no table UPDATE privilege, so a
             // direct FOR SHARE would fail. Locks are held until commit.
-            await SigningAuthorizationLock.AcquireAsync(
-                dbContext,
-                job.SigningAssignmentId,
-                job.TokenCertificateId,
-                job.RegisteredTokenId,
-                CancellationToken.None);
+            await services.GetRequiredService<IDatabaseLockService>()
+                .AcquireSigningAuthorizationAsync(
+                    dbContext,
+                    job.SigningAssignmentId,
+                    job.TokenCertificateId,
+                    job.RegisteredTokenId,
+                    CancellationToken.None);
 
             if (finalStatus == SigningJobStatus.ReadyForDownload)
             {

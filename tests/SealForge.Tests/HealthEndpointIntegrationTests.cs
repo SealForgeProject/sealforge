@@ -368,7 +368,7 @@ public class HealthEndpointIntegrationTests
                     // ── Use InMemory database so tests don't need PostgreSQL ──
                     services.RemoveAll<SealForgeDbContext>();
                     var dbOptions = new DbContextOptionsBuilder<SealForgeDbContext>()
-                        .UseInMemoryDatabase($"health-test-{Guid.NewGuid():N}")
+                        .UseSealForgeInMemoryDatabase($"health-test-{Guid.NewGuid():N}")
                         .Options;
                     services.AddScoped(_ => new SealForgeDbContext(dbOptions));
 
@@ -447,7 +447,7 @@ public class HealthEndpointIntegrationTests
                     // ── Use InMemory database ──
                     services.RemoveAll<SealForgeDbContext>();
                     var dbOptions = new DbContextOptionsBuilder<SealForgeDbContext>()
-                        .UseInMemoryDatabase($"health-test-{Guid.NewGuid():N}")
+                        .UseSealForgeInMemoryDatabase($"health-test-{Guid.NewGuid():N}")
                         .Options;
                     services.AddScoped(_ => new SealForgeDbContext(dbOptions));
 

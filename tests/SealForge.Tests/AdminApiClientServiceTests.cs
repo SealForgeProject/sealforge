@@ -419,7 +419,7 @@ public sealed class AdminApiClientServiceTests
     public async Task UpdateSettingsAsync_PartialPatchKeepsOtherAdminChangesAndDetectsSameFieldConflict()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"AdminApiClientPatch-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"AdminApiClientPatch-{Guid.NewGuid()}")
             .Options;
         Guid clientId;
         Guid adminId;
@@ -488,7 +488,7 @@ public sealed class AdminApiClientServiceTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"AdminApiClientService-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"AdminApiClientService-{Guid.NewGuid()}")
             .Options;
         return new SealForgeDbContext(options);
     }
@@ -499,7 +499,8 @@ public sealed class AdminApiClientServiceTests
         IAuditService auditService) =>
         new(db, new StubApiKeyCredentialService(),
             new StubAdminActionAuthorizationService(authorization),
-            new StubSessionAuthorizationGuard(), auditService);
+            new StubSessionAuthorizationGuard(), auditService,
+            new TestDatabaseLockService());
 
     private static AdminActionAuthorization FreshAdmin(Guid adminId) => new()
     {

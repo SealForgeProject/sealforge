@@ -647,7 +647,7 @@ public sealed class NotificationServiceTests
         services.AddSingleton<IHealthWarningService>(health);
         var options = new DbContextOptionsBuilder<SealForgeDbContext>();
         if (connectionString is null)
-            options.UseInMemoryDatabase(databaseName);
+            options.UseSealForgeInMemoryDatabase(databaseName);
         else
             options.UseNpgsql(connectionString);
         services.AddScoped(_ => new SealForgeDbContext(options.Options));

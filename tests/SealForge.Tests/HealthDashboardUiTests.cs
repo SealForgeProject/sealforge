@@ -1327,7 +1327,7 @@ public sealed class HealthDashboardUiTests
 
     private static DbContextOptions<SealForgeDbContext> NewDatabaseOptions() =>
         new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"health-dashboard-ui-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"health-dashboard-ui-{Guid.NewGuid():N}")
             .Options;
 
     private static async Task SeedStatisticsJobsAsync(

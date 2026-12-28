@@ -59,7 +59,7 @@ public sealed class AuditSourceIpTests
         var provider = services.BuildServiceProvider();
 
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSealForgeInMemoryDatabase(Guid.NewGuid().ToString())
             .UseApplicationServiceProvider(provider)
             .Options;
 

@@ -541,7 +541,7 @@ public sealed class RateLimitBlockPersistenceTests : IAsyncLifetime
 
     private SealForgeDbContext CreateInMemoryDb() =>
         new(new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"rate-limit-persistence-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"rate-limit-persistence-{Guid.NewGuid():N}")
             .Options);
 
     private async Task<int> CountRowsAsync(string key)

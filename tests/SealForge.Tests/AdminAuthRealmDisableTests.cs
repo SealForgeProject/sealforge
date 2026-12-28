@@ -111,7 +111,7 @@ public sealed class AdminAuthRealmDisableTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"AdminAuthRealmDisable-{Guid.NewGuid()}")
+            .UseSealForgeInMemoryDatabase($"AdminAuthRealmDisable-{Guid.NewGuid()}")
             .Options;
         return new SealForgeDbContext(options);
     }

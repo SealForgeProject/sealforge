@@ -344,9 +344,9 @@ public class MfaStateConfiguration : IEntityTypeConfiguration<MfaState>
         builder.Property(e => e.UserId).IsRequired();
         builder.HasIndex(e => e.UserId).IsUnique();
         builder.Property(e => e.MfaProtectedData).HasMaxLength(2000);
-        builder.Property(e => e.ReplayStateVersion).IsRequired();
+        builder.Property(e => e.ReplayStateVersion).IsRequired().IsConcurrencyToken();
         builder.Property(e => e.LastAcceptedReplayStateVersion);
-        builder.Property(e => e.LastAcceptedTimeStep);
+        builder.Property(e => e.LastAcceptedTimeStep).IsConcurrencyToken();
     }
 }
 
@@ -359,6 +359,7 @@ public class RecoveryCodeConfiguration : IEntityTypeConfiguration<RecoveryCode>
         builder.Property(e => e.UserId).IsRequired();
         builder.HasIndex(e => e.UserId);
         builder.Property(e => e.CodeHash).HasMaxLength(500).IsRequired();
+        builder.Property(e => e.UsedAt).IsConcurrencyToken();
     }
 }
 

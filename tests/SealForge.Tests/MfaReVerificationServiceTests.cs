@@ -6,6 +6,7 @@ using SealForge.Infrastructure.Persistence;
 using SealForge.Infrastructure.Security;
 using SealForge.Web.Auth;
 using SealForge.Web.Services;
+using SealForge.Tests;
 
 public sealed class MfaReVerificationServiceTests
 {
@@ -118,7 +119,7 @@ public sealed class MfaReVerificationServiceTests
     private static SealForgeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<SealForgeDbContext>()
-            .UseInMemoryDatabase($"mfa-reverify-{Guid.NewGuid():N}")
+            .UseSealForgeInMemoryDatabase($"mfa-reverify-{Guid.NewGuid():N}")
             .Options;
         return new SealForgeDbContext(options);
     }
