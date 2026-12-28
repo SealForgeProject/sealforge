@@ -1713,7 +1713,7 @@
     <value>Disable automatic artifact deletion</value>
   </data>
   <data name="AdminSettings.Field.DisableDeletionHint" xml:space="preserve">
-    <value>Recommended: off. Enable it to keep artifacts indefinitely and skip automatic deletion.</value>
+    <value>Recommended: off. When on, automatic deletion is skipped and artifacts are retained indefinitely.</value>
   </data>
   <data name="AdminSettings.ResetNeverDownloadedTtl" xml:space="preserve">
     <value>Reset never-downloaded artifact TTL to recommended</value>
@@ -3975,7 +3975,10 @@
     <value>Not observed</value>
   </data>
   <data name="AdminHealth.NoticeCount" xml:space="preserve">
-    <value>{0} notice(s)</value>
+    <value>{0} notices</value>
+  </data>
+  <data name="AdminHealth.NoticeCountOne" xml:space="preserve">
+    <value>1 notice</value>
   </data>
   <data name="AdminHealth.OpenModuleSettings" xml:space="preserve">
     <value>Open module settings</value>

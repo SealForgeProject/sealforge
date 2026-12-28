@@ -282,7 +282,9 @@
             @if (_warnings is not null && !_warningsFailed)
             {
                 <MudChip T="string" Color="@GetWarningsChipColor()" Size="Size.Small">
-                    @Localizer["AdminHealth.NoticeCount", _warnings.Count]
+                    @(_warnings.Count == 1
+                        ? Localizer["AdminHealth.NoticeCountOne"].Value
+                        : Localizer["AdminHealth.NoticeCount", _warnings.Count].Value)
                 </MudChip>
             }
         </div>

@@ -1711,7 +1711,7 @@
     <value>Otomatik artefakt silmeyi devre dışı bırak</value>
   </data>
   <data name="AdminSettings.Field.DisableDeletionHint" xml:space="preserve">
-    <value>Önerilen: kapalı. Açıldığında artefaktlar süresiz saklanır ve otomatik silme atlanır.</value>
+    <value>Önerilen: kapalı. Açıkken otomatik silme atlanır ve artefaktlar süresiz saklanır.</value>
   </data>
   <data name="AdminSettings.ResetNeverDownloadedTtl" xml:space="preserve">
     <value>Hiç indirilmemiş artefakt TTL değerini önerilene sıfırla</value>
@@ -3974,6 +3974,9 @@
   </data>
   <data name="AdminHealth.NoticeCount" xml:space="preserve">
     <value>{0} bildirim</value>
+  </data>
+  <data name="AdminHealth.NoticeCountOne" xml:space="preserve">
+    <value>1 bildirim</value>
   </data>
   <data name="AdminHealth.OpenModuleSettings" xml:space="preserve">
     <value>Modül ayarlarını aç</value>

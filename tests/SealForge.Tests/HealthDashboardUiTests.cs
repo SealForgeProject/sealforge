@@ -1222,7 +1222,7 @@ public sealed class HealthDashboardUiTests
         var cut = context.Render<HealthPage>();
 
         cut.WaitForAssertion(() =>
-            Assert.Equal("0 notice(s)",
+            Assert.Equal("0 notices",
                 cut.Find(".sf-health-warnings .mud-chip").TextContent.Trim()));
 
         Assert.Equal(Color.Success, WarningsChipColor(cut));
@@ -1243,7 +1243,7 @@ public sealed class HealthDashboardUiTests
         var cut = context.Render<HealthPage>();
 
         cut.WaitForAssertion(() =>
-            Assert.Equal("1 notice(s)",
+            Assert.Equal("1 notice",
                 cut.Find(".sf-health-warnings .mud-chip").TextContent.Trim()));
 
         Assert.Equal(expected, WarningsChipColor(cut));
@@ -1262,7 +1262,7 @@ public sealed class HealthDashboardUiTests
         var cut = context.Render<HealthPage>();
 
         cut.WaitForAssertion(() =>
-            Assert.Equal("3 notice(s)",
+            Assert.Equal("3 notices",
                 cut.Find(".sf-health-warnings .mud-chip").TextContent.Trim()));
 
         Assert.Equal(Color.Error, WarningsChipColor(cut));
@@ -1589,7 +1589,7 @@ public sealed class HealthDashboardUiTests
 
     private static Color WarningsChipColor(IRenderedComponent<HealthPage> cut) =>
         cut.FindComponents<MudChip<string>>()
-            .Single(chip => chip.Markup.Contains("notice(s)", StringComparison.Ordinal))
+            .Single(chip => chip.Markup.Contains("notice", StringComparison.Ordinal))
             .Instance.Color ?? throw new InvalidOperationException(
                 "The health warnings count chip must have an explicit color.");
 
