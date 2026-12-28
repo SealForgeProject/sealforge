@@ -1,0 +1,31 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check title format
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pattern='^(feat|fix|docs|refactor|test|ci|build|chore|perf|revert)(\([a-z0-9._/-]+\))?!?: [a-z0-9](.*[^.]|)$'
+          if ! printf '%s\n' "$TITLE" | grep -Eq "$pattern"; then
+            echo "::error::PR title must follow Conventional Commits: type(scope): lowercase imperative summary"
+            echo "See CONTRIBUTING.md for the commit message format."
+            exit 1
+          fi
+          work_item='(^|[^A-Za-z0-9_])(SEALFORGE|DEVOPS|INFOFLOW|TOKENCFG|HEALTH|CORE|SETUP|AUDIT|UI|SEC|GEN|PIN)-[A-Z]?[0-9]+[A-Z]?([^A-Za-z0-9_]|$)|(^|[^A-Za-z0-9_])t_[0-9a-f]{8}([^A-Za-z0-9_]|$)'
+          if printf '%s\n' "$TITLE" | grep -Eq "$work_item"; then
+            echo "::error::PR title must not include work-item, ticket, or kanban task IDs"
+            exit 1
+          fi
