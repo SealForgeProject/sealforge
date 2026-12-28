@@ -1,122 +1,171 @@
-using SealForge.Application;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SealForge.Application.Interfaces;
+using SealForge.Domain.Entities;
+using SealForge.Infrastructure.Persistence;
 using SealForge.Infrastructure.Security;
+using Testcontainers.PostgreSql;
 
 namespace SealForge.Tests;
 
-public sealed class ApiRateLimitControlsTests
+public sealed class ApiRateLimitControlsTests : IAsyncLifetime
 {
-    [Fact]
-    public void SlidingWindow_Default100_Allows100ThenRejects101WithRetryAfter()
+    private static readonly TimeSpan Window = TimeSpan.FromSeconds(60);
+
+    private readonly PostgreSqlContainer _container = PostgreSqlFixture.CreateContainer();
+    private ServiceProvider _provider = null!;
+
+    public async Task InitializeAsync()
     {
-        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
-        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
-        var client = Guid.NewGuid();
+        await _container.StartAsync();
+        var connectionString = _container.GetConnectionString();
+        await using (var db = new SealForgeDbContext(PostgreSqlFixture.CreateOptions(connectionString)))
+        {
+            await db.Database.MigrateAsync();
+        }
 
-        for (var i = 0; i < 100; i++)
-            Assert.True(limiter.Acquire(client, 100, TimeSpan.FromSeconds(60)).IsAllowed);
+        var services = new ServiceCollection();
+        services.AddDbContext<SealForgeDbContext>(builder => builder.UseNpgsql(connectionString));
+        _provider = services.BuildServiceProvider();
+    }
 
-        var rejected = limiter.Acquire(client, 100, TimeSpan.FromSeconds(60));
-        Assert.False(rejected.IsAllowed);
-        Assert.Equal(TimeSpan.FromSeconds(60), rejected.RetryAfter);
-
-        clock.Advance(TimeSpan.FromSeconds(59));
-        Assert.False(limiter.Acquire(client, 100, TimeSpan.FromSeconds(60)).IsAllowed);
-
-        clock.Advance(TimeSpan.FromSeconds(1));
-        for (var i = 0; i < 100; i++)
-            Assert.True(limiter.Acquire(client, 100, TimeSpan.FromSeconds(60)).IsAllowed);
-        Assert.False(limiter.Acquire(client, 100, TimeSpan.FromSeconds(60)).IsAllowed);
+    public async Task DisposeAsync()
+    {
+        await _provider.DisposeAsync();
+        await _container.DisposeAsync();
     }
 
     [Fact]
-    public void LoweringLimit_RetainsHistoryAndWaitsForEnoughOldEntriesToExpire()
+    public async Task SlidingWindow_Default100_Allows100ThenRejects101WithRetryAfter()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var limiter = CreateLimiter(clock);
+        var client = await CreateClientAsync();
+
+        for (var i = 0; i < 100; i++)
+            Assert.True((await limiter.AcquireAsync(client, 100, Window)).IsAllowed);
+
+        var rejected = await limiter.AcquireAsync(client, 100, Window);
+        Assert.False(rejected.IsAllowed);
+        Assert.Equal(Window, rejected.RetryAfter);
+
+        clock.Advance(TimeSpan.FromSeconds(59));
+        Assert.False((await limiter.AcquireAsync(client, 100, Window)).IsAllowed);
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+        for (var i = 0; i < 100; i++)
+            Assert.True((await limiter.AcquireAsync(client, 100, Window)).IsAllowed);
+        Assert.False((await limiter.AcquireAsync(client, 100, Window)).IsAllowed);
+    }
+
+    [Fact]
+    public async Task LoweringLimit_RetainsHistoryAndWaitsForEnoughOldEntriesToExpire()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
-        var client = Guid.NewGuid();
+        var limiter = CreateLimiter(clock);
+        var client = await CreateClientAsync();
         for (var i = 0; i < 5; i++)
-            Assert.True(limiter.Acquire(client, 5, TimeSpan.FromSeconds(60)).IsAllowed);
+            Assert.True((await limiter.AcquireAsync(client, 5, Window)).IsAllowed);
 
         clock.Advance(TimeSpan.FromSeconds(10));
-        var rejected = limiter.Acquire(client, 3, TimeSpan.FromSeconds(60));
+        var rejected = await limiter.AcquireAsync(client, 3, Window);
         Assert.False(rejected.IsAllowed);
         Assert.Equal(TimeSpan.FromSeconds(50), rejected.RetryAfter);
 
         clock.Advance(TimeSpan.FromSeconds(49));
-        Assert.False(limiter.Acquire(client, 3, TimeSpan.FromSeconds(60)).IsAllowed);
+        Assert.False((await limiter.AcquireAsync(client, 3, Window)).IsAllowed);
 
         clock.Advance(TimeSpan.FromSeconds(1));
         for (var i = 0; i < 3; i++)
-            Assert.True(limiter.Acquire(client, 3, TimeSpan.FromSeconds(60)).IsAllowed);
-        Assert.False(limiter.Acquire(client, 3, TimeSpan.FromSeconds(60)).IsAllowed);
+            Assert.True((await limiter.AcquireAsync(client, 3, Window)).IsAllowed);
+        Assert.False((await limiter.AcquireAsync(client, 3, Window)).IsAllowed);
     }
 
     [Fact]
-    public void RejectedRequests_DoNotEnterHistoryOrExtendTheWindow()
+    public async Task RejectedRequests_DoNotEnterHistoryOrExtendTheWindow()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
-        var client = Guid.NewGuid();
-        Assert.True(limiter.Acquire(client, 1, TimeSpan.FromSeconds(60)).IsAllowed);
+        var limiter = CreateLimiter(clock);
+        var client = await CreateClientAsync();
+        Assert.True((await limiter.AcquireAsync(client, 1, Window)).IsAllowed);
 
         clock.Advance(TimeSpan.FromSeconds(30));
-        Assert.False(limiter.Acquire(client, 1, TimeSpan.FromSeconds(60)).IsAllowed);
+        Assert.False((await limiter.AcquireAsync(client, 1, Window)).IsAllowed);
         clock.Advance(TimeSpan.FromSeconds(29));
-        Assert.False(limiter.Acquire(client, 1, TimeSpan.FromSeconds(60)).IsAllowed);
+        Assert.False((await limiter.AcquireAsync(client, 1, Window)).IsAllowed);
 
         clock.Advance(TimeSpan.FromSeconds(1));
-        Assert.True(limiter.Acquire(client, 1, TimeSpan.FromSeconds(60)).IsAllowed);
+        Assert.True((await limiter.AcquireAsync(client, 1, Window)).IsAllowed);
     }
 
     [Fact]
-    public void Clients_AreIndependent_AndSameClientHistorySurvivesLimitChanges()
+    public async Task Clients_AreIndependent_AndSameClientHistorySurvivesLimitChanges()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
-        var a = Guid.NewGuid();
-        var b = Guid.NewGuid();
-        Assert.True(limiter.Acquire(a, 2, TimeSpan.FromSeconds(60)).IsAllowed);
-        Assert.True(limiter.Acquire(a, 2, TimeSpan.FromSeconds(60)).IsAllowed);
-        Assert.False(limiter.Acquire(a, 2, TimeSpan.FromSeconds(60)).IsAllowed);
+        var limiter = CreateLimiter(clock);
+        var a = await CreateClientAsync();
+        var b = await CreateClientAsync();
+        Assert.True((await limiter.AcquireAsync(a, 2, Window)).IsAllowed);
+        Assert.True((await limiter.AcquireAsync(a, 2, Window)).IsAllowed);
+        Assert.False((await limiter.AcquireAsync(a, 2, Window)).IsAllowed);
 
-        Assert.True(limiter.Acquire(b, 2, TimeSpan.FromSeconds(60)).IsAllowed);
-        Assert.True(limiter.Acquire(a, 4, TimeSpan.FromSeconds(60)).IsAllowed);
-        Assert.True(limiter.Acquire(a, 4, TimeSpan.FromSeconds(60)).IsAllowed);
-        Assert.False(limiter.Acquire(a, 4, TimeSpan.FromSeconds(60)).IsAllowed);
+        Assert.True((await limiter.AcquireAsync(b, 2, Window)).IsAllowed);
+        Assert.True((await limiter.AcquireAsync(a, 4, Window)).IsAllowed);
+        Assert.True((await limiter.AcquireAsync(a, 4, Window)).IsAllowed);
+        Assert.False((await limiter.AcquireAsync(a, 4, Window)).IsAllowed);
 
-        limiter.Reset(a);
-        Assert.True(limiter.Acquire(a, 1, TimeSpan.FromSeconds(60)).IsAllowed);
+        IApiClientRateLimitAdministration admin = limiter;
+        await admin.UnlockAsync(a, new AuditRecord(
+            "ApiClientManagement",
+            AuditEventTypes.ApiClientRateLimitUnlocked,
+            AuditOutcomes.Success,
+            AuditActorTypes.AdminUser,
+            Metadata: new Dictionary<string, object?>()));
+        Assert.True((await limiter.AcquireAsync(a, 1, Window)).IsAllowed);
     }
 
     [Fact]
     public async Task SlidingWindow_ConcurrentRequests_AcceptExactlyLimit()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
-        var client = Guid.NewGuid();
+        var limiter = CreateLimiter(clock);
+        var client = await CreateClientAsync();
         var accepted = 0;
-        var tasks = Enumerable.Range(0, 200).Select(_ => Task.Run(() =>
+        var tasks = Enumerable.Range(0, 20).Select(_ => Task.Run(async () =>
         {
-            if (limiter.Acquire(client, 100, TimeSpan.FromSeconds(60)).IsAllowed)
+            if ((await limiter.AcquireAsync(client, 10, Window)).IsAllowed)
                 Interlocked.Increment(ref accepted);
         }));
         await Task.WhenAll(tasks);
 
-        Assert.Equal(100, accepted);
+        Assert.Equal(10, accepted);
     }
 
     [Fact]
-    public void InvalidConfiguredBound_ZeroRequests_IsRejectedWithoutUnlimitedMode()
+    public async Task InvalidConfiguredBound_ZeroRequests_IsRejectedWithoutUnlimitedMode()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
+        var limiter = CreateLimiter(clock);
         var client = Guid.NewGuid();
 
-        var decision = limiter.Acquire(client, 0, TimeSpan.FromSeconds(60));
+        var decision = await limiter.AcquireAsync(client, 0, Window);
 
         Assert.False(decision.IsAllowed);
         Assert.True(decision.RetryAfter >= TimeSpan.FromSeconds(1));
+    }
+
+    private PostgresApiClientRateLimiter CreateLimiter(TimeProvider timeProvider) =>
+        new(_provider.GetRequiredService<IServiceScopeFactory>(), timeProvider);
+
+    private async Task<Guid> CreateClientAsync()
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        var suffix = Guid.NewGuid().ToString("N");
+        var client = new ApiClient($"rl-test-{suffix}", "sf_test", $"hash-{suffix}");
+        db.ApiClients.Add(client);
+        await db.SaveChangesAsync();
+        return client.Id;
     }
 
     private sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider

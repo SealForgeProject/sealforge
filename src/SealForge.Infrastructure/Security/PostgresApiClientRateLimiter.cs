@@ -40,8 +40,6 @@ public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiCl
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-        if (!db.Database.IsNpgsql())
-            throw new InvalidOperationException("API client rate limiting requires PostgreSQL.");
 
         if (maxRequests <= 0)
             return new ApiClientRateLimitDecision(
@@ -160,28 +158,17 @@ public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiCl
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-        if (db.Database.IsNpgsql())
-        {
-            // Serialize with AcquireAsync so an in-flight request cannot add a
-            // fresh entry after the unlock delete commits.
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            await AcquireClientLockAsync(db, apiClientId, cancellationToken);
-            await db.RateLimitEntries
-                .Where(entry => entry.ApiClientId == apiClientId)
-                .ExecuteDeleteAsync(cancellationToken);
-            db.AuditEvents.Add(AuditEventFactory.Create(auditRecord));
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-        else
-        {
-            var entries = await db.RateLimitEntries
-                .Where(entry => entry.ApiClientId == apiClientId)
-                .ToListAsync(cancellationToken);
-            db.RateLimitEntries.RemoveRange(entries);
-            db.AuditEvents.Add(AuditEventFactory.Create(auditRecord));
-            await db.SaveChangesAsync(cancellationToken);
-        }
+
+        // Serialize with AcquireAsync so an in-flight request cannot add a
+        // fresh entry after the unlock delete commits.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await AcquireClientLockAsync(db, apiClientId, cancellationToken);
+        await db.RateLimitEntries
+            .Where(entry => entry.ApiClientId == apiClientId)
+            .ExecuteDeleteAsync(cancellationToken);
+        db.AuditEvents.Add(AuditEventFactory.Create(auditRecord));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static Task AcquireClientLockAsync(

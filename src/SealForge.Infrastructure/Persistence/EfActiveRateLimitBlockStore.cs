@@ -9,8 +9,6 @@ namespace SealForge.Infrastructure.Persistence;
 /// PostgreSQL-backed store for active rate-limit blocks. Registered as a
 /// singleton: every operation opens its own short-lived scope so the store can
 /// be used from singletons, Blazor circuits and background workers alike.
-/// Non-relational test providers are a no-op; the in-memory limiters remain
-/// authoritative there.
 /// </summary>
 public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
 {
@@ -34,8 +32,6 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-        if (!db.Database.IsRelational())
-            return;
 
         var kindName = kind.ToString();
         var normalizedKey = RateLimitKeys.Normalize(key);
@@ -57,8 +53,6 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-        if (!db.Database.IsRelational())
-            return Array.Empty<ActiveRateLimitBlockInfo>();
 
         var now = _timeProvider.GetUtcNow();
         var rows = await db.RateLimitEntries
@@ -92,8 +86,6 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-        if (!db.Database.IsRelational())
-            return;
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
@@ -125,8 +117,6 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-        if (!db.Database.IsRelational())
-            return;
 
         var kindName = kind.ToString();
         var normalizedKey = RateLimitKeys.Normalize(key);
@@ -159,8 +149,6 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-        if (!db.Database.IsRelational())
-            return Array.Empty<ActiveRateLimitBlockInfo>();
 
         var now = _timeProvider.GetUtcNow();
         var expired = await db.RateLimitEntries
