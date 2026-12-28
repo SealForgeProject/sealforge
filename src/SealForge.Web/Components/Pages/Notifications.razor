@@ -99,6 +99,7 @@
     <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">@DeleteWarningText</MudAlert>
 }
 
+<div class="@(_historyLoaded ? null : "sf-notifications-loading")">
 <MudTable T="NotificationItem" @ref="_table" ServerData="LoadHistoryAsync" Hover="true" Striped="true"
           Breakpoint="Breakpoint.Sm">
     <HeaderContent>
@@ -170,13 +171,9 @@
             </MudText>
         }
     </NoRecordsContent>
-    <PagerContent>
-        @if (_historyLoaded)
-        {
-            <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" />
-        }
-    </PagerContent>
+    <PagerContent><MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" RowsPerPageString="@Localizer["Common.RowsPerPage"]" InfoFormat="@Localizer["Common.PagerInfo"]" /></PagerContent>
 </MudTable>
+</div>
 
 @code {
     private const string ReadFilterAll = "all";

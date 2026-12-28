@@ -2127,6 +2127,10 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
     min-height: 120px;
     padding: 1rem;
 }
+/* Hide the footer counter while the first history page is still loading. */
+.sf-notifications-loading .mud-table-pagination {
+    display: none;
+}
 
 /* -- Account menu: clean dropdown items, no link styling ----------- */
 .sf-account-popover {
