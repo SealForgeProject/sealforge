@@ -459,7 +459,7 @@ public class HealthEndpointIntegrationTests
                     // ── Override rate limiter for rate-limit tests ──
                     services.RemoveAll<IApiClientRateLimiter>();
                     services.AddSingleton<IApiClientRateLimiter>(
-                        new InMemoryApiClientRateLimiter(maxRequests, windowSeconds));
+                        new TestSlidingWindowApiClientRateLimiter(maxRequests, windowSeconds));
 
                     // ── Replace health checks with stubs ──
                     services.RemoveAll<IHealthCheck>();

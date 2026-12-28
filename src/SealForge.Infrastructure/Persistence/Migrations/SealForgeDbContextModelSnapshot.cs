@@ -97,34 +97,6 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                     b.ToTable("access_events", (string)null);
                 });
 
-            modelBuilder.Entity("SealForge.Domain.Entities.ActiveRateLimitBlock", b =>
-                {
-                    b.Property<string>("Kind")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)");
-
-                    b.Property<string>("KeyNormalized")
-                        .HasMaxLength(320)
-                        .HasColumnType("character varying(320)");
-
-                    b.Property<DateTimeOffset>("BlockedUntil")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("FailureCount")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasMaxLength(320)
-                        .HasColumnType("character varying(320)");
-
-                    b.HasKey("Kind", "KeyNormalized");
-
-                    b.HasIndex("BlockedUntil");
-
-                    b.ToTable("active_rate_limit_blocks", (string)null);
-                });
-
             modelBuilder.Entity("SealForge.Domain.Entities.ApiClient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -182,27 +154,6 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_api_clients_requests_per_minute_override", "\"RequestsPerMinuteOverride\" IS NULL OR (\"RequestsPerMinuteOverride\" >= 1 AND \"RequestsPerMinuteOverride\" <= 10000)");
                         });
-                });
-
-            modelBuilder.Entity("SealForge.Domain.Entities.ApiClientRateLimitEntry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("ApiClientId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("RequestedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RequestedAt");
-
-                    b.HasIndex("ApiClientId", "RequestedAt");
-
-                    b.ToTable("api_client_rate_limit_entries", (string)null);
                 });
 
             modelBuilder.Entity("SealForge.Domain.Entities.AuditEvent", b =>
@@ -539,6 +490,58 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("password_reset_codes", (string)null);
+                });
+
+            modelBuilder.Entity("SealForge.Domain.Entities.RateLimitEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ApiClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("BlockedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FailureCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("KeyNormalized")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset?>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlockedUntil");
+
+                    b.HasIndex("RecordedAt");
+
+                    b.HasIndex("ApiClientId", "RecordedAt");
+
+                    b.HasIndex("Kind", "KeyNormalized")
+                        .IsUnique()
+                        .HasDatabaseName("IX_rate_limit_entries_block_key")
+                        .HasFilter("\"ApiClientId\" IS NULL");
+
+                    b.ToTable("rate_limit_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_rate_limit_entries_kind_shape", "(\"Kind\" = 'ApiClientTraffic' AND \"ApiClientId\" IS NOT NULL AND \"RecordedAt\" IS NOT NULL AND \"BlockedUntil\" IS NULL) OR (\"Kind\" <> 'ApiClientTraffic' AND \"ApiClientId\" IS NULL AND \"RecordedAt\" IS NULL AND \"BlockedUntil\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("SealForge.Domain.Entities.RecoveryCode", b =>
@@ -1131,6 +1134,14 @@ namespace SealForge.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SealForge.Domain.Entities.RateLimitEntry", b =>
+                {
+                    b.HasOne("SealForge.Domain.Entities.ApiClient", null)
+                        .WithMany()
+                        .HasForeignKey("ApiClientId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("SealForge.Domain.Entities.SigningAssignment", b =>

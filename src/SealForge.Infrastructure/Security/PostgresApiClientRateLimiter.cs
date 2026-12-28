@@ -9,18 +9,18 @@ using SealForge.Infrastructure.Services;
 namespace SealForge.Infrastructure.Security;
 
 /// <summary>
-/// Durable sliding-window rate limiter for API clients. Accepted request
-/// timestamps live in PostgreSQL, so the window survives Web restarts and is
-/// shared by every Web instance using the same database. Each client's
+/// Durable sliding-window rate limiter and admin store for API clients.
+/// Accepted request timestamps live in the unified rate_limit_entries table
+/// beside active login/reset blocks, so the window survives Web restarts and
+/// is shared by every Web instance using the same database. Each client's
 /// read/prune/insert sequence is serialized with a transaction-scoped advisory
-/// lock. Non-PostgreSQL test providers fall back to the in-process limiter.
+/// lock.
 /// </summary>
 public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiClientRateLimitAdministration
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _timeProvider;
     private readonly IRuntimeConfigurationService? _runtimeConfiguration;
-    private readonly InMemoryApiClientRateLimiter _fallback;
 
     public PostgresApiClientRateLimiter(
         IServiceScopeFactory scopeFactory,
@@ -30,18 +30,7 @@ public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiCl
         _scopeFactory = scopeFactory;
         _timeProvider = timeProvider;
         _runtimeConfiguration = runtimeConfiguration;
-        _fallback = new InMemoryApiClientRateLimiter(
-            RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault,
-            RuntimeConfigurationDefaults.ApiRateLimitWindowSeconds,
-            timeProvider);
     }
-
-    public bool IsAllowed(Guid clientId) => _fallback.IsAllowed(clientId);
-
-    public ApiClientRateLimitDecision Acquire(Guid clientId, int maxRequests, TimeSpan window)
-        => _fallback.Acquire(clientId, maxRequests, window);
-
-    public void Reset(Guid clientId) => _fallback.Reset(clientId);
 
     public async ValueTask<ApiClientRateLimitDecision> AcquireAsync(
         Guid clientId,
@@ -52,7 +41,7 @@ public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiCl
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
         if (!db.Database.IsNpgsql())
-            return _fallback.Acquire(clientId, maxRequests, window);
+            throw new InvalidOperationException("API client rate limiting requires PostgreSQL.");
 
         if (maxRequests <= 0)
             return new ApiClientRateLimitDecision(
@@ -63,9 +52,7 @@ public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiCl
         var cutoff = now - (window > TimeSpan.Zero ? window : TimeSpan.Zero);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var lockKey = $"api-rate:{clientId:N}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", cancellationToken);
+        await AcquireClientLockAsync(db, clientId, cancellationToken);
 
         // Re-read the clock after serialization so a guarded wait cannot skew
         // this client's window or Retry-After calculation.
@@ -74,30 +61,32 @@ public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiCl
 
         // Timestamps outside every window are unreachable; prune them globally
         // so clients that stop calling do not leave rows behind.
-        await db.ApiClientRateLimitEntries
-            .Where(entry => entry.RequestedAt <= cutoff)
+        await db.RateLimitEntries
+            .Where(entry => entry.ApiClientId != null &&
+                            entry.RecordedAt != null &&
+                            entry.RecordedAt <= cutoff)
             .ExecuteDeleteAsync(cancellationToken);
 
-        var acceptedCount = await db.ApiClientRateLimitEntries
+        var acceptedCount = await db.RateLimitEntries
             .CountAsync(entry => entry.ApiClientId == clientId, cancellationToken);
         if (acceptedCount >= maxRequests)
         {
-            var blockingTimestamp = await db.ApiClientRateLimitEntries
+            var blockingTimestamp = await db.RateLimitEntries
                 .Where(entry => entry.ApiClientId == clientId)
-                .OrderBy(entry => entry.RequestedAt)
+                .OrderBy(entry => entry.RecordedAt)
                 .Skip(acceptedCount - maxRequests)
-                .Select(entry => entry.RequestedAt)
+                .Select(entry => entry.RecordedAt)
                 .FirstAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
 
-            var retryAfter = blockingTimestamp + window - now;
+            var retryAfter = (blockingTimestamp ?? now) + window - now;
             if (retryAfter < TimeSpan.Zero)
                 retryAfter = TimeSpan.Zero;
             return new ApiClientRateLimitDecision(false, retryAfter);
         }
 
-        db.ApiClientRateLimitEntries.Add(new ApiClientRateLimitEntry(clientId, now));
+        db.RateLimitEntries.Add(RateLimitEntry.CreateApiClientRequest(clientId, now));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return ApiClientRateLimitDecision.Allowed;
@@ -112,19 +101,21 @@ public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiCl
         var window = TimeSpan.FromSeconds(RuntimeConfigurationDefaults.ApiRateLimitWindowSeconds);
         var cutoff = now - window;
 
-        var windowEntries = await db.ApiClientRateLimitEntries
+        var windowEntries = await db.RateLimitEntries
             .AsNoTracking()
-            .Where(entry => entry.RequestedAt > cutoff)
-            .Select(entry => new { entry.ApiClientId, entry.RequestedAt })
+            .Where(entry => entry.ApiClientId != null &&
+                            entry.RecordedAt != null &&
+                            entry.RecordedAt > cutoff)
+            .Select(entry => new { entry.ApiClientId, entry.RecordedAt })
             .ToListAsync(cancellationToken);
         if (windowEntries.Count == 0)
             return Array.Empty<BlockedApiClientRateLimit>();
 
         var timestampsByClient = windowEntries
-            .GroupBy(entry => entry.ApiClientId)
+            .GroupBy(entry => entry.ApiClientId!.Value)
             .ToDictionary(
                 group => group.Key,
-                group => group.Select(entry => entry.RequestedAt).OrderBy(timestamp => timestamp).ToList());
+                group => group.Select(entry => entry.RecordedAt!.Value).OrderBy(timestamp => timestamp).ToList());
         var clientIds = timestampsByClient.Keys.ToList();
         var clients = await db.ApiClients
             .AsNoTracking()
@@ -174,10 +165,8 @@ public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiCl
             // Serialize with AcquireAsync so an in-flight request cannot add a
             // fresh entry after the unlock delete commits.
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            var lockKey = $"api-rate:{apiClientId:N}";
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", cancellationToken);
-            await db.ApiClientRateLimitEntries
+            await AcquireClientLockAsync(db, apiClientId, cancellationToken);
+            await db.RateLimitEntries
                 .Where(entry => entry.ApiClientId == apiClientId)
                 .ExecuteDeleteAsync(cancellationToken);
             db.AuditEvents.Add(AuditEventFactory.Create(auditRecord));
@@ -186,14 +175,22 @@ public sealed class PostgresApiClientRateLimiter : IApiClientRateLimiter, IApiCl
         }
         else
         {
-            var entries = await db.ApiClientRateLimitEntries
+            var entries = await db.RateLimitEntries
                 .Where(entry => entry.ApiClientId == apiClientId)
                 .ToListAsync(cancellationToken);
-            db.ApiClientRateLimitEntries.RemoveRange(entries);
+            db.RateLimitEntries.RemoveRange(entries);
             db.AuditEvents.Add(AuditEventFactory.Create(auditRecord));
             await db.SaveChangesAsync(cancellationToken);
         }
+    }
 
-        _fallback.Reset(apiClientId);
+    private static Task AcquireClientLockAsync(
+        SealForgeDbContext db,
+        Guid apiClientId,
+        CancellationToken cancellationToken)
+    {
+        var lockKey = $"api-rate:{apiClientId:N}";
+        return db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", cancellationToken);
     }
 }

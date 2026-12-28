@@ -1,26 +1,25 @@
 using System.Collections.Concurrent;
 using SealForge.Application.Interfaces;
 
-namespace SealForge.Infrastructure.Security;
+namespace SealForge.Tests;
 
 /// <summary>
-/// Deterministic in-memory sliding-window rate limiter for API clients.
-/// Accepted timestamps are retained per client across limit changes; denied
-/// requests are not recorded and therefore cannot extend the window.
+/// Test-only sliding-window limiter used by the rate-limit unit and health
+/// endpoint tests. Production uses the PostgreSQL-backed limiter.
 /// </summary>
-public class InMemoryApiClientRateLimiter : IApiClientRateLimiter
+internal sealed class TestSlidingWindowApiClientRateLimiter : IApiClientRateLimiter
 {
     private readonly ConcurrentDictionary<Guid, List<DateTimeOffset>> _requestLog = new();
     private readonly int _maxRequests;
     private readonly TimeSpan _window;
     private readonly TimeProvider _timeProvider;
 
-    public InMemoryApiClientRateLimiter(int maxRequests, int windowSeconds)
+    public TestSlidingWindowApiClientRateLimiter(int maxRequests, int windowSeconds)
         : this(maxRequests, windowSeconds, TimeProvider.System)
     {
     }
 
-    public InMemoryApiClientRateLimiter(
+    public TestSlidingWindowApiClientRateLimiter(
         int maxRequests,
         int windowSeconds,
         TimeProvider timeProvider)
@@ -29,6 +28,13 @@ public class InMemoryApiClientRateLimiter : IApiClientRateLimiter
         _window = TimeSpan.FromSeconds(windowSeconds);
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
+
+    public ValueTask<ApiClientRateLimitDecision> AcquireAsync(
+        Guid clientId,
+        int maxRequests,
+        TimeSpan window,
+        CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(Acquire(clientId, maxRequests, window));
 
     public bool IsAllowed(Guid clientId)
         => Acquire(clientId, _maxRequests, _window).IsAllowed;
@@ -54,11 +60,6 @@ public class InMemoryApiClientRateLimiter : IApiClientRateLimiter
                 return ApiClientRateLimitDecision.Allowed;
             }
 
-            // Accepted entries are bounded by the hard per-client maximum while
-            // inside the window; rejected calls are never stored.
-            // Need one of the oldest entries beyond the newest (maxRequests - 1) to expire.
-            // count - maxRequests indexes the entry whose expiry restores count < maxRequests.
-            // If count=5 and maxRequests=3, the third-oldest (index 2) must expire.
             var blockingTimestamp = timestamps[timestamps.Count - maxRequests];
             var retryAfter = blockingTimestamp + window - now;
             if (retryAfter < TimeSpan.Zero)

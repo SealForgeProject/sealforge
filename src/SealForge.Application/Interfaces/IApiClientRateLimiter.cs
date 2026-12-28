@@ -7,35 +7,15 @@ namespace SealForge.Application.Interfaces;
 /// </summary>
 public interface IApiClientRateLimiter
 {
-    /// <summary>Returns true if the request is allowed under the configured limit.</summary>
-    bool IsAllowed(Guid clientId);
-
     /// <summary>
     /// Applies the caller's effective limit and window. A rejected request does
     /// not enter history, and the result carries the wait until a slot frees.
-    /// </summary>
-    ApiClientRateLimitDecision Acquire(
-        Guid clientId,
-        int maxRequests,
-        TimeSpan window)
-        => IsAllowed(clientId)
-            ? ApiClientRateLimitDecision.Allowed
-            : new ApiClientRateLimitDecision(false, TimeSpan.FromSeconds(1));
-
-    /// <summary>
-    /// Async variant used by the request pipeline. Implementations that keep
-    /// durable history override it; process-local implementations inherit the
-    /// default forwarder to <see cref="Acquire"/>.
     /// </summary>
     ValueTask<ApiClientRateLimitDecision> AcquireAsync(
         Guid clientId,
         int maxRequests,
         TimeSpan window,
-        CancellationToken cancellationToken = default)
-        => ValueTask.FromResult(Acquire(clientId, maxRequests, window));
-
-    /// <summary>Resets the rate limit counter for the given client.</summary>
-    void Reset(Guid clientId);
+        CancellationToken cancellationToken = default);
 }
 
 public readonly record struct ApiClientRateLimitDecision(bool IsAllowed, TimeSpan RetryAfter)

@@ -99,7 +99,7 @@ public sealed class AdminRateLimitEndpointsTests
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-        Assert.Equal(0, await db.ApiClientRateLimitEntries.CountAsync(entry => entry.ApiClientId == clientId));
+        Assert.Equal(0, await db.RateLimitEntries.CountAsync(entry => entry.ApiClientId == clientId));
         var audit = await db.AuditEvents.SingleAsync(
             entry => entry.EventType == AuditEventTypes.ApiClientRateLimitUnlocked);
         Assert.Equal("ApiClientManagement", audit.Category);
@@ -354,8 +354,8 @@ public sealed class AdminRateLimitEndpointsTests
         db.ApiClients.Add(client);
 
         var now = DateTimeOffset.UtcNow;
-        db.ApiClientRateLimitEntries.Add(new ApiClientRateLimitEntry(client.Id, now.AddSeconds(-10)));
-        db.ApiClientRateLimitEntries.Add(new ApiClientRateLimitEntry(client.Id, now.AddSeconds(-9)));
+        db.RateLimitEntries.Add(RateLimitEntry.CreateApiClientRequest(client.Id, now.AddSeconds(-10)));
+        db.RateLimitEntries.Add(RateLimitEntry.CreateApiClientRequest(client.Id, now.AddSeconds(-9)));
         db.SaveChanges();
         return client.Id;
     }
@@ -676,9 +676,9 @@ public sealed class AdminRateLimitEndpointsTests
     }
 
     private sealed record RateLimitsResponse(
-        List<RateLimitEntry> Entries,
+        List<RateLimitRow> Entries,
         List<ApiClientTrafficEntry>? ApiClientEntries = null);
-    private sealed record RateLimitEntry(string Key, string Type, DateTimeOffset BlockedUntil, int FailureCount);
+    private sealed record RateLimitRow(string Key, string Type, DateTimeOffset BlockedUntil, int FailureCount);
     private sealed record ApiClientTrafficEntry(
         Guid ClientId,
         string Name,

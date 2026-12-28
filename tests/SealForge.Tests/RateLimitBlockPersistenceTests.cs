@@ -549,7 +549,8 @@ public sealed class RateLimitBlockPersistenceTests : IAsyncLifetime
         await using var scope = _provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
         var normalized = RateLimitKeys.Normalize(key);
-        return await db.ActiveRateLimitBlocks.CountAsync(row => row.KeyNormalized == normalized);
+        return await db.RateLimitEntries.CountAsync(row =>
+            row.ApiClientId == null && row.KeyNormalized == normalized);
     }
 
     private async Task<int> CountAuditAsync(string eventType)

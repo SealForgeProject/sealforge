@@ -10,7 +10,7 @@ public sealed class ApiRateLimitControlsTests
     public void SlidingWindow_Default100_Allows100ThenRejects101WithRetryAfter()
     {
         var clock = new ManualTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
-        var limiter = new InMemoryApiClientRateLimiter(100, 60, clock);
+        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
         var client = Guid.NewGuid();
 
         for (var i = 0; i < 100; i++)
@@ -33,7 +33,7 @@ public sealed class ApiRateLimitControlsTests
     public void LoweringLimit_RetainsHistoryAndWaitsForEnoughOldEntriesToExpire()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new InMemoryApiClientRateLimiter(100, 60, clock);
+        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
         var client = Guid.NewGuid();
         for (var i = 0; i < 5; i++)
             Assert.True(limiter.Acquire(client, 5, TimeSpan.FromSeconds(60)).IsAllowed);
@@ -56,7 +56,7 @@ public sealed class ApiRateLimitControlsTests
     public void RejectedRequests_DoNotEnterHistoryOrExtendTheWindow()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new InMemoryApiClientRateLimiter(100, 60, clock);
+        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
         var client = Guid.NewGuid();
         Assert.True(limiter.Acquire(client, 1, TimeSpan.FromSeconds(60)).IsAllowed);
 
@@ -73,7 +73,7 @@ public sealed class ApiRateLimitControlsTests
     public void Clients_AreIndependent_AndSameClientHistorySurvivesLimitChanges()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new InMemoryApiClientRateLimiter(100, 60, clock);
+        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
         var a = Guid.NewGuid();
         var b = Guid.NewGuid();
         Assert.True(limiter.Acquire(a, 2, TimeSpan.FromSeconds(60)).IsAllowed);
@@ -93,7 +93,7 @@ public sealed class ApiRateLimitControlsTests
     public async Task SlidingWindow_ConcurrentRequests_AcceptExactlyLimit()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new InMemoryApiClientRateLimiter(100, 60, clock);
+        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
         var client = Guid.NewGuid();
         var accepted = 0;
         var tasks = Enumerable.Range(0, 200).Select(_ => Task.Run(() =>
@@ -110,7 +110,7 @@ public sealed class ApiRateLimitControlsTests
     public void InvalidConfiguredBound_ZeroRequests_IsRejectedWithoutUnlimitedMode()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
-        var limiter = new InMemoryApiClientRateLimiter(100, 60, clock);
+        var limiter = new TestSlidingWindowApiClientRateLimiter(100, 60, clock);
         var client = Guid.NewGuid();
 
         var decision = limiter.Acquire(client, 0, TimeSpan.FromSeconds(60));

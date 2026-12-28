@@ -40,15 +40,15 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
         var kindName = kind.ToString();
         var normalizedKey = RateLimitKeys.Normalize(key);
 
-        // Single-statement upsert at the threshold transition. Concurrency-safe
-        // across application instances and idempotent if a retry repeats it.
+        // Single-statement upsert at the threshold transition. Block entries
+        // have no ApiClientId/RecordedAt; the partial unique index keys them.
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO active_rate_limit_blocks ("Kind", "KeyNormalized", "Key", "FailureCount", "BlockedUntil")
-            VALUES ({kindName}, {normalizedKey}, {key}, {failureCount}, {blockedUntil})
-            ON CONFLICT ("Kind", "KeyNormalized") DO UPDATE
+            INSERT INTO rate_limit_entries ("Id", "Kind", "KeyNormalized", "Key", "FailureCount", "BlockedUntil", "RecordedAt", "ApiClientId")
+            VALUES ({Guid.NewGuid()}, {kindName}, {normalizedKey}, {key}, {failureCount}, {blockedUntil}, NULL, NULL)
+            ON CONFLICT ("Kind", "KeyNormalized") WHERE "ApiClientId" IS NULL DO UPDATE
             SET "Key" = EXCLUDED."Key",
-                "FailureCount" = GREATEST(active_rate_limit_blocks."FailureCount", EXCLUDED."FailureCount"),
-                "BlockedUntil" = GREATEST(active_rate_limit_blocks."BlockedUntil", EXCLUDED."BlockedUntil")
+                "FailureCount" = GREATEST(rate_limit_entries."FailureCount", EXCLUDED."FailureCount"),
+                "BlockedUntil" = GREATEST(rate_limit_entries."BlockedUntil", EXCLUDED."BlockedUntil")
             """, cancellationToken);
     }
 
@@ -61,15 +61,15 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
             return Array.Empty<ActiveRateLimitBlockInfo>();
 
         var now = _timeProvider.GetUtcNow();
-        var rows = await db.ActiveRateLimitBlocks
+        var rows = await db.RateLimitEntries
             .AsNoTracking()
-            .Where(row => row.BlockedUntil > now)
+            .Where(row => row.ApiClientId == null && row.BlockedUntil > now)
             .Select(row => new { row.Kind, row.Key, row.BlockedUntil, row.FailureCount })
             .ToListAsync(cancellationToken);
 
         return rows
             .Select(row => Enum.TryParse<RateLimitKind>(row.Kind, out var kind)
-                ? new ActiveRateLimitBlockInfo(kind, row.Key, row.BlockedUntil, row.FailureCount)
+                ? new ActiveRateLimitBlockInfo(kind, row.Key, row.BlockedUntil!.Value, row.FailureCount)
                 : null)
             .Where(info => info is not null)
             .Cast<ActiveRateLimitBlockInfo>()
@@ -100,8 +100,8 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
         {
             foreach (var (kind, key) in normalizedBlocks)
             {
-                await db.ActiveRateLimitBlocks
-                    .Where(row => row.Kind == kind && row.KeyNormalized == key)
+                await db.RateLimitEntries
+                    .Where(row => row.ApiClientId == null && row.Kind == kind && row.KeyNormalized == key)
                     .ExecuteDeleteAsync(cancellationToken);
             }
 
@@ -136,8 +136,8 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
         {
             // Deleting the row and writing its audit event commit together:
             // an audit failure rolls the delete back, so the block remains.
-            await db.ActiveRateLimitBlocks
-                .Where(row => row.Kind == kindName && row.KeyNormalized == normalizedKey)
+            await db.RateLimitEntries
+                .Where(row => row.ApiClientId == null && row.Kind == kindName && row.KeyNormalized == normalizedKey)
                 .ExecuteDeleteAsync(cancellationToken);
 
             AddAuditEvent(db, auditRecord);
@@ -163,9 +163,9 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
             return Array.Empty<ActiveRateLimitBlockInfo>();
 
         var now = _timeProvider.GetUtcNow();
-        var expired = await db.ActiveRateLimitBlocks
+        var expired = await db.RateLimitEntries
             .AsNoTracking()
-            .Where(row => row.BlockedUntil <= now)
+            .Where(row => row.ApiClientId == null && row.BlockedUntil <= now)
             .Select(row => new { row.Kind, row.KeyNormalized, row.Key, row.BlockedUntil, row.FailureCount })
             .ToListAsync(cancellationToken);
 
@@ -181,8 +181,9 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
             {
                 // Conditional delete keeps concurrent instances from auditing
                 // the same timeout twice: only the deleting instance reports it.
-                var deleted = await db.ActiveRateLimitBlocks
+                var deleted = await db.RateLimitEntries
                     .Where(candidate =>
+                        candidate.ApiClientId == null &&
                         candidate.Kind == row.Kind &&
                         candidate.KeyNormalized == row.KeyNormalized &&
                         candidate.BlockedUntil <= now)
@@ -191,7 +192,7 @@ public class EfActiveRateLimitBlockStore : IActiveRateLimitBlockStore
                 if (deleted == 0 || !Enum.TryParse<RateLimitKind>(row.Kind, out var kind))
                     continue;
 
-                var info = new ActiveRateLimitBlockInfo(kind, row.Key, row.BlockedUntil, row.FailureCount);
+                var info = new ActiveRateLimitBlockInfo(kind, row.Key, row.BlockedUntil!.Value, row.FailureCount);
                 AddAuditEvent(db, auditRecordFactory(info));
                 removed.Add(info);
             }

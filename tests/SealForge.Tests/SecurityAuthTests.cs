@@ -2231,6 +2231,17 @@ public class TestInMemoryApiClientRateLimiter : IApiClientRateLimiter
         _windowSeconds = windowSeconds;
     }
 
+    public ValueTask<ApiClientRateLimitDecision> AcquireAsync(
+        Guid clientId,
+        int maxRequests,
+        TimeSpan window,
+        CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(IsAllowed(clientId)
+            ? ApiClientRateLimitDecision.Allowed
+            : new ApiClientRateLimitDecision(
+                false,
+                TimeSpan.FromSeconds(Math.Max(1, _windowSeconds))));
+
     public bool IsAllowed(Guid clientId)
     {
         var now = DateTimeOffset.UtcNow;

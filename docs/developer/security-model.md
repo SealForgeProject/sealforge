@@ -221,8 +221,8 @@ exists.
   the window. Invalid keys (`401`), missing scopes (`403`), and anonymous health
   probes do not consume quota. Exceeded requests return `429`,
   `API_RATE_LIMITED`, and a rounded-up `Retry-After` of at least one second.
-  Accepted request timestamps are pruned from `api_client_rate_limit_entries`
-  once they leave the window.
+  Accepted request timestamps are pruned from `rate_limit_entries` once they
+  leave the window.
 - Runtime configuration batch saves validate every edit before writing,
   serialize with a PostgreSQL transaction advisory lock, write only changed
   keys, and commit their audit rows in the same transaction. A stale form

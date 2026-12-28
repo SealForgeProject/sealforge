@@ -381,31 +381,33 @@ public class PasswordResetCodeConfiguration : IEntityTypeConfiguration<PasswordR
     }
 }
 
-public class ActiveRateLimitBlockConfiguration : IEntityTypeConfiguration<ActiveRateLimitBlock>
+public class RateLimitEntryConfiguration : IEntityTypeConfiguration<RateLimitEntry>
 {
-    public void Configure(EntityTypeBuilder<ActiveRateLimitBlock> builder)
+    public void Configure(EntityTypeBuilder<RateLimitEntry> builder)
     {
-        builder.ToTable("active_rate_limit_blocks");
-        builder.HasKey(e => new { e.Kind, e.KeyNormalized });
+        builder.ToTable("rate_limit_entries", table => table.HasCheckConstraint(
+            "CK_rate_limit_entries_kind_shape",
+            "(\"Kind\" = 'ApiClientTraffic' AND \"ApiClientId\" IS NOT NULL AND \"RecordedAt\" IS NOT NULL AND \"BlockedUntil\" IS NULL) OR " +
+            "(\"Kind\" <> 'ApiClientTraffic' AND \"ApiClientId\" IS NULL AND \"RecordedAt\" IS NULL AND \"BlockedUntil\" IS NOT NULL)"));
+        builder.HasKey(e => e.Id);
         builder.Property(e => e.Kind).HasMaxLength(40).IsRequired();
         builder.Property(e => e.KeyNormalized).HasMaxLength(320).IsRequired();
         builder.Property(e => e.Key).HasMaxLength(320).IsRequired();
         builder.Property(e => e.FailureCount).IsRequired();
-        builder.Property(e => e.BlockedUntil).IsRequired();
+        builder.Property(e => e.BlockedUntil);
+        builder.Property(e => e.RecordedAt);
+        builder.Property(e => e.ApiClientId);
+        builder.HasOne<ApiClient>()
+            .WithMany()
+            .HasForeignKey(e => e.ApiClientId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(e => new { e.Kind, e.KeyNormalized })
+            .IsUnique()
+            .HasFilter("\"ApiClientId\" IS NULL")
+            .HasDatabaseName("IX_rate_limit_entries_block_key");
         builder.HasIndex(e => e.BlockedUntil);
-    }
-}
-
-public class ApiClientRateLimitEntryConfiguration : IEntityTypeConfiguration<ApiClientRateLimitEntry>
-{
-    public void Configure(EntityTypeBuilder<ApiClientRateLimitEntry> builder)
-    {
-        builder.ToTable("api_client_rate_limit_entries");
-        builder.HasKey(e => e.Id);
-        builder.Property(e => e.ApiClientId).IsRequired();
-        builder.Property(e => e.RequestedAt).IsRequired();
-        builder.HasIndex(e => new { e.ApiClientId, e.RequestedAt });
-        builder.HasIndex(e => e.RequestedAt);
+        builder.HasIndex(e => new { e.ApiClientId, e.RecordedAt });
+        builder.HasIndex(e => e.RecordedAt);
     }
 }
 

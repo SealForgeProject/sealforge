@@ -154,7 +154,15 @@ public sealed class ApiControlsIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ApiTraffic_CounterIsSharedAcrossLimiterInstances()
     {
-        var clientId = Guid.NewGuid();
+        Guid clientId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+            var client = new ApiClient($"shared-{Guid.NewGuid():N}", "sf_test", new string('x', 32));
+            db.ApiClients.Add(client);
+            await db.SaveChangesAsync();
+            clientId = client.Id;
+        }
         var scopeFactory = _factory.Services.GetRequiredService<IServiceScopeFactory>();
         var first = new PostgresApiClientRateLimiter(scopeFactory, TimeProvider.System);
         var second = new PostgresApiClientRateLimiter(scopeFactory, TimeProvider.System);
@@ -213,7 +221,7 @@ public sealed class ApiControlsIntegrationTests : IAsyncLifetime
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
-            Assert.Equal(0, await db.ApiClientRateLimitEntries.CountAsync(entry => entry.ApiClientId == clientId));
+            Assert.Equal(0, await db.RateLimitEntries.CountAsync(entry => entry.ApiClientId == clientId));
             Assert.True(await db.AuditEvents.AnyAsync(
                 entry => entry.EventType == AuditEventTypes.ApiClientRateLimitUnlocked));
         }
