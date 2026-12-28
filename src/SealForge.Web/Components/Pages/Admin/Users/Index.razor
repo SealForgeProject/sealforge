@@ -1386,8 +1386,9 @@ else
             await RefreshSelectedDetailsAsync(targetUserId);
             var warning = result.Missing > 0 || result.Conflicts > 0;
             SetStatus(
-                Localizer["AdminLdap.SyncSummary", result.Updated, result.Unchanged,
-                    result.Missing, result.Conflicts].Value,
+                Localizer[
+                    result.Conflicts == 1 ? "AdminLdap.SyncSummaryOneConflict" : "AdminLdap.SyncSummary",
+                    result.Updated, result.Unchanged, result.Missing, result.Conflicts].Value,
                 warning);
         }
         catch

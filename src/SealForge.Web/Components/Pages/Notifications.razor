@@ -230,11 +230,27 @@
                 ? Localizer["Notifications.Delete.Filtered"].Value
                 : Localizer["Notifications.Delete.All"].Value;
 
-    private string DeleteWarningText => _selectionTouched
-        ? Localizer["Notifications.Delete.Warning.Selected", _selectedIds.Count].Value
-        : FilterApplied
-            ? Localizer["Notifications.Delete.Warning.Filtered", _totalItems].Value
-            : Localizer["Notifications.Delete.Warning.All", _totalItems].Value;
+    private string DeleteWarningText
+    {
+        get
+        {
+            var selectedKey = _selectedIds.Count == 1
+                ? "Notifications.Delete.Warning.SelectedOne"
+                : "Notifications.Delete.Warning.Selected";
+            var filteredKey = _totalItems == 1
+                ? "Notifications.Delete.Warning.FilteredOne"
+                : "Notifications.Delete.Warning.Filtered";
+            var allKey = _totalItems == 1
+                ? "Notifications.Delete.Warning.AllOne"
+                : "Notifications.Delete.Warning.All";
+
+            return _selectionTouched
+                ? Localizer[selectedKey, _selectedIds.Count].Value
+                : FilterApplied
+                    ? Localizer[filteredKey, _totalItems].Value
+                    : Localizer[allKey, _totalItems].Value;
+        }
+    }
 
     private bool CanDelete => (_selectionTouched ? _selectedIds.Count > 0 : !_loadError) && _totalItems > 0;
 

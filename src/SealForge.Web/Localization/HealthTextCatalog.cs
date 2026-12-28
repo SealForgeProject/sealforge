@@ -121,6 +121,17 @@ public static class HealthTextCatalog
                     : baseText;
             }
 
+            case TokenLockedInstances:
+            case TrustBundleAvailable:
+            {
+                if (arguments.Length == 0)
+                    return NullIfMissing(localizer[code]);
+
+                var singularSuffix = ToText(argument) == "1" ? "One" : string.Empty;
+                var countTemplate = localizer[code + singularSuffix, arguments];
+                return countTemplate.ResourceNotFound ? null : countTemplate.Value;
+            }
+
             case TokenTsaUnreachableDetail:
             {
                 if (ToText(argument) is not { Length: > 0 } tsaDetail)

@@ -158,6 +158,21 @@ public sealed class SuccessfulTransitionLockTests
         Assert.Equal(1, fixture.Totp.Calls);
     }
 
+    [Fact]
+    public async Task Login_PasswordVisibilityToggle_SwitchesInputType()
+    {
+        await using var fixture = new LoginFixture();
+        var cut = fixture.Render();
+        const string passwordSelector = "input[autocomplete='current-password']";
+        const string toggleSelector = "button.mud-input-adornment-icon-button";
+
+        Assert.Equal("password", cut.Find(passwordSelector).GetAttribute("type"));
+        cut.Find(toggleSelector).Click();
+        Assert.Equal("text", cut.Find(passwordSelector).GetAttribute("type"));
+        cut.Find(toggleSelector).Click();
+        Assert.Equal("password", cut.Find(passwordSelector).GetAttribute("type"));
+    }
+
     private static MudButton Button(IRenderedComponent<Login> cut, string text)
         => cut.FindComponents<MudButton>().Single(button => button.Markup.Contains($">{text}<", StringComparison.Ordinal)
             || button.Find("span.mud-button-label").TextContent.Trim() == text).Instance;

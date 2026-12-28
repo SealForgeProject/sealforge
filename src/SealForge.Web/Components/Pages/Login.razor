@@ -22,6 +22,7 @@
 @inject IJSRuntime Js
 
 <MudPaper Class="pa-8 sf-login-card sf-page-card sf-page-card--sm" Elevation="3">
+    <MudText Typo="Typo.h5" GutterBottom="true">@Localizer["Login.Heading"]</MudText>
     @if (!string.IsNullOrEmpty(ErrorMessage) && !DatabaseUnavailable)
     {
         <MudAlert Severity="Severity.Error" Class="mb-4" Dense="true">@ErrorMessage</MudAlert>
@@ -86,7 +87,12 @@
                           OnKeyDown="OnLoginKeyDown" Class="mb-4"
                           UserAttributes='new Dictionary<string, object> { ["id"] = "sf-login-username" }' />
             <MudTextField @bind-Value="Password" Label="@Localizer["Login.Credentials.Password"]" Variant="Variant.Outlined"
-                          Margin="Margin.Dense" Required="true" InputType="InputType.Password"
+                          Margin="Margin.Dense" Required="true"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                          AdornmentAriaLabel="@(_showPassword ? Localizer["Common.HidePassword"].Value : Localizer["Common.ShowPassword"].Value)"
+                          OnAdornmentClick="@((MouseEventArgs _) => _showPassword = !_showPassword)"
                           Immediate="true" OnKeyDown="OnLoginKeyDown" Class="mb-4" Disabled="@IsLoggingIn"
                           UserAttributes='new Dictionary<string, object> { ["autocomplete"] = "current-password" }' />
 
@@ -169,6 +175,7 @@
     private LoginStep CurrentStep { get; set; } = LoginStep.Credentials;
     private string? Username { get; set; }
     private string? Password { get; set; }
+    private bool _showPassword;
     private bool _showRecovery { get; set; }
     private string? TotpCode { get; set; }
     private string? RecoveryCode { get; set; }

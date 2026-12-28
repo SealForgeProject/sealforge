@@ -5437,4 +5437,67 @@
   <data name="ApiDocs.TooManyCause" xml:space="preserve">
     <value>API trafik sınırı aşıldı; Retry-After değerine uyun.</value>
   </data>
+  <data name="Login.Heading" xml:space="preserve">
+    <value>SealForge'a giriş yapın</value>
+  </data>
+  <data name="Common.ShowPassword" xml:space="preserve">
+    <value>Parolayı göster</value>
+  </data>
+  <data name="Common.HidePassword" xml:space="preserve">
+    <value>Parolayı gizle</value>
+  </data>
+  <data name="AdminHealth.CaCountValueOne" xml:space="preserve">
+    <value>1 CA</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenLockedInstancesOne" xml:space="preserve">
+    <value>1 token anahtar erişim örneği kilitli.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TrustBundleAvailableOne" xml:space="preserve">
+    <value>Güven paketi kullanılabilir (1 CA).</value>
+  </data>
+  <data name="AdminHealth.LockedInstancesWarningOne" xml:space="preserve">
+    <value>1 anahtar erişim örneği kilitli ve yönetici incelemesi gerektiriyor.</value>
+  </data>
+  <data name="AdminLdap.SyncSummaryOneConflict" xml:space="preserve">
+    <value>LDAP eşitleme: {0} güncellendi, {1} değişmedi, {2} eksik, {3} çakışma.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplacedOneCertificate" xml:space="preserve">
+    <value>Token değiştirildi: {0} sertifika eklendi, {1} izin güncellendi.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplacedOnePermission" xml:space="preserve">
+    <value>Token değiştirildi: {0} sertifika eklendi, {1} izin güncellendi.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplacedOneEach" xml:space="preserve">
+    <value>Token değiştirildi: {0} sertifika eklendi, {1} izin güncellendi.</value>
+  </data>
+  <data name="AdminTokens.CertificateCountOne" xml:space="preserve">
+    <value>1 sertifika</value>
+  </data>
+  <data name="AdminTokens.Service.BlockedJobsRequeuedOne" xml:space="preserve">
+    <value>Token nedeniyle engellenen 1 iş yeniden kuyruğa alındı.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.AllOne" xml:space="preserve">
+    <value>1 bildirim silinecek.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.FilteredOne" xml:space="preserve">
+    <value>Geçerli filtreyle eşleşen 1 bildirim silinecek.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.SelectedOne" xml:space="preserve">
+    <value>Yalnızca seçtiğiniz 1 bildirim silinecek. Elle seçimde filtre yok sayılır.</value>
+  </data>
+  <data name="AdminLdap.DeleteAccountOne" xml:space="preserve">
+    <value>1 SealForge hesabını kaldır.</value>
+  </data>
+  <data name="AdminLdap.AccountsLosingIdentityOne" xml:space="preserve">
+    <value>1 hesap SealForge hesabını koruyacak ancak bu oturum açma yöntemini kaybedecek.</value>
+  </data>
+  <data name="Jobs.Progress.CountSingular" xml:space="preserve">
+    <value>{0} / {1} dosya doğrulandı</value>
+  </data>
+  <data name="Jobs.Detail.InnerSelectionCountSingular" xml:space="preserve">
+    <value>1 dosya seçildi</value>
+  </data>
+  <data name="Layout.Notifications.UnreadCountSingular" xml:space="preserve">
+    <value>1 okunmamış bildirim</value>
+  </data>
 </root>

@@ -724,13 +724,13 @@
     <value>All statuses</value>
   </data>
   <data name="Notifications.Delete.Warning.Selected" xml:space="preserve">
-    <value>Only the {0} notification(s) you select will be deleted. The filter is ignored for a manual selection.</value>
+    <value>Only the {0} notifications you select will be deleted. The filter is ignored for a manual selection.</value>
   </data>
   <data name="Notifications.Delete.Warning.Filtered" xml:space="preserve">
-    <value>All {0} notification(s) matching the current filter will be deleted.</value>
+    <value>All {0} notifications matching the current filter will be deleted.</value>
   </data>
   <data name="Notifications.Delete.Warning.All" xml:space="preserve">
-    <value>All {0} notification(s) will be deleted.</value>
+    <value>All {0} notifications will be deleted.</value>
   </data>
   <data name="Notifications.Column.Notification" xml:space="preserve">
     <value>Notification</value>
@@ -2619,7 +2619,7 @@
     <value>LDAP synchronization failed.</value>
   </data>
   <data name="AdminLdap.SyncSummary" xml:space="preserve">
-    <value>LDAP sync: {0} updated, {1} unchanged, {2} missing, {3} conflict(s).</value>
+    <value>LDAP sync: {0} updated, {1} unchanged, {2} missing, {3} conflicts.</value>
   </data>
   <data name="AdminLdap.UpdateException" xml:space="preserve">
     <value>Realm update failed. Please try again.</value>
@@ -3162,7 +3162,7 @@
     <value>Certificates visible before login</value>
   </data>
   <data name="AdminTokens.CertificateCount" xml:space="preserve">
-    <value>{0} certificate(s)</value>
+    <value>{0} certificates</value>
   </data>
   <data name="AdminTokens.TimestampAuthority" xml:space="preserve">
     <value>Timestamp authority</value>
@@ -3864,7 +3864,7 @@
     <value>CA count</value>
   </data>
   <data name="AdminHealth.CaCountValue" xml:space="preserve">
-    <value>{0} CA(s)</value>
+    <value>{0} CAs</value>
   </data>
   <data name="AdminHealth.CertificateSelection" xml:space="preserve">
     <value>Certificate selection</value>
@@ -3888,7 +3888,7 @@
     <value>Trust bundle is unavailable.</value>
   </data>
   <data name="AdminHealth.CheckDescription.TrustBundleAvailable" xml:space="preserve">
-    <value>Trust bundle is available ({0} CA(s)).</value>
+    <value>Trust bundle is available ({0} CAs).</value>
   </data>
   <data name="AdminHealth.CheckDescription.TokenWorkerUnavailable" xml:space="preserve">
     <value>Signing worker status is unavailable.</value>
@@ -3924,7 +3924,7 @@
     <value>Signing worker component metadata is unavailable.</value>
   </data>
   <data name="AdminHealth.CheckDescription.TokenLockedInstances" xml:space="preserve">
-    <value>{0} token key access instance(s) are locked.</value>
+    <value>{0} token key access instances are locked.</value>
   </data>
   <data name="AdminHealth.CheckDescription.TokenChecksPassed" xml:space="preserve">
     <value>All token health checks passed.</value>
@@ -4002,7 +4002,7 @@
     <value>{0} locked</value>
   </data>
   <data name="AdminHealth.LockedInstancesWarning" xml:space="preserve">
-    <value>{0} key access instance(s) are locked and require admin review.</value>
+    <value>{0} key access instances are locked and require admin review.</value>
   </data>
   <data name="AdminHealth.LockedKeyAccess" xml:space="preserve">
     <value>Locked key access</value>
@@ -5080,7 +5080,7 @@
     <value>Worker PIN cleanup was rejected. Re-enter the PIN before signing, or restart the worker.</value>
   </data>
   <data name="AdminTokens.Service.BlockedJobsRequeued" xml:space="preserve">
-    <value>{0} token-blocked job(s) requeued.</value>
+    <value>{0} token-blocked jobs requeued.</value>
   </data>
   <data name="AdminTokens.Service.PinStoreEmpty" xml:space="preserve">
     <value>Worker encrypted PIN store returned an empty response.</value>
@@ -5239,7 +5239,7 @@
     <value>PIN activation failed; the new token is active but signing is blocked until the PIN is re-entered.</value>
   </data>
   <data name="AdminTokenMigration.Service.TokenReplaced" xml:space="preserve">
-    <value>Token replaced: {0} certificate(s) added, {1} permission(s) updated.</value>
+    <value>Token replaced: {0} certificates added, {1} permissions updated.</value>
   </data>
   <data name="AdminTokenMigration.Service.NoReadableInventory" xml:space="preserve">
     <value>The token has no readable certificate inventory.</value>
@@ -5438,5 +5438,68 @@
   </data>
   <data name="ApiDocs.TooManyCause" xml:space="preserve">
     <value>API traffic limit exceeded; honor Retry-After.</value>
+  </data>
+  <data name="Login.Heading" xml:space="preserve">
+    <value>Sign in to SealForge</value>
+  </data>
+  <data name="Common.ShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="Common.HidePassword" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+  <data name="AdminHealth.CaCountValueOne" xml:space="preserve">
+    <value>1 CA</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenLockedInstancesOne" xml:space="preserve">
+    <value>1 token key access instance is locked.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TrustBundleAvailableOne" xml:space="preserve">
+    <value>Trust bundle is available (1 CA).</value>
+  </data>
+  <data name="AdminHealth.LockedInstancesWarningOne" xml:space="preserve">
+    <value>1 key access instance is locked and requires admin review.</value>
+  </data>
+  <data name="AdminLdap.SyncSummaryOneConflict" xml:space="preserve">
+    <value>LDAP sync: {0} updated, {1} unchanged, {2} missing, {3} conflict.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplacedOneCertificate" xml:space="preserve">
+    <value>Token replaced: {0} certificate added, {1} permissions updated.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplacedOnePermission" xml:space="preserve">
+    <value>Token replaced: {0} certificates added, {1} permission updated.</value>
+  </data>
+  <data name="AdminTokenMigration.Service.TokenReplacedOneEach" xml:space="preserve">
+    <value>Token replaced: {0} certificate added, {1} permission updated.</value>
+  </data>
+  <data name="AdminTokens.CertificateCountOne" xml:space="preserve">
+    <value>1 certificate</value>
+  </data>
+  <data name="AdminTokens.Service.BlockedJobsRequeuedOne" xml:space="preserve">
+    <value>1 token-blocked job requeued.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.AllOne" xml:space="preserve">
+    <value>1 notification will be deleted.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.FilteredOne" xml:space="preserve">
+    <value>The 1 notification matching the current filter will be deleted.</value>
+  </data>
+  <data name="Notifications.Delete.Warning.SelectedOne" xml:space="preserve">
+    <value>Only the 1 notification you select will be deleted. The filter is ignored for a manual selection.</value>
+  </data>
+  <data name="AdminLdap.DeleteAccountOne" xml:space="preserve">
+    <value>Remove 1 SealForge account.</value>
+  </data>
+  <data name="AdminLdap.AccountsLosingIdentityOne" xml:space="preserve">
+    <value>1 account will keep its SealForge account but will lose this sign-in method.</value>
+  </data>
+  <data name="Jobs.Progress.CountSingular" xml:space="preserve">
+    <value>{0} of {1} file verified</value>
+  </data>
+  <data name="Jobs.Detail.InnerSelectionCountSingular" xml:space="preserve">
+    <value>1 file selected</value>
+  </data>
+  <data name="Layout.Notifications.UnreadCountSingular" xml:space="preserve">
+    <value>1 unread notification</value>
   </data>
 </root>

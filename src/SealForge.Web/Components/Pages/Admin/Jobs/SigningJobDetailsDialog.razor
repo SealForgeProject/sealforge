@@ -300,7 +300,11 @@
         IReadOnlyList<string> entries)
     {
         if (entries.Count > 0)
-            return Localizer["Jobs.Detail.InnerSelectionCount", entries.Count].Value;
+            return Localizer[
+                entries.Count == 1
+                    ? "Jobs.Detail.InnerSelectionCountSingular"
+                    : "Jobs.Detail.InnerSelectionCount",
+                entries.Count].Value;
 
         var values = new List<string>(2);
         if ((types & ArtifactType.Exe) != 0) values.Add(".exe");

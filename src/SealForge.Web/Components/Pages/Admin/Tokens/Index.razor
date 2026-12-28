@@ -410,7 +410,8 @@
                                         </MudItem>
                                         <MudItem xs="12" sm="6" md="4">
                                             <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokens.CertificatesBeforeLogin"]</MudText>
-                                            <MudText Typo="Typo.body2">@Localizer["AdminTokens.CertificateCount", GetTokenCertificates(_wizardSelectedToken).Count]</MudText>
+                                            @{ var tokenCertificateCount = GetTokenCertificates(_wizardSelectedToken).Count; }
+                                            <MudText Typo="Typo.body2">@Localizer[tokenCertificateCount == 1 ? "AdminTokens.CertificateCountOne" : "AdminTokens.CertificateCount", tokenCertificateCount]</MudText>
                                         </MudItem>
                                         <MudItem xs="12" sm="6" md="4">
                                             <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["AdminTokens.SourceLibrary"]</MudText>

@@ -720,7 +720,9 @@
     {
         var caCount = GetDataLong(TrustBundleEntry, "caCount");
         return caCount.HasValue
-            ? Localizer["AdminHealth.CaCountValue", caCount.Value].Value
+            ? Localizer[
+                caCount.Value == 1 ? "AdminHealth.CaCountValueOne" : "AdminHealth.CaCountValue",
+                caCount.Value].Value
             : Localizer["AdminHardwareToken.Status.Unavailable"].Value;
     }
 
@@ -1559,7 +1561,11 @@
         details.Add(new(Localizer["AdminHealth.LastChecked"].Value, GetTokenLastCheckedLabel()));
 
         var inlineAlert = lockedInstances.Count > 0
-            ? Localizer["AdminHealth.LockedInstancesWarning", lockedInstances.Count].Value
+            ? Localizer[
+                lockedInstances.Count == 1
+                    ? "AdminHealth.LockedInstancesWarningOne"
+                    : "AdminHealth.LockedInstancesWarning",
+                lockedInstances.Count].Value
             : null;
 
         await ShowCardDetailsDialogAsync(

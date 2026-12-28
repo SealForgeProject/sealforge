@@ -406,15 +406,29 @@ public static class ServiceMessageCatalog
 
         if ((match = TokenReplaced.Match(message)).Success)
         {
-            var warning = localizer["AdminTokenMigration.Service.TokenReplaced",
-                match.Groups["added"].Value, match.Groups["updated"].Value].Value;
+            var added = match.Groups["added"].Value;
+            var updated = match.Groups["updated"].Value;
+            var tokenReplacedKey = (added == "1", updated == "1") switch
+            {
+                (true, true) => "AdminTokenMigration.Service.TokenReplacedOneEach",
+                (true, false) => "AdminTokenMigration.Service.TokenReplacedOneCertificate",
+                (false, true) => "AdminTokenMigration.Service.TokenReplacedOnePermission",
+                _ => "AdminTokenMigration.Service.TokenReplaced"
+            };
+            var warning = localizer[tokenReplacedKey, added, updated].Value;
             return match.Groups["pinActivation"].Success
                 ? $"{warning} {localizer["AdminTokenMigration.Service.PinActivationFailed"].Value}"
                 : warning;
         }
 
         if ((match = BlockedJobsRequeued.Match(message)).Success)
-            return localizer["AdminTokens.Service.BlockedJobsRequeued", match.Groups["count"].Value].Value;
+        {
+            var count = match.Groups["count"].Value;
+            var blockedJobsKey = count == "1"
+                ? "AdminTokens.Service.BlockedJobsRequeuedOne"
+                : "AdminTokens.Service.BlockedJobsRequeued";
+            return localizer[blockedJobsKey, count].Value;
+        }
 
         if ((match = HttpDiagnostic.Match(message)).Success &&
             OperationKeys.TryGetValue(match.Groups["operation"].Value, out var operationKey))
