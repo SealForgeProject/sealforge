@@ -1,6 +1,6 @@
 # SealForge v1.1.1 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-459136379d4ad74fc3286783f991a849a1dd0bfa2a6c87486a6529a5a61733bc  0640  a  sealforge-v1.1.1.tar.gz
+187eed12db4494ff1e32dc10d02e53aaf3ad75b424ac573b342a2037604901fb  0640  a  sealforge-v1.1.1.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -438,7 +438,7 @@ d310f3a060ee57dc79295a0022cc164551875fd34993b6196dd08864dde2607d  0640  f  src/S
 6fd654331b0897b59527403af4e26a713bfa768423aae1b9cb222f6eb3560ee4  0640  f  src/SealForge.Web/appsettings.Development.json
 27d60e4a3bb66849ba072c81fa9d46cde083b076b538fd64f67ec09bceba1648  0640  f  src/SealForge.Web/appsettings.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/wwwroot
-5ed205b51ff950db92a1e339c666449b829298ceb878a96229157084da3472a5  0640  f  src/SealForge.Web/wwwroot/app.css
+7cec225b8a0597ccbd3485a90939e98fbbe7cb49abee20771c71e4680f6abb79  0640  f  src/SealForge.Web/wwwroot/app.css
 34fbdbbdc3fd523e082b5468dc1fc7b6afc56ab23642b73855a7e9d002f1267b  0640  f  src/SealForge.Web/wwwroot/app.js
 1b131cb4e1caf8ca4536c96d8ca7e3515511b15dd670d3279aa2d1e304573a20  0640  f  src/SealForge.Web/wwwroot/apple-touch-icon.png
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/wwwroot/brand
