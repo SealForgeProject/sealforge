@@ -1,6 +1,6 @@
 # SealForge v1.1.1 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-1080c7da9e874190d3bee2a504094044a0a868f44d15ddff858e40b61ed493fa  0640  a  sealforge-v1.1.1.tar.gz
+fd237222d3a747a84ff5dad0527e915356cb82a632f43f2e898688accc25bf94  0640  a  sealforge-v1.1.1.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -554,7 +554,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  tests
 bd20bc15f9c927be3e1c8ec6028363545d7ebd1f43d5b633eca2ba145d3377a3  0640  f  tests/SealForge.Tests/Fixtures/hardware-token-status-not-configured.json
 1604dc28c39f670b8281d5f036c27d25797de54a77c33dd19eb3e835bd540e2a  0640  f  tests/SealForge.Tests/FoundationTests.cs
 25823384e57d45b1a75d42581e7778814494ccd2dbc5cf41365d8a2cbdf20f65  0640  f  tests/SealForge.Tests/HardwareTokenStatusProbeTests.cs
-6fb823f145f2d131050ef1c204a8a2fe4e9e331e55946916ed1d154460b80981  0640  f  tests/SealForge.Tests/HardwareTokenStatusUiContractTests.cs
+e80d79f9564141123265e6b8dcdf2a02abbfb892dd161660a252642d95f18926  0640  f  tests/SealForge.Tests/HardwareTokenStatusUiContractTests.cs
 fe497464ca68431262812c150674abcfa2b154c6eace775b07a0b6a054ee88cf  0640  f  tests/SealForge.Tests/HealthDashboardUiTests.cs
 b1d64852ca2120d05d17c6238f1716956d3d15b0a12fee0467cd5dc4df2b3a18  0640  f  tests/SealForge.Tests/HealthEndpointIntegrationTests.cs
 c667c6c6c9bb5676ff9696f63ace558fb3d3fb93e5c49e41243945b7dee3fdc6  0640  f  tests/SealForge.Tests/HealthPkcs11ModulesUiContractTests.cs
