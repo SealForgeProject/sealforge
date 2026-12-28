@@ -125,7 +125,12 @@
         {
             var response = await JSRuntime.InvokeAsync<MfaReVerificationClientResult>(
                 "SealForge.mfaReverify",
-                Code);
+                Code,
+                new
+                {
+                    failed = Localizer["Mfa.Reverify.Error"].Value,
+                    unreachable = Localizer["Mfa.Reverify.Unreachable"].Value
+                });
 
             if (response.Success)
             {

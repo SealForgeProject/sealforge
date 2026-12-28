@@ -56,7 +56,8 @@ public class JsignSigningTool : ISigningTool
     }
 
     /// <summary>
-    /// V1 supported artifact types: .exe, .dll, .msi, .nupkg.
+    /// V1 supported artifact types: .exe, .dll, .msi, .nupkg (VSTO .vsto.zip
+    /// bundles use the separate VSTO signing path, not Jsign).
     /// </summary>
     public ArtifactType SupportedArtifacts =>
         ArtifactType.Exe | ArtifactType.Dll | ArtifactType.Msi | ArtifactType.Nupkg;

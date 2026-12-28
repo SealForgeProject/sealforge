@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SealForge.Application.Dtos;
 using SealForge.Application.Interfaces;
 using SealForge.Web.Services;
+using System.Globalization;
 using TokensPage = SealForge.Web.Components.Pages.Admin.Tokens.Index;
 
 namespace SealForge.Tests;
@@ -116,6 +117,51 @@ public sealed class TokenMigrationUiContractTests
             Assert.Empty(cut.FindAll(".sf-token-migration-mapping"));
             Assert.Empty(cut.FindAll(".sf-token-migration-mapping-next"));
         });
+    }
+
+    [Fact]
+    public async Task CurrentTokenPath_ShowsTurkishLabelsAndReasonWhenUiCultureIsTurkish()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
+        try
+        {
+            var migration = new UiTokenMigrationService
+            {
+                CurrentPreview = CurrentPreview() with
+                {
+                    OldCertificates = [],
+                    NewCertificates = [],
+                    MissingFingerprints = [],
+                    BlockingReason = "No certificate change detected."
+                }
+            };
+            await using var context = CreateContext(
+                Slots(SourceSlot(), TargetSlot()),
+                migration);
+            var cut = context.Render<TokensPage>();
+
+            cut.WaitForAssertion(() => Assert.Single(
+                cut.FindAll("button"),
+                button => button.TextContent.Trim() == "Taşı"));
+            await cut.FindAll("button")
+                .Single(button => button.TextContent.Trim() == "Taşı")
+                .ClickAsync(new MouseEventArgs());
+            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sf-token-migration-dialog")));
+            Assert.Equal("İncele", cut.Find(".sf-token-migration-current").TextContent.Trim());
+
+            await cut.Find(".sf-token-migration-current").ClickAsync(new MouseEventArgs());
+
+            cut.WaitForAssertion(() =>
+            {
+                Assert.Contains("Sertifika değişikliği algılanmadı.", cut.Markup);
+                Assert.Empty(cut.FindAll(".sf-token-migration-mapping"));
+            });
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [Fact]

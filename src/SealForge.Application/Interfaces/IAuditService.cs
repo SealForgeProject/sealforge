@@ -131,6 +131,8 @@ public static class AuditOutcomes
     public const string Blocked = "Blocked";
     public const string NotFound = "NotFound";
     public const string RateLimited = "RateLimited";
+    public const string Replayed = "Replayed";
+    public const string Conflict = "Conflict";
 }
 
 public static class AuditActorTypes

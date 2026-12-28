@@ -324,6 +324,155 @@ public sealed class AdminManagementUiContractTests
     }
 
     [Fact]
+    public async Task ApiClientsPage_SavesOnlyChangedFieldsAndSurfacesSameFieldConflict()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        var options = UiRenderTestHelpers.AddDatabase(context);
+        Guid clientId;
+        Guid adminId;
+        using (var db = new SealForgeDbContext(options))
+        {
+            var admin = new User("Admin User", isAdmin: true);
+            var client = new ApiClient("CI Pipeline", "sf_ci_prefix", "hash", "submit");
+            db.AddRange(admin, client);
+            db.SaveChanges();
+            clientId = client.Id;
+            adminId = admin.Id;
+        }
+
+        RegisterApiClientPageServices(context, new UiAuditService(), adminId);
+        var cut = context.Render<ApiClientsPage>();
+        var row = cut.FindAll("tbody tr")
+            .Single(item => item.TextContent.Contains("CI Pipeline", StringComparison.Ordinal));
+        await row.QuerySelectorAll("button")
+            .Single(button => button.TextContent.Trim() == "Details")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await cut.FindAll(".mud-tab")
+            .Single(tab => tab.TextContent.Contains("Settings", StringComparison.Ordinal))
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        cut.WaitForAssertion(() => Assert.Contains("Runtime access", cut.Markup));
+
+        // Another administrator changes the quota after this form opened.
+        using (var db = new SealForgeDbContext(options))
+        {
+            var client = db.ApiClients.Single(item => item.Id == clientId);
+            client.SetRequestsPerMinuteOverride(50);
+            db.SaveChanges();
+        }
+
+        var nameField = cut.FindComponents<MudTextField<string>>()
+            .Single(field => field.Instance.Label == "Client Name");
+        await cut.InvokeAsync(() => nameField.Instance.ValueChanged.InvokeAsync("Renamed Pipeline"));
+        await cut.FindAll("button")
+            .Single(button => button.TextContent.Trim() == "Save Settings")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        cut.WaitForAssertion(() =>
+        {
+            using var db = new SealForgeDbContext(options);
+            var stored = db.ApiClients.Single(item => item.Id == clientId);
+            Assert.Equal("Renamed Pipeline", stored.Name);
+            Assert.Equal(50, stored.RequestsPerMinuteOverride);
+        });
+        var quotaField = cut.FindComponents<MudTextField<string>>()
+            .Single(field => field.Instance.Label == "API traffic override (requests/minute, optional)");
+#pragma warning disable MUD0012 // Test-only read of the rendered component's parameter state.
+        cut.WaitForAssertion(() => Assert.Equal("50", quotaField.Instance.Value));
+#pragma warning restore MUD0012
+
+        // A second admin changes the same field; this stale form must conflict
+        // instead of overwriting it.
+        using (var db = new SealForgeDbContext(options))
+        {
+            var client = db.ApiClients.Single(item => item.Id == clientId);
+            client.SetRequestsPerMinuteOverride(75);
+            db.SaveChanges();
+        }
+
+        await cut.InvokeAsync(() => quotaField.Instance.ValueChanged.InvokeAsync("25"));
+        await cut.FindAll("button")
+            .Single(button => button.TextContent.Trim() == "Save Settings")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("Client settings changed by another administrator", cut.Markup));
+        using (var db = new SealForgeDbContext(options))
+        {
+            var stored = db.ApiClients.Single(item => item.Id == clientId);
+            Assert.Equal(75, stored.RequestsPerMinuteOverride);
+            Assert.Equal("Renamed Pipeline", stored.Name);
+        }
+    }
+
+    [Fact]
+    public async Task ApiClientsPage_DisabledOwnerRejectsWholeFormAndKeepsSettings()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        var options = UiRenderTestHelpers.AddDatabase(context);
+        Guid clientId;
+        Guid originalOwnerId;
+        Guid nextOwnerId;
+        Guid adminId;
+        using (var db = new SealForgeDbContext(options))
+        {
+            var admin = new User("Admin User", isAdmin: true);
+            var originalOwner = new User("Original Owner");
+            var nextOwner = new User("Next Owner");
+            var client = new ApiClient("CI Pipeline", "sf_ci_prefix", "hash", "submit");
+            client.AssignOwner(originalOwner.Id);
+            client.SetRequestsPerMinuteOverride(100);
+            db.AddRange(admin, originalOwner, nextOwner, client);
+            db.SaveChanges();
+            clientId = client.Id;
+            originalOwnerId = originalOwner.Id;
+            nextOwnerId = nextOwner.Id;
+            adminId = admin.Id;
+        }
+
+        RegisterApiClientPageServices(context, new UiAuditService(), adminId);
+        var cut = context.Render<ApiClientsPage>();
+        var row = cut.FindAll("tbody tr")
+            .Single(item => item.TextContent.Contains("CI Pipeline", StringComparison.Ordinal));
+        await row.QuerySelectorAll("button")
+            .Single(button => button.TextContent.Trim() == "Details")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await cut.FindAll(".mud-tab")
+            .Single(tab => tab.TextContent.Contains("Settings", StringComparison.Ordinal))
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        cut.WaitForAssertion(() => Assert.Contains("Runtime access", cut.Markup));
+
+        var owner = cut.FindComponents<MudAutocomplete<Guid?>>()
+            .Single(component => component.Instance.Label == "Owner");
+        await cut.InvokeAsync(() => owner.Instance.ValueChanged.InvokeAsync((Guid?)nextOwnerId));
+        var nameField = cut.FindComponents<MudTextField<string>>()
+            .Single(field => field.Instance.Label == "Client Name");
+        await cut.InvokeAsync(() => nameField.Instance.ValueChanged.InvokeAsync("Must Not Persist"));
+
+        // The selected owner becomes ineligible before the form is saved.
+        using (var db = new SealForgeDbContext(options))
+        {
+            db.Users.Single(user => user.Id == nextOwnerId).Disable();
+            db.SaveChanges();
+        }
+
+        await cut.FindAll("button")
+            .Single(button => button.TextContent.Trim() == "Save Settings")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("Owner could not be assigned", cut.Markup));
+        using (var db = new SealForgeDbContext(options))
+        {
+            var stored = db.ApiClients.Single(item => item.Id == clientId);
+            Assert.Equal("CI Pipeline", stored.Name);
+            Assert.Equal(100, stored.RequestsPerMinuteOverride);
+            Assert.Equal(originalOwnerId, stored.OwnerUserId);
+        }
+    }
+
+    [Fact]
     public async Task ApiClientsPage_PrefillsOwnerFromQuery()
     {
         await using var context = UiRenderTestHelpers.CreateContext();
@@ -384,10 +533,21 @@ public sealed class AdminManagementUiContractTests
 #pragma warning restore MUD0012
     }
 
-    private static void RegisterApiClientPageServices(BunitContext context, IAuditService auditService)
+    private static void RegisterApiClientPageServices(
+        BunitContext context, IAuditService auditService, Guid? adminUserId = null)
     {
-        context.Services.Add(ServiceDescriptor.Singleton<IAdminActionAuthorizationService>(
-            new UiAdminAuthorizationService()));
+        var authorization = new UiAdminAuthorizationService();
+        if (adminUserId.HasValue)
+        {
+            authorization.Current = new AdminActionAuthorization
+            {
+                IsAdmin = true,
+                IsMfaAuthenticated = true,
+                IsMfaFresh = true,
+                AdminUserId = adminUserId.Value.ToString()
+            };
+        }
+        context.Services.Add(ServiceDescriptor.Singleton<IAdminActionAuthorizationService>(authorization));
         context.Services.Add(ServiceDescriptor.Singleton<IAuditService>(auditService));
         context.Services.Add(ServiceDescriptor.Singleton<IApiKeyCredentialService>(
             new UiApiKeyCredentialService()));

@@ -1,9 +1,9 @@
 SealForge Software Bill of Materials (SBOM)
 ============================================
-Version: V1.0.0
+Version: V1.1.0
 Generated: December 2026
 
-This document lists third-party components used in SealForge V1.0.0
+This document lists third-party components used in SealForge V1.1.0
 container images, split by image (worker, web, nginx). Test/build-only
 dependencies are listed separately at the end.
 
@@ -152,14 +152,21 @@ copied into every image under /usr/share/doc/sealforge/.
     - License: MIT
     - Source: https://github.com/domaindrivendev/Swashbuckle.AspNetCore
 
+22. IBM Plex Mono (plex-mono-regular.woff2, plex-mono-medium.woff2)
+    - Purpose: Brand monospace typography in the Web UI
+    - License: SIL Open Font License 1.1
+    - Source: https://github.com/IBM/plex
+    - Copyright: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+    - License text: /app/wwwroot/brand/FONT-LICENSE-IBM-PLEX-MONO.txt
+
 === Nginx image (sealforge-nginx) — Runtime Dependencies ===
 
-22. nginx (Alpine package, base image nginx:1.30.8-alpine)
+23. nginx (Alpine package, base image nginx:1.30.8-alpine)
     - Purpose: Reverse proxy / HTTPS termination
     - License: BSD-2-Clause
     - Source: https://nginx.org/
 
-23. OpenSSL 3.5.7, coreutils 9.11, gettext 1.0 (Alpine packages)
+24. OpenSSL 3.5.7, coreutils 9.11, gettext 1.0 (Alpine packages)
     - Purpose: TLS, cert date parsing, envsubst config templating
     - License: Apache-2.0 (OpenSSL), GPL-3.0-or-later (coreutils),
       GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT (gettext)
@@ -169,35 +176,35 @@ copied into every image under /usr/share/doc/sealforge/.
 
 === Infrastructure (Compose, not built images) ===
 
-24. PostgreSQL 18 (Docker image: postgres:18-alpine)
+25. PostgreSQL 18 (Docker image: postgres:18-alpine)
     - Purpose: Database for job/audit/user/config storage
     - License: PostgreSQL License
     - Source: https://www.postgresql.org/
 
 === Test / Build Dependencies (Not in Production Images) ===
 
-25. xUnit.net 2.9.3
+26. xUnit.net 2.9.3
     - License: Apache 2.0
 
-26. Microsoft.NET.Test.Sdk 18.13.0
+27. Microsoft.NET.Test.Sdk 18.13.0
     - License: MIT
 
-27. coverlet.collector 10.1.1
+28. coverlet.collector 10.1.1
     - License: MIT
 
-28. Microsoft.EntityFrameworkCore.InMemory 10.0.16
+29. Microsoft.EntityFrameworkCore.InMemory 10.0.16
     - License: MIT
 
-29. bUnit 2.15.2
+30. bUnit 2.15.2
     - License: MIT
     - Note: pulls AngleSharp transitively (test-only, ~1.2.0); AngleSharp is
       NOT a direct dependency of any SealForge project and is not distributed
       in any production image.
 
-30. Testcontainers.PostgreSql 4.17.0
+31. Testcontainers.PostgreSql 4.17.0
     - License: MIT
 
-31. Microsoft.AspNetCore.Mvc.Testing / TestHost /
+32. Microsoft.AspNetCore.Mvc.Testing / TestHost /
     Microsoft.AspNetCore.Components.Authorization 10.0.16
     - License: MIT (test-only)
 

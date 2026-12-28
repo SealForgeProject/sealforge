@@ -18,6 +18,8 @@ public class ArtifactTypeDetector : IArtifactTypeDetector
     private static readonly byte[] ZipSignature2 = [0x50, 0x4B, 0x05, 0x06]; // PK\x05\x06
     private static readonly byte[] ZipSignature3 = [0x50, 0x4B, 0x07, 0x08]; // PK\x07\x08
 
+    private const string VstoCompoundExtension = ".vsto.zip";
+
     private static readonly Dictionary<string, ArtifactType> ExtensionMap = new(StringComparer.OrdinalIgnoreCase)
     {
         { ".exe", ArtifactType.Exe },
@@ -28,12 +30,22 @@ public class ArtifactTypeDetector : IArtifactTypeDetector
 
     public async Task<ArtifactTypeDetectionResult> DetectAsync(string fileName, Stream contentStream, CancellationToken cancellationToken = default)
     {
-        // 1. Extract extension — must have a supported extension
-        var ext = Path.GetExtension(fileName);
-        if (string.IsNullOrEmpty(ext) || !ExtensionMap.TryGetValue(ext, out var expectedType))
+        // 1. Extract extension — must have a supported extension. The VSTO
+        // bundle uses a compound suffix because its container is a ZIP file.
+        ArtifactType expectedType;
+        if (!string.IsNullOrEmpty(fileName) &&
+            fileName.EndsWith(VstoCompoundExtension, StringComparison.OrdinalIgnoreCase))
         {
-            return ArtifactTypeDetectionResult.Unsupported(
-                $"Unsupported artifact type: '{ext}'. Supported extensions: .exe, .dll, .msi, .nupkg.");
+            expectedType = ArtifactType.Vsto;
+        }
+        else
+        {
+            var ext = Path.GetExtension(fileName);
+            if (string.IsNullOrEmpty(ext) || !ExtensionMap.TryGetValue(ext, out expectedType))
+            {
+                return ArtifactTypeDetectionResult.Unsupported(
+                    $"Unsupported artifact type: '{ext}'. Supported extensions: .exe, .dll, .msi, .nupkg, .vsto.zip.");
+            }
         }
 
         // 2. Validate content structure against the expected type
@@ -58,8 +70,52 @@ public class ArtifactTypeDetector : IArtifactTypeDetector
             ArtifactType.Dll => ValidateExeDll(buffer, bytesRead, ".dll"),
             ArtifactType.Msi => ValidateMsi(buffer, bytesRead, stream, ct),
             ArtifactType.Nupkg => ValidateNupkg(buffer, bytesRead, stream, ct),
+            ArtifactType.Vsto => await ValidateVstoAsync(buffer, bytesRead, stream, ct),
             _ => ArtifactTypeDetectionResult.Unsupported("Unknown artifact type.")
         };
+    }
+
+    private static async Task<ArtifactTypeDetectionResult> ValidateVstoAsync(
+        byte[] buffer, int bytesRead, Stream stream, CancellationToken ct)
+    {
+        if (bytesRead < 4 || !IsZipSignature(buffer))
+        {
+            return ArtifactTypeDetectionResult.ContentMismatch(
+                "File with '.vsto.zip' extension does not contain a valid ZIP archive structure.");
+        }
+
+        Stream zipStream = stream;
+        MemoryStream? copy = null;
+        if (!stream.CanSeek)
+        {
+            copy = new MemoryStream();
+            copy.Write(buffer, 0, bytesRead);
+            await stream.CopyToAsync(copy, ct);
+            copy.Position = 0;
+            zipStream = copy;
+        }
+        else
+        {
+            stream.Position = 0;
+        }
+
+        try
+        {
+            var inspection = await new VstoBundlePreflight().InspectAsync(
+                zipStream, VstoBundleLimits.Default, ct);
+            if (!inspection.Success)
+            {
+                return ArtifactTypeDetectionResult.ContentMismatch(
+                    $"File with '.vsto.zip' extension is not an accepted VSTO bundle: {inspection.Message}");
+            }
+
+            return ArtifactTypeDetectionResult.Success(ArtifactType.Vsto);
+        }
+        finally
+        {
+            if (copy is not null)
+                copy.Dispose();
+        }
     }
 
     private static ArtifactTypeDetectionResult ValidateExeDll(byte[] buffer, int bytesRead, string extension)

@@ -254,8 +254,8 @@ bundles must not contain TLS-only roots. The runtime contract test
 For an issuing/intermediate CA, mount its root as a separate `.crt` file and
 verify a representative leaf certificate with the complete intended chain.
 `openssl verify` expects X.509 certificate input; verifying signed EXE, DLL,
-MSI, or NUPKG artifacts is not this command's job — use the next section for
-those.
+MSI, NUPKG, or VSTO `.vsto.zip` artifacts is not this command's job — use the
+next section for those.
 
 ## Artifact Verification
 
@@ -263,6 +263,10 @@ The EXE/DLL/MSI signing path uses the isolated `objsign-ca-bundle.pem` for the
 signer chain and `timestamp-ca-bundle.pem` for the timestamp chain. It fails
 closed on an unsigned artifact, an untrusted signer, an untrusted timestamp
 signer, a missing timestamp, or a verifier execution error.
+
+VSTO `.vsto.zip` bundles use the worker's own ClickOnce verifier against the
+same two bundles; see [VSTO / ClickOnce manifest signing](vsto-signing.md) and
+the section below.
 
 For EXE, DLL, and MSI artifacts, the worker uses the equivalent of the
 following command (including the mandatory expected-signer fingerprint flag):
@@ -333,3 +337,15 @@ must reach the `ReadyForDownload` state before it is eligible for download.
   test environments.
 - After removing or changing a certificate, rerun the one-shot importer,
   restart the worker, and repeat the import verification.
+
+
+## VSTO / ClickOnce verification
+
+VSTO `.vsto.zip` bundles do not add a separate trust store. The worker verifies
+the manifest signer chain against the code-signing bundle and each RFC 3161
+timestamp-authority chain against the separate timestamp bundle, exactly like
+other signed artifacts. For Outlook to trust the signed add-in, the token
+certificate's chain must also be trusted on the target Windows clients (public
+CA root, or an enterprise-root/Trusted Publisher deployment). See
+[VSTO / ClickOnce manifest signing](vsto-signing.md) for bundle requirements
+and the Windows client trust steps.

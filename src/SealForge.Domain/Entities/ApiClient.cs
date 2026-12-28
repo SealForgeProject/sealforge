@@ -10,6 +10,9 @@ namespace SealForge.Domain.Entities;
 /// </summary>
 public class ApiClient
 {
+    public const int RequestsPerMinuteOverrideMinimum = 1;
+    public const int RequestsPerMinuteOverrideMaximum = 10_000;
+
     public Guid Id { get; private set; }
     public string Name { get; private set; } = null!;
     public string KeyPrefix { get; private set; } = null!;
@@ -18,6 +21,7 @@ public class ApiClient
     public DateTimeOffset? ExpiresAt { get; private set; }
     public string? IpAllowlist { get; private set; }
     public string? Scopes { get; private set; }
+    public int? RequestsPerMinuteOverride { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
     /// <summary>
@@ -127,6 +131,37 @@ public class ApiClient
     {
         EnsureNotDeleted();
         IpAllowlist = string.IsNullOrWhiteSpace(ipAllowlist) ? null : ipAllowlist.Trim();
+    }
+
+    /// <summary>
+    /// Sets an explicit per-minute request limit. Null follows the runtime
+    /// setting; an explicit value stays authoritative even when equal to it.
+    /// </summary>
+    public void SetRequestsPerMinuteOverride(int? requestsPerMinuteOverride)
+    {
+        EnsureNotDeleted();
+        if (requestsPerMinuteOverride is < RequestsPerMinuteOverrideMinimum
+            or > RequestsPerMinuteOverrideMaximum)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(requestsPerMinuteOverride),
+                requestsPerMinuteOverride,
+                $"The API traffic override must be between {RequestsPerMinuteOverrideMinimum} and {RequestsPerMinuteOverrideMaximum} requests per minute.");
+        }
+
+        RequestsPerMinuteOverride = requestsPerMinuteOverride;
+    }
+
+    public int ResolveRequestsPerMinute(int systemDefault, out bool usesOverride)
+    {
+        if (RequestsPerMinuteOverride is int value)
+        {
+            usesOverride = true;
+            return value;
+        }
+
+        usesOverride = false;
+        return systemDefault;
     }
 
     /// <summary>Returns true if the client has not expired, or has no expiry set.</summary>

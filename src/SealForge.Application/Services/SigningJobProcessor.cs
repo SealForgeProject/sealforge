@@ -34,6 +34,8 @@ public class SigningJobProcessor
     private readonly Func<string, long> _availableFreeSpace;
     private readonly IRuntimeConfigurationService? _runtimeConfiguration;
     private readonly IJobProgressSink? _progressSink;
+    private readonly IVstoSigningTool? _vstoSigningTool;
+    private readonly IVstoVerificationTool? _vstoVerificationTool;
 
     /// <summary>Audit stage label for the package-internal signing step.</summary>
     private const string NupkgInnerStage = "NupkgInnerSign";
@@ -84,7 +86,9 @@ public class SigningJobProcessor
         string? nupkgWorkspaceRoot = null,
         Func<string, long>? availableFreeSpace = null,
         IRuntimeConfigurationService? runtimeConfiguration = null,
-        IJobProgressSink? progressSink = null)
+        IJobProgressSink? progressSink = null,
+        IVstoSigningTool? vstoSigningTool = null,
+        IVstoVerificationTool? vstoVerificationTool = null)
     {
         _scanner = scanner ?? throw new ArgumentNullException(nameof(scanner));
         _keyAccessProvider = keyAccessProvider ?? throw new ArgumentNullException(nameof(keyAccessProvider));
@@ -102,6 +106,8 @@ public class SigningJobProcessor
         _availableFreeSpace = availableFreeSpace ?? DefaultAvailableFreeSpace;
         _runtimeConfiguration = runtimeConfiguration;
         _progressSink = progressSink;
+        _vstoSigningTool = vstoSigningTool;
+        _vstoVerificationTool = vstoVerificationTool;
     }
 
     /// <summary>
@@ -242,80 +248,92 @@ public class SigningJobProcessor
                 return await DenyPermissionAsync(job, cancellationToken);
             target = outerPermission.Target;
 
-            // 4. Sign using only the immutable, reauthorized job target.
-            await RecordProgressAsync(job, "OuterSigningStarted", null, cancellationToken);
-            var signResult = await _signingTool.SignAsync(processingPath, job.ArtifactType, target, cancellationToken);
-            if (!signResult.Success)
-                return await HandleSignFailureAsync(job, target, keyAccessState, signResult, cancellationToken);
-            if (!string.Equals(signResult.CertificateThumbprint, target.CertificateThumbprint, StringComparison.Ordinal) ||
-                signResult.CertificateFingerprint != target.CertificateFingerprint || signResult.KeyId != target.KeyId)
+            SigningResult signResult;
+            if (job.ArtifactType == ArtifactType.Vsto)
             {
-                job.RecordSignFailure("Signing certificate did not match the authorized target.", errorCode: "SIGNING_TARGET_MISMATCH");
-                await RecordSigningAuditAsync(job, AuditEventTypes.SigningFailed, AuditOutcomes.Denied, "CertificateBinding", cancellationToken: cancellationToken);
-                await CleanupFailedArtifacts(job, cancellationToken);
-                return job.Status;
+                var vstoOutcome = await SignAndVerifyVstoAsync(
+                    job, processingPath, target, keyAccessState, cancellationToken);
+                if (vstoOutcome.TerminalStatus is { } vstoStatus)
+                    return vstoStatus;
+                signResult = vstoOutcome.SigningResult!;
             }
-            job.RecordSignSuccess();
-            await RecordSigningAuditAsync(
-                job,
-                AuditEventTypes.SigningSucceeded,
-                AuditOutcomes.Success,
-                "Sign",
-                cancellationToken: cancellationToken);
-
-            // 4. Timestamp (mandatory — no skip flag)
-            await RecordProgressAsync(job, "TimestampStarted", null, cancellationToken);
-            var timestampResult = await _signingTool.TimestampAsync(processingPath, cancellationToken);
-            if (!timestampResult.Success)
+            else
             {
-                var message = timestampResult.Message ?? "Timestamping failed";
-                job.RecordTimestampFailure(message);
+                // 4. Sign using only the immutable, reauthorized job target.
+                await RecordProgressAsync(job, "OuterSigningStarted", null, cancellationToken);
+                signResult = await _signingTool.SignAsync(processingPath, job.ArtifactType, target, cancellationToken);
+                if (!signResult.Success)
+                    return await HandleSignFailureAsync(job, target, keyAccessState, signResult, cancellationToken);
+                if (!string.Equals(signResult.CertificateThumbprint, target.CertificateThumbprint, StringComparison.Ordinal) ||
+                    signResult.CertificateFingerprint != target.CertificateFingerprint || signResult.KeyId != target.KeyId)
+                {
+                    job.RecordSignFailure("Signing certificate did not match the authorized target.", errorCode: "SIGNING_TARGET_MISMATCH");
+                    await RecordSigningAuditAsync(job, AuditEventTypes.SigningFailed, AuditOutcomes.Denied, "CertificateBinding", cancellationToken: cancellationToken);
+                    await CleanupFailedArtifacts(job, cancellationToken);
+                    return job.Status;
+                }
+                job.RecordSignSuccess();
                 await RecordSigningAuditAsync(
                     job,
-                    AuditEventTypes.TimestampFailed,
-                    AuditOutcomes.Failure,
+                    AuditEventTypes.SigningSucceeded,
+                    AuditOutcomes.Success,
+                    "Sign",
+                    cancellationToken: cancellationToken);
+
+                // 4. Timestamp (mandatory — no skip flag)
+                await RecordProgressAsync(job, "TimestampStarted", null, cancellationToken);
+                var timestampResult = await _signingTool.TimestampAsync(processingPath, cancellationToken);
+                if (!timestampResult.Success)
+                {
+                    var message = timestampResult.Message ?? "Timestamping failed";
+                    job.RecordTimestampFailure(message);
+                    await RecordSigningAuditAsync(
+                        job,
+                        AuditEventTypes.TimestampFailed,
+                        AuditOutcomes.Failure,
+                        "Timestamp",
+                        message,
+                        cancellationToken);
+                    await CleanupFailedArtifacts(job, cancellationToken);
+                    return job.Status;
+                }
+                job.RecordTimestampSuccess();
+                await RecordSigningAuditAsync(
+                    job,
+                    AuditEventTypes.TimestampSucceeded,
+                    AuditOutcomes.Success,
                     "Timestamp",
-                    message,
-                    cancellationToken);
-                await CleanupFailedArtifacts(job, cancellationToken);
-                return job.Status;
-            }
-            job.RecordTimestampSuccess();
-            await RecordSigningAuditAsync(
-                job,
-                AuditEventTypes.TimestampSucceeded,
-                AuditOutcomes.Success,
-                "Timestamp",
-                cancellationToken: cancellationToken);
+                    cancellationToken: cancellationToken);
 
-            // 5. Verify
-            await RecordProgressAsync(job, "VerificationStarted", null, cancellationToken);
-            var verifyResult = await _verificationTool.VerifyAsync(
-                processingPath,
-                job.ArtifactType,
-                target.CertificateFingerprint,
-                cancellationToken);
-            if (!verifyResult.IsSigned)
-            {
-                var message = verifyResult.Message ?? "Verification failed";
-                job.RecordVerifyFailure(message, verifyResult.Detail, verifyResult.ErrorCode?.ToString());
+                // 5. Verify
+                await RecordProgressAsync(job, "VerificationStarted", null, cancellationToken);
+                var verifyResult = await _verificationTool.VerifyAsync(
+                    processingPath,
+                    job.ArtifactType,
+                    target.CertificateFingerprint,
+                    cancellationToken);
+                if (!verifyResult.IsSigned)
+                {
+                    var message = verifyResult.Message ?? "Verification failed";
+                    job.RecordVerifyFailure(message, verifyResult.Detail, verifyResult.ErrorCode?.ToString());
+                    await RecordSigningAuditAsync(
+                        job,
+                        AuditEventTypes.VerificationFailed,
+                        AuditOutcomes.Failure,
+                        "Verify",
+                        message,
+                        cancellationToken);
+                    await CleanupFailedArtifacts(job, cancellationToken);
+                    return job.Status;
+                }
+                job.RecordVerifySuccess();
                 await RecordSigningAuditAsync(
                     job,
-                    AuditEventTypes.VerificationFailed,
-                    AuditOutcomes.Failure,
+                    AuditEventTypes.VerificationSucceeded,
+                    AuditOutcomes.Success,
                     "Verify",
-                    message,
-                    cancellationToken);
-                await CleanupFailedArtifacts(job, cancellationToken);
-                return job.Status;
+                    cancellationToken: cancellationToken);
             }
-            job.RecordVerifySuccess();
-            await RecordSigningAuditAsync(
-                job,
-                AuditEventTypes.VerificationSucceeded,
-                AuditOutcomes.Success,
-                "Verify",
-                cancellationToken: cancellationToken);
 
             // 6. Store the signed output
             // Attempt-unique reference: a stale worker must never overwrite a
@@ -346,7 +364,7 @@ public class SigningJobProcessor
             // 8. Compute the hash before marking ready, so a hash failure is
             // still a normal Processing -> Failed transition.
             var fileHash = await ComputeSha256HashAsync(processingPath, cancellationToken);
-            job.MarkReadyForDownload(artifactReference);
+            job.MarkReadyForDownload(artifactReference, fileHash);
 
             // The final verifier has bound the output signer to this permission fingerprint.
             var evidenceMetadata = BuildBaseMetadata(job, "ReadyForDownload", null);
@@ -414,6 +432,116 @@ public class SigningJobProcessor
         string? OutputPath,
         SigningJobStatus? TerminalStatus,
         NupkgInnerPackageWorkspace? Workspace = null);
+
+    private sealed record VstoOutcome(
+        SigningJobStatus? TerminalStatus,
+        SigningResult? SigningResult = null);
+
+    private async Task<VstoOutcome> SignAndVerifyVstoAsync(
+        SigningJob job,
+        string processingPath,
+        SigningTarget target,
+        KeyAccessState keyAccessState,
+        CancellationToken cancellationToken)
+    {
+        if (_vstoSigningTool is null || _vstoVerificationTool is null)
+        {
+            const string message = "VSTO signing is not configured on this worker.";
+            job.RecordSignFailure(message, errorCode: "SIGNING_CONFIGURATION_INVALID");
+            await RecordSigningAuditAsync(
+                job, AuditEventTypes.SigningFailed, AuditOutcomes.Failure,
+                "VstoConfiguration", message, cancellationToken);
+            await CleanupFailedArtifacts(job, cancellationToken);
+            return new VstoOutcome(job.Status);
+        }
+
+        await RecordProgressAsync(job, "VstoSigningStarted", null, cancellationToken);
+        var signing = await _vstoSigningTool.SignAsync(processingPath, target, cancellationToken);
+        if (!signing.Success)
+        {
+            if (signing.FailedStage == VstoSigningStage.Timestamp)
+            {
+                var timestampMessage = signing.Message ?? "Timestamping failed";
+                job.RecordTimestampFailure(timestampMessage, signing.ErrorCode?.ToString());
+                await RecordSigningAuditAsync(
+                    job, AuditEventTypes.TimestampFailed, AuditOutcomes.Failure,
+                    "VstoTimestamp", timestampMessage, cancellationToken);
+                await CleanupFailedArtifacts(job, cancellationToken);
+                return new VstoOutcome(job.Status);
+            }
+
+            if (signing.FailedStage == VstoSigningStage.Preflight)
+            {
+                var preflightMessage = signing.Message ?? "The VSTO bundle could not be prepared for signing.";
+                job.RecordSignFailure(preflightMessage, signing.Detail, signing.ErrorCode?.ToString());
+                await RecordSigningAuditAsync(
+                    job, AuditEventTypes.SigningFailed, AuditOutcomes.Failure,
+                    "VstoPreflight", preflightMessage, cancellationToken);
+                await CleanupFailedArtifacts(job, cancellationToken);
+                return new VstoOutcome(job.Status);
+            }
+
+            var signFailure = new SigningResult(
+                processingPath,
+                false,
+                signing.Message,
+                signing.CertificateThumbprint,
+                null,
+                signing.ErrorCode,
+                signing.Detail,
+                signing.CertificateFingerprint,
+                signing.KeyId);
+            var terminal = await HandleSignFailureAsync(
+                job, target, keyAccessState, signFailure, cancellationToken);
+            return new VstoOutcome(terminal);
+        }
+
+        if (!string.Equals(signing.CertificateThumbprint, target.CertificateThumbprint, StringComparison.Ordinal) ||
+            signing.CertificateFingerprint != target.CertificateFingerprint || signing.KeyId != target.KeyId)
+        {
+            job.RecordSignFailure("Signing certificate did not match the authorized target.", errorCode: "SIGNING_TARGET_MISMATCH");
+            await RecordSigningAuditAsync(job, AuditEventTypes.SigningFailed, AuditOutcomes.Denied, "CertificateBinding", cancellationToken: cancellationToken);
+            await CleanupFailedArtifacts(job, cancellationToken);
+            return new VstoOutcome(job.Status);
+        }
+
+        job.RecordSignSuccess();
+        job.RecordTimestampSuccess();
+        await RecordSigningAuditAsync(
+            job, AuditEventTypes.SigningSucceeded, AuditOutcomes.Success,
+            "VstoManifestSign", cancellationToken: cancellationToken);
+        await RecordSigningAuditAsync(
+            job, AuditEventTypes.TimestampSucceeded, AuditOutcomes.Success,
+            "VstoManifestTimestamp", cancellationToken: cancellationToken);
+
+        await RecordProgressAsync(job, "VerificationStarted", null, cancellationToken);
+        var verification = await _vstoVerificationTool.VerifyAsync(
+            processingPath, target.CertificateFingerprint, cancellationToken);
+        if (!verification.IsSigned)
+        {
+            var message = verification.Message ?? "Verification failed";
+            job.RecordVerifyFailure(message, verification.Detail, verification.ErrorCode?.ToString());
+            await RecordSigningAuditAsync(
+                job, AuditEventTypes.VerificationFailed, AuditOutcomes.Failure,
+                "VstoVerify", message, cancellationToken);
+            await CleanupFailedArtifacts(job, cancellationToken);
+            return new VstoOutcome(job.Status);
+        }
+
+        job.RecordVerifySuccess();
+        await RecordSigningAuditAsync(
+            job, AuditEventTypes.VerificationSucceeded, AuditOutcomes.Success,
+            "VstoVerify", cancellationToken: cancellationToken);
+        return new VstoOutcome(
+            null,
+            new SigningResult(
+                processingPath,
+                true,
+                CertificateThumbprint: signing.CertificateThumbprint,
+                TimestampUrl: signing.TimestampUrl,
+                CertificateFingerprint: signing.CertificateFingerprint,
+                KeyId: signing.KeyId));
+    }
 
     /// <summary>
     /// Classifies a signing-tool failure. A Jsign failure can itself prove that
@@ -656,19 +784,69 @@ public class SigningJobProcessor
         SigningJob job,
         CancellationToken cancellationToken)
     {
-        if (_runtimeConfiguration is null)
+        if (job.NupkgInnerLimitOverride)
         {
-            return job.NupkgInnerLimitOverride
-                ? RuntimeConfigurationDefaults.CreateNupkgInnerLimits(
-                    RuntimeConfigurationDefaults.DefaultSnapshot,
-                    useHardMaximums: true)
-                : _nupkgLimits;
+            // Allow or an approved exceedance always uses the hard technical
+            // ceilings; approval can never raise them above these bounds.
+            return RuntimeConfigurationDefaults.CreateNupkgInnerLimits(
+                RuntimeConfigurationDefaults.DefaultSnapshot,
+                useHardMaximums: true);
         }
 
-        var configuration = await _runtimeConfiguration.RefreshAsync(cancellationToken);
-        return RuntimeConfigurationDefaults.CreateNupkgInnerLimits(
-            configuration,
-            useHardMaximums: job.NupkgInnerLimitOverride);
+        NupkgInnerSigningLimits fallback;
+        if (_runtimeConfiguration is null)
+        {
+            fallback = _nupkgLimits;
+        }
+        else
+        {
+            var configuration = await _runtimeConfiguration.RefreshAsync(cancellationToken);
+            fallback = RuntimeConfigurationDefaults.CreateNupkgInnerLimits(configuration);
+        }
+
+        // Snapshot values captured at enqueue keep later threshold edits from
+        // changing an already submitted job. Legacy jobs with no captured
+        // values fall back to the current runtime limits.
+        if (job.NupkgInnerMaxEntries is null &&
+            job.NupkgInnerMaxTargets is null &&
+            job.NupkgInnerMaxEntryMiB is null &&
+            job.NupkgInnerMaxTotalMiB is null)
+        {
+            return fallback;
+        }
+
+        var bound = RuntimeConfigurationDefaults.CreateNupkgInnerLimits(
+            RuntimeConfigurationDefaults.DefaultSnapshot,
+            useHardMaximums: true);
+        var fallbackEntryMiB = (int)Math.Clamp(
+            fallback.MaxEntryBytes / (1024L * 1024L),
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMinimum,
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMaximum);
+        var fallbackTotalMiB = (int)Math.Clamp(
+            fallback.MaxTotalBytes / (1024L * 1024L),
+            RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMinimum,
+            RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum);
+        var maxEntries = Math.Clamp(
+            job.NupkgInnerMaxEntries ?? fallback.MaxEntries,
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntriesMinimum,
+            bound.MaxEntries);
+        var maxTargets = Math.Clamp(
+            job.NupkgInnerMaxTargets ?? fallback.MaxTargets,
+            RuntimeConfigurationDefaults.NupkgInnerMaxTargetsMinimum,
+            bound.MaxTargets);
+        var maxEntryMiB = Math.Clamp(
+            job.NupkgInnerMaxEntryMiB ?? fallbackEntryMiB,
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMinimum,
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBMaximum);
+        var maxTotalMiB = Math.Clamp(
+            job.NupkgInnerMaxTotalMiB ?? fallbackTotalMiB,
+            RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMinimum,
+            RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBMaximum);
+        return new NupkgInnerSigningLimits(
+            maxEntries,
+            maxTargets,
+            maxEntryMiB * 1024L * 1024L,
+            maxTotalMiB * 1024L * 1024L);
     }
 
     private static TimeSpan ComputeNupkgInnerBudget(SigningJob job)

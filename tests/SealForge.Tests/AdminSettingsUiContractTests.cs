@@ -8,6 +8,7 @@ using SealForge.Application;
 using SealForge.Application.Dtos;
 using SealForge.Application.Interfaces;
 using SealForge.Web.Services;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using SettingsPage = SealForge.Web.Components.Pages.Admin.Settings.Index;
@@ -68,7 +69,7 @@ public sealed class AdminSettingsUiContractTests
         // Settings sections remain internal categories, each with its icon.
         var categories = cut.FindAll(".sf-settings-nav__item");
         Assert.Equal(
-            new[] { "Artifact Retention", "PKCS#11 Modules", "Authentication & MFA", "Display", "NUPKG Inner Signing" },
+            new[] { "Artifact Retention", "PKCS#11 Modules", "Authentication & MFA", "Display", "Limits" },
             categories.Select(item => item.TextContent.Trim()));
         Assert.All(categories, item => Assert.NotNull(item.QuerySelector(".mud-icon-root")));
         Assert.Empty(cut.FindAll(".mud-tab"));
@@ -319,6 +320,74 @@ public sealed class AdminSettingsUiContractTests
             runtime.Writes));
     }
 
+    [Fact]
+    public async Task LimitsSection_SeparatesApiTrafficFromNuGetAndPersistsChangedLimit()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        context.Services.Add(ServiceDescriptor.Singleton<IAdminActionAuthorizationService>(new UiAdminAuthorizationService()));
+        context.Services.Add(ServiceDescriptor.Singleton<IAuditService>(new UiAuditService()));
+        var runtime = new RecordingRuntimeConfigurationService();
+        context.Services.Add(ServiceDescriptor.Singleton<IRuntimeConfigurationService>(runtime));
+        AddWorkerModuleCandidates(context);
+
+        var cut = context.Render<SettingsPage>();
+        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        await cut.FindAll(".sf-settings-nav__item")
+            .Single(item => item.TextContent.Trim() == "Limits")
+            .ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("API traffic", cut.Markup);
+            Assert.Contains("NuGet package inner signing", cut.Markup);
+            Assert.Single(NumericFields(cut, "API traffic limit (requests/minute)"));
+            Assert.Single(NumericFields(cut, "NUPKG inner file limit (files)"));
+        });
+
+        InputNumeric(cut, "API traffic limit (requests/minute)", "150");
+        SaveButton(cut).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(
+                (RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey, "150"),
+                runtime.Writes);
+            Assert.Equal(150, runtime.Current.ApiRateLimitRequestsPerMinute);
+            Assert.Equal(64, runtime.Current.NupkgInnerMaxTargets);
+            Assert.Contains("Runtime settings saved", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public async Task LimitsSection_ReloadsAndReportsStaleSaveConflict()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        context.Services.Add(ServiceDescriptor.Singleton<IAdminActionAuthorizationService>(new UiAdminAuthorizationService()));
+        context.Services.Add(ServiceDescriptor.Singleton<IAuditService>(new UiAuditService()));
+        var runtime = new RecordingRuntimeConfigurationService { ConflictOnNextSave = true };
+        context.Services.Add(ServiceDescriptor.Singleton<IRuntimeConfigurationService>(runtime));
+        AddWorkerModuleCandidates(context);
+
+        var cut = context.Render<SettingsPage>();
+        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        await cut.FindAll(".sf-settings-nav__item")
+            .Single(item => item.TextContent.Trim() == "Limits")
+            .ClickAsync(new MouseEventArgs());
+        cut.WaitForAssertion(() => Assert.Single(NumericFields(cut, "API traffic limit (requests/minute)")));
+        InputNumeric(cut, "API traffic limit (requests/minute)", "160");
+        SaveButton(cut).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("changed by another administrator", cut.Markup);
+            Assert.Equal(170, NumericFields(cut, "API traffic limit (requests/minute)")
+                .Single().Instance.GetState(x => x.Value));
+        });
+        Assert.Empty(runtime.Writes);
+    }
+
     private static IEnumerable<IRenderedComponent<MudTextField<string>>> TextFields(
         IRenderedComponent<SettingsPage> cut,
         string label)
@@ -386,6 +455,8 @@ public sealed class AdminSettingsUiContractTests
 
         public List<(string Key, string Value)> Writes { get; } = [];
 
+        public bool ConflictOnNextSave { get; set; }
+
         public void SeedPkcs11Modules(string value)
             => Current = Current with { Pkcs11Modules = value };
 
@@ -398,13 +469,48 @@ public sealed class AdminSettingsUiContractTests
             CancellationToken cancellationToken = default)
         {
             Writes.Add((key, value));
-            Current = key switch
-            {
-                RuntimeConfigurationDefaults.Pkcs11ModulesKey => Current with { Pkcs11Modules = value },
-                RuntimeConfigurationDefaults.DisplayTimeZoneKey => Current with { DisplayTimeZone = value },
-                _ => Current
-            };
+            Current = Apply(Current, key, value);
             return Task.FromResult(new RuntimeConfigurationChange(key, string.Empty, value, true));
         }
+
+        public Task<RuntimeConfigurationBatchSaveResult> SetValuesAsync(
+            IReadOnlyList<RuntimeConfigurationValueEdit> edits,
+            Guid? actorUserId,
+            CancellationToken cancellationToken = default)
+        {
+            if (ConflictOnNextSave)
+            {
+                ConflictOnNextSave = false;
+                Current = Current with { ApiRateLimitRequestsPerMinute = 170 };
+                return Task.FromResult(new RuntimeConfigurationBatchSaveResult(
+                    false, true, [], "Runtime configuration changed since it was loaded."));
+            }
+
+            var changes = new List<RuntimeConfigurationChange>();
+            foreach (var edit in edits)
+            {
+                var expected = RuntimeConfigurationSnapshotValues.Format(Current, edit.Key);
+                if (!string.Equals(expected, edit.ExpectedValue, StringComparison.Ordinal))
+                    return Task.FromResult(new RuntimeConfigurationBatchSaveResult(false, true, [], "stale"));
+                if (string.Equals(expected, edit.Value, StringComparison.Ordinal))
+                    continue;
+                Writes.Add((edit.Key, edit.Value));
+                Current = Apply(Current, edit.Key, edit.Value);
+                changes.Add(new RuntimeConfigurationChange(edit.Key, expected, edit.Value, true));
+            }
+            return Task.FromResult(new RuntimeConfigurationBatchSaveResult(true, false, changes, null));
+        }
+
+        private static RuntimeConfigurationSnapshot Apply(
+            RuntimeConfigurationSnapshot current, string key, string value) => key switch
+        {
+            RuntimeConfigurationDefaults.Pkcs11ModulesKey => current with { Pkcs11Modules = value },
+            RuntimeConfigurationDefaults.DisplayTimeZoneKey => current with { DisplayTimeZone = value },
+            RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey => current with
+            {
+                ApiRateLimitRequestsPerMinute = int.Parse(value, CultureInfo.InvariantCulture)
+            },
+            _ => current
+        };
     }
 }

@@ -44,7 +44,8 @@ complete license text is shipped inside the image by the distribution under
 | Component | Version | License | Distributed as | License/notice location |
 |---|---|---|---|---|
 | ASP.NET Core / .NET Runtime | 10.0.x | MIT | Application runtime | [dotnet/aspnetcore](https://github.com/dotnet/aspnetcore) |
-| MudBlazor | 9.14.0 | MIT | Admin UI component library | NuGet package metadata (`MIT`) |
+| MudBlazor | 9.15.0 | MIT | Admin UI component library | NuGet package metadata (`MIT`) |
+| IBM Plex Mono (Regular, Medium woff2) | — | SIL OFL 1.1 | Brand monospace UI typography | `/app/wwwroot/brand/FONT-LICENSE-IBM-PLEX-MONO.txt` |
 | Otp.NET | 1.4.1 | MIT | TOTP generation/verification | NuGet package `LICENSE.txt` |
 | QRCoder | 1.9.0 | MIT | TOTP enrollment QR codes | NuGet package metadata (`MIT`) |
 | Swashbuckle.AspNetCore | 10.3.1 | MIT | OpenAPI/Swagger UI | NuGet package metadata (`MIT`) |

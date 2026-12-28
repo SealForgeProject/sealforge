@@ -1,5 +1,6 @@
 using System.Globalization;
 using SealForge.Application.Services;
+using SealForge.Domain.Entities;
 
 namespace SealForge.Application;
 
@@ -24,6 +25,7 @@ public static class RuntimeConfigurationDefaults
     public const string Pkcs11ModuleDirectory = "/usr/lib/pkcs11";
     public const string IncludeOpenScKey = "pkcs11.include_opensc";
     public const string DisplayTimeZoneKey = "display.time_zone";
+    public const string ApiRateLimitRequestsPerMinuteKey = "api.rate_limit.requests_per_minute";
     public const string NupkgInnerMaxEntriesKey = "nupkg.inner.max_entries";
     public const string NupkgInnerMaxTargetsKey = "nupkg.inner.max_targets";
     public const string NupkgInnerMaxEntryMiBKey = "nupkg.inner.max_entry_mib";
@@ -75,6 +77,13 @@ public static class RuntimeConfigurationDefaults
     public const bool IncludeOpenScDefault = true;
     public const string DisplayTimeZoneDefault = "UTC";
 
+    public const int ApiRateLimitWindowSeconds = 60;
+    public const int ApiRateLimitRequestsPerMinuteDefault = 100;
+    public const int ApiRateLimitRequestsPerMinuteMinimum = 1;
+    // Bounds per-client in-process history and keeps one client from starving
+    // shared CPU while still accommodating high-volume CI runners (100 req/s).
+    public const int ApiRateLimitRequestsPerMinuteMaximum = 10_000;
+
     public const int NupkgInnerMaxEntriesDefault = 50_000;
     public const int NupkgInnerMaxEntriesMinimum = 100;
     // Non-ZIP64 packages carry a 16-bit entry count; higher limits cannot be
@@ -83,7 +92,7 @@ public static class RuntimeConfigurationDefaults
 
     public const int NupkgInnerMaxTargetsDefault = 64;
     public const int NupkgInnerMaxTargetsMinimum = 1;
-    public const int NupkgInnerMaxTargetsMaximum = 256;
+    public const int NupkgInnerMaxTargetsMaximum = SigningJob.MaxNupkgInnerEntries;
 
     public const int NupkgInnerMaxEntryMiBDefault = 512;
     public const int NupkgInnerMaxEntryMiBMinimum = 1;
@@ -109,7 +118,8 @@ public static class RuntimeConfigurationDefaults
         NupkgInnerMaxEntries: NupkgInnerMaxEntriesDefault,
         NupkgInnerMaxTargets: NupkgInnerMaxTargetsDefault,
         NupkgInnerMaxEntryMiB: NupkgInnerMaxEntryMiBDefault,
-        NupkgInnerMaxTotalMiB: NupkgInnerMaxTotalMiBDefault);
+        NupkgInnerMaxTotalMiB: NupkgInnerMaxTotalMiBDefault,
+        ApiRateLimitRequestsPerMinute: ApiRateLimitRequestsPerMinuteDefault);
 
     /// <summary>
     /// Maps the runtime values to the preflight limits. The maximum variant is
@@ -259,7 +269,15 @@ public static class RuntimeConfigurationDefaults
             "MiB",
             NupkgInnerMaxTotalMiBDefault.ToString(CultureInfo.InvariantCulture),
             NupkgInnerMaxTotalMiBMinimum,
-            NupkgInnerMaxTotalMiBMaximum)
+            NupkgInnerMaxTotalMiBMaximum),
+        new(
+            ApiRateLimitRequestsPerMinuteKey,
+            "API traffic limit",
+            "Maximum API requests per API client inside a 60-second sliding window. Clients may override this value in Admin Clients; zero is not unlimited.",
+            "Requests/minute",
+            ApiRateLimitRequestsPerMinuteDefault.ToString(CultureInfo.InvariantCulture),
+            ApiRateLimitRequestsPerMinuteMinimum,
+            ApiRateLimitRequestsPerMinuteMaximum)
     ];
 
     public static RuntimeConfigurationDefinition GetDefinition(string key)
@@ -295,9 +313,39 @@ public sealed record RuntimeConfigurationSnapshot(
     int NupkgInnerMaxEntries = RuntimeConfigurationDefaults.NupkgInnerMaxEntriesDefault,
     int NupkgInnerMaxTargets = RuntimeConfigurationDefaults.NupkgInnerMaxTargetsDefault,
     int NupkgInnerMaxEntryMiB = RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBDefault,
-    int NupkgInnerMaxTotalMiB = RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBDefault)
+    int NupkgInnerMaxTotalMiB = RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBDefault,
+    int ApiRateLimitRequestsPerMinute = RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault)
 {
     public static RuntimeConfigurationSnapshot Defaults => RuntimeConfigurationDefaults.DefaultSnapshot;
+}
+
+public static class RuntimeConfigurationSnapshotValues
+{
+    public static string Format(RuntimeConfigurationSnapshot snapshot, string key)
+    {
+        RuntimeConfigurationDefaults.GetDefinition(key);
+        return key switch
+        {
+            RuntimeConfigurationDefaults.DebugRetentionKey => snapshot.DebugRetention ? "true" : "false",
+            RuntimeConfigurationDefaults.NeverDownloadedTtlKey => ((int)snapshot.NeverDownloadedTtl.TotalMinutes).ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.PostDownloadTtlKey => ((int)snapshot.PostDownloadTtl.TotalMinutes).ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.FailedInputTtlKey => ((int)snapshot.FailedInputTtl.TotalMinutes).ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.PerJobPostDownloadExpiryKey => ((int)snapshot.PerJobPostDownloadExpiry.TotalMinutes).ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.SweepIntervalKey => ((int)snapshot.SweepInterval.TotalMinutes).ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.SessionIdleTimeoutKey => ((int)snapshot.SessionIdleTimeout.TotalMinutes).ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.SessionAbsoluteLifetimeKey => ((int)snapshot.SessionAbsoluteLifetime.TotalMinutes).ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.MfaFreshnessWindowKey => ((int)snapshot.MfaFreshnessWindow.TotalMinutes).ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.Pkcs11ModulesKey => snapshot.Pkcs11Modules,
+            RuntimeConfigurationDefaults.IncludeOpenScKey => snapshot.IncludeOpenSc ? "true" : "false",
+            RuntimeConfigurationDefaults.DisplayTimeZoneKey => snapshot.DisplayTimeZone,
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntriesKey => snapshot.NupkgInnerMaxEntries.ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.NupkgInnerMaxTargetsKey => snapshot.NupkgInnerMaxTargets.ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.NupkgInnerMaxEntryMiBKey => snapshot.NupkgInnerMaxEntryMiB.ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.NupkgInnerMaxTotalMiBKey => snapshot.NupkgInnerMaxTotalMiB.ToString(CultureInfo.InvariantCulture),
+            RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteKey => snapshot.ApiRateLimitRequestsPerMinute.ToString(CultureInfo.InvariantCulture),
+            _ => throw new ArgumentException($"Unknown runtime configuration key '{key}'.", nameof(key))
+        };
+    }
 }
 
 public sealed record RuntimeConfigurationChange(

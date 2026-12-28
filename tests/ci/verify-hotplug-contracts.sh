@@ -679,6 +679,7 @@ else
                 -e '/^readonly stat=/p' \
                 -e '/^fail()/,/^}/p' \
                 -e '/^require_root()/,/^}/p' \
+                -e '/^validate_project()/,/^}/p' \
                 -e '/^check_directory_chain()/,/^}/p' \
                 -e '/^check_target()/,/^}/p' \
                 -e '/^check_source()/,/^}/p' \
@@ -839,11 +840,31 @@ else
     run_installer_func check_source "/etc/hostname" \
         "root-owned source artifact under root chain" "false"
 
+    # ── 5c-bis. validate_project fixtures ──
+
+    echo ""
+    echo "--- Installer: validate_project fixtures ---"
+
+    run_installer_func validate_project "sealforge" \
+        "default project name" "false"
+    run_installer_func validate_project "sealforge-restored-0123456789ab" \
+        "restored project name" "false"
+    run_installer_func validate_project "Bad Name" \
+        "project name with space" "true"
+    run_installer_func validate_project "-starts-with-dash" \
+        "project name with leading dash" "true"
+
     # ── 5d. Structural invariants (static grep for production contract) ──
 
     echo ""
     echo "--- Installer: structural invariants ---"
     INSTALLER_CONTENT="$(<"$INSTALLER")"
+
+    if echo "$INSTALLER_CONTENT" | grep -q 'install \[project\]'; then
+        pass "installer: supports optional project argument"
+    else
+        fail "installer: missing optional project argument"
+    fi
 
     if echo "$INSTALLER_CONTENT" | grep -q 'install -o 0 -g 0 -m 0750'; then
         pass "installer: installs helper with root ownership and mode 0750"

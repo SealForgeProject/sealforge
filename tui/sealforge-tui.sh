@@ -78,6 +78,7 @@ readonly ENV_KEYS=(
     SEALFORGE_PUBLIC_URL
     SEALFORGE_MAX_UPLOAD_SIZE
     SEALFORGE_UPDATE_CHECK
+    SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE
     SEALFORGE_IMAGE_VERSION
     SEALFORGE_WEB_IMAGE_DIGEST
     SEALFORGE_WORKER_IMAGE_DIGEST
@@ -645,6 +646,7 @@ default_value() {
             printf 'https://%s' "$(hostname -f 2>/dev/null || hostname 2>/dev/null || printf 'sealforge.local')" ;;
         SEALFORGE_MAX_UPLOAD_SIZE) printf '1024' ;;
         SEALFORGE_UPDATE_CHECK) printf 'on' ;;
+        SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE) printf 'on' ;;
         SEALFORGE_IMAGE_VERSION) printf '' ;;
         SEALFORGE_WEB_IMAGE_DIGEST|SEALFORGE_WORKER_IMAGE_DIGEST) printf '' ;;
         SEALFORGE_HTTPS_PORT) printf '443' ;;
@@ -735,6 +737,7 @@ setting_label() {
         SEALFORGE_PUBLIC_URL) printf 'Public URL' ;;
         SEALFORGE_MAX_UPLOAD_SIZE) printf 'Max upload size (MiB)' ;;
         SEALFORGE_UPDATE_CHECK) printf 'Release update check' ;;
+        SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE) printf 'Job idempotency advertisement' ;;
         SEALFORGE_IMAGE_VERSION) printf 'Docker Hub release tag' ;;
         SEALFORGE_WEB_IMAGE_DIGEST) printf 'Web image digest' ;;
         SEALFORGE_WORKER_IMAGE_DIGEST) printf 'Worker image digest' ;;
@@ -755,6 +758,7 @@ setting_help() {
         SEALFORGE_PUBLIC_URL) printf 'HTTPS URL used for SAN validation and generated links.' ;;
         SEALFORGE_MAX_UPLOAD_SIZE) printf 'Upload limit in MiB (1-4096).' ;;
         SEALFORGE_UPDATE_CHECK) printf 'Advisory GitHub release check: on or off.' ;;
+        SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE) printf 'Advertise job idempotency on the API permissions endpoint: on or off. Use off while any older Web instance can receive job submissions.' ;;
         SEALFORGE_IMAGE_VERSION) printf 'Signed release tag from the protected register.' ;;
         SEALFORGE_WEB_IMAGE_DIGEST) printf 'Web image index digest (64 lowercase hex).' ;;
         SEALFORGE_WORKER_IMAGE_DIGEST) printf 'Worker image index digest (64 lowercase hex).' ;;
@@ -800,7 +804,7 @@ validate_setting() {
             [[ "$value" =~ ^https://[^/[:space:]]+(/[^[:space:]]*)?$ ]] || { err "Use an https:// URL without spaces."; return 1; } ;;
         SEALFORGE_MAX_UPLOAD_SIZE)
             [[ "$value" =~ ^[0-9]+$ ]] && (( value >= 1 && value <= 4096 )) || { err "Use an integer from 1 to 4096."; return 1; } ;;
-        SEALFORGE_UPDATE_CHECK)
+        SEALFORGE_UPDATE_CHECK|SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE)
             [[ "$value" == "on" || "$value" == "off" ]] || { err "Use on or off."; return 1; } ;;
         SEALFORGE_IMAGE_VERSION)
             [[ -n "$value" ]] || { err "Release tag is required for Docker Hub mode."; return 1; }
@@ -1704,10 +1708,6 @@ install_hotplug() {
         maybe_restore_host_pcscd
         return 0
     fi
-    if [[ "$PROJECT_NAME" != "sealforge" ]]; then
-        warn "USB hotplug rescan only supports the default Compose project 'sealforge'; the stack runs without it. Restart the pcscd sidecar manually after replugging the token."
-        return 0
-    fi
     if ! command -v systemctl >/dev/null 2>&1; then
         warn "USB hotplug helper needs systemd/udev; skipping its installation."
         return 0
@@ -1716,10 +1716,10 @@ install_hotplug() {
     assert_deploy_file_trust "$script"
     info "Installing the USB hotplug chain ..."
     if [[ "$DRY_RUN" == "true" ]]; then
-        dim "[DRY-RUN] Would run $script install"
+        dim "[DRY-RUN] Would run $script install $PROJECT_NAME"
         return 0
     fi
-    if bash "$script" install; then
+    if bash "$script" install "$PROJECT_NAME"; then
         HOTPLUG_INSTALLED=true
         return 0
     fi
@@ -2170,9 +2170,6 @@ usb_status_text() {
                 "$HOST_PCSCD_SERVICE_WAS_ACTIVE" "$HOST_PCSCD_SERVICE_ENABLED_STATE"
         fi
     fi
-    if [[ "$PROJECT_NAME" != "sealforge" ]]; then
-        printf '\nHotplug installation is limited to the default project name "sealforge".\n'
-    fi
     if ! command -v systemctl >/dev/null 2>&1 || ! command -v udevadm >/dev/null 2>&1; then
         printf '\nsystemd and udev are required for hotplug; one is unavailable.\n'
     fi
@@ -2257,10 +2254,6 @@ cmd_usb_repair() {
         tui_msg "USB overlay disabled" "Enable the USB token overlay under Update environment settings first."
         return 0
     fi
-    if [[ "$PROJECT_NAME" != "sealforge" ]]; then
-        tui_msg "Hotplug unavailable" "The shared hotplug chain supports only the default Compose project name 'sealforge'. The stack can still use the USB overlay."
-        return 0
-    fi
     if ! command -v systemctl >/dev/null 2>&1 || ! command -v udevadm >/dev/null 2>&1; then
         tui_msg "Hotplug unavailable" "systemd and udev are required for automatic hotplug. The stack can still use the USB overlay."
         return 0
@@ -2275,7 +2268,7 @@ This writes root-owned udev/systemd files and briefly restarts pcscd. The signin
 worker is not restarted by this action." || return 0
 
     local output
-    if ! output="$(run bash "$script" install 2>&1)"; then
+    if ! output="$(run bash "$script" install "$PROJECT_NAME" 2>&1)"; then
         cleanup_hotplug_stage
         usb_show_failure "USB repair failed" "$output"
         return 1
@@ -2298,12 +2291,6 @@ cmd_usb_install() {
         tui_msg "USB overlay disabled" "Enable the USB token overlay under Update environment settings first."
         return 0
     fi
-    if [[ "$PROJECT_NAME" != "sealforge" ]]; then
-        tui_msg "Hotplug unavailable" "The shared hotplug chain only supports the default Compose project name 'sealforge'.
-
-The stack still runs with the USB overlay. After replugging the token, restart the pcscd sidecar from this menu."
-        return 0
-    fi
     if ! command -v systemctl >/dev/null 2>&1 || ! command -v udevadm >/dev/null 2>&1; then
         tui_msg "Hotplug unavailable" "systemd and udev are required for USB hotplug. The stack still runs without it.
 
@@ -2319,7 +2306,7 @@ After replugging the token, restart the pcscd sidecar from this menu."
 This writes root-owned files under /usr/local/libexec, /etc/udev and
 /etc/systemd. The USB overlay must already be enabled." || return 0
     local output
-    if ! output="$(run bash "$script" install 2>&1)"; then
+    if ! output="$(run bash "$script" install "$PROJECT_NAME" 2>&1)"; then
         cleanup_hotplug_stage
         usb_show_failure "USB hotplug installation failed" "$output"
         return 1

@@ -119,6 +119,30 @@ public sealed class NupkgInnerSigningProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task SnapshotLimits_OverrideRuntimeDefaultsAndEnforceCapturedThreshold()
+    {
+        var package = NupkgFixture.WritePackage(_root,
+            ("lib/A.dll", NupkgFixture.PortableExecutable(withSignature: false)),
+            ("lib/B.dll", NupkgFixture.PortableExecutable(withSignature: false)));
+        var job = new SigningJob("package.nupkg", ArtifactType.Nupkg);
+        job.SelectNupkgInnerEntries(["lib/A.dll", "lib/B.dll"]);
+        job.RecordNupkgInnerLimits(100, 1, 512, 1024);
+        job.SetInputArtifactReference("input/package.nupkg");
+        job.Enqueue();
+        job.StartProcessing();
+        var storage = new PackageStorage(package, storedCopyDirectory: Path.Combine(_root, "stored-snapshot"));
+        var signingTool = new RecordingSigningTool();
+
+        var result = await Processor(storage, new FakeKeyAccessProvider(success: true),
+                signingTool, new RecordingVerificationTool())
+            .ProcessAsync(job, new KeyAccessState("key-snapshot", "Test Key"), CancellationToken.None);
+
+        Assert.Equal(SigningJobStatus.Failed, result);
+        Assert.Equal("NUPKG_INNER_LIMIT_EXCEEDED", job.ErrorCode);
+        Assert.Empty(signingTool.SignCalls);
+    }
+
+    [Fact]
     public async Task UploadedInput_IsNotDeletedBeforeTheWorkerPersistsTheJob()
     {
         var package = NupkgFixture.WritePackage(_root,

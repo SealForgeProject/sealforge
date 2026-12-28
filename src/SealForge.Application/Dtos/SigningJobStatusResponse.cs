@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SealForge.Domain.Entities;
 using SealForge.Domain.Enums;
 
@@ -20,13 +21,54 @@ public record SigningJobStatusResponse(
     string? FailureReason,
     string? ErrorCode,
     IReadOnlyList<string>? InnerExtensions = null,
-    IReadOnlyList<string>? InnerEntries = null)
+    IReadOnlyList<string>? InnerEntries = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? OutputSha256 = null)
 {
     public static SigningJobStatusResponse FromJob(SigningJob job) => new(
         job.Id, job.Status.ToString(), job.FileName, job.ArtifactType.ToString(),
         job.ClientCorrelationId, job.CreatedAt, job.CompletedAt, job.FailureReason, job.ErrorCode,
         ToInnerExtensions(job.NupkgInnerArtifactTypes),
         job.NupkgInnerEntries);
+
+    /// <summary>
+    /// Immutable submission snapshot for an idempotent replay: only the
+    /// original queued/pending state and immutable request fields.
+    /// </summary>
+    public static SigningJobStatusResponse FromSubmission(SigningJob job) => new(
+        job.Id,
+        (job.RequiresAdminApproval ? SigningJobStatus.PendingApproval : SigningJobStatus.Queued).ToString(),
+        job.FileName,
+        job.ArtifactType.ToString(),
+        job.ClientCorrelationId,
+        job.CreatedAt,
+        CompletedAt: null,
+        FailureReason: null,
+        ErrorCode: null,
+        ToInnerExtensions(job.NupkgInnerArtifactTypes),
+        job.NupkgInnerEntries,
+        OutputSha256: null);
+
+    /// <summary>
+    /// Status response that exposes the verified output SHA-256 only while the
+    /// job is ReadyForDownload, still has an unexpired artifact reference and a
+    /// valid digest. Older jobs with a missing digest omit the field.
+    /// </summary>
+    public static SigningJobStatusResponse FromStatus(SigningJob job, DateTimeOffset now)
+    {
+        var response = FromJob(job);
+        if (job.Status != SigningJobStatus.ReadyForDownload ||
+            string.IsNullOrWhiteSpace(job.OutputArtifactReference) ||
+            job.ArtifactExpiresAt is { } expiresAt && expiresAt <= now ||
+            string.IsNullOrEmpty(job.OutputSha256) ||
+            job.OutputSha256.Length != 64 ||
+            !job.OutputSha256.All(character => character is >= '0' and <= '9' or >= 'a' and <= 'f'))
+        {
+            return response with { OutputSha256 = null };
+        }
+
+        return response with { OutputSha256 = job.OutputSha256 };
+    }
 
     private static IReadOnlyList<string> ToInnerExtensions(ArtifactType types)
     {

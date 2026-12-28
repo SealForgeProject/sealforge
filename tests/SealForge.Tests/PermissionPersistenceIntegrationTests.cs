@@ -128,6 +128,36 @@ public sealed class PermissionPersistenceIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task WorkerRole_CanPersistOutputSha256ButCannotWriteOtherNewColumns()
+    {
+        await using var admin = Context();
+        await admin.Database.MigrateAsync();
+        var (_, _, _, _, _, job) = await SeedAsync(admin);
+        const string password = "only-a-test-worker-role-digest";
+        await DbRoleBootstrapper.EnsureWorkerRoleAsync(admin, password);
+        var connection = new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            Username = DbRoleBootstrapper.WorkerRoleName, Password = password
+        }.ConnectionString;
+        await using var worker = Context(connection);
+        var digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("output-bytes"u8.ToArray()));
+
+        var updated = await worker.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE signing_jobs SET \"OutputSha256\" = {digest} WHERE \"Id\" = {job.Id}");
+        Assert.Equal(1, updated);
+        Assert.Equal(digest, (await admin.SigningJobs.AsNoTracking().SingleAsync(j => j.Id == job.Id)).OutputSha256);
+
+        var idempotencyError = await Assert.ThrowsAsync<PostgresException>(() =>
+            worker.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE signing_jobs SET \"IdempotencyKey\" = {Guid.NewGuid()} WHERE \"Id\" = {job.Id}"));
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, idempotencyError.SqlState);
+        var limitsError = await Assert.ThrowsAsync<PostgresException>(() =>
+            worker.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE signing_jobs SET \"NupkgInnerMaxTargets\" = 2 WHERE \"Id\" = {job.Id}"));
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, limitsError.SqlState);
+    }
+
+    [Fact]
     public async Task AuthorizationLock_BlocksUserAndApiClientDisableUntilCommit()
     {
         await using var db = Context();

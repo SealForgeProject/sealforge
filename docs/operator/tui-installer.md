@@ -158,10 +158,10 @@ Before running the hotplug helper as root, the TUI checks the helper and every
 parent directory up to the deployment root: root ownership, no group/other
 write permission, and no symbolic link. A modified deployment path is refused.
 
-Installation remains limited to the default Compose project name `sealforge`.
-For another project name or a host without `systemd`/`udev`, the USB overlay
-still runs, but replugging the token requires **Restart pcscd sidecar** from
-this menu.
+The hotplug chain records the deployment's Compose project name, including
+non-default names created by a restore or a custom project. On a host without
+`systemd`/`udev`, the USB overlay still runs, but replugging the token requires
+**Restart pcscd sidecar** from this menu.
 
 ## Upgrade from Docker Hub
 
@@ -260,6 +260,7 @@ managed at runtime in the Admin UI.
 | `SEALFORGE_PUBLIC_URL` | `https://<hostname>` | Client-facing URL built from the public FQDN and HTTPS port; editable under Advanced settings. The certificate must match the host. |
 | `SEALFORGE_MAX_UPLOAD_SIZE` | `1024` | Upload limit in MiB, integer `1`–`4096`. The Web service receives the value with an `m` suffix. |
 | `SEALFORGE_UPDATE_CHECK` | `on` | Advisory GitHub release check in the Web UI. `on` shows a footer badge when a newer stable release exists; `off` disables the outbound check. It never downloads or installs an update. |
+| `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE` | `on` | Emit `SealForge-Job-Idempotency: v1` on `GET /api/v1/signing-permissions`. Set `off` while any older Web instance can still receive `POST /api/v1/jobs`, then enable only after all writers enforce the same idempotency contract. |
 | `SEALFORGE_IMAGE_VERSION` | empty | Strict SemVer release tag; Docker Hub mode only. Populated automatically from signed release metadata. |
 | `SEALFORGE_WEB_IMAGE_DIGEST` | empty | 64-character lowercase SHA-256 index digest; Docker Hub mode only. Populated automatically from signed release metadata. |
 | `SEALFORGE_WORKER_IMAGE_DIGEST` | empty | 64-character lowercase SHA-256 index digest; Docker Hub mode only. Populated automatically from signed release metadata. |
@@ -528,24 +529,25 @@ not start both deployments: the default Compose subnet and HTTPS port can
 conflict. A hard host shutdown can require manual restart of the old project.
 
 Use `--dir` with the new directory after recovery. Reconnect hardware and
-verify PC/SC and PIN availability separately; the generated project name
-does not use the default project's automatic hotplug helper. Recheck users,
-API clients and signing permissions: recovery returns these to their
-state when the backup was taken.
+verify PC/SC and PIN availability separately. The restored deployment keeps a
+generated project name; install the USB hotplug chain from the TUI
+(**USB token / hotplug → Repair USB stack**) to record that project name for
+host rescan events. Recheck users, API clients and signing permissions:
+recovery returns these to their state when the backup was taken.
 
-### USB hotplug limitation
+### USB hotplug requirements
 
 The shared host hotplug helper (`deploy/scripts/sealforge-hotplug-install.sh`)
-is wired to the default Compose project name `sealforge`. The TUI installs the
-udev/systemd chain only when:
+records the deployment's Compose project name, so non-default project names
+(for example a restored deployment) are supported. The TUI installs the
+udev/systemd chain when:
 
 - the USB overlay is enabled;
-- the project name is `sealforge`;
 - host `systemd` and `udev` are available.
 
-For another project name or a host without `systemd`/`udev`, the USB Compose
-overlay still starts the pcscd sidecar and signing works, but replugging the
-token requires restarting `sealforge-pcscd` manually.
+On a host without `systemd`/`udev`, the USB Compose overlay still starts the
+pcscd sidecar and signing works, but replugging the token requires restarting
+`sealforge-pcscd` manually.
 
 ## Uninstall
 

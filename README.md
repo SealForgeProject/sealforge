@@ -6,7 +6,7 @@
 # Sign code, keep your keys.
 
 [![CI](https://github.com/SealForgeProject/sealforge/actions/workflows/ci.yml/badge.svg)](https://github.com/SealForgeProject/sealforge/actions/workflows/ci.yml)
-[![Docker Hub](https://img.shields.io/badge/docker%20hub-sealforge-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/u/sealforge)
+[![Docker Hub](https://img.shields.io/docker/v/sealforge/web?label=Docker%20Hub&logo=docker&logoColor=white&style=flat-square&labelColor=243033&color=316b73)](https://hub.docker.com/r/sealforge/web)
 [![LinkedIn](https://img.shields.io/badge/linkedin-SealForgeProject-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/company/SealForgeProject)
 [![YouTube](https://img.shields.io/badge/youtube-@SealForgeProject-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@SealForgeProject)
 [![Website](https://img.shields.io/badge/website-getsealforge.com-2f6f4f)](https://getsealforge.com)
@@ -76,9 +76,10 @@ they are mirrored.
 - **Certificate permissions:** explicitly authorize users or API clients to use enrolled certificates.
 - **REST API and web UI:** submit jobs, track status, and download verified signed artifacts.
 - **Isolated Jsign worker:** signing, timestamping, verification, and auditable operations.
+- **VSTO / ClickOnce add-in signing:** re-sign the manifests of a VSTO add-in bundle (`.vsto.zip`) with an RSA token certificate.
 - **Docker Compose:** HTTPS proxy, web app, worker, PostgreSQL, and optional USB sidecar.
 
-Supported artifacts: `.exe`, `.dll`, `.msi`, and `.nupkg`. The worker and any external PKCS#11 library must match the Linux host architecture. See the [architecture](docs/developer/architecture.md) and [security model](docs/developer/security-model.md) for implementation boundaries and current limitations.
+Supported artifacts: `.exe`, `.dll`, `.msi`, `.nupkg`, and `.vsto.zip` ([VSTO / ClickOnce](docs/operator/vsto-signing.md) manifest bundles). The worker and any external PKCS#11 library must match the Linux host architecture. See the [architecture](docs/developer/architecture.md) and [security model](docs/developer/security-model.md) for implementation boundaries and current limitations.
 
 ## For developers
 
@@ -89,13 +90,14 @@ The source is built with **.NET 10**. Docker is needed for PostgreSQL-backed int
 - [REST API reference](docs/developer/api.md)
 - [Architecture](docs/developer/architecture.md)
 - [Contributing](CONTRIBUTING.md)
+- [Command-line client](https://github.com/SealForgeProject/cli) — `sealforge` .NET tool, standalone binaries, and MSBuild integration
 
 ## Documentation
 
 - [Installation](docs/operator/installation.md)
 - [TUI installer and management](docs/operator/tui-installer.md)
 - [Deployment details and hardware tokens](docs/operator/deployment-docker-compose.md)
-- [Operations](docs/operator/operations.md) · [Release trust](docs/developer/security-model.md#release-integrity) · [All technical docs](docs/README.md)
+- [Operations](docs/operator/operations.md) · [VSTO / ClickOnce signing](docs/operator/vsto-signing.md) · [Release trust](docs/developer/security-model.md#release-integrity) · [All technical docs](docs/README.md)
 
 For product information and user-facing guides, visit **[getsealforge.com](https://getsealforge.com)**. This repository is the developer hub.
 

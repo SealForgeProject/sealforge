@@ -3632,12 +3632,13 @@ public class ApiKeyAuthenticationHandlerTests
         var apiKey = "sf_test-rate-limited-key-123";
         var hasher = new TestApiKeyHasher();
         var hash = hasher.Hash(apiKey);
-        var client = new ApiClient("ratelimited-client", apiKey[..10], hash);
+        var client = new ApiClient("ratelimited-client", apiKey[..10], hash, scopes: ApiScope.Submit.GetName());
         db.ApiClients.Add(client);
         db.SaveChanges();
 
         var context = new DefaultHttpContext();
         context.Request.Headers["Authorization"] = $"Bearer {apiKey}";
+        SetApiScope(context, ApiScope.Submit.GetName());
         var scheme = new AuthenticationScheme(AuthConstants.ApiKeyScheme, null, typeof(ApiKeyAuthenticationHandler));
         await handler.InitializeAsync(scheme, context);
 
@@ -3645,12 +3646,14 @@ public class ApiKeyAuthenticationHandlerTests
 
         Assert.False(result.Succeeded);
         Assert.Null(result.Principal);
+        Assert.Equal(ApiKeyAuthenticationHandler.RateLimitExceededMessage, result.Failure?.Message);
+        Assert.True(context.Items.ContainsKey(ApiKeyAuthenticationHandler.RateLimitRetryAfterSecondsItemKey));
 
         var accessEvent = Assert.Single(db.AccessEvents);
         Assert.Equal(AuditEventTypes.ApiAuthentication, accessEvent.EventType);
         Assert.Equal(AuditOutcomes.RateLimited, accessEvent.Outcome);
         Assert.Equal(client.Id, accessEvent.ActorApiClientId);
-        Assert.Equal(401, accessEvent.HttpStatus);
+        Assert.Equal(429, accessEvent.HttpStatus);
     }
 
     [Fact]

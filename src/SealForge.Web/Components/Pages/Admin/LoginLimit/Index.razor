@@ -260,7 +260,7 @@ else
         var result = await RateLimitAdmin.UnlockAsync(entry.Kind, entry.Key);
         if (!result.Succeeded)
         {
-            StatusMessage = result.Error ?? Localizer["AdminLoginLimit.UnlockFailed"].Value;
+            StatusMessage = Localizer.LocalizeServiceMessage(result.Error) ?? Localizer["AdminLoginLimit.UnlockFailed"].Value;
             StatusMessageIsError = true;
             return;
         }

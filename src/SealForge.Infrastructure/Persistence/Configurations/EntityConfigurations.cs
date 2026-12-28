@@ -49,6 +49,31 @@ public class SigningJobConfiguration : IEntityTypeConfiguration<SigningJob>
         builder.Property(e => e.AttemptCount).HasDefaultValue(0);
         builder.Property(e => e.DownloadedAt);
         builder.Property(e => e.ArtifactExpiresAt);
+        builder.Property(e => e.NupkgInnerMaxEntries);
+        builder.Property(e => e.NupkgInnerMaxTargets);
+        builder.Property(e => e.NupkgInnerMaxEntryMiB);
+        builder.Property(e => e.NupkgInnerMaxTotalMiB);
+        builder.Property(e => e.OutputSha256).HasMaxLength(64);
+        builder.Property(e => e.IdempotencyKey);
+        builder.Property(e => e.IdempotencyRequestDigest).HasMaxLength(64);
+        builder.ToTable("signing_jobs", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_signing_jobs_output_sha256",
+                "\"OutputSha256\" IS NULL OR \"OutputSha256\" ~ '^[0-9a-f]{64}$'");
+            table.HasCheckConstraint(
+                "CK_signing_jobs_idempotency_pair",
+                "(\"IdempotencyKey\" IS NULL) = (\"IdempotencyRequestDigest\" IS NULL)");
+            table.HasCheckConstraint(
+                "CK_signing_jobs_nupkg_inner_limits",
+                "(\"NupkgInnerMaxEntries\" IS NULL OR (\"NupkgInnerMaxEntries\" BETWEEN 100 AND 65534)) AND " +
+                "(\"NupkgInnerMaxTargets\" IS NULL OR (\"NupkgInnerMaxTargets\" BETWEEN 1 AND 256)) AND " +
+                "(\"NupkgInnerMaxEntryMiB\" IS NULL OR (\"NupkgInnerMaxEntryMiB\" BETWEEN 1 AND 2048)) AND " +
+                "(\"NupkgInnerMaxTotalMiB\" IS NULL OR (\"NupkgInnerMaxTotalMiB\" BETWEEN 1 AND 4096))");
+        });
+        builder.HasIndex(e => new { e.ApiClientId, e.IdempotencyKey })
+            .IsUnique()
+            .HasFilter("\"ApiClientId\" IS NOT NULL AND \"IdempotencyKey\" IS NOT NULL");
 
         builder.Ignore(e => e.IsDownloadable);
         builder.Ignore(e => e.IsLeaseExpired);
@@ -208,13 +233,16 @@ public class ApiClientConfiguration : IEntityTypeConfiguration<ApiClient>
 {
     public void Configure(EntityTypeBuilder<ApiClient> builder)
     {
-        builder.ToTable("api_clients");
+        builder.ToTable("api_clients", table => table.HasCheckConstraint(
+            "CK_api_clients_requests_per_minute_override",
+            "\"RequestsPerMinuteOverride\" IS NULL OR (\"RequestsPerMinuteOverride\" >= 1 AND \"RequestsPerMinuteOverride\" <= 10000)"));
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Name).HasMaxLength(255).IsRequired();
         builder.Property(e => e.KeyPrefix).HasMaxLength(20).IsRequired();
         builder.Property(e => e.KeyHash).HasMaxLength(500).IsRequired();
         builder.Property(e => e.IpAllowlist).HasMaxLength(2000);
         builder.Property(e => e.Scopes).HasMaxLength(500);
+        builder.Property(e => e.RequestsPerMinuteOverride);
         builder.HasOne(e => e.OwnerUser)
             .WithMany()
             .HasForeignKey(e => e.OwnerUserId)
@@ -228,13 +256,31 @@ public class SigningAssignmentConfiguration : IEntityTypeConfiguration<SigningAs
 {
     public void Configure(EntityTypeBuilder<SigningAssignment> builder)
     {
-        builder.ToTable("signing_permissions", table => table.HasCheckConstraint(
-            "CK_signing_permissions_principal", "(\"UserId\" IS NOT NULL) <> (\"ApiClientId\" IS NOT NULL)"));
+        builder.ToTable("signing_permissions", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_signing_permissions_principal",
+                "(\"UserId\" IS NOT NULL) <> (\"ApiClientId\" IS NOT NULL)");
+            table.HasCheckConstraint(
+                "CK_signing_permissions_nupkg_inner_limits",
+                "(\"NupkgInnerMaxEntries\" IS NULL OR (\"NupkgInnerMaxEntries\" BETWEEN 100 AND 65534)) AND " +
+                "(\"NupkgInnerMaxTargets\" IS NULL OR (\"NupkgInnerMaxTargets\" BETWEEN 1 AND 256)) AND " +
+                "(\"NupkgInnerMaxEntryMiB\" IS NULL OR (\"NupkgInnerMaxEntryMiB\" BETWEEN 1 AND 2048)) AND " +
+                "(\"NupkgInnerMaxTotalMiB\" IS NULL OR (\"NupkgInnerMaxTotalMiB\" BETWEEN 1 AND 4096))");
+        });
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Name).HasMaxLength(255).IsRequired();
         builder.Property(e => e.Revision).IsConcurrencyToken();
+        builder.Property(e => e.ConfigurationVersion)
+            .HasDefaultValue(0)
+            .ValueGeneratedNever()
+            .IsConcurrencyToken();
         builder.Property(e => e.RequiresAdminApproval).HasDefaultValue(false);
         builder.Property(e => e.NupkgInnerLimitPolicy).HasConversion<int>().HasDefaultValue(NupkgInnerLimitPolicy.Reject);
+        builder.Property(e => e.NupkgInnerMaxEntries);
+        builder.Property(e => e.NupkgInnerMaxTargets);
+        builder.Property(e => e.NupkgInnerMaxEntryMiB);
+        builder.Property(e => e.NupkgInnerMaxTotalMiB);
         builder.HasOne(e => e.TokenCertificate).WithMany().HasForeignKey(e => e.TokenCertificateId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);

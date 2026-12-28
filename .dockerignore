@@ -3,7 +3,6 @@
 **/.git/
 **/.gitignore
 NuGet.Config
-NuGet.Config.c2tech.bak
 **/.env
 **/.sealforge-tui-state
 **/node_modules/
@@ -13,4 +12,3 @@ NuGet.Config.c2tech.bak
 **/trust/
 **/certs/
 **/tls/
-**/.hermes/

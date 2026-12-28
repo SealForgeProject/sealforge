@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
@@ -146,6 +147,61 @@ public sealed class LdapRealmsUiTests
         Assert.Empty(page.Audit.AuditRecords);
         Assert.Single(page.Cut.FindAll("[role='dialog'][aria-label='Add Realm']"));
         Assert.Equal(1, page.Guard.CallCount);
+    }
+
+    [Fact]
+    public async Task CreateDialog_ShowsTurkishServiceMessagesWhenUiCultureIsTurkish()
+    {
+        await using var page = await PageFixture.CreateAsync();
+
+        await page.OpenCreateDialogAsync();
+        await page.SetFieldAsync("Port", string.Empty);
+
+        // The dialog is opened with English labels; switching the UI culture
+        // before submitting proves the service validation messages are
+        // localized at the boundary instead of rendered verbatim.
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
+        try
+        {
+            await page.ClickCreateAsync();
+
+            page.Cut.WaitForAssertion(() =>
+            {
+                Assert.Contains("Bölge adı gerekli.", page.Cut.Markup);
+                Assert.Contains("LDAP sunucusu gerekli.", page.Cut.Markup);
+                Assert.Contains("Bağlantı noktası 1 ile 65535 arasında olmalıdır.", page.Cut.Markup);
+            });
+            Assert.Equal(0, await page.CountLdapRealmsAsync());
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public async Task CreateDialog_GuardDeniedShowsTurkishReasonWhenUiCultureIsTurkish()
+    {
+        await using var page = await PageFixture.CreateAsync();
+        page.Guard.Result = new SessionGuardResult(false, "Session was revoked — sign in again.");
+        await page.OpenCreateDialogAsync();
+        await page.FillValidFormAsync(name: "blocked-realm");
+
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
+        try
+        {
+            await page.ClickCreateAsync();
+
+            page.Cut.WaitForAssertion(() =>
+                Assert.Contains("Oturum iptal edildi — yeniden oturum açın.", page.Cut.Markup));
+            Assert.Equal(0, await page.CountLdapRealmsAsync());
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [Fact]

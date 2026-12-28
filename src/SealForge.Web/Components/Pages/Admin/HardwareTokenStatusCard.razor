@@ -107,7 +107,7 @@
 
         @if (!string.IsNullOrWhiteSpace(tokenStatus.Message))
         {
-            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-3">@tokenStatus.Message</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-3">@Localizer.LocalizeServiceMessage(tokenStatus.Message)</MudText>
         }
     }
 
@@ -356,7 +356,7 @@
             var result = await WorkerPinSecretService.StoreEncryptedBlobAsync(boundBlob);
             pinMessage = result.Success
                 ? Localizer["AdminHardwareToken.PinStoredSuccess"].Value
-                : result.Message ?? Localizer["AdminHardwareToken.PinStoreFailed"].Value;
+                : Localizer.LocalizeServiceMessage(result.Message) ?? Localizer["AdminHardwareToken.PinStoreFailed"].Value;
             _pinMessageIsSuccess = false;
             await RecordPinAuditAsync(
                 authorization,

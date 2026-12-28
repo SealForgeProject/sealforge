@@ -367,7 +367,7 @@ public class LocalArtifactStorage : IArtifactStorage
         }
     }
 
-    public Task DeleteProcessingCopyForJobAsync(
+    public async Task DeleteProcessingCopyForJobAsync(
         string artifactReference,
         string processingKey,
         CancellationToken cancellationToken = default)
@@ -377,8 +377,11 @@ public class LocalArtifactStorage : IArtifactStorage
             throw new InvalidOperationException("The processing key must be hexadecimal.");
 
         var copyName = $"{processingKey.Trim()}{Path.GetExtension(artifactReference)}";
-        return DeleteProcessingCopyAsync(
+        await DeleteProcessingCopyAsync(
             Path.Combine(_processingDirectory, copyName),
+            cancellationToken);
+        await DeleteProcessingCopyAsync(
+            Path.Combine(_processingDirectory, copyName + ".vsto.tmp"),
             cancellationToken);
     }
 

@@ -380,11 +380,14 @@ public sealed class NupkgInnerSigningPreflight
             var candidates = scan.Files
                 .Where(entry => IsSelected(entry.FullName, SupportedInnerTypes))
                 .ToList();
-            if (candidates.Count > limits.MaxTargets)
+            // Listing separates candidates from the selectable target threshold:
+            // the picker may show more matching files than the current permission
+            // lets the operator select, bounded only by the hard technical ceiling.
+            if (candidates.Count > SealForge.Domain.Entities.SigningJob.MaxNupkgInnerEntries)
                 return new NupkgInnerInspectionResult(
                     false, NupkgInnerSigningError.LimitExceeded, null,
                     $"The package contains {candidates.Count} .exe/.dll candidates; " +
-                    $"the inner-signing limit is {limits.MaxTargets}.", []);
+                    $"the hard inner-signing inspection limit is {SealForge.Domain.Entities.SigningJob.MaxNupkgInnerEntries}.", []);
             if (candidates.Count == 0)
                 return new NupkgInnerInspectionResult(
                     true, NupkgInnerSigningError.None, null, null, []);

@@ -1,5 +1,6 @@
 using SealForge.Application.Dtos;
 using SealForge.Domain.Entities;
+using SealForge.Domain.Enums;
 
 namespace SealForge.Application.Interfaces;
 

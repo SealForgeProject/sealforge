@@ -12,6 +12,42 @@ curl --cacert /path/to/https-ca.pem https://sealforge.example.com/health
 
 Healthy status does not grant a signing permission or prove physical-token E2E success. There is no global signing certificate. Do not put a PIN/API key in command arguments, logs, or support output. The [API contract](../developer/api.md) is authoritative.
 
+## API traffic, idempotency, and output verification
+
+- API clients share a per-client 60-second sliding-window request limit
+  (default 100/minute; configured in **Admin → Settings → Limits**, overridable
+  per client in **Admin → Clients**). `429` includes `API_RATE_LIMITED` and
+  `Retry-After`; honor it. Counters are per web process and reset when the web
+  process restarts. Interactive sessions are not charged API quota. The
+  authenticated `/health` detail request is charged; anonymous probes are not.
+- `POST /api/v1/jobs` accepts an optional quoted canonical non-empty UUID
+  `Idempotency-Key`. Replays return the original submission snapshot with
+  `Idempotency-Replayed: true`; conflicting reuse returns `422`, and a same-key
+  in-progress submission can return `409` with a short wait. Clients should
+  check `SealForge-Job-Idempotency: v1` on `GET /api/v1/signing-permissions`
+  before enabling automatic keyed retries. During a mixed-version Web rollout,
+  set `SEALFORGE_JOB_IDEMPOTENCY_ADVERTISE=off` until every Web instance that
+  can receive `POST /api/v1/jobs` enforces the same idempotency contract, then
+  enable it. Never log raw API keys or idempotency keys.
+- `GET /api/v1/jobs/{jobId}` exposes `outputSha256` only for an owned,
+  unexpired `ReadyForDownload` output with a verified digest. CI should use
+  `scripts/ci/download-verified-artifact.py` (or equivalent logic) to download
+  to a same-directory temporary file, verify SHA-256, and atomically replace
+  the target only on exact match. The script checks the returned `jobId`, uses
+  one absolute timeout covering final local hashing, locks per output path
+  (only cooperating verifier runs; use a build-specific output path against
+  unrelated writers), detects target creation/deletion/change while waiting and
+  revalidates open-file/path identity after reads, and supports
+  `--input-sha256` for in-place signing. Failure preserves the existing target
+  and never opens a new job. A missing digest from an older server must fail
+  closed.
+- NUPKG inner-signing thresholds can be overridden per signing permission in
+  **Admin → Signing Permissions → Details → Limits**; hard technical ceilings
+  still apply to every mode. Numeric threshold changes affect only newly
+  submitted jobs; worker token-state locks (`BlockedByTokenState`) require an
+  administrator to unlock and should be retried against the same job ID after
+  unlock, not converted to a new submission.
+
 ## LDAP user synchronization
 
 LDAP owns the username, display name, and distinguished name for its users.

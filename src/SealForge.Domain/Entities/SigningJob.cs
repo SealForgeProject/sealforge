@@ -9,7 +9,8 @@ namespace SealForge.Domain.Entities;
 /// </summary>
 public class SigningJob
 {
-    private const int MaxNupkgInnerEntries = 64;
+    /// <summary>Hard technical ceiling for selected inner files, regardless of permission limits.</summary>
+    public const int MaxNupkgInnerEntries = 256;
     private readonly List<ValueObjects.JobEvent> _events = new();
 
     public Guid Id { get; private set; }
@@ -70,6 +71,21 @@ public class SigningJob
     /// an administrator approved a limit-exceedance job.
     /// </summary>
     public bool NupkgInnerLimitOverride { get; private set; }
+    /// <summary>
+    /// Effective NUPKG inner-signing thresholds captured at enqueue time.
+    /// Later threshold edits must not change an already submitted job.
+    /// Null values are legacy rows and fall back to the current runtime limits.
+    /// </summary>
+    public int? NupkgInnerMaxEntries { get; private set; }
+    public int? NupkgInnerMaxTargets { get; private set; }
+    public int? NupkgInnerMaxEntryMiB { get; private set; }
+    public int? NupkgInnerMaxTotalMiB { get; private set; }
+    /// <summary>SHA-256 of the exact stored output bytes; null for legacy or unavailable outputs.</summary>
+    public string? OutputSha256 { get; private set; }
+    /// <summary>Canonical lowercase UUID supplied in Idempotency-Key, if any.</summary>
+    public Guid? IdempotencyKey { get; private set; }
+    /// <summary>Versioned canonical request digest bound to the idempotency key.</summary>
+    public string? IdempotencyRequestDigest { get; private set; }
     public string? CertificateThumbprint { get; private set; }
     public string? CertificateFingerprint { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -243,6 +259,41 @@ public class SigningJob
     }
 
     /// <summary>
+    /// Captures the effective inner-signing thresholds before the job is queued.
+    /// </summary>
+    public void RecordNupkgInnerLimits(int maxEntries, int maxTargets, int maxEntryMiB, int maxTotalMiB)
+    {
+        if (Status != SigningJobStatus.Created)
+            throw new InvalidOperationException("NUPKG inner limits cannot change after enqueue.");
+        if (maxEntries is < NupkgInnerLimitOverrides.MaxEntriesMinimum or > NupkgInnerLimitOverrides.MaxEntriesMaximum ||
+            maxTargets is < NupkgInnerLimitOverrides.MaxTargetsMinimum or > NupkgInnerLimitOverrides.MaxTargetsMaximum ||
+            maxEntryMiB is < NupkgInnerLimitOverrides.MaxEntryMiBMinimum or > NupkgInnerLimitOverrides.MaxEntryMiBMaximum ||
+            maxTotalMiB is < NupkgInnerLimitOverrides.MaxTotalMiBMinimum or > NupkgInnerLimitOverrides.MaxTotalMiBMaximum)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxEntries), "NUPKG inner limits exceed the hard safety ceilings.");
+        }
+
+        NupkgInnerMaxEntries = maxEntries;
+        NupkgInnerMaxTargets = maxTargets;
+        NupkgInnerMaxEntryMiB = maxEntryMiB;
+        NupkgInnerMaxTotalMiB = maxTotalMiB;
+    }
+
+    /// <summary>Binds an idempotency key and its canonical request digest before enqueue.</summary>
+    public void BindIdempotency(Guid idempotencyKey, string requestDigest)
+    {
+        if (Status != SigningJobStatus.Created || IdempotencyKey.HasValue)
+            throw new InvalidOperationException("A job idempotency key is immutable and must be bound before enqueue.");
+        if (idempotencyKey == Guid.Empty)
+            throw new ArgumentException("Idempotency key must not be empty.", nameof(idempotencyKey));
+        if (string.IsNullOrWhiteSpace(requestDigest) || requestDigest.Length != 64 ||
+            !requestDigest.All(character => character is >= '0' and <= '9' or >= 'a' and <= 'f'))
+            throw new ArgumentException("Request digest must be a lowercase SHA-256 hex string.", nameof(requestDigest));
+        IdempotencyKey = idempotencyKey;
+        IdempotencyRequestDigest = requestDigest;
+    }
+
+    /// <summary>
     /// Submits a newly created job to the worker queue or holds it for administrator approval.
     /// </summary>
     public void Enqueue()
@@ -312,7 +363,7 @@ public class SigningJob
     /// timestamp, and verification must all have succeeded. Output artifact reference
     /// is recorded for download.
     /// </summary>
-    public void MarkReadyForDownload(string outputArtifactReference)
+    public void MarkReadyForDownload(string outputArtifactReference, string? outputSha256 = null)
     {
         if (Status != SigningJobStatus.Processing)
             throw new InvalidOperationException($"Cannot mark ready for download in status {Status}.");
@@ -324,10 +375,27 @@ public class SigningJob
             throw new InvalidOperationException("Cannot mark ReadyForDownload without successful verification.");
         if (string.IsNullOrWhiteSpace(outputArtifactReference))
             throw new ArgumentException("OutputArtifactReference must not be null or empty.", nameof(outputArtifactReference));
+        ValidateOutputSha256(outputSha256);
         OutputArtifactReference = outputArtifactReference;
+        OutputSha256 = outputSha256;
         Status = SigningJobStatus.ReadyForDownload;
         CompletedAt = DateTimeOffset.UtcNow;
         _events.Add(new ValueObjects.JobEvent(Id, "ReadyForDownload"));
+    }
+
+    private static void ValidateOutputSha256(string? outputSha256)
+    {
+        if (outputSha256 is null)
+            return;
+        if (outputSha256.Length != 64 ||
+            !outputSha256.All(character => character is >= '0' and <= '9' or >= 'a' and <= 'f'))
+            throw new ArgumentException("OutputSha256 must be 64 lowercase hexadecimal characters.", nameof(outputSha256));
+    }
+
+    /// <summary>Drops the published output digest together with its artifact reference.</summary>
+    public void ClearOutputSha256()
+    {
+        OutputSha256 = null;
     }
 
     /// <summary>
@@ -347,7 +415,10 @@ public class SigningJob
     /// timestamped and verified. The caller must verify the artifact and bind
     /// the output to the job's authorized certificate fingerprint first.
     /// </summary>
-    public void RecoverVerifiedOutput(string outputArtifactReference, string? expectedRecoveryOwner = null)
+    public void RecoverVerifiedOutput(
+        string outputArtifactReference,
+        string? outputSha256 = null,
+        string? expectedRecoveryOwner = null)
     {
         if (Status != SigningJobStatus.Processing)
             throw new InvalidOperationException($"Cannot recover a job in status {Status}.");
@@ -362,6 +433,7 @@ public class SigningJob
         }
         if (string.IsNullOrWhiteSpace(outputArtifactReference))
             throw new ArgumentException("OutputArtifactReference must not be null or empty.", nameof(outputArtifactReference));
+        ValidateOutputSha256(outputSha256);
 
         _signSucceeded = true;
         _timestampSucceeded = true;
@@ -370,6 +442,7 @@ public class SigningJob
         FailureDetail = null;
         ErrorCode = null;
         OutputArtifactReference = outputArtifactReference;
+        OutputSha256 = outputSha256;
         Status = SigningJobStatus.ReadyForDownload;
         CompletedAt = DateTimeOffset.UtcNow;
         ReleaseLease();
@@ -389,6 +462,7 @@ public class SigningJob
             throw new InvalidOperationException($"Cannot deny publication in status {Status}.");
 
         OutputArtifactReference = null;
+        OutputSha256 = null;
         _signSucceeded = false;
         _timestampSucceeded = false;
         _verifySucceeded = false;
@@ -576,6 +650,7 @@ public class SigningJob
     public void ClearOutputArtifactReference()
     {
         OutputArtifactReference = null;
+        OutputSha256 = null;
     }
 
     /// <summary>

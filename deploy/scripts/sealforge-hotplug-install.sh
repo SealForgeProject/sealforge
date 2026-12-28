@@ -31,6 +31,11 @@ require_root() {
     [[ "$(/usr/bin/id -u)" == 0 ]] || fail 'must run as root'
 }
 
+validate_project() {
+    local project=$1
+    [[ "$project" =~ ^[a-z0-9][a-z0-9_.-]{0,62}$ ]] || fail 'project name is invalid'
+}
+
 check_directory_chain() {
     local current=$1
     while :; do
@@ -95,6 +100,7 @@ reload_host_services() {
 }
 
 install_artifacts() {
+    local project=$1
     check_source "$helper_source"
     check_source "$rule_source"
     check_source "$unit_source"
@@ -115,7 +121,7 @@ install_artifacts() {
     $install -o 0 -g 0 -m 0750 "$helper_source" "$helper_target"
     $install -o 0 -g 0 -m 0644 "$rule_source" "$rule_target"
     $install -o 0 -g 0 -m 0644 "$unit_source" "$unit_target"
-    printf '%s\n' sealforge > "$project_target"
+    printf '%s\n' "$project" > "$project_target"
     /usr/bin/chown 0:0 "$project_target"
     /usr/bin/chmod 0644 "$project_target"
 
@@ -142,14 +148,16 @@ uninstall_artifacts() {
 require_root
 case "${1:-install}" in
     install)
-        (( $# <= 1 )) || fail 'usage: sealforge-hotplug-install.sh [install|uninstall|rollback]'
-        install_artifacts
+        (( $# <= 2 )) || fail 'usage: sealforge-hotplug-install.sh [install [project]|uninstall|rollback]'
+        project_name=${2:-sealforge}
+        validate_project "$project_name"
+        install_artifacts "$project_name"
         ;;
     uninstall|rollback)
-        (( $# == 1 )) || fail 'usage: sealforge-hotplug-install.sh [install|uninstall|rollback]'
+        (( $# == 1 )) || fail 'usage: sealforge-hotplug-install.sh [install [project]|uninstall|rollback]'
         uninstall_artifacts
         ;;
     *)
-        fail 'usage: sealforge-hotplug-install.sh [install|uninstall|rollback]'
+        fail 'usage: sealforge-hotplug-install.sh [install [project]|uninstall|rollback]'
         ;;
 esac

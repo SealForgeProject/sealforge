@@ -277,6 +277,34 @@ public sealed class MigrationSafetyTests
     }
 
     [Fact]
+    public void AddApiLimitsIdempotencyAndOutputDigestMigration_ContainsRequiredSchemaChanges()
+    {
+        var repoRoot = FindRepositoryRoot();
+        var migrationsDir = Path.Combine(repoRoot, MigrationDirectory);
+        var migrationFile = Directory.GetFiles(migrationsDir, "*AddApiLimitsIdempotencyAndOutputDigest.cs")
+            .SingleOrDefault(file => !file.EndsWith(".Designer.cs", StringComparison.Ordinal));
+        Assert.NotNull(migrationFile);
+        var text = File.ReadAllText(migrationFile);
+
+        Assert.Contains("\"RequestsPerMinuteOverride\"", text);
+        Assert.Contains("\"OutputSha256\"", text);
+        Assert.Contains("\"IdempotencyKey\"", text);
+        Assert.Contains("\"IdempotencyRequestDigest\"", text);
+        Assert.Contains("CK_api_clients_requests_per_minute_override", text);
+        Assert.Contains("CK_signing_jobs_output_sha256", text);
+        Assert.Contains("CK_signing_jobs_idempotency_pair", text);
+        Assert.Contains("CK_signing_permissions_nupkg_inner_limits", text);
+        Assert.Contains("IX_signing_jobs_ApiClientId_IdempotencyKey", text);
+        Assert.Contains("api.rate_limit.requests_per_minute", text);
+
+        var snapshot = GetSnapshotFileContent();
+        Assert.Contains("\"OutputSha256\"", snapshot);
+        Assert.Contains("\"IdempotencyKey\"", snapshot);
+        Assert.Contains("\"RequestsPerMinuteOverride\"", snapshot);
+        Assert.Contains("\"ConfigurationVersion\"", snapshot);
+    }
+
+    [Fact]
     public void IncompleteAuditCleanupMigration_TargetsOnlyLegacyRowsAndHandlesAppendOnlyTrigger()
     {
         var repoRoot = FindRepositoryRoot();

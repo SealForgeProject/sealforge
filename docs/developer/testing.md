@@ -83,6 +83,11 @@ release checks live in `tests/ci/` and the release scripts.
 Test totals and duration are not hardcoded in this document. Read current results
 from each verification run's own output and delivery report.
 
+Run `python3 -B tests/ci/test-signed-download-verification.py` to exercise the
+runnable CI download verification sample against a fake HTTP server (SHA-256
+match/mismatch, truncation, missing/invalid digest, HTTP errors, 429 retry, and
+target preservation).
+
 Run `python3 -B tests/ci/test-system-backup.py` to check archives and cutover
 ordering. Set `SEALFORGE_TEST_BACKUP_POSTGRES=1` to also exercise native
 PostgreSQL backup and restore in two temporary Docker projects. The test
@@ -100,6 +105,15 @@ sweep. Run the focused `NupkgPreflightTests`,
 `NupkgInnerSigningProcessorTests`, `NupkgLimitPolicyEvaluatorTests`, and
 `UserJobsUiTests` classes while iterating; the full suite remains the release
 gate.
+
+VSTO/ClickOnce tests cover bundle preflight/layout rules (local and ClickOnce
+publish layouts, limits, unsafe or backslash entry names), the RSA
+certificate policy, processor authorization, manifest signing and
+timestamp/verification round trips, and the API contract (non-RSA
+certificate rejection with `400`, no VSTO capability fields or headers). Run the focused
+`VstoBundlePreflightTests`, `VstoProcessorTests`, `VstoSigningTests`,
+`VstoApiIntegrationTests`, and `VstoWindowsArtifactTests` classes while
+iterating; the full suite remains the release gate.
 
 ## UI test selectors
 
@@ -161,6 +175,15 @@ multi-architecture images to Docker Hub, builds the signed source bundle and
 release metadata with the protected minisign secret, and creates the GitHub
 Release. The GPG tag key stays local; PR and branch workflows never receive
 release secrets.
+
+`.github/workflows/vsto-windows-validation.yml` runs as a job of the `CI`
+workflow on every push and pull request (as a reusable workflow, it also gates
+the tag-triggered release): it generates a signed VSTO fixture on
+`ubuntu-latest`, then on `windows-latest` runs `mage.exe -Verify` on both
+manifests, checks the RFC 3161 timestamp element, and runs a tampered-manifest
+negative test. It can also be dispatched manually. It proves Windows `mage.exe`
+compatibility, not an Outlook add-in load (hosted Windows runners have no
+Office).
 
 Read CI results only from actual runs for the exact commit SHA. A commit with
 `[skip ci]`, or outside trigger scope, has no PASS when no run exists. Report

@@ -1,5 +1,6 @@
 using System.Text;
 using SealForge.Application.Services;
+using SealForge.Domain.Entities;
 using SealForge.Domain.Enums;
 
 namespace SealForge.Tests;
@@ -281,7 +282,7 @@ public sealed class NupkgPreflightTests : IDisposable
     }
 
     [Fact]
-    public async Task CandidateInspection_TooManyCandidates_IsRejected()
+    public async Task CandidateInspection_ListsMoreCandidatesThanSelectableTargetThreshold()
     {
         var entries = Enumerable.Range(0, 3)
             .Select(index => ($"lib/F{index}.dll", NupkgFixture.PortableExecutable(withSignature: false)))
@@ -292,6 +293,28 @@ public sealed class NupkgPreflightTests : IDisposable
             MaxTargets: 2,
             MaxEntryBytes: 1024 * 1024,
             MaxTotalBytes: 8 * 1024 * 1024);
+
+        var result = await new NupkgInnerSigningPreflight()
+            .InspectCandidatesAsync(package, limits);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(3, result.Candidates.Count);
+        Assert.All(result.Candidates, candidate =>
+            Assert.Equal(NupkgInnerCandidateStatus.Signable, candidate.Status));
+    }
+
+    [Fact]
+    public async Task CandidateInspection_AboveHardTechnicalTargetCeiling_IsRejected()
+    {
+        var entries = Enumerable.Range(0, SigningJob.MaxNupkgInnerEntries + 1)
+            .Select(index => ($"lib/F{index}.dll", NupkgFixture.PortableExecutable(withSignature: false)))
+            .ToArray();
+        var package = NupkgFixture.WritePackage(_root, entries);
+        var limits = new NupkgInnerSigningLimits(
+            MaxEntries: 1024,
+            MaxTargets: SigningJob.MaxNupkgInnerEntries,
+            MaxEntryBytes: 1024 * 1024,
+            MaxTotalBytes: 64 * 1024 * 1024);
 
         var result = await new NupkgInnerSigningPreflight()
             .InspectCandidatesAsync(package, limits);

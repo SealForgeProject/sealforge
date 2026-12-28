@@ -106,13 +106,29 @@ public class NupkgInnerSelectionTests
     }
 
     [Fact]
-    public void ExactSelection_RejectsEmptyAndTooManyEntries()
+    public void ExactSelection_RejectsEmptyAndAboveHardTechnicalCeiling()
     {
         var job = NupkgJob();
 
         Assert.Throws<ArgumentException>(() => job.SelectNupkgInnerEntries([]));
         Assert.Throws<ArgumentException>(() => job.SelectNupkgInnerEntries(
-            Enumerable.Range(0, 65).Select(index => $"lib/{index}.dll").ToArray()));
+            Enumerable.Range(0, SigningJob.MaxNupkgInnerEntries + 1)
+                .Select(index => $"lib/{index}.dll").ToArray()));
+    }
+
+    [Fact]
+    public void ExactSelection_AllowsMoreThanDefaultThresholdUpToHardTechnicalCeiling()
+    {
+        var job = NupkgJob();
+
+        job.SelectNupkgInnerEntries(Enumerable.Range(0, 65)
+            .Select(index => $"lib/{index}.dll").ToArray());
+        Assert.Equal(65, job.NupkgInnerEntries.Count);
+
+        var maximumJob = NupkgJob();
+        maximumJob.SelectNupkgInnerEntries(Enumerable.Range(0, SigningJob.MaxNupkgInnerEntries)
+            .Select(index => $"lib/{index}.dll").ToArray());
+        Assert.Equal(256, maximumJob.NupkgInnerEntries.Count);
     }
 
     [Theory]

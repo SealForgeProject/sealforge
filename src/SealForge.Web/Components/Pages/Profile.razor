@@ -190,7 +190,7 @@ else
 
             if (!result.Success)
             {
-                SetStatus(result.FailureReason ?? Localizer["Profile.Errors.ChangeFailed"], isError: true);
+                SetStatus(Localizer.LocalizeServiceMessage(result.FailureReason) ?? Localizer["Profile.Errors.ChangeFailed"], isError: true);
                 return;
             }
 
@@ -204,7 +204,7 @@ else
         }
         catch (Exception ex)
         {
-            SetStatus(Localizer["Profile.Errors.ChangeFailedDetail", ex.Message], isError: true);
+            SetStatus(Localizer["Profile.Errors.ChangeFailedDetail", Localizer.LocalizeServiceMessage(ex.Message) ?? string.Empty], isError: true);
         }
         finally
         {

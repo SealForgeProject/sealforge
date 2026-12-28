@@ -1,0 +1,124 @@
+name: VSTO Windows validation
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sealforge-vsto-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-fixture:
+    name: Generate signed VSTO fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Generate signed VSTO bundle
+        env:
+          SEALFORGE_VSTO_CI_OUTPUT: ${{ runner.temp }}/vsto-windows
+        run: |
+          dotnet test tests/SealForge.Tests/SealForge.Tests.csproj \
+            --filter "FullyQualifiedName~VstoWindowsArtifactTests" \
+            --logger "console;verbosity=normal" \
+            --nologo
+          ls -la "$SEALFORGE_VSTO_CI_OUTPUT"
+
+      - name: Upload VSTO fixture
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vsto-signed-fixture
+          path: ${{ runner.temp }}/vsto-windows
+          if-no-files-found: error
+
+  windows-verify:
+    name: Verify with Windows mage.exe
+    needs: build-fixture
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download VSTO fixture
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: vsto-signed-fixture
+          path: vsto-windows
+
+      - name: Run mage.exe verification
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = "vsto-windows\VstoFixture.vsto.zip"
+          if (-not (Test-Path $archive)) { throw "Fixture archive is missing: $archive" }
+          $bundleDir = "vsto-windows\bundle"
+          Expand-Archive -Path $archive -DestinationPath $bundleDir -Force
+
+          $mageCandidates = @(
+            "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8 Tools\mage.exe",
+            "${env:ProgramFiles}\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8 Tools\mage.exe",
+            "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.7.2 Tools\mage.exe"
+          )
+          $mage = $mageCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $mage) {
+            $mage = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows" -Recurse -Filter mage.exe -ErrorAction SilentlyContinue |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $mage) { throw "mage.exe was not found on the Windows runner" }
+          Write-Host "Using mage.exe: $mage"
+
+          Write-Host "=== mage -Verify application manifest ==="
+          $applicationOutput = (& $mage -Verify "$bundleDir\TestAddin.dll.manifest" 2>&1 | Out-String)
+          $applicationExit = $LASTEXITCODE
+          Write-Host $applicationOutput
+          Write-Host "application_exit=$applicationExit"
+
+          Write-Host "=== mage -Verify deployment manifest ==="
+          $deploymentOutput = (& $mage -Verify "$bundleDir\TestAddin.vsto" 2>&1 | Out-String)
+          $deploymentExit = $LASTEXITCODE
+          Write-Host $deploymentOutput
+          Write-Host "deployment_exit=$deploymentExit"
+
+          if ($applicationExit -ne 0 -or $deploymentExit -ne 0 -or
+              $applicationOutput -notmatch 'Manifest has a valid signature' -or
+              $deploymentOutput -notmatch 'Manifest has a valid signature') {
+            throw "mage -Verify failed for a signed manifest"
+          }
+
+          $authenticodeNamespace = 'http://schemas.microsoft.com/windows/pki/2005/Authenticode'
+          [xml]$applicationDocument = Get-Content "$bundleDir\TestAddin.dll.manifest" -Raw
+          [xml]$deploymentDocument = Get-Content "$bundleDir\TestAddin.vsto" -Raw
+          $applicationTimestamps = $applicationDocument.SelectNodes("//*[local-name()='Timestamp' and namespace-uri()='$authenticodeNamespace']")
+          $deploymentTimestamps = $deploymentDocument.SelectNodes("//*[local-name()='Timestamp' and namespace-uri()='$authenticodeNamespace']")
+          if ($applicationTimestamps.Count -ne 1 -or $deploymentTimestamps.Count -ne 1) {
+            throw "An RFC 3161 timestamp element is missing from a manifest"
+          }
+
+          Write-Host "=== Negative test: tampered signed manifest must fail ==="
+          $tamperedDir = "vsto-windows\tampered"
+          New-Item -ItemType Directory -Path $tamperedDir -Force | Out-Null
+          Copy-Item "$bundleDir\*" $tamperedDir -Recurse -Force
+          $tamperedPath = "$tamperedDir\TestAddin.dll.manifest"
+          $tampered = Get-Content $tamperedPath -Raw
+          $original = $tampered
+          $tampered = $tampered.Replace('version="1.0.0.0"', 'version="9.9.9.9"')
+          if ($tampered -eq $original) { throw "Could not tamper the manifest for the negative test" }
+          [System.IO.File]::WriteAllText($tamperedPath, $tampered, [System.Text.UTF8Encoding]::new($true))
+          $tamperedOutput = (& $mage -Verify $tamperedPath 2>&1 | Out-String)
+          $tamperedExit = $LASTEXITCODE
+          Write-Host $tamperedOutput
+          Write-Host "tampered_exit=$tamperedExit"
+          if ($tamperedOutput -notmatch 'does not have a valid signature') {
+            throw "Tampered manifest did not produce mage's invalid-signature result"
+          }
+
+          Write-Host "VSTO_WINDOWS_MAGE_VERIFY_PASS"
