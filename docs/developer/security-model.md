@@ -213,15 +213,16 @@ exists.
 - API traffic is rate-limited per API client ID in a 60-second sliding window
   (default 100 requests/minute, bounded 1–10,000; zero is not unlimited). Each
   client may set an optional override; an explicit override remains
-  authoritative even when equal to the system setting. Counters are
-  in-process for a single web instance and are shared by all authenticated API
-  scopes (including authenticated `/health`). Key rotation or limit changes
-  retain that client's accepted-request history; denied requests are not
-  stored and cannot extend the window. Invalid keys (`401`), missing scopes
-  (`403`), and anonymous health probes do not consume quota. Exceeded requests
-  return `429`, `API_RATE_LIMITED`, and a rounded-up `Retry-After` of at least
-  one second. The map is bounded per client by the configured maximum and
-  prunes entries outside the window on each call.
+  authoritative even when equal to the system setting. Counters are stored in
+  PostgreSQL and shared by all Web instances and all authenticated API scopes
+  (including authenticated `/health`), so accepted-request history survives
+  Web restarts. Key rotation or limit changes retain that client's
+  accepted-request history; denied requests are not stored and cannot extend
+  the window. Invalid keys (`401`), missing scopes (`403`), and anonymous health
+  probes do not consume quota. Exceeded requests return `429`,
+  `API_RATE_LIMITED`, and a rounded-up `Retry-After` of at least one second.
+  Accepted request timestamps are pruned from `api_client_rate_limit_entries`
+  once they leave the window.
 - Runtime configuration batch saves validate every edit before writing,
   serialize with a PostgreSQL transaction advisory lock, write only changed
   keys, and commit their audit rows in the same transaction. A stale form

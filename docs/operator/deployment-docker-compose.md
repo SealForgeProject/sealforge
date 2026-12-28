@@ -182,9 +182,8 @@ For a rolling or multi-Web deployment, follow this order:
 Never enable the header while any older Web writer remains in the request path:
 a retry routed to an old instance ignores `Idempotency-Key` and can create a
 second job. Do not silently rely on sticky sessions as a substitute for
-upgrading every writer. Rate-limit counters remain per Web process; the
-idempotency guarantee itself is shared through PostgreSQL when all writers run
-the same version.
+upgrading every writer. Rate-limit counters and the idempotency guarantee are
+both shared through PostgreSQL once all writers run the same version.
 
 ## Production Deployment Checklist
 

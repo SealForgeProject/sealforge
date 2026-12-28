@@ -17,9 +17,11 @@ Healthy status does not grant a signing permission or prove physical-token E2E s
 - API clients share a per-client 60-second sliding-window request limit
   (default 100/minute; configured in **Admin → Settings → Limits**, overridable
   per client in **Admin → Clients**). `429` includes `API_RATE_LIMITED` and
-  `Retry-After`; honor it. Counters are per web process and reset when the web
-  process restarts. Interactive sessions are not charged API quota. The
-  authenticated `/health` detail request is charged; anonymous probes are not.
+  `Retry-After`; honor it. Counters are stored in PostgreSQL, so accepted
+  request history survives Web restarts and is shared by every Web instance
+  serving the same database. Interactive sessions are not charged API quota.
+  The authenticated `/health` detail request is charged; anonymous probes are
+  not.
 - `POST /api/v1/jobs` accepts an optional quoted canonical non-empty UUID
   `Idempotency-Key`. Replays return the original submission snapshot with
   `Idempotency-Replayed: true`; conflicting reuse returns `422`, and a same-key
