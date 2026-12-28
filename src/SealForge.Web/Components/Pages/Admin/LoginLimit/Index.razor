@@ -217,7 +217,7 @@ else
         {
             LoginRateLimiter = scope.ServiceProvider.GetRequiredService<IInteractiveLoginRateLimiter>(),
             PasswordResetRateLimiter = scope.ServiceProvider.GetRequiredService<IPasswordResetRateLimiter>(),
-            ApiClientRateLimits = sp.GetService<IApiClientRateLimitAdministration>(),
+            ApiClientRateLimits = sp.GetRequiredService<IApiClientRateLimitAdministration>(),
         };
         await LoadEntriesAsync();
     }
@@ -233,10 +233,8 @@ else
         var passwordResetEntries = blazor.PasswordResetRateLimiter.GetAllEntries()
             .Select(e => new PasswordResetUnifiedEntry(e.Ip, e.Type, e.BlockedUntil, e.FailureCount));
 
-        var apiClientEntries = blazor.ApiClientRateLimits is null
-            ? Enumerable.Empty<IRateLimitEntry>()
-            : (await blazor.ApiClientRateLimits.GetBlockedEntriesAsync())
-                .Select(e => new ApiClientUnifiedEntry(e));
+        var apiClientEntries = (await blazor.ApiClientRateLimits.GetBlockedEntriesAsync())
+            .Select(e => new ApiClientUnifiedEntry(e));
 
         entries = loginEntries.Cast<IRateLimitEntry>()
             .Concat(passwordResetEntries.Cast<IRateLimitEntry>())
@@ -361,7 +359,7 @@ else
     {
         public required IInteractiveLoginRateLimiter LoginRateLimiter { get; init; }
         public required IPasswordResetRateLimiter PasswordResetRateLimiter { get; init; }
-        public IApiClientRateLimitAdministration? ApiClientRateLimits { get; init; }
+        public required IApiClientRateLimitAdministration ApiClientRateLimits { get; init; }
     }
 
     private BlazorServices? _blazorServer;

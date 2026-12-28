@@ -14,9 +14,11 @@ public sealed record RateLimitUnlockResult(bool Succeeded, bool RequiresFreshMfa
 }
 
 /// <summary>
-/// Administrative unlock of one rate-limit block. The durable delete, its audit
-/// event, and the matching in-memory limiter clear happen through
-/// <see cref="IRateLimitBlockPersistence"/> so the block cannot come back.
+/// Administrative unlock of one rate-limit block. Interactive-login and
+/// password-reset unlocks go through <see cref="IRateLimitBlockPersistence"/>
+/// (durable delete, audit, and matching in-memory limiter clear); API-client
+/// unlocks delete that client's PostgreSQL traffic entries and record their
+/// audit row through <see cref="IApiClientRateLimitAdministration"/>.
 /// </summary>
 public sealed class RateLimitAdminService
 {
@@ -24,14 +26,14 @@ public sealed class RateLimitAdminService
     private readonly ISessionAuthorizationGuard _sessionGuard;
     private readonly IRateLimitBlockPersistence _persistence;
     private readonly IClientIpAccessor _clientIpAccessor;
-    private readonly IApiClientRateLimitAdministration? _apiClientRateLimits;
+    private readonly IApiClientRateLimitAdministration _apiClientRateLimits;
 
     public RateLimitAdminService(
         IAdminActionAuthorizationService authorization,
         ISessionAuthorizationGuard sessionGuard,
         IRateLimitBlockPersistence persistence,
         IClientIpAccessor clientIpAccessor,
-        IApiClientRateLimitAdministration? apiClientRateLimits = null)
+        IApiClientRateLimitAdministration apiClientRateLimits)
     {
         _authorization = authorization;
         _sessionGuard = sessionGuard;
@@ -113,9 +115,6 @@ public sealed class RateLimitAdminService
         Guid actorUserId,
         CancellationToken cancellationToken)
     {
-        if (_apiClientRateLimits is null)
-            return RateLimitUnlockResult.Failure("API client rate limits cannot be unlocked in this host.");
-
         try
         {
             await _apiClientRateLimits.UnlockAsync(

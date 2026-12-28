@@ -18,7 +18,8 @@ public sealed class AdminMutationGuardTests
             new StaticAdminAuthorization(FreshAdmin()),
             new DeniedSessionGuard("MFA re-verification is required for this action."),
             persistence,
-            new StaticClientIpAccessor());
+            new StaticClientIpAccessor(),
+            new UiApiClientRateLimitAdministration());
 
         var result = await service.UnlockAsync(RateLimitKind.LoginIp, "203.0.113.9");
 
