@@ -199,7 +199,7 @@ public sealed class HardwareTokenStatusUiContractTests
 
         // Row content — two-line cell: token label + available certificate count
         Assert.Contains("TestToken", cut.Markup);
-        Assert.Contains("1 certificate(s) available", cut.Markup);
+        Assert.Contains("1 certificate available", cut.Markup);
         Assert.Contains("/usr/lib/pkcs11/libtoken.so", cut.Markup);
 
         // PIN chip — provisioned, opens Signing.
