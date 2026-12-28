@@ -173,7 +173,11 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<MfaReVerificationTicketStore>();
 builder.Services.AddSingleton<JobDownloadTicketStore>();
 builder.Services.AddSingleton<ISessionActivityStore, SessionActivityStore>();
-builder.Services.AddSingleton<IApiClientRateLimiter, PostgresApiClientRateLimiter>();
+builder.Services.AddSingleton<PostgresApiClientRateLimiter>();
+builder.Services.AddSingleton<IApiClientRateLimiter>(sp =>
+    sp.GetRequiredService<PostgresApiClientRateLimiter>());
+builder.Services.AddSingleton<IApiClientRateLimitAdministration>(sp =>
+    sp.GetRequiredService<PostgresApiClientRateLimiter>());
 // Active login/password-reset blocks survive restarts through
 // IActiveRateLimitBlockStore; API traffic counters are durable separately in
 // api_client_rate_limit_entries through IApiClientRateLimiter.
@@ -2060,10 +2064,11 @@ app.MapGet("/jobs/{jobId:guid}/download", async (
 
 // ── Rate Limit Admin Endpoints ────────────────────────────────────
 // GET /admin/rate-limits — returns list of blocked IPs, active user locks,
-// and password reset rate limit entries.
-app.MapGet("/admin/rate-limits", (
+// password reset rate limit entries, and blocked API clients.
+app.MapGet("/admin/rate-limits", async (
     IInteractiveLoginRateLimiter rateLimiter,
-    IPasswordResetRateLimiter passwordResetRateLimiter) =>
+    IPasswordResetRateLimiter passwordResetRateLimiter,
+    IApiClientRateLimitAdministration apiClientRateLimitAdministration) =>
 {
     var loginEntries = rateLimiter.GetAllBlockedEntries()
         .Select(e => new
@@ -2087,7 +2092,24 @@ app.MapGet("/admin/rate-limits", (
         .OrderByDescending(e => e.blockedUntil)
         .ToList();
 
-    return Results.Ok(new { entries = loginEntries, passwordResetEntries });
+    var apiClientEntries = (await apiClientRateLimitAdministration.GetBlockedEntriesAsync())
+        .Select(e => new
+        {
+            clientId = e.ApiClientId,
+            name = e.ClientName,
+            blockedUntil = e.BlockedUntil,
+            acceptedRequests = e.AcceptedRequests,
+            effectiveLimit = e.EffectiveLimit
+        })
+        .OrderByDescending(e => e.blockedUntil)
+        .ToList();
+
+    return Results.Ok(new
+    {
+        entries = loginEntries,
+        passwordResetEntries,
+        apiClientEntries
+    });
 })
 .RequireAuthorization(AuthConstants.InteractiveAdminPolicy)
 .WithName("GetRateLimits");
@@ -2099,6 +2121,7 @@ app.MapPost("/admin/rate-limits/unlock", async (
     HttpRequest request,
     HttpContext httpContext,
     IRateLimitBlockPersistence blockPersistence,
+    IApiClientRateLimitAdministration apiClientRateLimitAdministration,
     InteractiveMfaFreshnessService mfaFreshness,
     ILoggerFactory loggerFactory) =>
 {
@@ -2116,17 +2139,56 @@ app.MapPost("/admin/rate-limits/unlock", async (
     }
     catch
     {
-        return Results.BadRequest(new { error = "Invalid JSON body. Expected {\"type\": \"ip\"|\"username\"|\"consume\"|\"generate\", \"value\": \"...\"}." });
+        return Results.BadRequest(new { error = "Invalid JSON body. Expected {\"type\": \"ip\"|\"username\"|\"consume\"|\"generate\"|\"apiClient\", \"value\": \"...\"}." });
     }
 
     if (body is null || string.IsNullOrWhiteSpace(body.Value))
         return Results.BadRequest(new { error = "Both 'type' and 'value' are required." });
 
+    if (string.Equals(body.Type, "apiClient", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!Guid.TryParse(body.Value, out var apiClientId) || apiClientId == Guid.Empty)
+            return Results.BadRequest(new { error = "Value must be a valid API client ID." });
+
+        var unlockAdminUserId = GetInteractiveAdminUserId(httpContext.User)?.ToString();
+        var unlockSourceIp = ResolveSourceIp(httpContext);
+        try
+        {
+            await apiClientRateLimitAdministration.UnlockAsync(
+                apiClientId,
+                new AuditRecord(
+                    "ApiClientManagement",
+                    AuditEventTypes.ApiClientRateLimitUnlocked,
+                    AuditOutcomes.Success,
+                    AuditActorTypes.AdminUser,
+                    ActorUserId: Guid.TryParse(unlockAdminUserId, out var unlockActorId) ? unlockActorId : null,
+                    SourceIp: unlockSourceIp,
+                    Metadata: new Dictionary<string, object?>
+                    {
+                        ["UnlockedKey"] = apiClientId.ToString(),
+                        ["EntryType"] = "apiClient",
+                        ["ApiClientId"] = apiClientId.ToString(),
+                        ["AdminUserId"] = unlockAdminUserId,
+                        ["Timestamp"] = DateTimeOffset.UtcNow
+                    }));
+        }
+        catch (Exception ex)
+        {
+            loggerFactory.CreateLogger("RateLimitUnlock")
+                .LogError(ex, "Could not persist the API-client rate-limit unlock; the window remains active.");
+            return Results.Problem(
+                "The rate-limit block could not be unlocked. The block remains active.",
+                statusCode: StatusCodes.Status500InternalServerError);
+        }
+
+        return Results.Ok(new { message = $"Unlocked apiClient: {apiClientId}" });
+    }
+
     var parsedAsLogin = Enum.TryParse<BlockedEntryType>(body.Type, ignoreCase: true, out var entryType);
     var parsedAsReset = Enum.TryParse<PasswordResetLimitType>(body.Type, ignoreCase: true, out var resetType);
 
     if (!parsedAsLogin && !parsedAsReset)
-        return Results.BadRequest(new { error = "Type must be 'ip', 'username', 'consume', or 'generate'." });
+        return Results.BadRequest(new { error = "Type must be 'ip', 'username', 'consume', 'generate', or 'apiClient'." });
 
     var kind = parsedAsLogin
         ? entryType == BlockedEntryType.Ip ? RateLimitKind.LoginIp : RateLimitKind.LoginUsername

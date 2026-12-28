@@ -39,6 +39,7 @@ internal static class UiRenderTestHelpers
         context.Services.AddSingleton<ISessionAuthorizationGuard, StubSessionAuthorizationGuard>();
         context.Services.AddSingleton<IAdminActionAuthorizationService, UiAdminAuthorizationService>();
         context.Services.AddSingleton<IPasswordResetRateLimiter>(new UiPasswordResetRateLimiter());
+        context.Services.AddSingleton<IApiClientRateLimitAdministration>(new UiApiClientRateLimitAdministration());
         context.Services.AddSingleton<IRateLimitBlockPersistence>(new UiRateLimitBlockPersistence());
         context.Services.AddScoped<AdminRuntimeConfigurationService>();
         context.Services.AddSingleton<LoginResultCache>();
@@ -79,13 +80,20 @@ internal static class UiRenderTestHelpers
     /// Registers the admin rate-limit unlock service with a recording
     /// persistence double so a page click can be asserted without HTTP.
     /// </summary>
-    public static UiRateLimitBlockPersistence AddRateLimitAdmin(BunitContext context)
+    public static UiRateLimitBlockPersistence AddRateLimitAdmin(
+        BunitContext context,
+        IReadOnlyList<BlockedApiClientRateLimit>? apiClientEntries = null)
     {
         context.Services.Add(ServiceDescriptor.Singleton<IAdminActionAuthorizationService>(
             new UiAdminAuthorizationService()));
         var persistence = new UiRateLimitBlockPersistence();
         context.Services.Add(ServiceDescriptor.Singleton<IRateLimitBlockPersistence>(persistence));
         context.Services.Add(ServiceDescriptor.Singleton<IClientIpAccessor>(new UiClientIpAccessor()));
+        if (apiClientEntries is not null)
+        {
+            context.Services.AddSingleton<IApiClientRateLimitAdministration>(
+                new UiApiClientRateLimitAdministration(apiClientEntries));
+        }
         context.Services.Add(ServiceDescriptor.Scoped<RateLimitAdminService, RateLimitAdminService>());
         return persistence;
     }

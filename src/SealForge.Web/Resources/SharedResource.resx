@@ -1611,7 +1611,7 @@
     <value>Rate Limits — SealForge</value>
   </data>
   <data name="AdminLoginLimit.Description" xml:space="preserve">
-    <value>Review and clear temporarily blocked IP addresses and users.</value>
+    <value>Review and clear temporarily blocked IP addresses, users, and API clients.</value>
   </data>
   <data name="AdminLoginLimit.RateLimitType" xml:space="preserve">
     <value>Rate Limit Type</value>
@@ -1626,7 +1626,7 @@
     <value>Limit Kind</value>
   </data>
   <data name="AdminLoginLimit.Empty.None" xml:space="preserve">
-    <value>No IPs or users are currently blocked.</value>
+    <value>No IPs, users, or API clients are currently blocked.</value>
   </data>
   <data name="AdminLoginLimit.Empty.Filtered" xml:space="preserve">
     <value>No blocked entries match the filter.</value>
@@ -5501,5 +5501,11 @@
   </data>
   <data name="Layout.Notifications.UnreadCountSingular" xml:space="preserve">
     <value>1 unread notification</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.ApiClient" xml:space="preserve">
+    <value>API Client</value>
+  </data>
+  <data name="AdminLoginLimit.Kind.ApiClientTraffic" xml:space="preserve">
+    <value>API Client · Requests</value>
   </data>
 </root>

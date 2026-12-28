@@ -59,6 +59,67 @@ public sealed class AdminRateLimitEndpointsTests
         var body = await response.Content.ReadFromJsonAsync<RateLimitsResponse>();
         Assert.NotNull(body);
         Assert.Empty(body!.Entries);
+        Assert.True(body.ApiClientEntries is null || body.ApiClientEntries.Count == 0);
+    }
+
+    [Fact]
+    public async Task GetRateLimits_WithBlockedApiClient_ReturnsTrafficEntry()
+    {
+        using var factory = CreateFactory();
+        var clientId = SeedBlockedApiClient(factory, limit: 2);
+        using var client = CreateAuthenticatedClient(factory);
+
+        var response = await client.GetAsync("/admin/rate-limits");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<RateLimitsResponse>();
+        Assert.NotNull(body);
+        var entry = Assert.Single(body!.ApiClientEntries!);
+        Assert.Equal(clientId, entry.ClientId);
+        Assert.Equal("ci-runner", entry.Name);
+        Assert.Equal(2, entry.AcceptedRequests);
+        Assert.Equal(2, entry.EffectiveLimit);
+        Assert.True(entry.BlockedUntil > DateTimeOffset.UtcNow);
+    }
+
+    [Fact]
+    public async Task PostUnlock_ValidApiClient_ClearsWindowAndPublishesAudit()
+    {
+        using var factory = CreateFactory();
+        var clientId = SeedBlockedApiClient(factory, limit: 2);
+        using var client = CreateAuthenticatedClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/rate-limits/unlock", new
+        {
+            type = "apiClient",
+            value = clientId.ToString()
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        Assert.Equal(0, await db.ApiClientRateLimitEntries.CountAsync(entry => entry.ApiClientId == clientId));
+        var audit = await db.AuditEvents.SingleAsync(
+            entry => entry.EventType == AuditEventTypes.ApiClientRateLimitUnlocked);
+        Assert.Equal("ApiClientManagement", audit.Category);
+        Assert.Equal(AuditActorTypes.AdminUser, audit.ActorType);
+        Assert.Contains(clientId.ToString(), audit.SanitizedData);
+    }
+
+    [Fact]
+    public async Task PostUnlock_ApiClientWithInvalidId_ReturnsBadRequest()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateAuthenticatedClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/rate-limits/unlock", new
+        {
+            type = "apiClient",
+            value = "not-a-guid"
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -283,6 +344,21 @@ public sealed class AdminRateLimitEndpointsTests
 
     private static RecordingActiveRateLimitBlockStore GetBlockStore(WebApplicationFactory<Program> factory) =>
         factory.Services.GetRequiredService<RecordingActiveRateLimitBlockStore>();
+
+    private static Guid SeedBlockedApiClient(WebApplicationFactory<Program> factory, int limit)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SealForgeDbContext>();
+        var client = new ApiClient("ci-runner", "sf_test", new string('x', 32));
+        client.SetRequestsPerMinuteOverride(limit);
+        db.ApiClients.Add(client);
+
+        var now = DateTimeOffset.UtcNow;
+        db.ApiClientRateLimitEntries.Add(new ApiClientRateLimitEntry(client.Id, now.AddSeconds(-10)));
+        db.ApiClientRateLimitEntries.Add(new ApiClientRateLimitEntry(client.Id, now.AddSeconds(-9)));
+        db.SaveChanges();
+        return client.Id;
+    }
 
     private static void PrePopulateBlock(WebApplicationFactory<Program> factory)
     {
@@ -599,8 +675,16 @@ public sealed class AdminRateLimitEndpointsTests
         public Task RecordAccessAsync(AccessRecord record, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
-    private sealed record RateLimitsResponse(List<RateLimitEntry> Entries);
+    private sealed record RateLimitsResponse(
+        List<RateLimitEntry> Entries,
+        List<ApiClientTrafficEntry>? ApiClientEntries = null);
     private sealed record RateLimitEntry(string Key, string Type, DateTimeOffset BlockedUntil, int FailureCount);
+    private sealed record ApiClientTrafficEntry(
+        Guid ClientId,
+        string Name,
+        DateTimeOffset BlockedUntil,
+        int AcceptedRequests,
+        int EffectiveLimit);
 
     [Fact]
     public async Task PostUnlock_PublishesAuditEvent()

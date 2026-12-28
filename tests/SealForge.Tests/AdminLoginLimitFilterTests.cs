@@ -26,6 +26,10 @@ public sealed class AdminLoginLimitFilterTests
         new("reset-generate", PasswordResetLimitType.Generate, DateTimeOffset.UtcNow.AddMinutes(40), 2),
     ];
 
+    private static readonly Guid ApiClientEntryId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly BlockedApiClientRateLimit ApiClientEntry =
+        new(ApiClientEntryId, "ci-runner", 100, 100, DateTimeOffset.UtcNow.AddMinutes(1));
+
     [Fact]
     public async Task TypeFilter_NarrowsToLoginOrPasswordResetEntries()
     {
@@ -74,7 +78,7 @@ public sealed class AdminLoginLimitFilterTests
     }
 
     [Fact]
-    public async Task LimitKindAutocomplete_OpensOnFocus_AndOffersTheFourKinds()
+    public async Task LimitKindAutocomplete_OpensOnFocus_AndOffersEveryKind()
     {
         await using var context = CreateContext(LoginEntries, PasswordResetEntries);
         var cut = RenderPage(context);
@@ -85,7 +89,7 @@ public sealed class AdminLoginLimitFilterTests
 
         var options = await SearchKindsAsync(cut, string.Empty);
         Assert.Equal(
-            ["All kinds", "Login · IP", "Login · Username", "Password Reset · Code use", "Password Reset · Code creation"],
+            ["All kinds", "Login · IP", "Login · Username", "Password Reset · Code use", "Password Reset · Code creation", "API Client · Requests"],
             options.Select(option => option.Label));
     }
 
@@ -243,7 +247,7 @@ public sealed class AdminLoginLimitFilterTests
         await OpenFiltersAsync(cut);
 
         Assert.Equal(
-            ["All kinds", "Login · IP", "Login · Username", "Password Reset · Code use", "Password Reset · Code creation"],
+            ["All kinds", "Login · IP", "Login · Username", "Password Reset · Code use", "Password Reset · Code creation", "API Client · Requests"],
             (await SearchKindsAsync(cut, string.Empty)).Select(option => option.Label));
 
         await SetTypeFilterAsync(cut, "Login");
@@ -260,9 +264,14 @@ public sealed class AdminLoginLimitFilterTests
             (await SearchKindsAsync(cut, string.Empty)).Select(option => option.Label));
         Assert.Empty(await SearchKindsAsync(cut, "login"));
 
+        await SetTypeFilterAsync(cut, "API Client");
+        Assert.Equal(
+            ["All kinds", "API Client · Requests"],
+            (await SearchKindsAsync(cut, string.Empty)).Select(option => option.Label));
+
         await SetTypeFilterAsync(cut, string.Empty);
         Assert.Equal(
-            ["All kinds", "Login · IP", "Login · Username", "Password Reset · Code use", "Password Reset · Code creation"],
+            ["All kinds", "Login · IP", "Login · Username", "Password Reset · Code use", "Password Reset · Code creation", "API Client · Requests"],
             (await SearchKindsAsync(cut, string.Empty)).Select(option => option.Label));
     }
 
@@ -271,15 +280,76 @@ public sealed class AdminLoginLimitFilterTests
     {
         await using var context = CreateContext([], []);
         var cut = RenderPage(context);
-        cut.WaitForAssertion(() => Assert.Contains("No IPs or users are currently blocked.", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("No IPs, users, or API clients are currently blocked.", cut.Markup));
 
         await OpenFiltersAsync(cut);
         await SetTypeFilterAsync(cut, "Login");
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("No IPs or users are currently blocked.", cut.Markup);
+            Assert.Contains("No IPs, users, or API clients are currently blocked.", cut.Markup);
             Assert.DoesNotContain("No blocked entries match the filter.", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public async Task TypeAndKindFiltersAndSearch_IncludeApiClientTrafficEntries()
+    {
+        await using var context = CreateContext(LoginEntries, PasswordResetEntries, [ApiClientEntry]);
+        var cut = RenderPage(context);
+        await OpenFiltersAsync(cut);
+
+        await SetTypeFilterAsync(cut, "API Client");
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("ci-runner", cut.Markup);
+            Assert.Contains(ApiClientEntryId.ToString(), cut.Markup);
+            Assert.DoesNotContain("ip-login", cut.Markup);
+            Assert.DoesNotContain("reset-consume", cut.Markup);
+        });
+
+        await SetKindFilterAsync(cut, RateLimitKind.ApiClientTraffic);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("ci-runner", cut.Markup);
+            Assert.Contains("API Client · Requests", cut.Markup);
+        });
+
+        await SetTypeFilterAsync(cut, string.Empty);
+        await SetKindFilterAsync(cut, kind: null);
+        var search = cut.FindComponents<MudTextField<string>>()
+            .Single(field => field.Instance.Label == "Search");
+        await cut.InvokeAsync(() => search.Instance.ValueChanged.InvokeAsync(ApiClientEntryId.ToString()));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("ci-runner", cut.Markup);
+            Assert.DoesNotContain("ip-login", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public async Task ApiClientUnlock_ClearsTheClientWindowAndReloadsTheList()
+    {
+        await using var context = CreateContext(LoginEntries, PasswordResetEntries);
+        var apiAdmin = new UiApiClientRateLimitAdministration([ApiClientEntry]);
+        context.Services.AddSingleton<IApiClientRateLimitAdministration>(apiAdmin);
+        var cut = RenderPage(context);
+        await OpenFiltersAsync(cut);
+        await SetTypeFilterAsync(cut, "API Client");
+        cut.WaitForAssertion(() => Assert.Contains("ci-runner", cut.Markup));
+
+        var row = cut.FindAll("tr").Single(tr => tr.TextContent.Contains("ci-runner", StringComparison.Ordinal));
+        await row.QuerySelector("button")!.ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() =>
+        {
+            var unlock = Assert.Single(apiAdmin.Unlocks);
+            Assert.Equal(ApiClientEntryId, unlock.ApiClientId);
+            Assert.Equal(AuditEventTypes.ApiClientRateLimitUnlocked, unlock.Audit.EventType);
+            Assert.Equal(AuditActorTypes.AdminUser, unlock.Audit.ActorType);
+            Assert.Equal(ApiClientEntryId.ToString(), unlock.Audit.Metadata!["ApiClientId"]);
+            Assert.DoesNotContain(cut.FindAll("tr"),
+                row => row.TextContent.Contains("ci-runner", StringComparison.Ordinal));
         });
     }
 
@@ -288,7 +358,8 @@ public sealed class AdminLoginLimitFilterTests
 
     private static BunitContext CreateContext(
         IReadOnlyList<BlockedEntry> loginEntries,
-        IReadOnlyList<PasswordResetBlockedEntry> passwordResetEntries)
+        IReadOnlyList<PasswordResetBlockedEntry> passwordResetEntries,
+        IReadOnlyList<BlockedApiClientRateLimit>? apiClientEntries = null)
     {
         var context = UiRenderTestHelpers.CreateContext();
         UiRenderTestHelpers.SetUser(context, isAdmin: true);
@@ -296,7 +367,7 @@ public sealed class AdminLoginLimitFilterTests
             new FilterLoginRateLimiter(loginEntries)));
         context.Services.Add(ServiceDescriptor.Singleton<IPasswordResetRateLimiter>(
             new FilterPasswordResetRateLimiter(passwordResetEntries)));
-        UiRenderTestHelpers.AddRateLimitAdmin(context);
+        UiRenderTestHelpers.AddRateLimitAdmin(context, apiClientEntries);
         return context;
     }
 
