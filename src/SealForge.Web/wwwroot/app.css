@@ -2783,10 +2783,12 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
 
     .sf-response-replay {
         align-items: center;
+        border-top: 1px dashed var(--sf-api-border);
         display: flex;
         flex-wrap: wrap;
         gap: .45rem .75rem;
         margin-top: .75rem;
+        padding-top: .7rem;
     }
 
     .sf-replay-label {
