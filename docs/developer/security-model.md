@@ -596,8 +596,11 @@ elevated privileges.
   `PasswordResetCodeGeneratedDenied`.
 - Manual rate-limit unlock (`POST /admin/rate-limits/unlock`, and the Admin →
   Rate Limits page) requires a fresh MFA verification: a stale verification is
-  rejected and the block is kept. Successful unlocks are published as a
-  `LoginRateLimitUnlocked` audit event.
+  rejected and the block is kept. Login and password-reset unlocks publish a
+  `LoginRateLimitUnlocked` audit event; API-client traffic unlocks clear the
+  client's accepted-request window and publish an `ApiClientRateLimitUnlocked`
+  audit event. The page lists and filters login blocks, password-reset blocks,
+  and exhausted API-client traffic windows in one table.
 - Artifact retention sweeps are audited with system-level
   `RetentionSweepStarted`/`RetentionSweepCompleted` events carrying
   deletion/expiry/stale counts; sweep failures are recorded as

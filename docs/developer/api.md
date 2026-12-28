@@ -51,7 +51,8 @@ the limit or rotating the key does not reset request history. Invalid keys
 quota. Rejected calls do not enter history and do not extend the window.
 Accepted-request history is stored in PostgreSQL, so the sliding window
 survives Web restarts and is shared by every Web instance serving the same
-database.
+database. An administrator can review exhausted windows in **Admin → Rate
+Limits** and clear one with fresh MFA; the unlock is audited.
 
 When the limit is exceeded the response is `429 Too Many Requests` with
 `Retry-After` in whole seconds (at least 1) and:
@@ -1016,7 +1017,10 @@ Query parameters:
 GET /admin/rate-limits
 ```
 
-Lists all locked IPs and usernames with their lock expiry and failure counts.
+Lists active login IP/username blocks, password-reset blocks, and API clients
+whose 60-second traffic window is currently exhausted. The response contains
+`entries` (login blocks), `passwordResetEntries`, and `apiClientEntries`
+(`clientId`, `name`, `blockedUntil`, `acceptedRequests`, `effectiveLimit`).
 
 ### Rate Limit Unlock
 
@@ -1030,8 +1034,12 @@ Content-Type: application/json
 }
 ```
 
-Manually unlocks a locked IP or username. This action is recorded as a
-`LoginRateLimitUnlocked` audit event.
+`type` is one of `ip`, `username`, `consume`, `generate`, or `apiClient`; for
+`apiClient`, `value` is the API client UUID. Login and password-reset unlocks
+record a `LoginRateLimitUnlocked` audit event. An API-client unlock clears that
+client's accepted-request window so its next request is allowed, and records an
+`ApiClientRateLimitUnlocked` audit event. An invalid API client UUID returns
+`400 Bad Request`.
 
 Unlocking weakens an active brute-force protection, so it requires **fresh
 MFA**: the caller's last MFA verification must be inside the runtime
