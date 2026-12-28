@@ -2570,9 +2570,9 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
 
     .sf-api-flow {
         align-items: center;
-        display: grid;
+        display: flex;
         gap: 1rem;
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+        justify-content: space-between;
         padding: 1.1rem 1.25rem;
     }
 
@@ -2946,7 +2946,8 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
         }
 
         .sf-api-flow {
-            grid-template-columns: minmax(0, 1fr);
+            align-items: start;
+            flex-direction: column;
         }
 
         .sf-api-flow-arrow {
