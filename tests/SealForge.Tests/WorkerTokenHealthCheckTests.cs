@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SealForge.Application.Dtos;
 using SealForge.Web.HealthChecks;
+using SealForge.Web.Localization;
 
 namespace SealForge.Tests;
 
@@ -48,6 +49,10 @@ public sealed class WorkerTokenHealthCheckTests
         Assert.Equal("PresentButNotLoadable", module["state"]);
         Assert.Equal("InitializationFailed", module["failureCode"]);
         Assert.Equal("PKCS#11 module initialization failed.", module["reason"]);
+        var issues = Assert.IsType<List<Dictionary<string, object>>>(result.Data[HealthTextCatalog.DescriptionIssuesKey]);
+        Assert.Contains(issues, issue =>
+            (string)issue[HealthTextCatalog.IssueCodeKey] == HealthTextCatalog.TokenModuleUnavailable
+            && (string?)issue.GetValueOrDefault(HealthTextCatalog.IssueArgumentKey) == "PKCS#11 module initialization failed.");
 
         var token = Assert.IsType<Dictionary<string, object>>(result.Data["token"]);
         Assert.Equal("NotQueried", token["state"]);
@@ -145,6 +150,9 @@ public sealed class WorkerTokenHealthCheckTests
         Assert.DoesNotContain("physical", result.Description, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("NotConfigured", result.Data["tokenStatus"]);
         Assert.False((bool)result.Data["tokenRegistered"]);
+        Assert.Equal(
+            HealthTextCatalog.TokenNotRegistered,
+            result.Data[HealthTextCatalog.DescriptionCodeKey]);
         var readiness = Assert.IsType<Dictionary<string, object>>(result.Data["signingReadiness"]);
         Assert.Equal("Blocked", readiness["state"]);
     }

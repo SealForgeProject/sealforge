@@ -9,6 +9,7 @@
 @using SealForge.Application.Dtos
 @using SealForge.Application.Interfaces
 @using SealForge.Web.Auth
+@using SealForge.Web.Localization
 @using SealForge.Web.Services
 @attribute [Authorize(Policy = AuthConstants.InteractiveAdminPolicy)]
 @inject HealthSnapshotService HealthSnapshotService
@@ -350,7 +351,7 @@
                                         <code>@warning.Code</code>
                                     </MudText>
                                     <MudText Typo="Typo.body2">
-                                        @warning.Message
+                                        @Localizer.LocalizeServiceMessage(warning.Message)
                                     </MudText>
                                     <MudText Typo="Typo.caption" Class="mud-text-secondary">
                                         @Localizer["AdminHealth.ReportedAt", DisplayTimeZone.Format(warning.Timestamp)]
@@ -691,7 +692,9 @@
     }
 
     private string GetDescription(HealthReportEntry? entry) =>
-        entry?.Description ?? Localizer["AdminHealth.ComponentDataUnavailable"].Value;
+        entry is null
+            ? Localizer["AdminHealth.ComponentDataUnavailable"].Value
+            : HealthTextCatalog.LocalizeDescription(Localizer, entry.Value);
 
     private static string GetNeutralCardClass() =>
         "sf-health-card sf-health-card--neutral sf-health-card--equal";
@@ -1550,7 +1553,8 @@
         details.Add(new(Localizer["AdminHealth.TimestampUrl"].Value, GetDataString(TokenEntry, "timestampUrl")));
         var timestampError = GetDataString(TokenEntry, "timestampError");
         if (!string.IsNullOrWhiteSpace(timestampError))
-            details.Add(new(Localizer["AdminHealth.TimestampError"].Value, timestampError));
+            details.Add(new(Localizer["AdminHealth.TimestampError"].Value,
+                Localizer.LocalizeServiceMessage(timestampError) ?? timestampError));
         details.Add(new(Localizer["AdminHealth.LockedKeyAccess"].Value, GetLockedKeyAccessValue(lockedInstances)));
         details.Add(new(Localizer["AdminHealth.LastChecked"].Value, GetTokenLastCheckedLabel()));
 
@@ -1589,7 +1593,7 @@
                     : string.IsNullOrWhiteSpace(module.FailureCode)
                         ? Localizer["Dashboard.Health.NotReported"].Value
                         : module.FailureCode,
-                loaded ? null : module.Reason));
+                loaded ? null : Localizer.LocalizeServiceMessage(module.Reason)));
         }
 
         var details = new List<DetailItem>

@@ -254,6 +254,70 @@ public static class ServiceMessageCatalog
         ["You cannot disable your own account."] = "AdminUsers.Service.CannotDisableSelf",
         ["You cannot revoke your own administrator role."] = "AdminUsers.Service.CannotRevokeOwnAdmin",
         ["Your own account would be deleted. Aborting."] = "AdminLdap.Service.DeleteOwnAccount",
+
+        // Health page descriptions, health warnings and worker-provided token
+        // reasons. Health checks keep emitting canonical English descriptions
+        // (used by the /health API); the admin UI localizes them here.
+        ["1 signing token key access instance is soft-locked and requires admin review for re-enablement."] = "AdminHealth.Warning.TokenSoftLockAdminReviewOne",
+        ["A different PKCS#11 token is attached and the registered token is not present. Attach only the registered token."] = "AdminHealth.Reason.TokenDifferent",
+        ["A required PKCS#11 module dependency is unavailable."] = "AdminHealth.Reason.ModuleDependencyMissing",
+        ["Active swap detected on the deployment host. Container swap is restricted via cgroup memory limits, but host swap may still page out process memory (including PIN plaintext) to disk under memory pressure."] = "AdminHealth.Warning.SwapDetected",
+        ["An enabled LDAP realm uses unencrypted transport. Bind credentials travel in clear text; switch the realm to LDAPS or StartTLS."] = "AdminHealth.Warning.LdapInsecureTransport",
+        ["Configured PKCS#11 module does not expose the required PKCS#11 entry point."] = "AdminHealth.Reason.ModuleEntryPointMissing",
+        ["Configured PKCS#11 module file cannot be read."] = "AdminHealth.Reason.ModuleFileUnreadable",
+        ["Configured PKCS#11 module file was not found."] = "AdminHealth.Reason.ModuleFileNotFound",
+        ["Configured PKCS#11 module is not a valid native library."] = "AdminHealth.Reason.ModuleInvalidBinary",
+        ["Debug-level artifact retention is enabled (artifacts.debug_retention). Artifacts are never cleaned up — review retention settings to mitigate storage and compliance risk."] = "AdminHealth.Warning.DebugRetentionEnabled",
+        ["Hardware token not detected. Ensure the device is connected and accessible to the PKCS#11 module."] = "AdminHealth.Warning.TokenNotDetected",
+        ["Jsign signing tool (jsign) is not found or not executable on the worker. Artifact signing is unavailable."] = "AdminHealth.Warning.JsignUnavailable",
+        ["Jsign signing tool is not available on the worker."] = "AdminHealth.Reason.JsignUnavailable",
+        ["Multiple PKCS#11 tokens report the registered serial and manufacturer. Remove the duplicate token."] = "AdminHealth.Reason.TokenDuplicate",
+        ["No initialized PKCS#11 token is present."] = "AdminHealth.Reason.TokenNotInitialized",
+        ["No PKCS#11 token is present in the configured module."] = "AdminHealth.Reason.TokenNotPresent",
+        ["One or more clients have no IP allowlist configured. Consider restricting their access by source IP."] = "AdminHealth.Warning.ApiClientIpAllowlistMissing",
+        ["One or more signing token key access instances are soft-locked."] = "AdminHealth.Reason.TokenSoftLocked",
+        ["PKCS#11 module architecture does not match worker architecture."] = "AdminHealth.Reason.ModuleArchitectureMismatch",
+        ["PKCS#11 module could not be loaded."] = "AdminHealth.Reason.ModuleLoadFailed",
+        ["PKCS#11 module initialization failed."] = "AdminHealth.Reason.ModuleInitializationFailed",
+        ["PKCS#11 module is missing, unloadable, or does not expose the expected interface. Key access via hardware token is unavailable."] = "AdminHealth.Warning.Pkcs11ModuleMissingUnloadable",
+        ["PKCS#11 module is unavailable. No OpenSC library was found in the worker image."] = "AdminHealth.Reason.ModuleUnavailableNoOpenSc",
+        ["PKCS#11 module is unavailable."] = "AdminHealth.Reason.ModuleUnavailable",
+        ["PKCS#11 module slot information could not be queried."] = "AdminHealth.Reason.ModuleSlotQueryFailed",
+        ["PKCS#11 module is unavailable. Enable the bundled OpenSC module or select a vendor module in Settings → PKCS#11 Modules."] = "AdminHealth.Reason.ModuleUnavailableDisabled",
+        ["PKCS#11 token is not initialized."] = "AdminHealth.Reason.TokenSlotNotInitialized",
+        ["PKCS#11 token information could not be queried."] = "AdminHealth.Reason.TokenQueryFailed",
+        ["PKCS#11 token requires PIN authentication for certificate metadata."] = "AdminHealth.Reason.TokenSlotPinAuthRequired",
+        ["PKCS#11 certificate metadata could not be queried."] = "AdminHealth.Reason.TokenSlotCertificateQueryFailed",
+        ["PKCS#11 certificate metadata could not be read."] = "AdminHealth.Reason.TokenSlotCertificateReadFailed",
+        ["PKCS#11 token state was not queried."] = "AdminHealth.Reason.TokenStateNotQueried",
+        ["PKCS#11 token status could not be queried."] = "AdminHealth.Warning.TokenStatusQueryFailed",
+        ["PIN required — persisted PIN key/blob could not be opened; re-enter it in the token review panel."] = "AdminHealth.Reason.PinRequiredPersisted",
+        ["PIN required — re-enter it in the token review panel. The worker has no usable encrypted PIN material."] = "AdminHealth.Warning.PinRequiredReentry",
+        ["PIN required — re-enter."] = "AdminHealth.Reason.PinReentryRequired",
+        ["PIN required — worker restarted with an ephemeral RSA key; re-enter it in the token review panel."] = "AdminHealth.Reason.PinRequiredRestart",
+        ["PIN re-entry required — persisted key/blob is unavailable."] = "AdminHealth.Reason.PinReentryPersistedUnavailable",
+        ["PIN re-entry required after worker restart — key persistence is disabled."] = "AdminHealth.Reason.PinReentryRestart",
+        ["PIN secret file permissions are too broad — tighten them to owner-only. The file must be readable only by the worker process owner."] = "AdminHealth.Warning.PinPermissionsTooBroad",
+        ["PIN secret file permissions are too broad."] = "AdminHealth.Reason.PinPermissionsTooBroad",
+        ["PIN secret provider is not configured or the secret file is inaccessible. Signing operations that require PIN will fail."] = "AdminHealth.Warning.PinSecretMissing",
+        ["PIN secret provider is not configured or the secret file is inaccessible."] = "AdminHealth.Reason.PinSecretMissing",
+        ["PIN stored (persist)."] = "AdminHealth.Reason.PinStoredPersist",
+        ["PIN stored for this worker session."] = "AdminHealth.Reason.PinStoredSession",
+        ["PIN zeroized — re-enter it in the token review panel."] = "AdminHealth.Reason.PinZeroizedReview",
+        ["PIN zeroized — re-enter required."] = "AdminHealth.Reason.PinZeroized",
+        ["Permission to load the PKCS#11 module was denied."] = "AdminHealth.Reason.ModulePermissionDenied",
+        ["Signing token configuration is incomplete."] = "AdminHealth.Warning.TokenNotConfigured",
+        ["Signing worker component metadata is unavailable."] = "AdminHealth.CheckDescription.TokenMetadataUnavailable",
+        ["Timed out after 5 seconds."] = "AdminHealth.Service.TimestampProbeTimeout",
+        ["Timestamp authority (TSA) is not configured. Set it in Admin → Tokens → Details; signing remains blocked without mandatory timestamping."] = "AdminHealth.Warning.TimestampNotConfigured",
+        ["Timestamp authority (TSA) is unreachable. Signed artifacts cannot be timestamped until it responds."] = "AdminHealth.Warning.TimestampUnavailable",
+        ["Timestamp authority is not configured. Configure it in Token Configuration before signing."] = "AdminHealth.Reason.TimestampNotConfigured",
+        ["Timestamp authority is unreachable."] = "AdminHealth.CheckDescription.TokenTsaUnreachable",
+        ["Token health provider is unavailable."] = "AdminHealth.Warning.TokenProviderUnavailable",
+        ["Unable to reach token status endpoint — hardware token health cannot be assessed."] = "AdminHealth.Warning.TokenStatusUnreachableDetail",
+        ["Verification tool is unavailable on the worker (neither osslsigncode nor dotnet verification is usable). Post-sign verification cannot be performed."] = "AdminHealth.Warning.VerificationUnavailable",
+        ["Verification tool is not available on the worker."] = "AdminHealth.Reason.VerificationUnavailable",
+        ["Worker token status returned an empty response body."] = "AdminHealth.Service.TokenStatusEmptyBody",
     };
 
     private static readonly Dictionary<string, string> OperationKeys = new(StringComparer.Ordinal)
@@ -305,6 +369,9 @@ public static class ServiceMessageCatalog
         RegexOptions.CultureInvariant);
     private static readonly Regex NupkgTotalLimit = new(
         @"^The NUPKG total limit must be between (?<min>\d+) and (?<max>\d+) MiB\.$",
+        RegexOptions.CultureInvariant);
+    private static readonly Regex SoftLockedInstances = new(
+        @"^(?<count>\d+) signing token key access instances are soft-locked and require admin review for re-enablement\.$",
         RegexOptions.CultureInvariant);
 
     /// <summary>Canonical English service message to SharedResource key.</summary>
@@ -366,6 +433,9 @@ public static class ServiceMessageCatalog
             return localizer["AdminPermissions.Service.NupkgPerFileLimitRange", match.Groups["min"].Value, match.Groups["max"].Value].Value;
         if ((match = NupkgTotalLimit.Match(message)).Success)
             return localizer["AdminPermissions.Service.NupkgTotalLimitRange", match.Groups["min"].Value, match.Groups["max"].Value].Value;
+
+        if ((match = SoftLockedInstances.Match(message)).Success)
+            return localizer["AdminHealth.Warning.TokenSoftLockAdminReviewMany", match.Groups["count"].Value].Value;
 
         return message;
     }

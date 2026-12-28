@@ -3872,6 +3872,75 @@
   <data name="AdminHealth.Check" xml:space="preserve">
     <value>Check</value>
   </data>
+  <data name="AdminHealth.CheckDescription.WorkerLivenessUnavailable" xml:space="preserve">
+    <value>Worker liveness information could not be read.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerLeasesExpired" xml:space="preserve">
+    <value>One or more worker leases have expired; worker may be unresponsive.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerIdle" xml:space="preserve">
+    <value>Worker queue is empty or worker is idle.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerActiveLeases" xml:space="preserve">
+    <value>Worker is running with active leases.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TrustBundleUnavailable" xml:space="preserve">
+    <value>Trust bundle is unavailable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TrustBundleAvailable" xml:space="preserve">
+    <value>Trust bundle is available ({0} CA(s)).</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenWorkerUnavailable" xml:space="preserve">
+    <value>Signing worker status is unavailable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenTsaUnreachableDetail" xml:space="preserve">
+    <value>Timestamp authority is unreachable: {0}</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenTsaUnreachable" xml:space="preserve">
+    <value>Timestamp authority is unreachable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenTsaNotConfigured" xml:space="preserve">
+    <value>Timestamp authority is not configured.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenToolsUnavailable" xml:space="preserve">
+    <value>Signing or verification tools are unavailable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenPinAttention" xml:space="preserve">
+    <value>Token PIN requires administrator attention.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenNotRegistered" xml:space="preserve">
+    <value>Token is not registered. Signing readiness remains blocked.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenNotAvailable" xml:space="preserve">
+    <value>Signing token is not available.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenNoPcscReader" xml:space="preserve">
+    <value>No PC/SC reader is visible to the signing worker. Check USB passthrough and whether the host pcscd service holds the reader.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenModuleUnavailable" xml:space="preserve">
+    <value>PKCS#11 module is missing or cannot be loaded.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenMetadataUnavailable" xml:space="preserve">
+    <value>Signing worker component metadata is unavailable.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenLockedInstances" xml:space="preserve">
+    <value>{0} token key access instance(s) are locked.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenChecksPassed" xml:space="preserve">
+    <value>All token health checks passed.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresHealthy" xml:space="preserve">
+    <value>PostgreSQL connection is healthy.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresDataVolumeHigh" xml:space="preserve">
+    <value>PostgreSQL data volume usage is at {0}% (threshold {1}%).</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresConnectionFailed" xml:space="preserve">
+    <value>PostgreSQL connection could not be established.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresCheckFailed" xml:space="preserve">
+    <value>PostgreSQL connection could not be checked.</value>
+  </data>
   <data name="AdminHealth.ComponentDataUnavailable" xml:space="preserve">
     <value>Component health data is unavailable.</value>
   </data>
@@ -4019,8 +4088,128 @@
   <data name="AdminHealth.ReachableReaders" xml:space="preserve">
     <value>Reachable ({0} readers)</value>
   </data>
+  <data name="AdminHealth.Reason.TokenSlotPinAuthRequired" xml:space="preserve">
+    <value>PKCS#11 token requires PIN authentication for certificate metadata.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSlotNotInitialized" xml:space="preserve">
+    <value>PKCS#11 token is not initialized.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSlotCertificateReadFailed" xml:space="preserve">
+    <value>PKCS#11 certificate metadata could not be read.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSlotCertificateQueryFailed" xml:space="preserve">
+    <value>PKCS#11 certificate metadata could not be queried.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleUnavailableDisabled" xml:space="preserve">
+    <value>PKCS#11 module is unavailable. Enable the bundled OpenSC module or select a vendor module in Settings → PKCS#11 Modules.</value>
+  </data>
+  <data name="AdminHealth.Reason.VerificationUnavailable" xml:space="preserve">
+    <value>Verification tool is not available on the worker.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenStateNotQueried" xml:space="preserve">
+    <value>PKCS#11 token state was not queried.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSoftLocked" xml:space="preserve">
+    <value>One or more signing token key access instances are soft-locked.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenQueryFailed" xml:space="preserve">
+    <value>PKCS#11 token information could not be queried.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenNotPresent" xml:space="preserve">
+    <value>No PKCS#11 token is present in the configured module.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenNotInitialized" xml:space="preserve">
+    <value>No initialized PKCS#11 token is present.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenDuplicate" xml:space="preserve">
+    <value>Multiple PKCS#11 tokens report the registered serial and manufacturer. Remove the duplicate token.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenDifferent" xml:space="preserve">
+    <value>A different PKCS#11 token is attached and the registered token is not present. Attach only the registered token.</value>
+  </data>
+  <data name="AdminHealth.Reason.TimestampNotConfigured" xml:space="preserve">
+    <value>Timestamp authority is not configured. Configure it in Token Configuration before signing.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinZeroizedReview" xml:space="preserve">
+    <value>PIN zeroized — re-enter it in the token review panel.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinZeroized" xml:space="preserve">
+    <value>PIN zeroized — re-enter required.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinStoredSession" xml:space="preserve">
+    <value>PIN stored for this worker session.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinStoredPersist" xml:space="preserve">
+    <value>PIN stored (persist).</value>
+  </data>
+  <data name="AdminHealth.Reason.PinSecretMissing" xml:space="preserve">
+    <value>PIN secret provider is not configured or the secret file is inaccessible.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinRequiredRestart" xml:space="preserve">
+    <value>PIN required — worker restarted with an ephemeral RSA key; re-enter it in the token review panel.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinRequiredPersisted" xml:space="preserve">
+    <value>PIN required — persisted PIN key/blob could not be opened; re-enter it in the token review panel.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinReentryRestart" xml:space="preserve">
+    <value>PIN re-entry required after worker restart — key persistence is disabled.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinReentryRequired" xml:space="preserve">
+    <value>PIN required — re-enter.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinReentryPersistedUnavailable" xml:space="preserve">
+    <value>PIN re-entry required — persisted key/blob is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinPermissionsTooBroad" xml:space="preserve">
+    <value>PIN secret file permissions are too broad.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleUnavailableNoOpenSc" xml:space="preserve">
+    <value>PKCS#11 module is unavailable. No OpenSC library was found in the worker image.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleUnavailable" xml:space="preserve">
+    <value>PKCS#11 module is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleSlotQueryFailed" xml:space="preserve">
+    <value>PKCS#11 module slot information could not be queried.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModulePermissionDenied" xml:space="preserve">
+    <value>Permission to load the PKCS#11 module was denied.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleLoadFailed" xml:space="preserve">
+    <value>PKCS#11 module could not be loaded.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleInvalidBinary" xml:space="preserve">
+    <value>Configured PKCS#11 module is not a valid native library.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleInitializationFailed" xml:space="preserve">
+    <value>PKCS#11 module initialization failed.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleFileUnreadable" xml:space="preserve">
+    <value>Configured PKCS#11 module file cannot be read.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleFileNotFound" xml:space="preserve">
+    <value>Configured PKCS#11 module file was not found.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleEntryPointMissing" xml:space="preserve">
+    <value>Configured PKCS#11 module does not expose the required PKCS#11 entry point.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleDependencyMissing" xml:space="preserve">
+    <value>A required PKCS#11 module dependency is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleArchitectureMismatch" xml:space="preserve">
+    <value>PKCS#11 module architecture does not match worker architecture.</value>
+  </data>
+  <data name="AdminHealth.Reason.JsignUnavailable" xml:space="preserve">
+    <value>Jsign signing tool is not available on the worker.</value>
+  </data>
   <data name="AdminHealth.ReportedAt" xml:space="preserve">
     <value>Reported: {0}</value>
+  </data>
+  <data name="AdminHealth.Service.TokenStatusEmptyBody" xml:space="preserve">
+    <value>Worker token status returned an empty response body.</value>
+  </data>
+  <data name="AdminHealth.Service.TimestampProbeTimeout" xml:space="preserve">
+    <value>Timed out after 5 seconds.</value>
   </data>
   <data name="AdminHealth.SeverityCritical" xml:space="preserve">
     <value>Critical</value>
@@ -4075,6 +4264,63 @@
   </data>
   <data name="AdminHealth.Verification" xml:space="preserve">
     <value>Verification</value>
+  </data>
+  <data name="AdminHealth.Warning.VerificationUnavailable" xml:space="preserve">
+    <value>Verification tool is unavailable on the worker (neither osslsigncode nor dotnet verification is usable). Post-sign verification cannot be performed.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenStatusUnreachableDetail" xml:space="preserve">
+    <value>Unable to reach token status endpoint — hardware token health cannot be assessed.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenStatusQueryFailed" xml:space="preserve">
+    <value>PKCS#11 token status could not be queried.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenSoftLockAdminReviewOne" xml:space="preserve">
+    <value>1 signing token key access instance is soft-locked and requires admin review for re-enablement.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenSoftLockAdminReviewMany" xml:space="preserve">
+    <value>{0} signing token key access instances are soft-locked and require admin review for re-enablement.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenProviderUnavailable" xml:space="preserve">
+    <value>Token health provider is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenNotDetected" xml:space="preserve">
+    <value>Hardware token not detected. Ensure the device is connected and accessible to the PKCS#11 module.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenNotConfigured" xml:space="preserve">
+    <value>Signing token configuration is incomplete.</value>
+  </data>
+  <data name="AdminHealth.Warning.TimestampUnavailable" xml:space="preserve">
+    <value>Timestamp authority (TSA) is unreachable. Signed artifacts cannot be timestamped until it responds.</value>
+  </data>
+  <data name="AdminHealth.Warning.TimestampNotConfigured" xml:space="preserve">
+    <value>Timestamp authority (TSA) is not configured. Set it in Admin → Tokens → Details; signing remains blocked without mandatory timestamping.</value>
+  </data>
+  <data name="AdminHealth.Warning.SwapDetected" xml:space="preserve">
+    <value>Active swap detected on the deployment host. Container swap is restricted via cgroup memory limits, but host swap may still page out process memory (including PIN plaintext) to disk under memory pressure.</value>
+  </data>
+  <data name="AdminHealth.Warning.Pkcs11ModuleMissingUnloadable" xml:space="preserve">
+    <value>PKCS#11 module is missing, unloadable, or does not expose the expected interface. Key access via hardware token is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Warning.PinSecretMissing" xml:space="preserve">
+    <value>PIN secret provider is not configured or the secret file is inaccessible. Signing operations that require PIN will fail.</value>
+  </data>
+  <data name="AdminHealth.Warning.PinRequiredReentry" xml:space="preserve">
+    <value>PIN required — re-enter it in the token review panel. The worker has no usable encrypted PIN material.</value>
+  </data>
+  <data name="AdminHealth.Warning.PinPermissionsTooBroad" xml:space="preserve">
+    <value>PIN secret file permissions are too broad — tighten them to owner-only. The file must be readable only by the worker process owner.</value>
+  </data>
+  <data name="AdminHealth.Warning.LdapInsecureTransport" xml:space="preserve">
+    <value>An enabled LDAP realm uses unencrypted transport. Bind credentials travel in clear text; switch the realm to LDAPS or StartTLS.</value>
+  </data>
+  <data name="AdminHealth.Warning.JsignUnavailable" xml:space="preserve">
+    <value>Jsign signing tool (jsign) is not found or not executable on the worker. Artifact signing is unavailable.</value>
+  </data>
+  <data name="AdminHealth.Warning.DebugRetentionEnabled" xml:space="preserve">
+    <value>Debug-level artifact retention is enabled (artifacts.debug_retention). Artifacts are never cleaned up — review retention settings to mitigate storage and compliance risk.</value>
+  </data>
+  <data name="AdminHealth.Warning.ApiClientIpAllowlistMissing" xml:space="preserve">
+    <value>One or more clients have no IP allowlist configured. Consider restricting their access by source IP.</value>
   </data>
   <data name="AdminHealth.WarningCountMany" xml:space="preserve">
     <value>{0} warnings</value>

@@ -3870,6 +3870,75 @@
   <data name="AdminHealth.Check" xml:space="preserve">
     <value>Kontrol</value>
   </data>
+  <data name="AdminHealth.CheckDescription.WorkerLivenessUnavailable" xml:space="preserve">
+    <value>Worker canlılık bilgisi okunamadı.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerLeasesExpired" xml:space="preserve">
+    <value>Bir veya daha fazla worker kiralamasının süresi doldu; worker yanıt vermiyor olabilir.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerIdle" xml:space="preserve">
+    <value>Worker kuyruğu boş veya worker boşta.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.WorkerActiveLeases" xml:space="preserve">
+    <value>Worker etkin kiralamalarla çalışıyor.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TrustBundleUnavailable" xml:space="preserve">
+    <value>Güven paketi kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TrustBundleAvailable" xml:space="preserve">
+    <value>Güven paketi kullanılabilir ({0} CA).</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenWorkerUnavailable" xml:space="preserve">
+    <value>İmzalama worker'ı durumu kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenTsaUnreachableDetail" xml:space="preserve">
+    <value>Zaman damgası otoritesine ulaşılamıyor: {0}</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenTsaUnreachable" xml:space="preserve">
+    <value>Zaman damgası otoritesine ulaşılamıyor.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenTsaNotConfigured" xml:space="preserve">
+    <value>Zaman damgası otoritesi yapılandırılmadı.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenToolsUnavailable" xml:space="preserve">
+    <value>İmzalama veya doğrulama araçları kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenPinAttention" xml:space="preserve">
+    <value>Token PIN'i yönetici ilgisi gerektiriyor.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenNotRegistered" xml:space="preserve">
+    <value>Token kayıtlı değil. İmzalama hazırlığı engellenmiş olarak kalır.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenNotAvailable" xml:space="preserve">
+    <value>İmzalama token'ı kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenNoPcscReader" xml:space="preserve">
+    <value>İmzalama worker'ına görünür bir PC/SC okuyucu yok. USB geçişini ve ana makinedeki pcscd hizmetinin okuyucuyu tutup tutmadığını denetleyin.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenModuleUnavailable" xml:space="preserve">
+    <value>PKCS#11 modülü eksik veya yüklenemiyor.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenMetadataUnavailable" xml:space="preserve">
+    <value>İmzalama worker'ı bileşen üst verileri kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenLockedInstances" xml:space="preserve">
+    <value>{0} token anahtar erişim örneği kilitli.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.TokenChecksPassed" xml:space="preserve">
+    <value>Tüm token durumu kontrolleri geçti.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresHealthy" xml:space="preserve">
+    <value>PostgreSQL bağlantısı sağlıklı.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresDataVolumeHigh" xml:space="preserve">
+    <value>PostgreSQL veri hacmi kullanımı %{0} düzeyinde (eşik %{1}).</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresConnectionFailed" xml:space="preserve">
+    <value>PostgreSQL bağlantısı kurulamadı.</value>
+  </data>
+  <data name="AdminHealth.CheckDescription.PostgresCheckFailed" xml:space="preserve">
+    <value>PostgreSQL bağlantısı kontrol edilemedi.</value>
+  </data>
   <data name="AdminHealth.ComponentDataUnavailable" xml:space="preserve">
     <value>Bileşen sağlık verileri kullanılamıyor.</value>
   </data>
@@ -4017,8 +4086,128 @@
   <data name="AdminHealth.ReachableReaders" xml:space="preserve">
     <value>Erişilebilir ({0} okuyucu)</value>
   </data>
+  <data name="AdminHealth.Reason.TokenSlotPinAuthRequired" xml:space="preserve">
+    <value>PKCS#11 token'ı sertifika üst verileri için PIN kimlik doğrulaması gerektiriyor.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSlotNotInitialized" xml:space="preserve">
+    <value>PKCS#11 token'ı başlatılmamış.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSlotCertificateReadFailed" xml:space="preserve">
+    <value>PKCS#11 sertifika üst verileri okunamadı.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSlotCertificateQueryFailed" xml:space="preserve">
+    <value>PKCS#11 sertifika üst verileri sorgulanamadı.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleUnavailableDisabled" xml:space="preserve">
+    <value>PKCS#11 modülü kullanılamıyor. Paketlenmiş OpenSC modülünü etkinleştirin veya Ayarlar → PKCS#11 Modülleri bölümünde bir satıcı modülü seçin.</value>
+  </data>
+  <data name="AdminHealth.Reason.VerificationUnavailable" xml:space="preserve">
+    <value>Doğrulama aracı worker'da kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenStateNotQueried" xml:space="preserve">
+    <value>PKCS#11 token durumu sorgulanmadı.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenSoftLocked" xml:space="preserve">
+    <value>Bir veya daha fazla imzalama token'ı anahtar erişim örneği yazılımsal olarak kilitli.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenQueryFailed" xml:space="preserve">
+    <value>PKCS#11 token bilgileri sorgulanamadı.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenNotPresent" xml:space="preserve">
+    <value>Yapılandırılan modülde PKCS#11 token'ı yok.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenNotInitialized" xml:space="preserve">
+    <value>Başlatılmış PKCS#11 token'ı yok.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenDuplicate" xml:space="preserve">
+    <value>Birden fazla PKCS#11 token'ı kayıtlı seri numarasını ve üreticiyi bildiriyor. Yinelenen token'ı çıkarın.</value>
+  </data>
+  <data name="AdminHealth.Reason.TokenDifferent" xml:space="preserve">
+    <value>Farklı bir PKCS#11 token'ı takılı ve kayıtlı token yok. Yalnızca kayıtlı token'ı takın.</value>
+  </data>
+  <data name="AdminHealth.Reason.TimestampNotConfigured" xml:space="preserve">
+    <value>Zaman damgası otoritesi yapılandırılmadı. İmzalamadan önce Token Ayrıntıları bölümünde yapılandırın.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinZeroizedReview" xml:space="preserve">
+    <value>PIN sıfırlandı — token inceleme panelinde yeniden girin.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinZeroized" xml:space="preserve">
+    <value>PIN sıfırlandı — yeniden giriş gerekli.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinStoredSession" xml:space="preserve">
+    <value>PIN bu worker oturumu için kaydedildi.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinStoredPersist" xml:space="preserve">
+    <value>PIN kaydedildi (kalıcı).</value>
+  </data>
+  <data name="AdminHealth.Reason.PinSecretMissing" xml:space="preserve">
+    <value>PIN gizli sağlayıcısı yapılandırılmamış veya gizli dosyaya erişilemiyor.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinRequiredRestart" xml:space="preserve">
+    <value>PIN gerekli — worker geçici bir RSA anahtarıyla yeniden başladı; token inceleme panelinde yeniden girin.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinRequiredPersisted" xml:space="preserve">
+    <value>PIN gerekli — kalıcı PIN anahtarı/blobu açılamadı; token inceleme panelinde yeniden girin.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinReentryRestart" xml:space="preserve">
+    <value>Worker yeniden başladıktan sonra PIN'in yeniden girilmesi gerekli — anahtar kalıcılığı devre dışı.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinReentryRequired" xml:space="preserve">
+    <value>PIN gerekli — yeniden girin.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinReentryPersistedUnavailable" xml:space="preserve">
+    <value>PIN'in yeniden girilmesi gerekli — kalıcı anahtar/blob kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.Reason.PinPermissionsTooBroad" xml:space="preserve">
+    <value>PIN gizli dosyasının izinleri çok geniş.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleUnavailableNoOpenSc" xml:space="preserve">
+    <value>PKCS#11 modülü kullanılamıyor. Worker imajında OpenSC kitaplığı bulunamadı.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleUnavailable" xml:space="preserve">
+    <value>PKCS#11 modülü kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleSlotQueryFailed" xml:space="preserve">
+    <value>PKCS#11 modülü yuva bilgileri sorgulanamadı.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModulePermissionDenied" xml:space="preserve">
+    <value>PKCS#11 modülünü yükleme izni reddedildi.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleLoadFailed" xml:space="preserve">
+    <value>PKCS#11 modülü yüklenemedi.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleInvalidBinary" xml:space="preserve">
+    <value>Yapılandırılan PKCS#11 modülü geçerli bir yerel kitaplık değil.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleInitializationFailed" xml:space="preserve">
+    <value>PKCS#11 modülü başlatılamadı.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleFileUnreadable" xml:space="preserve">
+    <value>Yapılandırılan PKCS#11 modül dosyası okunamıyor.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleFileNotFound" xml:space="preserve">
+    <value>Yapılandırılan PKCS#11 modül dosyası bulunamadı.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleEntryPointMissing" xml:space="preserve">
+    <value>Yapılandırılan PKCS#11 modülü gerekli PKCS#11 giriş noktasını sunmuyor.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleDependencyMissing" xml:space="preserve">
+    <value>Gerekli bir PKCS#11 modülü bağımlılığı kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.Reason.ModuleArchitectureMismatch" xml:space="preserve">
+    <value>PKCS#11 modülü mimarisi worker mimarisiyle uyuşmuyor.</value>
+  </data>
+  <data name="AdminHealth.Reason.JsignUnavailable" xml:space="preserve">
+    <value>Jsign imzalama aracı worker'da kullanılamıyor.</value>
+  </data>
   <data name="AdminHealth.ReportedAt" xml:space="preserve">
     <value>Bildirildi: {0}</value>
+  </data>
+  <data name="AdminHealth.Service.TokenStatusEmptyBody" xml:space="preserve">
+    <value>Worker token durumu boş yanıt gövdesi döndürdü.</value>
+  </data>
+  <data name="AdminHealth.Service.TimestampProbeTimeout" xml:space="preserve">
+    <value>5 saniye sonra zaman aşımına uğradı.</value>
   </data>
   <data name="AdminHealth.SeverityCritical" xml:space="preserve">
     <value>Kritik</value>
@@ -4073,6 +4262,63 @@
   </data>
   <data name="AdminHealth.Verification" xml:space="preserve">
     <value>Doğrulama</value>
+  </data>
+  <data name="AdminHealth.Warning.VerificationUnavailable" xml:space="preserve">
+    <value>Doğrulama aracı worker'da kullanılamıyor (osslsigncode ve dotnet doğrulaması kullanılamıyor). İmza sonrası doğrulama yapılamıyor.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenStatusUnreachableDetail" xml:space="preserve">
+    <value>Token durum uç noktasına ulaşılamadı — donanım token'ı durumu değerlendirilemiyor.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenStatusQueryFailed" xml:space="preserve">
+    <value>PKCS#11 token durumu sorgulanamadı.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenSoftLockAdminReviewOne" xml:space="preserve">
+    <value>1 imzalama token'ı anahtar erişim örneği yazılımsal olarak kilitli ve yeniden etkinleştirme için yönetici incelemesi gerekiyor.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenSoftLockAdminReviewMany" xml:space="preserve">
+    <value>{0} imzalama token'ı anahtar erişim örneği yazılımsal olarak kilitli ve yeniden etkinleştirme için yönetici incelemesi gerekiyor.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenProviderUnavailable" xml:space="preserve">
+    <value>Token durumu sağlayıcısı kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenNotDetected" xml:space="preserve">
+    <value>Donanım token'ı algılanmadı. Aygıtın bağlı olduğundan ve PKCS#11 modülüne erişilebildiğinden emin olun.</value>
+  </data>
+  <data name="AdminHealth.Warning.TokenNotConfigured" xml:space="preserve">
+    <value>İmzalama token'ı yapılandırması tamamlanmamış.</value>
+  </data>
+  <data name="AdminHealth.Warning.TimestampUnavailable" xml:space="preserve">
+    <value>Zaman damgası otoritesine (TSA) ulaşılamıyor. Yanıt verene kadar imzalı artefaktlara zaman damgası eklenemiyor.</value>
+  </data>
+  <data name="AdminHealth.Warning.TimestampNotConfigured" xml:space="preserve">
+    <value>Zaman damgası otoritesi (TSA) yapılandırılmadı. Yönetici → Tokenlar → Ayrıntılar bölümünde ayarlayın; zorunlu zaman damgalama olmadan imzalama engellenmiş kalır.</value>
+  </data>
+  <data name="AdminHealth.Warning.SwapDetected" xml:space="preserve">
+    <value>Dağıtım ana makinesinde etkin takas alanı (swap) algılandı. Kapsayıcı takası cgroup bellek sınırlarıyla kısıtlanır, ancak ana makine takası bellek baskısı altında süreç belleğini (PIN açık metni dahil) diske sayfalayabilir.</value>
+  </data>
+  <data name="AdminHealth.Warning.Pkcs11ModuleMissingUnloadable" xml:space="preserve">
+    <value>PKCS#11 modülü eksik, yüklenemiyor veya beklenen arayüzü sunmuyor. Donanım token'ı üzerinden anahtar erişimi kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.Warning.PinSecretMissing" xml:space="preserve">
+    <value>PIN gizli sağlayıcısı yapılandırılmamış veya gizli dosyaya erişilemiyor. PIN gerektiren imzalama işlemleri başarısız olur.</value>
+  </data>
+  <data name="AdminHealth.Warning.PinRequiredReentry" xml:space="preserve">
+    <value>PIN gerekli — token inceleme panelinde yeniden girin. Worker'da kullanılabilir şifreli PIN malzemesi yok.</value>
+  </data>
+  <data name="AdminHealth.Warning.PinPermissionsTooBroad" xml:space="preserve">
+    <value>PIN gizli dosyasının izinleri çok geniş — yalnızca sahibi okuyacak şekilde daraltın. Dosya yalnızca worker sürecinin sahibi tarafından okunabilir olmalıdır.</value>
+  </data>
+  <data name="AdminHealth.Warning.LdapInsecureTransport" xml:space="preserve">
+    <value>Etkin bir LDAP bölgesi şifresiz aktarım kullanıyor. Bağlama kimlik bilgileri açık metin olarak taşınır; bölgeyi LDAPS veya StartTLS olarak değiştirin.</value>
+  </data>
+  <data name="AdminHealth.Warning.JsignUnavailable" xml:space="preserve">
+    <value>Jsign imzalama aracı (jsign) worker'da bulunamadı veya çalıştırılabilir değil. Artefakt imzalama kullanılamıyor.</value>
+  </data>
+  <data name="AdminHealth.Warning.DebugRetentionEnabled" xml:space="preserve">
+    <value>Hata ayıklama düzeyinde artefakt saklama etkin (artifacts.debug_retention). Artefaktlar asla temizlenmez — depolama ve uyumluluk riskini azaltmak için saklama ayarlarını gözden geçirin.</value>
+  </data>
+  <data name="AdminHealth.Warning.ApiClientIpAllowlistMissing" xml:space="preserve">
+    <value>Bir veya daha fazla istemcinin IP izin listesi yapılandırılmamış. Erişimlerini kaynak IP ile kısıtlamayı düşünün.</value>
   </data>
   <data name="AdminHealth.WarningCountMany" xml:space="preserve">
     <value>{0} uyarı</value>
