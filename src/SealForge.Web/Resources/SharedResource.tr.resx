@@ -1135,7 +1135,7 @@
     <value>Hatalar</value>
   </data>
   <data name="ApiDocs.Reference" xml:space="preserve">
-    <value>İşletimle ilgili tüm ayrıntılar için depodaki {0} dosyasına bakın.</value>
+    <value>İşletimle ilgili tüm ayrıntılar için GitHub'daki {0} dosyasına bakın.</value>
   </data>
   <data name="ApiDocs.Flow" xml:space="preserve">
     <value>Entegrasyon akışı</value>
@@ -1255,13 +1255,13 @@
     <value>salt okunur</value>
   </data>
   <data name="ApiDocs.CancelIntro" xml:space="preserve">
-    <value>{0} kapsamı gerekir. İşi yalnızca gönderen API istemcisi, iş bir işleyici tarafından devralınmadan önce iptal edebilir.</value>
+    <value>İşi yalnızca gönderen API istemcisi, iş bir işleyici tarafından devralınmadan önce iptal edebilir.</value>
   </data>
   <data name="ApiDocs.CancelId" xml:space="preserve">
     <value>İptal edilecek imzalama işi.</value>
   </data>
   <data name="ApiDocs.NoBody" xml:space="preserve">
-    <value>istek gövdesi yok</value>
+    <value>İstek gövdesi yok</value>
   </data>
   <data name="ApiDocs.DownloadTitle" xml:space="preserve">
     <value>İmzalı dosyayı indir</value>
@@ -1292,9 +1292,6 @@
   </data>
   <data name="ApiDocs.DetailedRequest" xml:space="preserve">
     <value>Ayrıntılı istek (API anahtarı)</value>
-  </data>
-  <data name="ApiDocs.HealthScope" xml:space="preserve">
-    <value>İstemcinin API anahtarında {0} kapsamı gerekir.</value>
   </data>
   <data name="ApiDocs.DetailedResponse" xml:space="preserve">
     <value>Ayrıntılı yanıt</value>
@@ -1361,9 +1358,6 @@
   </data>
   <data name="ApiDocs.ErrorBody" xml:space="preserve">
     <value>Standart hata gövdesi</value>
-  </data>
-  <data name="ApiDocs.ForbiddenBody" xml:space="preserve">
-    <value>{0} yanıtları da bu standart JSON gövdesini kullanır.</value>
   </data>
   <data name="Common.RowsPerPage" xml:space="preserve">
     <value>Sayfa başına satır:</value>
@@ -4434,12 +4428,6 @@
   <data name="AdminPermissions.Reset" xml:space="preserve">
     <value>Sıfırla</value>
   </data>
-  <data name="ApiDocs.LimitsNote" xml:space="preserve">
-    <value>İstek sınırı: API istemcisi başına 60 saniyelik pencerede 100 istek/dk. Yönetici → İstemciler'deki istemci özel değeri geçerlidir.</value>
-  </data>
-  <data name="ApiDocs.IdempotencyDescription" xml:space="preserve">
-    <value>İsteğe bağlı Idempotency-Key: yalnızca aynı tekrarlar için her artefakt/derlemede tırnak içinde küçük harfli tek UUID. Tekrar → 200 (Idempotency-Replayed: true); değişen içerik → 422; işlemde → 409 (Retry-After). Otomatik tekrar öncesi GET /api/v1/signing-permissions yanıtında SealForge-Job-Idempotency: v1 başlığını zorunlu tutun; anahtarlar asla günlüğe yazılmaz.</value>
-  </data>
   <data name="ApiDocs.OutputDigestNote" xml:space="preserve">
     <value>outputSha256 yalnızca sahibi olunan ve kayıtlı özeti geçerli bir ReadyForDownload işinde döner. İndirme izni vermez; gönderim, iptal ve tekrar yanıtlarında bulunmaz.</value>
   </data>
@@ -5178,5 +5166,29 @@
   </data>
   <data name="Common.ServiceHttpError" xml:space="preserve">
     <value>{0}: HTTP {1} {2}.</value>
+  </data>
+  <data name="ApiDocs.RequiresScope" xml:space="preserve">
+    <value>İstemcinin API anahtarında {0} kapsamı gerekir.</value>
+  </data>
+  <data name="ApiDocs.Replay" xml:space="preserve">
+    <value>Tekrar</value>
+  </data>
+  <data name="ApiDocs.Conflict" xml:space="preserve">
+    <value>Çakışma</value>
+  </data>
+  <data name="ApiDocs.ConflictCause" xml:space="preserve">
+    <value>İş durumu çakışması veya aynı Idempotency-Key ile gönderim hâlâ sürüyor.</value>
+  </data>
+  <data name="ApiDocs.Unprocessable" xml:space="preserve">
+    <value>İşlenemeyen varlık</value>
+  </data>
+  <data name="ApiDocs.UnprocessableCause" xml:space="preserve">
+    <value>Idempotency-Key farklı bir içerikle yeniden kullanıldı.</value>
+  </data>
+  <data name="ApiDocs.TooMany" xml:space="preserve">
+    <value>Çok fazla istek</value>
+  </data>
+  <data name="ApiDocs.TooManyCause" xml:space="preserve">
+    <value>API trafik sınırı aşıldı; Retry-After değerine uyun.</value>
   </data>
 </root>

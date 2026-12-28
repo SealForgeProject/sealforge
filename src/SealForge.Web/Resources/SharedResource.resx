@@ -1135,7 +1135,7 @@
     <value>Errors</value>
   </data>
   <data name="ApiDocs.Reference" xml:space="preserve">
-    <value>Need the full operational reference? See {0} in the repository.</value>
+    <value>Need the full operational reference? See {0} on GitHub.</value>
   </data>
   <data name="ApiDocs.Flow" xml:space="preserve">
     <value>Integration flow</value>
@@ -1257,13 +1257,13 @@
     <value>read-only</value>
   </data>
   <data name="ApiDocs.CancelIntro" xml:space="preserve">
-    <value>Requires the {0} scope. Only the submitting API client can cancel a job before a worker lease is acquired.</value>
+    <value>Only the submitting API client can cancel a job before a worker lease is acquired.</value>
   </data>
   <data name="ApiDocs.CancelId" xml:space="preserve">
     <value>The signing job to cancel.</value>
   </data>
   <data name="ApiDocs.NoBody" xml:space="preserve">
-    <value>no request body</value>
+    <value>No request body</value>
   </data>
   <data name="ApiDocs.DownloadTitle" xml:space="preserve">
     <value>Download signed artifact</value>
@@ -1294,9 +1294,6 @@
   </data>
   <data name="ApiDocs.DetailedRequest" xml:space="preserve">
     <value>Detailed request (API key)</value>
-  </data>
-  <data name="ApiDocs.HealthScope" xml:space="preserve">
-    <value>Requires {0} scope on the client's API key.</value>
   </data>
   <data name="ApiDocs.DetailedResponse" xml:space="preserve">
     <value>Detailed response</value>
@@ -1363,9 +1360,6 @@
   </data>
   <data name="ApiDocs.ErrorBody" xml:space="preserve">
     <value>Standard error body</value>
-  </data>
-  <data name="ApiDocs.ForbiddenBody" xml:space="preserve">
-    <value>{0} responses also use this standard JSON body.</value>
   </data>
   <data name="Common.RowsPerPage" xml:space="preserve">
     <value>Rows per page:</value>
@@ -4436,12 +4430,6 @@
   <data name="AdminPermissions.Reset" xml:space="preserve">
     <value>Reset</value>
   </data>
-  <data name="ApiDocs.LimitsNote" xml:space="preserve">
-    <value>Rate limit: 100 requests/minute per API client in a 60-second window. A client override in Admin → Clients takes precedence.</value>
-  </data>
-  <data name="ApiDocs.IdempotencyDescription" xml:space="preserve">
-    <value>Optional Idempotency-Key: one quoted lowercase UUID per artifact/build, for identical retries only. Replay → 200 (Idempotency-Replayed: true); changed payload → 422; in progress → 409 (Retry-After). Require SealForge-Job-Idempotency: v1 on GET /api/v1/signing-permissions before automatic retries; keys are never logged.</value>
-  </data>
   <data name="ApiDocs.OutputDigestNote" xml:space="preserve">
     <value>outputSha256 is returned only for an owned ReadyForDownload job with a valid recorded digest. It never grants download permission and is omitted from submit, cancel, and replay responses.</value>
   </data>
@@ -5180,5 +5168,29 @@
   </data>
   <data name="Common.ServiceHttpError" xml:space="preserve">
     <value>{0}: HTTP {1} {2}.</value>
+  </data>
+  <data name="ApiDocs.RequiresScope" xml:space="preserve">
+    <value>Requires the {0} scope on the client's API key.</value>
+  </data>
+  <data name="ApiDocs.Replay" xml:space="preserve">
+    <value>Replay</value>
+  </data>
+  <data name="ApiDocs.Conflict" xml:space="preserve">
+    <value>Conflict</value>
+  </data>
+  <data name="ApiDocs.ConflictCause" xml:space="preserve">
+    <value>Job state conflict, or a keyed submission with the same Idempotency-Key is still in progress.</value>
+  </data>
+  <data name="ApiDocs.Unprocessable" xml:space="preserve">
+    <value>Unprocessable Entity</value>
+  </data>
+  <data name="ApiDocs.UnprocessableCause" xml:space="preserve">
+    <value>Idempotency-Key was reused with a different payload.</value>
+  </data>
+  <data name="ApiDocs.TooMany" xml:space="preserve">
+    <value>Too Many Requests</value>
+  </data>
+  <data name="ApiDocs.TooManyCause" xml:space="preserve">
+    <value>API traffic limit exceeded; honor Retry-After.</value>
   </data>
 </root>
