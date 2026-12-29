@@ -1,6 +1,6 @@
 # SealForge v1.1.1 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-b81ef832e9be268ee5dde6662de039c3abab22b69df8c8f3b4d2189b2b4f5b82  0640  a  sealforge-v1.1.1.tar.gz
+745c3c44ac161f2aee5ee5f809e4347c4eea411b5f5a816d4674d8fc5575f60f  0640  a  sealforge-v1.1.1.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -281,7 +281,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 0caae58d36e9536f7c83686f53e4474fa5e6173cc96af5c4449fc93e79c8bb9a  0640  f  src/SealForge.Web/Components/Layout/LanguageSwitcher.razor.css
 adb43c6eb97da89dd380541352ae35d82f9c608aa1ef28c246516dc4d5a64dae  0640  f  src/SealForge.Web/Components/Layout/MainLayout.razor
 88500bbf8f17ba658adc9a90d36dedcbaae81c1f99940a6dcd3f26a0a9291213  0640  f  src/SealForge.Web/Components/Layout/MainLayout.razor.css
-04485c4e57d6b76ffccb84862958e3737a341605a500bb2eda24e03b2b598ef7  0640  f  src/SealForge.Web/Components/Layout/NavMenu.razor
+84e027f6c0cd37b78ea4d193a1ee980ec37a6e6d646bf163d20c350038ece1b9  0640  f  src/SealForge.Web/Components/Layout/NavMenu.razor
 a493035d026138e9b2a69a3e6d7bccf7c82672800c1340401c2ab0f6f6a6699e  0640  f  src/SealForge.Web/Components/Layout/NavMenu.razor.css
 b4c13b1a0c01fc0f5890947ac3eade77f58eaa984bee8c922bf079e036594205  0640  f  src/SealForge.Web/Components/Layout/PublicLayout.razor
 69c1b260c6135fac7e5db464e7e81ed242bf1cd86bccc7d3f1df92f01523ce39  0640  f  src/SealForge.Web/Components/Layout/ReconnectModal.razor
@@ -376,8 +376,8 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 db90d4196b00e49a0981856465328525b942884461ae9e6c5ba381e276abf67e  0640  f  src/SealForge.Web/Properties/launchSettings.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Resources
 32727fc9ba3cd3b0451d1c11c6767643b5af084bbf26f19e6fed47c251aa0c59  0640  f  src/SealForge.Web/Resources/SharedResource.cs
-b0c1e692c31d30c52fc4d3d4fdd4e9acb53a48273f9e94086e0ab91b50cc95ec  0640  f  src/SealForge.Web/Resources/SharedResource.resx
-0827eb452d91598d06f46675a55fac951f35406435f7f18d5ee2bfb442e3cf65  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
+2b5036540b17975e44e560c2bacba2342af6f6dfee0702748b2ee33139e50098  0640  f  src/SealForge.Web/Resources/SharedResource.resx
+193f92aa46cd37f1f2c7e5550c1b6e2626cbf4a19503a7e13d4f8cd88a4ba0fd  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
 4330c214c39a6619d77b42c678c3d007bdd87deb27a38401794e13ead5576e42  0640  f  src/SealForge.Web/SealForge.Web.csproj
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Security
 8972d575d9564b438131cb65861d58473d524d05da1cb9cc5f3ab3e05dd9f976  0640  f  src/SealForge.Web/Security/ClientRequestBinding.cs
@@ -444,8 +444,8 @@ d310f3a060ee57dc79295a0022cc164551875fd34993b6196dd08864dde2607d  0640  f  src/S
 6fd654331b0897b59527403af4e26a713bfa768423aae1b9cb222f6eb3560ee4  0640  f  src/SealForge.Web/appsettings.Development.json
 27d60e4a3bb66849ba072c81fa9d46cde083b076b538fd64f67ec09bceba1648  0640  f  src/SealForge.Web/appsettings.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/wwwroot
-df479694645dcc8b197f56e5f95e508e173345674ffc5ba099035cf7c557f0ef  0640  f  src/SealForge.Web/wwwroot/app.css
-e0604a2ebbcaac75a5e9d43dca0d40ba8525e83416418df9f284a56c41012fa0  0640  f  src/SealForge.Web/wwwroot/app.js
+ba5e67f8d66ff77465e2f0c7e343eff7ff0393c2575118d54b0128d31f22601b  0640  f  src/SealForge.Web/wwwroot/app.css
+589111d8dcb8b82a09f0db2ad8f7b37e7e72122cff22cf803722f09ace06d856  0640  f  src/SealForge.Web/wwwroot/app.js
 1b131cb4e1caf8ca4536c96d8ca7e3515511b15dd670d3279aa2d1e304573a20  0640  f  src/SealForge.Web/wwwroot/apple-touch-icon.png
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/wwwroot/brand
 7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da  0640  f  src/SealForge.Web/wwwroot/brand/FONT-LICENSE-IBM-PLEX-MONO.txt
@@ -674,7 +674,7 @@ f51da183bac7737070ca06d6477bbf7268b6a28f08eda28c4be0b31e56824af6  0640  f  tests
 7ed4af9b71002935860f3a4d4d90c23f44fbba6871827f3406037ce4bd5505db  0640  f  tests/SealForge.Tests/TrustedProxyConfigurationTests.cs
 c2513b0a0b95730ff42dcfda029afddcf9ff73348849c90b0927ef531292edfd  0640  f  tests/SealForge.Tests/UiCultureMiddlewareTests.cs
 3b36bcc2383c7319edbb367c37a460e18ad55e0ecd9dc55041149c7301fefe1a  0640  f  tests/SealForge.Tests/UiHeaderAndCreateFormTests.cs
-339b793581cf9f49b88aa87aaa7a68e09992cfa12a3fef95a65b597e50f881aa  0640  f  tests/SealForge.Tests/UiLayoutSeparationTests.cs
+6b71b2010be73d1f98d7ee2d4831e2710e1ae3b4f15ba1f9ae3f5dacff22d382  0640  f  tests/SealForge.Tests/UiLayoutSeparationTests.cs
 a7c989a4c4c5dfce07ade89e2d886aae2f720003ced0ac764fc21218075dd6b4  0640  f  tests/SealForge.Tests/UiRenderTestHelpers.cs
 843b016f60f428717b394e6d2befe6d0b2f5fe33921b68f165cef0dfdac46c4a  0640  f  tests/SealForge.Tests/UiTestDoubles.cs
 b32b89224e3083f4aa0ec5ad06de0087430c613bf35cf84f38d9ea998d4c2dca  0640  f  tests/SealForge.Tests/UnixFactAttribute.cs
