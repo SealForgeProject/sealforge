@@ -1,6 +1,6 @@
 # SealForge v1.1.1 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-9ab212c949521ee1552e18407e18d0bc6042db689ea019195f20496f8fc4ec2c  0640  a  sealforge-v1.1.1.tar.gz
+b299e13905676a72696703ee3d5df40ac6050e9f04e884f86a19c904f8b0247d  0640  a  sealforge-v1.1.1.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -295,7 +295,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 e6191e6d28fa0f2f5f28f4ce30d3ee2cbdea1b55b7c990e9c9104069526a5e05  0640  f  src/SealForge.Web/Components/Pages/AccessDenied.razor
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Components/Pages/Admin
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Components/Pages/Admin/ApiClients
-041d8f05888ba0be677adb6347fd196d0669b5c429e2dcc1579a06c69ef57eee  0640  f  src/SealForge.Web/Components/Pages/Admin/ApiClients/Index.razor
+dcd9ace65e44938c30692e44acf8b02c2d85ee1a62a67fe55422bcea8da77ca5  0640  f  src/SealForge.Web/Components/Pages/Admin/ApiClients/Index.razor
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Components/Pages/Admin/Audit
 c3c43caff4ceac3f5441b2f0bc5c64cb6eecbd8d4794611723d3410fea028b92  0640  f  src/SealForge.Web/Components/Pages/Admin/Audit/Index.razor
 e632d1f2be05912dcc255217cc9ee073a85528fa2cd9a90ef19262d77da1cb02  0640  f  src/SealForge.Web/Components/Pages/Admin/HardwareTokenStatusCard.razor
@@ -332,7 +332,7 @@ beb6d36f81953cd8151f91aaab6e2f94a63dc277fc4c821ab8fce91672293367  0640  f  src/S
 0da26b918eaf4d1372e0b1cd562a633c2fe141f38a73b395ffb5c93536bf909f  0640  f  src/SealForge.Web/Components/Pages/Home.razor
 f2d4bd8e95ac6ac2e7b932590fd99606325e33e0e8bcb1c241b04fd41e56b3cd  0640  f  src/SealForge.Web/Components/Pages/Jobs.razor
 12e016e80c8aaa6b6066ff90cd1b9648ec602e795b70121b45d5d68b740dbc43  0640  f  src/SealForge.Web/Components/Pages/Jobs.razor.css
-6ed0eb52930938b15abd1aa083615ad4df96d06abaaf3df759bcf20435651921  0640  f  src/SealForge.Web/Components/Pages/Login.razor
+55c356cef741b8edbc0ca6686c8a96e5aa331b16c87c29a748ab58bcbf703075  0640  f  src/SealForge.Web/Components/Pages/Login.razor
 062d71caa0af2ef40f065c323aa3546985a24cc116c2d5f310b153816b7858e2  0640  f  src/SealForge.Web/Components/Pages/MfaReenroll.razor
 f68d79b564dc7896c2e7b5c26a36641aef05d1c9a89c0b3c1d68291736193563  0640  f  src/SealForge.Web/Components/Pages/Notifications.razor
 e984b4fbf0e8ec6b3c34429a4f7f6c72d6c40c195d480e8b391339c5d7ebbd14  0640  f  src/SealForge.Web/Components/Pages/PasswordReset.razor
@@ -376,8 +376,8 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 db90d4196b00e49a0981856465328525b942884461ae9e6c5ba381e276abf67e  0640  f  src/SealForge.Web/Properties/launchSettings.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Resources
 32727fc9ba3cd3b0451d1c11c6767643b5af084bbf26f19e6fed47c251aa0c59  0640  f  src/SealForge.Web/Resources/SharedResource.cs
-20cfa5c4489bdbe53393a2b7d40d695d99a88b77e3ca9e84fed1c36aaba10571  0640  f  src/SealForge.Web/Resources/SharedResource.resx
-def4bb365f799c6f0812387806f55f20ce5754f5d35586b78e892ffd2869ed6a  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
+6ed9db32f820540cf6f7aea06bc50314c7afda8a8615273f1cffb407d017d0bd  0640  f  src/SealForge.Web/Resources/SharedResource.resx
+038396b292535648363f8d02e9e55ccf372df9797dbcc08bf6d89f520a874850  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
 4330c214c39a6619d77b42c678c3d007bdd87deb27a38401794e13ead5576e42  0640  f  src/SealForge.Web/SealForge.Web.csproj
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Security
 8972d575d9564b438131cb65861d58473d524d05da1cb9cc5f3ab3e05dd9f976  0640  f  src/SealForge.Web/Security/ClientRequestBinding.cs
