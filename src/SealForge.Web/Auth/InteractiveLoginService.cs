@@ -917,7 +917,7 @@ public class InteractiveLoginService
     public PasskeyAssertionResult AssertPasskey(string credentialId)
     {
         // Fail closed — no passkey support in V1
-        return new PasskeyAssertionResult(false, "Passkey/FIDO2 login is not supported in V1.0.0");
+        return new PasskeyAssertionResult(false, "Passkey/FIDO2 login is not supported in this release");
     }
 
     /// <summary>

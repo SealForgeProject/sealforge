@@ -110,7 +110,7 @@ public static class ServiceMessageCatalog
         ["Only live LDAP realms can be enabled or disabled."] = "AdminLdap.Service.OnlyLiveLdapToggle",
         ["Only live LDAP realms can be updated."] = "AdminLdap.Service.OnlyLiveLdapUpdatable",
         ["Owner could not be assigned. Select an enabled owner and try again."] = "AdminClients.OwnerAssignFailed",
-        ["Passkey/FIDO2 login is not supported in V1.0.0"] = "Login.Service.PasskeyUnsupported",
+        ["Passkey/FIDO2 login is not supported in this release"] = "Login.Service.PasskeyUnsupported",
         ["Password changes are available only for local accounts."] = "Profile.Service.LocalAccountsOnly",
         ["Password is required."] = "Common.PasswordRequiredError",
         ["Password reset code consumption failed."] = "PasswordReset.Service.ConsumeFailed",

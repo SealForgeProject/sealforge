@@ -4706,13 +4706,13 @@
     <value>Parola sıfırlama kodu oluşturma geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.</value>
   </data>
   <data name="PasswordReset.Service.GenerationRateLimited" xml:space="preserve">
-    <value>Parola sıfırlama kodu oluşturma hız sınırına ulaşıldı.</value>
+    <value>Parola sıfırlama kodu oluşturma istek sınırına ulaşıldı.</value>
   </data>
   <data name="PasswordReset.Service.EnabledAdminRequired" xml:space="preserve">
     <value>Etkin bir yönetici gerekli.</value>
   </data>
   <data name="PasswordReset.Service.ConsumeRateLimited" xml:space="preserve">
-    <value>Parola sıfırlama kodu kullanım hız sınırına ulaşıldı.</value>
+    <value>Parola sıfırlama kodu kullanımı istek sınırına ulaşıldı.</value>
   </data>
   <data name="PasswordReset.Service.ConsumeFailed" xml:space="preserve">
     <value>Parola sıfırlama kodu kullanımı başarısız oldu.</value>
@@ -4793,7 +4793,7 @@
     <value>Kurtarma kodu kullanımından sonra MFA yeniden kaydı gerekli</value>
   </data>
   <data name="Login.Service.PasskeyUnsupported" xml:space="preserve">
-    <value>Geçiş anahtarı/FIDO2 oturum açma V1.0.0'da desteklenmiyor</value>
+    <value>Geçiş anahtarı/FIDO2 oturum açma bu sürümde desteklenmiyor</value>
   </data>
   <data name="Profile.Service.SessionInvalid" xml:space="preserve">
     <value>Geçerli kullanıcı oturumu geçersiz.</value>
@@ -5438,7 +5438,7 @@
     <value>API trafik sınırı aşıldı; Retry-After değerine uyun.</value>
   </data>
   <data name="Login.Heading" xml:space="preserve">
-    <value>SealForge'a giriş yapın</value>
+    <value>SealForge'da oturum açın</value>
   </data>
   <data name="Common.ShowPassword" xml:space="preserve">
     <value>Parolayı göster</value>

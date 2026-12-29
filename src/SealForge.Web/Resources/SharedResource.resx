@@ -4795,7 +4795,7 @@
     <value>MFA re-enrollment required after recovery code use</value>
   </data>
   <data name="Login.Service.PasskeyUnsupported" xml:space="preserve">
-    <value>Passkey/FIDO2 login is not supported in V1.0.0</value>
+    <value>Passkey/FIDO2 login is not supported in this release</value>
   </data>
   <data name="Profile.Service.SessionInvalid" xml:space="preserve">
     <value>The current user session is invalid.</value>
