@@ -1197,8 +1197,8 @@ public sealed class HealthDashboardUiTests
         var dialog = provider.Find(".sf-health-details-dialog");
 
         Assert.Equal("PostgreSQL", dialog.QuerySelector("h5")!.TextContent.Trim());
-        Assert.Equal(expectedLabel, DetailFieldValue(dialog, "Rate-limit persistence"));
-        Assert.Contains(expectedValueClass, DetailFieldClass(dialog, "Rate-limit persistence"));
+        Assert.Equal(expectedLabel, DetailFieldValue(dialog, "Rate limit persistence"));
+        Assert.Contains(expectedValueClass, DetailFieldClass(dialog, "Rate limit persistence"));
         Assert.Equal("Healthy", CardBadge(cut, "PostgreSQL"));
     }
 
@@ -1222,8 +1222,8 @@ public sealed class HealthDashboardUiTests
         provider.WaitForAssertion(() => Assert.Contains("PostgreSQL", provider.Markup));
         var dialog = provider.Find(".sf-health-details-dialog");
 
-        Assert.Equal("Not reported", DetailFieldValue(dialog, "Rate-limit persistence"));
-        Assert.Equal(string.Empty, DetailFieldClass(dialog, "Rate-limit persistence"));
+        Assert.Equal("Not reported", DetailFieldValue(dialog, "Rate limit persistence"));
+        Assert.Equal(string.Empty, DetailFieldClass(dialog, "Rate limit persistence"));
         Assert.Equal("Healthy", CardBadge(cut, "PostgreSQL"));
     }
 

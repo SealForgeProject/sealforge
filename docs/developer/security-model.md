@@ -211,9 +211,9 @@ exists.
   fails. There is no automatic retry; an MFA-fresh admin re-enable is
   required.
 
-## API traffic, idempotency, and output digest controls
+## API rate limits, idempotency, and output digest controls
 
-- API traffic is rate-limited per API client ID in a 60-second sliding window
+- API rate limits apply per API client ID in a 60-second sliding window
   (default 100 requests/minute, bounded 1–10,000; zero is not unlimited). Each
   client may set an optional override; an explicit override remains
   authoritative even when equal to the system setting. Counters are stored in
@@ -401,7 +401,7 @@ exists.
 - Raw API keys are shown only at creation time and stored as hashes. API
   clients never receive an interactive admin claim.
 - Authentication checks the key format/hash, enabled state, expiry, the IP
-  allowlist, and the per-client API traffic limit (default 100 requests per
+  allowlist, and the per-client API rate limit (default 100 requests per
   60-second sliding window, stored in PostgreSQL).
 - API key authentication success/failure, malformed or missing Bearer
   credentials, rate-limit rejection, and IP allowlist rejection are

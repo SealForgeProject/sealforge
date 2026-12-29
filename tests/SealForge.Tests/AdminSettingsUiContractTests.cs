@@ -337,13 +337,13 @@ public sealed class AdminSettingsUiContractTests
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("API traffic", cut.Markup);
+            Assert.Contains("API rate limit", cut.Markup);
             Assert.Contains("NuGet package inner signing", cut.Markup);
-            Assert.Single(NumericFields(cut, "API traffic limit (requests/minute)"));
+            Assert.Single(NumericFields(cut, "API rate limit (requests/minute)"));
             Assert.Single(NumericFields(cut, "NUPKG inner file limit (files)"));
         });
 
-        InputNumeric(cut, "API traffic limit (requests/minute)", "150");
+        InputNumeric(cut, "API rate limit (requests/minute)", "150");
         SaveButton(cut).Click();
 
         cut.WaitForAssertion(() =>
@@ -373,14 +373,14 @@ public sealed class AdminSettingsUiContractTests
         await cut.FindAll(".sf-settings-nav__item")
             .Single(item => item.TextContent.Trim() == "Limits")
             .ClickAsync(new MouseEventArgs());
-        cut.WaitForAssertion(() => Assert.Single(NumericFields(cut, "API traffic limit (requests/minute)")));
-        InputNumeric(cut, "API traffic limit (requests/minute)", "160");
+        cut.WaitForAssertion(() => Assert.Single(NumericFields(cut, "API rate limit (requests/minute)")));
+        InputNumeric(cut, "API rate limit (requests/minute)", "160");
         SaveButton(cut).Click();
 
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("changed by another administrator", cut.Markup);
-            Assert.Equal(170, NumericFields(cut, "API traffic limit (requests/minute)")
+            Assert.Equal(170, NumericFields(cut, "API rate limit (requests/minute)")
                 .Single().Instance.GetState(x => x.Value));
         });
         Assert.Empty(runtime.Writes);

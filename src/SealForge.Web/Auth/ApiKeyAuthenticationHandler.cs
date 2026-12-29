@@ -153,7 +153,7 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             return AuthenticateResult.Fail(accessResult.Reason);
         }
 
-        // Apply the client's effective API traffic limit only after identity
+        // Apply the client's effective API rate limit only after identity
         // and endpoint authorization pass, so 401/403 responses neither consume
         // quota nor turn into 429s. History is keyed by client ID, so key
         // rotation and limit changes do not reset it.

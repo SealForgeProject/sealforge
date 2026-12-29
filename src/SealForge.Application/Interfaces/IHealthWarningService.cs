@@ -3,7 +3,8 @@ namespace SealForge.Application.Interfaces;
 /// <summary>
 /// Service that returns health and security warnings for the SealForge system.
 /// Warnings are code-defined checks over current DB/config state.
-/// V1 provides a representative set of placeholder checks.
+/// Warnings the system can emit are backed by current token, worker, and
+/// configuration state.
 /// </summary>
 public interface IHealthWarningService
 {

@@ -179,9 +179,9 @@ builder.Services.AddSingleton<IApiClientRateLimiter>(sp =>
     sp.GetRequiredService<PostgresApiClientRateLimiter>());
 builder.Services.AddSingleton<IApiClientRateLimitAdministration>(sp =>
     sp.GetRequiredService<PostgresApiClientRateLimiter>());
-// Active login/password-reset blocks and API traffic entries share
+// Active login/password-reset blocks and API request entries share
 // rate_limit_entries; blocks hydrate IActiveRateLimitBlockStore and API
-// traffic history is enforced by IApiClientRateLimiter.
+// request history is enforced by IApiClientRateLimiter.
 builder.Services.AddSingleton<IActiveRateLimitBlockStore, EfActiveRateLimitBlockStore>();
 builder.Services.AddSingleton<InMemoryInteractiveLoginRateLimiter>(_ =>
     new InMemoryInteractiveLoginRateLimiter(

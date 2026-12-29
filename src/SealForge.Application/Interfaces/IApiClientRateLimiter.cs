@@ -32,7 +32,7 @@ public sealed record BlockedApiClientRateLimit(
     DateTimeOffset BlockedUntil);
 
 /// <summary>
-/// Administrative listing and unlock of API-client traffic limits. Unlocking
+/// Administrative listing and unlock of API-client rate limits. Unlocking
 /// clears that client's accepted-request window and records an audit event.
 /// </summary>
 public interface IApiClientRateLimitAdministration
