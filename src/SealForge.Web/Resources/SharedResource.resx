@@ -1791,7 +1791,7 @@
     <value>Select an available IANA time zone.</value>
   </data>
   <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
-    <value>Limits use uncompressed sizes and are checked before any package-internal .exe or .dll is signed. Entry and total limits cover the whole package; the per-file limit covers only the selected files. They bound ZIP parsing, disk use and token-signing time.</value>
+    <value>Uncompressed size limits checked before any package-internal .exe or .dll is signed. Entry and total limits apply to the whole package; the per-file limit only to selected files.</value>
   </data>
   <data name="AdminSettings.Field.NupkgInnerMaxEntries" xml:space="preserve">
     <value>NUPKG inner entry limit (entries)</value>
@@ -2047,9 +2047,6 @@
   </data>
   <data name="AdminClients.NoExpiry" xml:space="preserve">
     <value>No expiry</value>
-  </data>
-  <data name="AdminClients.NoScopesDetail" xml:space="preserve">
-    <value>No scopes — the key cannot access any API endpoints.</value>
   </data>
   <data name="AdminClients.IpAllowlistAll" xml:space="preserve">
     <value>All IP addresses allowed</value>

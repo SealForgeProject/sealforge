@@ -1789,7 +1789,7 @@
     <value>Kullanılabilir bir IANA saat dilimi seçin.</value>
   </data>
   <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
-    <value>Sınırlar sıkıştırılmamış boyutları kullanır ve paket içindeki herhangi bir .exe veya .dll imzalanmadan önce denetlenir. Girdi ve toplam sınırları tüm paketi kapsar; dosya başına sınır yalnızca seçilen dosyaları kapsar. ZIP ayrıştırma, disk kullanımı ve token imzalama süresini sınırlarlar.</value>
+    <value>Sıkıştırılmamış boyut sınırları, paket içindeki .exe veya .dll dosyaları imzalanmadan önce denetlenir. Girdi ve toplam sınırları tüm paketi, dosya başına sınırı yalnızca seçilen dosyaları kapsar.</value>
   </data>
   <data name="AdminSettings.Field.NupkgInnerMaxEntries" xml:space="preserve">
     <value>NUPKG iç girdi sınırı (girdi)</value>
@@ -2045,9 +2045,6 @@
   </data>
   <data name="AdminClients.NoExpiry" xml:space="preserve">
     <value>Süre sonu yok</value>
-  </data>
-  <data name="AdminClients.NoScopesDetail" xml:space="preserve">
-    <value>Yetki kapsamı yok — anahtar hiçbir API uç noktasına erişemez.</value>
   </data>
   <data name="AdminClients.IpAllowlistAll" xml:space="preserve">
     <value>Tüm IP adreslerine izin verilir</value>

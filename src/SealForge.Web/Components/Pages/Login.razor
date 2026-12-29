@@ -22,7 +22,7 @@
 @inject IJSRuntime Js
 
 <MudPaper Class="pa-8 sf-login-card sf-page-card sf-page-card--sm" Elevation="3">
-    <MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Login.Heading"]</MudText>
+    <MudText Typo="Typo.h4" GutterBottom="true" Class="mb-4">@Localizer["Login.Heading"]</MudText>
     @if (!string.IsNullOrEmpty(ErrorMessage) && !DatabaseUnavailable)
     {
         <MudAlert Severity="Severity.Error" Class="mb-4" Dense="true">@ErrorMessage</MudAlert>
