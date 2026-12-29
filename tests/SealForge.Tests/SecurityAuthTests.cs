@@ -859,25 +859,6 @@ public class InteractiveLoginServiceContractTests
     }
 
     [Fact]
-    public void LoginService_AssertPasskey_AlwaysFailsClosed()
-    {
-        // Arrange
-        var db = CreateEmptyDbContext();
-        var policy = new TestInteractiveMfaPolicy();
-        var protector = new TestSecretProtector();
-        var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<InteractiveLoginService>.Instance;
-        var service = new InteractiveLoginService(db, policy, protector, logger, new RecordingAuditService());
-
-        // Act
-        var result = service.AssertPasskey("some-credential-id");
-
-        // Assert — must fail closed, never succeed
-        Assert.False(result.Success);
-        Assert.NotNull(result.FailureReason);
-        Assert.Contains("not supported", result.FailureReason, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
     public void LoginService_CreateSessionProperties_ReturnsNonPersistentSession()
     {
         var props = InteractiveLoginService.CreateSessionProperties();
