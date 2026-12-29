@@ -1,6 +1,6 @@
 # SealForge v1.1.1 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-40e98d4818962436651984707199608d7f2eea42916f794f6aa5b8f8bf6531cf  0640  a  sealforge-v1.1.1.tar.gz
+bbadaa2ebd8c320a1cd174260e07aa3c76dc584cde40d2c7bce7fc687d72ddcc  0640  a  sealforge-v1.1.1.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -264,7 +264,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 cd5e698c6c3ad6a2892557bd7454ef95492f09c0dff70787fe5e7dfff15fb8f7  0640  f  src/SealForge.Web/Auth/ApiScopeMetadata.cs
 f89ff4e6dd3285efe9db46706713dd8c8d6b1c7d28ad7203a6934ff15fab4ff9  0640  f  src/SealForge.Web/Auth/AuthConstants.cs
 c73319db846535f5e541dbd9afa5d6a3d0672acded4d9b5b1592c50eafe3289f  0640  f  src/SealForge.Web/Auth/FirstAdminCommand.cs
-6a7290d8e1619aaa97fe37cd01676752c0fecc9abcb78b581a34ac2841d8e116  0640  f  src/SealForge.Web/Auth/InteractiveLoginService.cs
+dfd7bb741e42434536c7c86cdfe44618e97e8ebfaed225407c08ace2a18e2cc2  0640  f  src/SealForge.Web/Auth/InteractiveLoginService.cs
 9146ce03e8e2904f5179f1f9eaeaf62d2672af9d02e27f1265f248f2d8f79e1a  0640  f  src/SealForge.Web/Auth/LoginResultCache.cs
 6f7e48699ac761500b5394232f68e857e3d79dceac3cffe681a0e03d6c01cdd5  0640  f  src/SealForge.Web/Auth/SafeLocalRedirect.cs
 08f4726b4994e506342d85c859344fc9de962903b87d17869f3c3e0a42c53e22  0640  f  src/SealForge.Web/Auth/SealForgeRevalidatingAuthenticationStateProvider.cs
@@ -364,7 +364,7 @@ c84e857bcd571fa24bfd4483d76c0455d66bf5f9e7d491a9a872581c6ba36dca  0640  f  src/S
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Localization
 8cd951643d432e0a383301eb0c92a2871694499ecfb7e4555d8744fadf98f8b7  0640  f  src/SealForge.Web/Localization/CultureAwareSharedResourceLocalizer.cs
 ad8400f8d1230514b4aecf2ccc70a79484dde468621aa76372693416d56b2b22  0640  f  src/SealForge.Web/Localization/HealthTextCatalog.cs
-57bf04c9421394efd20b67f6d5765b6e5157b5593be1e2a538bdfe136bce7964  0640  f  src/SealForge.Web/Localization/ServiceMessageCatalog.cs
+415fa99f3a5328d647e6b6859a62ce549261806424047d33f4bd3faaebd2a614  0640  f  src/SealForge.Web/Localization/ServiceMessageCatalog.cs
 4d4b97c6975b653b8ed94c3dee81b84f7bd8e4cfff4f1e895f6527b3157d4f5e  0640  f  src/SealForge.Web/Localization/UiCultureMiddleware.cs
 985e891fbcbb70c958c376eb88e05266ceaae22214df86fbe9d862f6c6f08030  0640  f  src/SealForge.Web/Localization/UiCultureState.cs
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Middleware
@@ -376,8 +376,8 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 db90d4196b00e49a0981856465328525b942884461ae9e6c5ba381e276abf67e  0640  f  src/SealForge.Web/Properties/launchSettings.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Resources
 32727fc9ba3cd3b0451d1c11c6767643b5af084bbf26f19e6fed47c251aa0c59  0640  f  src/SealForge.Web/Resources/SharedResource.cs
-ec2c7e8dd1d48efbf9e118acfca1a579d45c4d1b28cbd1023dfcfe6675446a9f  0640  f  src/SealForge.Web/Resources/SharedResource.resx
-d5705778d883d2e658c293e1f155158d4a0ee73391ffe0f9023eeb5670f0a37f  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
+92dc729cfbc2bad5e8d67954baee95e2f7ffabb18b90a7a21da1dc8306b21114  0640  f  src/SealForge.Web/Resources/SharedResource.resx
+af26f037099390a95afdf2e202fac6a42a71b85a1251cf3012c5fbb28be17137  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
 4330c214c39a6619d77b42c678c3d007bdd87deb27a38401794e13ead5576e42  0640  f  src/SealForge.Web/SealForge.Web.csproj
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Security
 8972d575d9564b438131cb65861d58473d524d05da1cb9cc5f3ab3e05dd9f976  0640  f  src/SealForge.Web/Security/ClientRequestBinding.cs
