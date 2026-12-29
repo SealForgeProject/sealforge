@@ -1,8 +1,12 @@
 ﻿@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Http
 @using Microsoft.Extensions.Localization
+@using Microsoft.JSInterop
 @using SealForge.Web.Auth
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IHttpContextAccessor HttpContextAccessor
+@inject IJSRuntime JS
 @inject NavigationManager Navigation
 @implements IDisposable
 
@@ -21,7 +25,7 @@
         <AuthorizeView Policy="@AuthConstants.InteractiveAdminPolicy">
             <Authorized>
                 <MudDivider Class="sf-nav-divider" />
-                @foreach (var item in AdminItems)
+                @foreach (var item in AdminGroups.SelectMany(group => group.Items))
                 {
                     @RenderRailLink(item)
                 }
@@ -43,22 +47,30 @@
         <AuthorizeView Policy="@AuthConstants.InteractiveAdminPolicy">
             <Authorized>
                 <MudDivider Class="my-3" />
-                <MudNavGroup Title="@Localizer["Nav.Administration"]"
-                             Icon="@Icons.Material.Filled.AdminPanelSettings"
-                             @bind-Expanded="_adminExpanded"
-                             Class="sf-nav-group">
-                    @foreach (var item in AdminItems)
-                    {
-                        @RenderExpandedLink(item)
-                    }
-                </MudNavGroup>
+                @foreach (var group in AdminGroups)
+                {
+                    <MudNavGroup Title="@Localizer[group.TitleKey]"
+                                 Icon="@group.Icon"
+                                 Expanded="IsGroupExpanded(group.Key)"
+                                 ExpandedChanged="@(expanded => SetGroupExpandedAsync(group.Key, expanded))"
+                                 Class="sf-nav-group">
+                        @foreach (var item in group.Items)
+                        {
+                            @RenderExpandedLink(item)
+                        }
+                    </MudNavGroup>
+                }
             </Authorized>
         </AuthorizeView>
     }
 </MudNavMenu>
 
 @code {
+    private const string CollapsedGroupsCookieName = "sealforge-nav-groups";
+
     private sealed record NavItem(string Href, string LabelKey, string Icon, NavLinkMatch Match = NavLinkMatch.Prefix);
+
+    private sealed record NavGroup(string Key, string TitleKey, string Icon, NavItem[] Items);
 
     private static readonly NavItem DashboardItem = new(
         "/dashboard",
@@ -72,30 +84,78 @@
         new("/api-docs", "Nav.ApiDocs", Icons.Material.Filled.Book)
     ];
 
-    private static readonly NavItem[] AdminItems =
+    private static readonly NavGroup[] AdminGroups =
     [
-        new("/admin/users", "Nav.Users", Icons.Material.Filled.Group),
-        new("/admin/clients", "Nav.Clients", Icons.Material.Filled.Key),
-        new("/admin/realms", "Nav.Realms", Icons.Material.Filled.AccountTree),
-        new("/admin/signing-permissions", "Nav.SigningPermissions", Icons.Material.Filled.Assignment),
-        new("/admin/jobs", "AdminJobs.Title", Icons.Material.Filled.Work),
-        new("/admin/tokens", "Nav.Tokens", Icons.Material.Filled.Token),
-        new("/admin/health", "Nav.Health", Icons.Material.Filled.MonitorHeart),
-        new("/admin/audit", "Nav.Audit", Icons.Material.Filled.History),
-        new("/admin/login-limits", "Nav.RateLimits", Icons.Material.Filled.Speed),
-        new("/admin/settings", "Nav.Settings", Icons.Material.Filled.Settings)
+        new("access", "Nav.Group.AccessControl", Icons.Material.Filled.Security,
+        [
+            new("/admin/users", "Nav.Users", Icons.Material.Filled.Group),
+            new("/admin/clients", "Nav.Clients", Icons.Material.Filled.Key),
+            new("/admin/realms", "Nav.Realms", Icons.Material.Filled.AccountTree),
+            new("/admin/signing-permissions", "Nav.SigningPermissions", Icons.Material.Filled.Assignment)
+        ]),
+        new("signing", "Nav.Group.SigningOperations", Icons.Material.Filled.EditNote,
+        [
+            new("/admin/jobs", "AdminJobs.Title", Icons.Material.Filled.Work),
+            new("/admin/tokens", "Nav.Tokens", Icons.Material.Filled.Token)
+        ]),
+        new("monitoring", "Nav.Group.Monitoring", Icons.Material.Filled.Insights,
+        [
+            new("/admin/health", "Nav.Health", Icons.Material.Filled.MonitorHeart),
+            new("/admin/audit", "Nav.Audit", Icons.Material.Filled.History)
+        ]),
+        new("configuration", "Nav.Group.SystemConfiguration", Icons.Material.Filled.Tune,
+        [
+            new("/admin/login-limits", "Nav.RateLimits", Icons.Material.Filled.Speed),
+            new("/admin/settings", "Nav.Settings", Icons.Material.Filled.Settings)
+        ])
     ];
 
     [Parameter] public bool Collapsed { get; set; }
 
-    private bool _adminExpanded = true;
+    private readonly HashSet<string> _collapsedGroups = new(StringComparer.OrdinalIgnoreCase);
+    private bool _collapsedGroupsDirty;
     private bool _disposed;
 
     protected override void OnInitialized()
     {
+        var collapsedCookie = HttpContextAccessor.HttpContext?.Request.Cookies[CollapsedGroupsCookieName];
+        if (!string.IsNullOrWhiteSpace(collapsedCookie))
+        {
+            foreach (var key in collapsedCookie.Split('-', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                _collapsedGroups.Add(key);
+        }
+
+        var activeGroup = FindAdminGroupKey(Navigation.Uri);
+        if (activeGroup is not null && _collapsedGroups.Remove(activeGroup))
+            _collapsedGroupsDirty = true;
+
         Navigation.LocationChanged += OnLocationChanged;
-        if (IsAdminLocation(Navigation.Uri))
-            _adminExpanded = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _collapsedGroupsDirty)
+        {
+            _collapsedGroupsDirty = false;
+            await PersistCollapsedGroupsAsync();
+        }
+    }
+
+    private bool IsGroupExpanded(string key) => !_collapsedGroups.Contains(key);
+
+    private async Task SetGroupExpandedAsync(string key, bool expanded)
+    {
+        if (expanded)
+            _collapsedGroups.Remove(key);
+        else
+            _collapsedGroups.Add(key);
+
+        await PersistCollapsedGroupsAsync();
+    }
+
+    private async Task PersistCollapsedGroupsAsync()
+    {
+        await JS.InvokeVoidAsync("SealForge.nav.setCollapsedGroups", string.Join('-', _collapsedGroups));
     }
 
     private RenderFragment RenderExpandedLink(NavItem item) =>
@@ -108,16 +168,32 @@
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        if (Collapsed || _adminExpanded || !IsAdminLocation(e.Location))
+        var activeGroup = FindAdminGroupKey(e.Location);
+        if (activeGroup is null || !_collapsedGroups.Remove(activeGroup))
             return;
 
-        _adminExpanded = true;
-        _ = InvokeAsync(StateHasChanged);
+        _collapsedGroupsDirty = false;
+        _ = InvokeAsync(async () =>
+        {
+            await PersistCollapsedGroupsAsync();
+            StateHasChanged();
+        });
     }
 
-    private static bool IsAdminLocation(string location) =>
-        Uri.TryCreate(location, UriKind.Absolute, out var uri)
-        && uri.AbsolutePath.StartsWith("/admin/", StringComparison.OrdinalIgnoreCase);
+    private static string? FindAdminGroupKey(string location)
+    {
+        if (!Uri.TryCreate(location, UriKind.Absolute, out var uri))
+            return null;
+
+        var path = uri.AbsolutePath;
+        foreach (var group in AdminGroups)
+        {
+            if (group.Items.Any(item => path.StartsWith(item.Href, StringComparison.OrdinalIgnoreCase)))
+                return group.Key;
+        }
+
+        return null;
+    }
 
     public void Dispose()
     {

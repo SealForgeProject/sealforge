@@ -1474,8 +1474,8 @@ html[data-theme-mode="light"] {
 .sf-settings-tabs {
     display: flex;
     align-items: stretch;
-    gap: 0.125rem;
-    padding: 0 0.5rem;
+    gap: 0;
+    padding: 0;
     border-bottom: 1px solid var(--mud-palette-lines-default);
     overflow-x: auto;
     overflow-y: hidden;
@@ -1550,9 +1550,6 @@ html[data-theme-mode="light"] {
     }
 }
 @media (max-width: 600px) {
-    .sf-settings-tabs {
-        padding: 0 0.25rem;
-    }
     .sf-settings-panel {
         padding: 1rem;
     }

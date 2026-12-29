@@ -149,18 +149,23 @@ public class UiLayoutSeparationTests
     }
 
     [Fact]
-    public async Task NavMenu_AdministrationGroupTogglesItsLinks()
+    public async Task NavMenu_GroupsToggleIndependently()
     {
         await using var context = UiRenderTestHelpers.CreateContext();
         UiRenderTestHelpers.SetUser(context, isAdmin: true);
         var cut = context.Render<NavMenu>();
 
-        var toggle = cut.Find(".mud-nav-group > button");
-        Assert.Equal("true", toggle.GetAttribute("aria-expanded"));
+        var toggles = cut.FindAll(".mud-nav-group > button");
+        Assert.True(toggles.Count > 1);
+        Assert.All(toggles, toggle => Assert.Equal("true", toggle.GetAttribute("aria-expanded")));
 
-        await toggle.ClickAsync(new MouseEventArgs());
+        await toggles[0].ClickAsync(new MouseEventArgs());
         cut.WaitForAssertion(() =>
-            Assert.Equal("false", cut.Find(".mud-nav-group > button").GetAttribute("aria-expanded")));
+        {
+            var updated = cut.FindAll(".mud-nav-group > button");
+            Assert.Equal("false", updated[0].GetAttribute("aria-expanded"));
+            Assert.Equal("true", updated[1].GetAttribute("aria-expanded"));
+        });
     }
 
     [Fact]
