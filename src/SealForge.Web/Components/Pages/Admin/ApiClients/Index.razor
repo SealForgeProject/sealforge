@@ -103,7 +103,7 @@ else
                     <MudTh>@Localizer["AdminClients.Column.KeyPrefix"]</MudTh>
                     <MudTh>@Localizer["Common.Enabled"]</MudTh>
                     <MudTh>@Localizer["ApiDocs.Scopes"]</MudTh>
-                    <MudTh>@Localizer["AdminClients.Permissions"]</MudTh>
+                    <MudTh>@Localizer["Nav.Permissions"]</MudTh>
                     <MudTh>@Localizer["AdminClients.Expires"]</MudTh>
                     <MudTh Class="sf-table-actions-cell">@Localizer["Common.Actions"]</MudTh>
                 </HeaderContent>
@@ -123,7 +123,7 @@ else
                     <MudTd DataLabel="@Localizer["AdminClients.Column.KeyPrefix"]"><code>@context.KeyPrefix...</code></MudTd>
                     <MudTd DataLabel="@Localizer["Common.Enabled"]">@(context.Enabled ? Localizer["ApiDocs.Yes"] : Localizer["ApiDocs.No"])</MudTd>
                     <MudTd DataLabel="@Localizer["ApiDocs.Scopes"]">@(context.Scopes ?? "—")</MudTd>
-                    <MudTd DataLabel="@Localizer["AdminClients.Permissions"]">@PermissionCountDisplay(context.Id)</MudTd>
+                    <MudTd DataLabel="@Localizer["Nav.Permissions"]">@PermissionCountDisplay(context.Id)</MudTd>
                     <MudTd DataLabel="@Localizer["AdminClients.Expires"]">@DisplayTimeZone.Format(context.ExpiresAt)</MudTd>
                     <MudTd DataLabel="@Localizer["Common.Actions"]" Class="sf-table-actions-cell">
                         <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
@@ -248,12 +248,12 @@ else
                             <DetailField Label="@Localizer["ApiDocs.Scopes"]" Value="@(_selectedClient.Scopes ?? Localizer["AdminClients.NoScopesDetail"].Value)" />
                             <DetailField Label="@Localizer["AdminClients.IpAllowlist"]" Value="@(_selectedClient.IpAllowlist ?? Localizer["AdminClients.IpAllowlistAll"].Value)" />
                             <DetailField Label="@Localizer["AdminClients.ApiRateLimitEffectiveLabel"]" Value="@ClientApiRateLimitText(_selectedClient)" />
-                            <DetailField Label="@Localizer["AdminClients.SigningPermissions"]" Value="@SelectedPermissionSummary" />
+                            <DetailField Label="@Localizer["Nav.Permissions"]" Value="@SelectedPermissionSummary" />
                             <DetailField Label="@Localizer["AdminClients.ClientId"]" Value="@_selectedClient.Id.ToString()" Code="true" Full="true" />
                         </div>
                     </MudTabPanel>
 
-                    <MudTabPanel Text="@Localizer["AdminClients.Permissions"]">
+                    <MudTabPanel Text="@Localizer["Nav.Permissions"]">
                         <div class="d-flex flex-wrap align-center justify-space-between mb-2" style="gap: 8px;">
                             <div>
                                 <MudText Typo="Typo.h6">@Localizer["AdminClients.PermissionsHeading"]</MudText>

@@ -79,7 +79,7 @@ public sealed class CoreSigningUiConsistencyTests
         Assert.False(cut.FindAll(".sf-dialog-card button")
             .Single(button => button.TextContent.Trim() == "Create").HasAttribute("disabled"));
 
-        await cut.Find("button[aria-label='Close signing permission dialog']").ClickAsync(new MouseEventArgs());
+        await cut.Find("button[aria-label='Close permission dialog']").ClickAsync(new MouseEventArgs());
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='dialog'][aria-label$='Permission']")));
 
         // Row-end Details opens the editable modal prefilled with this row's
@@ -175,7 +175,7 @@ public sealed class CoreSigningUiConsistencyTests
         Assert.True(cut.FindAll(".sf-dialog-card button")
             .Single(button => button.TextContent.Trim() == "Create").HasAttribute("disabled"));
 
-        await cut.Find("button[aria-label='Close signing permission dialog']")
+        await cut.Find("button[aria-label='Close permission dialog']")
             .ClickAsync(new MouseEventArgs());
         var row = cut.FindAll("tbody tr")
             .Single(item => item.TextContent.Contains("Legacy User", StringComparison.Ordinal));
@@ -230,7 +230,7 @@ public sealed class CoreSigningUiConsistencyTests
             .Single(select => select.Instance.Label == "NUPKG limit");
         await cut.InvokeAsync(() => nupkgPolicy.Instance.ValueChanged.InvokeAsync(
             NupkgInnerLimitPolicy.Allow));
-        cut.WaitForAssertion(() => Assert.Contains("No signing permissions match the selected filters.", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("No permissions match the selected filters.", cut.Markup));
 
         await cut.FindAll("button")
             .Single(button => button.TextContent.Trim() == "Clear")
@@ -274,7 +274,7 @@ public sealed class CoreSigningUiConsistencyTests
         // The permission selector is explicit: the page never preselects one for the
         // user, and every authorized permission is offered as an option.
         var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
-            .Single(select => select.Instance.Label == "Signing Permission");
+            .Single(select => select.Instance.Label == "Permission");
         Assert.Null(permissionSelect.Instance.GetState(x => x.Value));
         Assert.Contains(
             permissionId,
@@ -372,7 +372,7 @@ public sealed class CoreSigningUiConsistencyTests
                     : new HttpResponseMessage(HttpStatusCode.NotFound))))));
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
 
         var modulesCategory = cut.FindAll(".sf-settings-tab")
             .Single(item => item.TextContent.Trim() == "PKCS#11 Modules");

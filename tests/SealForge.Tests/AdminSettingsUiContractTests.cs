@@ -29,7 +29,7 @@ public sealed class AdminSettingsUiContractTests
         AddWorkerModuleCandidates(context, "/usr/lib/pkcs11/vendor-one.so");
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
 
         // The category tab bar renders one settings section at a time.
         var modulesCategory = cut.FindAll(".sf-settings-tab")
@@ -48,7 +48,7 @@ public sealed class AdminSettingsUiContractTests
             Assert.Contains(
                 (RuntimeConfigurationDefaults.Pkcs11ModulesKey, "/usr/lib/pkcs11/vendor-one.so"),
                 runtime.Writes);
-            Assert.Contains("Runtime settings saved", cut.Markup);
+            Assert.Contains("Settings saved", cut.Markup);
         });
     }
 
@@ -64,12 +64,12 @@ public sealed class AdminSettingsUiContractTests
         AddWorkerModuleCandidates(context);
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
 
         // Settings categories render as tabs, each with its icon.
         var categories = cut.FindAll(".sf-settings-tab");
         Assert.Equal(
-            new[] { "Artifact Retention", "PKCS#11 Modules", "Authentication & MFA", "Display", "Limits" },
+            new[] { "Artifact Retention", "PKCS#11 Modules", "Sessions & MFA", "Time Zone", "Limits" },
             categories.Select(item => item.TextContent.Trim()));
         Assert.All(categories, item => Assert.NotNull(item.QuerySelector(".mud-icon-root")));
         Assert.Single(NumericFields(cut, "Never-downloaded artifact TTL (hours)"));
@@ -88,7 +88,7 @@ public sealed class AdminSettingsUiContractTests
         Assert.False(SaveButton(cut).HasAttribute("disabled"));
 
         await cut.FindAll(".sf-settings-tab")
-            .Single(item => item.TextContent.Trim() == "Authentication & MFA")
+            .Single(item => item.TextContent.Trim() == "Sessions & MFA")
             .ClickAsync(new MouseEventArgs());
         cut.WaitForAssertion(() => Assert.Single(NumericFields(cut, "MFA freshness window (minutes)")));
 
@@ -115,13 +115,13 @@ public sealed class AdminSettingsUiContractTests
         AddWorkerModuleCandidates(context);
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
         await cut.FindAll(".sf-settings-tab")
-            .Single(item => item.TextContent.Trim() == "Display")
+            .Single(item => item.TextContent.Trim() == "Time Zone")
             .ClickAsync(new MouseEventArgs());
 
         var timeZone = cut.FindComponents<MudAutocomplete<string>>()
-            .Single(component => component.Instance.Label == "Application time zone");
+            .Single(component => component.Instance.Label == "Time zone");
         await cut.InvokeAsync(() => timeZone.Instance.ValueChanged.InvokeAsync("Europe/Istanbul"));
         SaveButton(cut).Click();
 
@@ -129,7 +129,7 @@ public sealed class AdminSettingsUiContractTests
         {
             Assert.Contains((RuntimeConfigurationDefaults.DisplayTimeZoneKey, "Europe/Istanbul"), runtime.Writes);
             Assert.Equal("Europe/Istanbul", runtime.Current.DisplayTimeZone);
-            Assert.Contains("Runtime settings saved", cut.Markup);
+            Assert.Contains("Settings saved", cut.Markup);
         });
     }
 
@@ -147,7 +147,7 @@ public sealed class AdminSettingsUiContractTests
             "/usr/lib/pkcs11/vendor-two.so");
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
 
         await cut.FindAll(".sf-settings-tab")
             .Single(item => item.TextContent.Trim() == "PKCS#11 Modules")
@@ -186,7 +186,7 @@ public sealed class AdminSettingsUiContractTests
         AddWorkerModuleCandidates(context, "/usr/lib/pkcs11/vendor-one.so");
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
 
         await cut.FindAll(".sf-settings-tab")
             .Single(item => item.TextContent.Trim() == "PKCS#11 Modules")
@@ -229,11 +229,11 @@ public sealed class AdminSettingsUiContractTests
         AddWorkerModuleCandidates(context);
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
 
         InputNumeric(cut, "Never-downloaded artifact TTL (hours)", "48");
         await cut.FindAll(".sf-settings-tab")
-            .Single(item => item.TextContent.Trim() == "Authentication & MFA")
+            .Single(item => item.TextContent.Trim() == "Sessions & MFA")
             .ClickAsync(new MouseEventArgs());
         cut.WaitForAssertion(() => Assert.Single(NumericFields(cut, "MFA freshness window (minutes)")));
         InputNumeric(cut, "MFA freshness window (minutes)", "30");
@@ -252,7 +252,7 @@ public sealed class AdminSettingsUiContractTests
         });
 
         await cut.FindAll(".sf-settings-tab")
-            .Single(item => item.TextContent.Trim() == "Authentication & MFA")
+            .Single(item => item.TextContent.Trim() == "Sessions & MFA")
             .ClickAsync(new MouseEventArgs());
         cut.WaitForAssertion(() => Assert.Equal(
             30,
@@ -297,7 +297,7 @@ public sealed class AdminSettingsUiContractTests
             ["/usr/lib/x86_64-linux-gnu/opensc-pkcs11.so"]);
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
 
         await cut.FindAll(".sf-settings-tab")
             .Single(item => item.TextContent.Trim() == "PKCS#11 Modules")
@@ -329,7 +329,7 @@ public sealed class AdminSettingsUiContractTests
         AddWorkerModuleCandidates(context);
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
         await cut.FindAll(".sf-settings-tab")
             .Single(item => item.TextContent.Trim() == "Limits")
             .ClickAsync(new MouseEventArgs());
@@ -352,7 +352,7 @@ public sealed class AdminSettingsUiContractTests
                 runtime.Writes);
             Assert.Equal(150, runtime.Current.ApiRateLimitRequestsPerMinute);
             Assert.Equal(64, runtime.Current.NupkgInnerMaxTargets);
-            Assert.Contains("Runtime settings saved", cut.Markup);
+            Assert.Contains("Settings saved", cut.Markup);
         });
     }
 
@@ -368,7 +368,7 @@ public sealed class AdminSettingsUiContractTests
         AddWorkerModuleCandidates(context);
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Artifact Retention", cut.Markup));
         await cut.FindAll(".sf-settings-tab")
             .Single(item => item.TextContent.Trim() == "Limits")
             .ClickAsync(new MouseEventArgs());
