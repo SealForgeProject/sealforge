@@ -1,6 +1,6 @@
 # SealForge v1.1.1 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-61b0bb5b55ff58f6f32a2fa42ae9fda560c277541972b9856271929fdb20bf81  0640  a  sealforge-v1.1.1.tar.gz
+202ead92fe382a125f8e48a7136f9399dde2da618b1f9a5fb8986301ae1b7b6e  0640  a  sealforge-v1.1.1.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -376,8 +376,8 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/S
 db90d4196b00e49a0981856465328525b942884461ae9e6c5ba381e276abf67e  0640  f  src/SealForge.Web/Properties/launchSettings.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Resources
 32727fc9ba3cd3b0451d1c11c6767643b5af084bbf26f19e6fed47c251aa0c59  0640  f  src/SealForge.Web/Resources/SharedResource.cs
-d1ab24cd6ab5b5987eaef8a628dbd949b29e2082f82beca50b2de84ff5228c8b  0640  f  src/SealForge.Web/Resources/SharedResource.resx
-9fe29a81a86b4821cd09e6cf81bd1b3a98ed39b9ee5becaa22af3c246f011a16  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
+f91c3017bcaf77413dfb43a8e6703fd30625e0440b010fb0c89ebeffdab6ee7d  0640  f  src/SealForge.Web/Resources/SharedResource.resx
+9c9536fb75e78253472fa79ed4037a7a2a0de5319e3cc62fbc38df6090ec7f13  0640  f  src/SealForge.Web/Resources/SharedResource.tr.resx
 4330c214c39a6619d77b42c678c3d007bdd87deb27a38401794e13ead5576e42  0640  f  src/SealForge.Web/SealForge.Web.csproj
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  src/SealForge.Web/Security
 8972d575d9564b438131cb65861d58473d524d05da1cb9cc5f3ab3e05dd9f976  0640  f  src/SealForge.Web/Security/ClientRequestBinding.cs
