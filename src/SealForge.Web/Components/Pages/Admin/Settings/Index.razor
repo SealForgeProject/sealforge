@@ -53,6 +53,7 @@ else
                     var isActive = _activeSection == categoryIndex;
                     <button type="button"
                             class="sf-settings-nav__item @(isActive ? "sf-settings-nav__item--active" : null)"
+                            data-category="@category.LabelKey"
                             aria-current="@(isActive ? "page" : null)"
                             @onclick="() => SelectSectionAsync(categoryIndex)">
                         <MudIcon Icon="@category.Icon" Size="Size.Small" />
@@ -300,6 +301,7 @@ else
                                 <SettingField OnReset="@ResetApiRateLimitRequestsPerMinute" Disabled="@(_apiRateLimitRequestsPerMinute == RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault)" ResetLabel="@Localizer["AdminSettings.ResetApiRateLimitRequestsPerMinute"]">
                                     <MudNumericField T="int" @bind-Value="_apiRateLimitRequestsPerMinute" Label="@Localizer["AdminSettings.Field.ApiRateLimitRequestsPerMinute"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     UserAttributes='new Dictionary<string, object> { ["id"] = "sf-settings-api-rate-limit" }'
                                                      Min="@RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMinimum"
                                                      Max="@RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMaximum" />
                                 </SettingField>

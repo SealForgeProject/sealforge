@@ -194,7 +194,8 @@ else
                 <MudTextField @bind-Value="createRequestsPerMinuteOverride" Variant="Variant.Outlined" FullWidth="true"
                               Immediate="true" InputType="InputType.Number"
                               Label="@Localizer["AdminClients.ApiRateLimitOverride"]"
-                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]" />
+                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]"
+                              UserAttributes='new Dictionary<string, object> { ["id"] = "sf-client-api-rate-limit-create" }' />
                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
                     @Localizer["AdminClients.ApiRateLimitCreateHelper", RuntimeConfiguration.Current.ApiRateLimitRequestsPerMinute]
                 </MudText>
@@ -348,7 +349,8 @@ else
                                 <MudTextField @bind-Value="_editRequestsPerMinuteOverride" Variant="Variant.Outlined" FullWidth="true"
                                               Immediate="true" InputType="InputType.Number"
                                               Label="@Localizer["AdminClients.ApiRateLimitOverride"]"
-                                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]" />
+                                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]"
+                                              UserAttributes='new Dictionary<string, object> { ["id"] = "sf-client-api-rate-limit-edit" }' />
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
                                     @EditApiRateLimitHelper
                                 </MudText>

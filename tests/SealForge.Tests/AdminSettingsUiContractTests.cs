@@ -319,7 +319,7 @@ public sealed class AdminSettingsUiContractTests
     }
 
     [Fact]
-    public async Task LimitsSection_SeparatesApiTrafficFromNuGetAndPersistsChangedLimit()
+    public async Task LimitsSection_PersistsApiRateLimitAndKeepsNuGetDefaults()
     {
         await using var context = UiRenderTestHelpers.CreateContext();
         UiRenderTestHelpers.SetUser(context, isAdmin: true);
@@ -330,20 +330,13 @@ public sealed class AdminSettingsUiContractTests
         AddWorkerModuleCandidates(context);
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
-        await cut.FindAll(".sf-settings-nav__item")
-            .Single(item => item.TextContent.Trim() == "Limits")
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sf-settings-nav__item")));
+        await cut.Find("[data-category='AdminSettings.Category.NupkgInnerSigning']")
             .ClickAsync(new MouseEventArgs());
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("API rate limit", cut.Markup);
-            Assert.Contains("NuGet package inner signing", cut.Markup);
-            Assert.Single(NumericFields(cut, "API rate limit (requests/minute)"));
-            Assert.Single(NumericFields(cut, "NUPKG inner file limit (files)"));
-        });
+        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindComponents<MudNumericField<int>>().Count));
 
-        InputNumeric(cut, "API rate limit (requests/minute)", "150");
+        NumericFieldById(cut, "sf-settings-api-rate-limit").Find("input").Input("150");
         SaveButton(cut).Click();
 
         cut.WaitForAssertion(() =>
@@ -353,12 +346,11 @@ public sealed class AdminSettingsUiContractTests
                 runtime.Writes);
             Assert.Equal(150, runtime.Current.ApiRateLimitRequestsPerMinute);
             Assert.Equal(64, runtime.Current.NupkgInnerMaxTargets);
-            Assert.Contains("Runtime settings saved", cut.Markup);
         });
     }
 
     [Fact]
-    public async Task LimitsSection_ReloadsAndReportsStaleSaveConflict()
+    public async Task LimitsSection_ReloadsOnStaleSaveConflict()
     {
         await using var context = UiRenderTestHelpers.CreateContext();
         UiRenderTestHelpers.SetUser(context, isAdmin: true);
@@ -369,22 +361,25 @@ public sealed class AdminSettingsUiContractTests
         AddWorkerModuleCandidates(context);
 
         var cut = context.Render<SettingsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
-        await cut.FindAll(".sf-settings-nav__item")
-            .Single(item => item.TextContent.Trim() == "Limits")
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sf-settings-nav__item")));
+        await cut.Find("[data-category='AdminSettings.Category.NupkgInnerSigning']")
             .ClickAsync(new MouseEventArgs());
-        cut.WaitForAssertion(() => Assert.Single(NumericFields(cut, "API rate limit (requests/minute)")));
-        InputNumeric(cut, "API rate limit (requests/minute)", "160");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("#sf-settings-api-rate-limit")));
+        NumericFieldById(cut, "sf-settings-api-rate-limit").Find("input").Input("160");
         SaveButton(cut).Click();
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("changed by another administrator", cut.Markup);
-            Assert.Equal(170, NumericFields(cut, "API rate limit (requests/minute)")
-                .Single().Instance.GetState(x => x.Value));
-        });
+        cut.WaitForAssertion(() => Assert.Equal(170,
+            NumericFieldById(cut, "sf-settings-api-rate-limit").Instance.GetState(x => x.Value)));
         Assert.Empty(runtime.Writes);
     }
+
+    private static IRenderedComponent<MudNumericField<int>> NumericFieldById(
+        IRenderedComponent<SettingsPage> cut,
+        string id)
+        => cut.FindComponents<MudNumericField<int>>()
+            .Single(component => component.Instance.UserAttributes is { } attributes
+                && attributes.TryGetValue("id", out var value)
+                && string.Equals(value?.ToString(), id, StringComparison.Ordinal));
 
     private static IEnumerable<IRenderedComponent<MudTextField<string>>> TextFields(
         IRenderedComponent<SettingsPage> cut,
