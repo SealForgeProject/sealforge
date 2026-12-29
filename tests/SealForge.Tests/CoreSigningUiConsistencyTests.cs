@@ -374,7 +374,7 @@ public sealed class CoreSigningUiConsistencyTests
         var cut = context.Render<SettingsPage>();
         cut.WaitForAssertion(() => Assert.Contains("Runtime Settings", cut.Markup));
 
-        var modulesCategory = cut.FindAll(".sf-settings-nav__item")
+        var modulesCategory = cut.FindAll(".sf-settings-tab")
             .Single(item => item.TextContent.Trim() == "PKCS#11 Modules");
         await modulesCategory.ClickAsync(new MouseEventArgs());
         cut.WaitForAssertion(() => Assert.Contains("Advanced: edit raw list", cut.Markup));

@@ -30,6 +30,12 @@
   <data name="Layout.Account.Title" xml:space="preserve">
     <value>Hesap</value>
   </data>
+  <data name="Layout.Nav.Collapse" xml:space="preserve">
+    <value>Menüyü daralt</value>
+  </data>
+  <data name="Layout.Nav.Expand" xml:space="preserve">
+    <value>Menüyü genişlet</value>
+  </data>
   <data name="Layout.Footer.Tagline" xml:space="preserve">
     <value>Kodu imzalayın, anahtarlarınız sizde kalsın.</value>
   </data>

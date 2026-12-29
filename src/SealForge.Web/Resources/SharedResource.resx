@@ -30,6 +30,12 @@
   <data name="Layout.Account.Title" xml:space="preserve">
     <value>Account</value>
   </data>
+  <data name="Layout.Nav.Collapse" xml:space="preserve">
+    <value>Collapse navigation</value>
+  </data>
+  <data name="Layout.Nav.Expand" xml:space="preserve">
+    <value>Expand navigation</value>
+  </data>
   <data name="Layout.Footer.Tagline" xml:space="preserve">
     <value>Sign code, keep your keys.</value>
   </data>

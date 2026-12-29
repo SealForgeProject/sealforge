@@ -27,7 +27,8 @@
 <MudLayout>
     <MudAppBar Elevation="0" Class="sf-appbar">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
-                       OnClick="@((e) => DrawerToggle())" />
+                       title="@DrawerToggleLabel" aria-label="@DrawerToggleLabel"
+                       OnClick="@((e) => DrawerToggleAsync())" />
         <MudText Typo="Typo.h6" Class="ml-2 d-flex align-center">
             <MudLink Href="/dashboard" Typo="Typo.h6" Underline="Underline.None" Color="Color.Inherit" Class="d-flex align-center" aria-label="SealForge">
                 <BrandLogo />
@@ -150,10 +151,9 @@
         </AuthorizeView>
     </MudAppBar>
 
-    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
-        <div class="d-flex flex-column h-100">
-            <NavMenu />
-        </div>
+    <MudDrawer @bind-Open="_drawerOpen" Variant="DrawerVariant.Mini" MiniWidth="72px"
+               ClipMode="DrawerClipMode.Always" Elevation="2">
+        <NavMenu Collapsed="@(!_drawerOpen)" />
     </MudDrawer>
 
     <MudMainContent Class="pt-18 pt-sm-20 mud-background-gray sf-main-content">
@@ -191,6 +191,7 @@
 
 @code {
     private const string ThemeCookieName = "sealforge-theme";
+    private const string NavCookieName = "sealforge-nav";
     private static readonly TimeSpan NotificationPollInterval = TimeSpan.FromSeconds(15);
     private bool _drawerOpen = true;
     private bool _isDarkMode;
@@ -238,9 +239,16 @@
             HttpContextAccessor.HttpContext?.Request.Cookies[ThemeCookieName],
             "dark",
             StringComparison.OrdinalIgnoreCase);
+        _drawerOpen = !string.Equals(
+            HttpContextAccessor.HttpContext?.Request.Cookies[NavCookieName],
+            "collapsed",
+            StringComparison.OrdinalIgnoreCase);
         NotificationService.ReadStateChanged += OnNotificationReadStateChanged;
         ReleaseUpdates.Changed += OnReleaseUpdateChanged;
     }
+
+    private string DrawerToggleLabel =>
+        Localizer[_drawerOpen ? "Layout.Nav.Collapse" : "Layout.Nav.Expand"].Value;
 
     private async Task ToggleThemeAsync()
     {
@@ -248,9 +256,10 @@
         await JS.InvokeVoidAsync("SealForge.theme.set", _isDarkMode);
     }
 
-    private void DrawerToggle()
+    private async Task DrawerToggleAsync()
     {
         _drawerOpen = !_drawerOpen;
+        await JS.InvokeVoidAsync("SealForge.nav.setCollapsed", !_drawerOpen);
     }
 
     protected override Task OnAfterRenderAsync(bool firstRender)
