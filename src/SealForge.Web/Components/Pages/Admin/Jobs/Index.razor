@@ -23,9 +23,9 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject SigningJobStatusText JobStatusText
 
-<PageTitle>@Localizer["AdminJobs.PageTitle"]</PageTitle>
+<PageTitle>@Localizer["Jobs.PageTitle"]</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["AdminJobs.Title"]</MudText>
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Nav.Jobs"]</MudText>
 <div class="d-flex align-center justify-space-between gap-3 mb-4">
     <MudText Typo="Typo.body2" Class="mud-text-secondary">
         @Localizer["AdminJobs.Description"]
@@ -97,7 +97,7 @@ else
         @if (!FilteredJobs.Any())
         {
             <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4 sf-empty-state">
-                @(jobs.Count == 0 && !anyJobsExist ? Localizer["AdminJobs.Empty.None"] : Localizer["AdminJobs.Empty.Filtered"])
+                @(jobs.Count == 0 && !anyJobsExist ? Localizer["AdminJobs.Empty.None"] : Localizer["Jobs.Empty.Filtered"])
             </MudText>
         }
         else

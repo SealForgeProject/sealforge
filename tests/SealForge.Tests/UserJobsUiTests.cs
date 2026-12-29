@@ -464,7 +464,7 @@ public sealed class UserJobsUiTests
             .Single(button => button.TextContent.Trim() == "New")
             .ClickAsync(new MouseEventArgs());
         var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
-            .Single(select => select.Instance.Label == "Signing Permission");
+            .Single(select => select.Instance.Label == "Permission");
         await cut.InvokeAsync(() => permissionSelect.Instance.SelectOption((Guid?)seed.PermissionId));
         Assert.Equal((Guid?)seed.PermissionId, permissionSelect.Instance.GetState(x => x.Value));
         Assert.Contains(
@@ -488,7 +488,7 @@ public sealed class UserJobsUiTests
             .Single(button => button.TextContent.Trim() == "New")
             .ClickAsync(new MouseEventArgs()));
         permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
-            .Single(select => select.Instance.Label == "Signing Permission");
+            .Single(select => select.Instance.Label == "Permission");
         await cut.InvokeAsync(() => permissionSelect.Instance.SelectOption((Guid?)seed.PermissionId));
         upload = cut.FindComponent<MudFileUpload<IReadOnlyList<IBrowserFile>>>();
         var progressStream = new PausedProgressStream();
@@ -571,7 +571,7 @@ public sealed class UserJobsUiTests
                 .Single(button => button.TextContent.Trim() == "New")
                 .ClickAsync(new MouseEventArgs());
             var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
-                .Single(select => select.Instance.Label == "Signing Permission");
+                .Single(select => select.Instance.Label == "Permission");
             await cut.InvokeAsync(() => permissionSelect.Instance.ValueChanged.InvokeAsync((Guid?)permissionId));
             var upload = cut.FindComponent<MudFileUpload<IReadOnlyList<IBrowserFile>>>();
             await cut.InvokeAsync(() => upload.Instance.FilesChanged.InvokeAsync(
@@ -638,7 +638,7 @@ public sealed class UserJobsUiTests
                 .Single(button => button.TextContent.Trim() == "New")
                 .ClickAsync(new MouseEventArgs());
             var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
-                .Single(select => select.Instance.Label == "Signing Permission");
+                .Single(select => select.Instance.Label == "Permission");
             using (var db = new SealForgeDbContext(options))
                 await cut.InvokeAsync(() => permissionSelect.Instance.ValueChanged.InvokeAsync((Guid?)db.SigningAssignments.Single().Id));
 
@@ -710,7 +710,7 @@ public sealed class UserJobsUiTests
                 .Single(button => button.TextContent.Trim() == "New")
                 .ClickAsync(new MouseEventArgs());
             var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
-                .Single(select => select.Instance.Label == "Signing Permission");
+                .Single(select => select.Instance.Label == "Permission");
             await cut.InvokeAsync(() => permissionSelect.Instance.SelectOption((Guid?)seed.PermissionId));
             var upload = cut.FindComponent<MudFileUpload<IReadOnlyList<IBrowserFile>>>();
             await cut.InvokeAsync(() => upload.Instance.FilesChanged.InvokeAsync(
@@ -815,7 +815,7 @@ public sealed class UserJobsUiTests
                 .Single(button => button.TextContent.Trim() == "New")
                 .ClickAsync(new MouseEventArgs());
             var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
-                .Single(select => select.Instance.Label == "Signing Permission");
+                .Single(select => select.Instance.Label == "Permission");
             using (var db = new SealForgeDbContext(options))
                 await cut.InvokeAsync(() => permissionSelect.Instance.ValueChanged.InvokeAsync((Guid?)db.SigningAssignments.Single().Id));
             var upload = cut.FindComponent<MudFileUpload<IReadOnlyList<IBrowserFile>>>();
@@ -898,7 +898,7 @@ public sealed class UserJobsUiTests
                 .Single(button => button.TextContent.Trim() == "New")
                 .ClickAsync(new MouseEventArgs());
             var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
-                .Single(select => select.Instance.Label == "Signing Permission");
+                .Single(select => select.Instance.Label == "Permission");
             using (var db = new SealForgeDbContext(options))
                 await cut.InvokeAsync(() => permissionSelect.Instance.ValueChanged.InvokeAsync((Guid?)db.SigningAssignments.Single().Id));
             var upload = cut.FindComponent<MudFileUpload<IReadOnlyList<IBrowserFile>>>();
@@ -980,7 +980,7 @@ public sealed class UserJobsUiTests
                 .Single(button => button.TextContent.Trim() == "New")
                 .ClickAsync(new MouseEventArgs());
             var permissionSelect = cut.FindComponents<MudSelect<Guid?>>()
-                .Single(select => select.Instance.Label == "Signing Permission");
+                .Single(select => select.Instance.Label == "Permission");
             await cut.InvokeAsync(() => permissionSelect.Instance.ValueChanged.InvokeAsync((Guid?)permission.Id));
             var upload = cut.FindComponent<MudFileUpload<IReadOnlyList<IBrowserFile>>>();
             await cut.InvokeAsync(() => upload.Instance.FilesChanged.InvokeAsync(

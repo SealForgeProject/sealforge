@@ -193,7 +193,7 @@ public sealed class AdminManagementUiContractTests
             .Single(tab => tab.TextContent.Contains("Permissions", StringComparison.Ordinal))
             .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         cut.WaitForAssertion(() => Assert.Contains("Add Permission", cut.Markup));
-        Assert.Contains("Signing permissions for this client", cut.Markup);
+        Assert.Contains("Permissions for this client", cut.Markup);
         Assert.Contains(certificate.Label, cut.Markup);
         Assert.Contains(certificate.Thumbprint, cut.Markup);
 

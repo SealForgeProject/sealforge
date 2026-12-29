@@ -30,6 +30,12 @@
   <data name="Layout.Account.Title" xml:space="preserve">
     <value>Hesap</value>
   </data>
+  <data name="Layout.Nav.Collapse" xml:space="preserve">
+    <value>Menüyü daralt</value>
+  </data>
+  <data name="Layout.Nav.Expand" xml:space="preserve">
+    <value>Menüyü genişlet</value>
+  </data>
   <data name="Layout.Footer.Tagline" xml:space="preserve">
     <value>Kodu imzalayın, anahtarlarınız sizde kalsın.</value>
   </data>
@@ -201,8 +207,17 @@
   <data name="Login.Validation.TotpRequired" xml:space="preserve">
     <value>TOTP kodu gerekli.</value>
   </data>
-  <data name="Nav.Administration" xml:space="preserve">
-    <value>Yönetim</value>
+  <data name="Nav.Group.AccessControl" xml:space="preserve">
+    <value>Erişim Kontrolü</value>
+  </data>
+  <data name="Nav.Group.Monitoring" xml:space="preserve">
+    <value>İzleme</value>
+  </data>
+  <data name="Nav.Group.SigningOperations" xml:space="preserve">
+    <value>İmzalama İşlemleri</value>
+  </data>
+  <data name="Nav.Group.SystemConfiguration" xml:space="preserve">
+    <value>Sistem</value>
   </data>
   <data name="Nav.ApiDocs" xml:space="preserve">
     <value>API Belgeleri</value>
@@ -234,8 +249,8 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Ayarlar</value>
   </data>
-  <data name="Nav.SigningPermissions" xml:space="preserve">
-    <value>İmzalama İzinleri</value>
+  <data name="Nav.Permissions" xml:space="preserve">
+    <value>İzinler</value>
   </data>
   <data name="Nav.Tokens" xml:space="preserve">
     <value>Tokenlar</value>
@@ -916,7 +931,7 @@
     <value>Hesabınıza kullanabileceğiniz bir imzalama izni verilmemiş. Bir yöneticiyle iletişime geçin.</value>
   </data>
   <data name="Jobs.NewJob.SigningPermission" xml:space="preserve">
-    <value>İmzalama İzni</value>
+    <value>İzin</value>
   </data>
   <data name="Jobs.NewJob.RequiresApproval" xml:space="preserve">
     <value>İmzalamanın başlayabilmesi için bir yöneticinin bu işleri onaylaması gerekir.</value>
@@ -1422,14 +1437,8 @@
   <data name="Common.PagerInfo" xml:space="preserve">
     <value>{all_items} kayıttan {first_item}–{last_item} arası</value>
   </data>
-  <data name="AdminJobs.PageTitle" xml:space="preserve">
-    <value>İmzalama İşleri — SealForge</value>
-  </data>
-  <data name="AdminJobs.Title" xml:space="preserve">
-    <value>İmzalama İşleri</value>
-  </data>
   <data name="AdminJobs.Description" xml:space="preserve">
-    <value>Son imzalama işlerini inceleyin. Ayrıntılar ve denetim kayıtları için bir satıra tıklayın.</value>
+    <value>Son işleri inceleyin. Ayrıntılar ve denetim kayıtları için bir satıra tıklayın.</value>
   </data>
   <data name="AdminJobs.SearchPlaceholder" xml:space="preserve">
     <value>Harici iş kimliği veya dosya adı</value>
@@ -1438,16 +1447,13 @@
     <value>Silinenleri göster</value>
   </data>
   <data name="AdminJobs.LoadFailed" xml:space="preserve">
-    <value>İmzalama işleri yüklenemedi. Yeniden denemek için yenileyin.</value>
+    <value>İşler yüklenemedi. Yeniden denemek için yenileyin.</value>
   </data>
   <data name="AdminJobs.Empty.None" xml:space="preserve">
-    <value>İmzalama işi bulunamadı.</value>
-  </data>
-  <data name="AdminJobs.Empty.Filtered" xml:space="preserve">
-    <value>Seçilen filtrelerle eşleşen imzalama işi yok.</value>
+    <value>İş bulunamadı.</value>
   </data>
   <data name="AdminJobs.DialogTitle" xml:space="preserve">
-    <value>İmzalama işi {0}</value>
+    <value>İş {0}</value>
   </data>
   <data name="AdminJobs.DetailsLoadFailed" xml:space="preserve">
     <value>İş ayrıntıları yüklenemedi. Yeniden denemek için yenileyin.</value>
@@ -1468,10 +1474,7 @@
     <value>İş durumu doğrulanamadı. Tekrar denemeden önce yenileyin.</value>
   </data>
   <data name="AdminJobs.MfaAction" xml:space="preserve">
-    <value>bu imzalama işi eylemi</value>
-  </data>
-  <data name="AdminJobs.DetailsTitle" xml:space="preserve">
-    <value>İmzalama İşi Ayrıntıları</value>
+    <value>bu iş eylemi</value>
   </data>
   <data name="AdminJobs.Tab.Summary" xml:space="preserve">
     <value>Özet</value>
@@ -1489,7 +1492,7 @@
     <value>İş imzalanmayacak. Devam etmek için onaylayın.</value>
   </data>
   <data name="AdminJobs.Field.SigningPermissionId" xml:space="preserve">
-    <value>İmzalama izni kimliği</value>
+    <value>İzin kimliği</value>
   </data>
   <data name="AdminJobs.Field.CertificateThumbprint" xml:space="preserve">
     <value>Sertifika parmak izi</value>
@@ -1531,10 +1534,7 @@
     <value>Denetim Olayı Verisi</value>
   </data>
   <data name="AdminAudit.PageTitle" xml:space="preserve">
-    <value>Denetim Günlüğü — SealForge</value>
-  </data>
-  <data name="AdminAudit.Title" xml:space="preserve">
-    <value>Denetim Günlüğü</value>
+    <value>Denetim — SealForge</value>
   </data>
   <data name="AdminAudit.Description" xml:space="preserve">
     <value>Arındırılmış yönetici denetim olaylarını inceleyin ve dışa aktarın.</value>
@@ -1657,16 +1657,13 @@
     <value>Kilit açıldı {0}: {1}</value>
   </data>
   <data name="AdminSettings.PageTitle" xml:space="preserve">
-    <value>Çalışma Zamanı Ayarları — SealForge</value>
-  </data>
-  <data name="AdminSettings.Title" xml:space="preserve">
-    <value>Çalışma Zamanı Ayarları</value>
+    <value>Ayarlar — SealForge</value>
   </data>
   <data name="AdminSettings.Description" xml:space="preserve">
     <value>Değişiklikler Web veya Worker süreçleri yeniden başlatılmadan uygulanır.</value>
   </data>
   <data name="AdminSettings.CategoriesAria" xml:space="preserve">
-    <value>Çalışma zamanı ayarları kategorileri</value>
+    <value>Ayar kategorileri</value>
   </data>
   <data name="AdminSettings.Category.ArtifactRetention" xml:space="preserve">
     <value>Artefakt Saklama</value>
@@ -1675,10 +1672,10 @@
     <value>PKCS#11 Modülleri</value>
   </data>
   <data name="AdminSettings.Category.AuthenticationMfa" xml:space="preserve">
-    <value>Kimlik Doğrulama ve MFA</value>
+    <value>Oturum ve MFA</value>
   </data>
   <data name="AdminSettings.Category.Display" xml:space="preserve">
-    <value>Görünüm</value>
+    <value>Saat Dilimi</value>
   </data>
   <data name="AdminSettings.Category.NupkgInnerSigning" xml:space="preserve">
     <value>Limitler</value>
@@ -1783,10 +1780,10 @@
     <value>Kullanıcıya gösterilen zaman damgaları ve saat dilimi içermeyen zaman girişi bu uygulama saat dilimini kullanır. Saklanan zaman damgaları UTC olarak kalır.</value>
   </data>
   <data name="AdminSettings.Field.DisplayTimeZone" xml:space="preserve">
-    <value>Uygulama saat dilimi</value>
+    <value>Saat dilimi</value>
   </data>
   <data name="AdminSettings.Display.Helper" xml:space="preserve">
-    <value>Kullanılabilir bir IANA saat dilimi seçin.</value>
+    <value>Kullanılabilir bir IANA saat dilimi seçin veya aramak için yazın.</value>
   </data>
   <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
     <value>Sınırlar sıkıştırılmamış boyutları kullanır ve paket içindeki herhangi bir .exe veya .dll imzalanmadan önce denetlenir. Girdi ve toplam sınırları tüm paketi kapsar; dosya başına sınır yalnızca seçilen dosyaları kapsar. ZIP ayrıştırma, disk kullanımı ve token imzalama süresini sınırlarlar.</value>
@@ -1843,25 +1840,25 @@
     <value>Önerilen: {0} · İzin verilen: {1}–{2} {3}</value>
   </data>
   <data name="AdminSettings.Message.Saved" xml:space="preserve">
-    <value>Çalışma zamanı ayarları kaydedildi ve yeniden başlatma olmadan uygulandı.</value>
+    <value>Ayarlar kaydedildi ve yeniden başlatma olmadan uygulandı.</value>
   </data>
   <data name="AdminSettings.Message.SaveFailed" xml:space="preserve">
-    <value>Çalışma zamanı ayarları kaydedilemedi: {0}</value>
+    <value>Ayarlar kaydedilemedi: {0}</value>
   </data>
   <data name="AdminSettings.Access.MfaSessionRequired" xml:space="preserve">
-    <value>Çalışma Zamanı Ayarlarına erişmek için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
+    <value>Ayarlara erişmek için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
   </data>
   <data name="AdminSettings.Access.MfaFreshAccess" xml:space="preserve">
-    <value>Çalışma Zamanı Ayarlarına erişmek için güncel MFA doğrulaması gerekli.</value>
+    <value>Ayarlara erişmek için güncel MFA doğrulaması gerekli.</value>
   </data>
   <data name="AdminSettings.Access.MfaSessionForAction" xml:space="preserve">
     <value>Bu eylem için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
   </data>
   <data name="AdminSettings.MfaAction.Access" xml:space="preserve">
-    <value>çalışma zamanı ayarlarına erişme</value>
+    <value>ayarlara erişme</value>
   </data>
   <data name="AdminSettings.MfaAction.Update" xml:space="preserve">
-    <value>çalışma zamanı ayarlarını güncelleme</value>
+    <value>ayarları güncelleme</value>
   </data>
   <data name="Common.Actor" xml:space="preserve">
     <value>Aktör</value>
@@ -1980,9 +1977,6 @@
   <data name="AdminClients.Column.KeyPrefix" xml:space="preserve">
     <value>Anahtar öneki</value>
   </data>
-  <data name="AdminClients.Permissions" xml:space="preserve">
-    <value>İzinler</value>
-  </data>
   <data name="AdminClients.Expires" xml:space="preserve">
     <value>Süre sonu</value>
   </data>
@@ -2037,9 +2031,6 @@
   <data name="AdminClients.Tab.Info" xml:space="preserve">
     <value>İstemci Bilgileri</value>
   </data>
-  <data name="AdminClients.SigningPermissions" xml:space="preserve">
-    <value>İmzalama izinleri</value>
-  </data>
   <data name="AdminClients.ClientId" xml:space="preserve">
     <value>İstemci kimliği</value>
   </data>
@@ -2059,13 +2050,13 @@
     <value>{0} sertifika izni</value>
   </data>
   <data name="AdminClients.PermissionsHeading" xml:space="preserve">
-    <value>Bu istemcinin imzalama izinleri</value>
+    <value>Bu istemcinin izinleri</value>
   </data>
   <data name="AdminClients.PermissionsHelper" xml:space="preserve">
     <value>Doğrudan bu istemciye verilir. Sorumlu sahip bunları devralmaz.</value>
   </data>
   <data name="AdminClients.PermissionsEmpty" xml:space="preserve">
-    <value>İmzalama izni yok. Açık bir sertifika izni verilene kadar bu istemci imzalama yapamaz.</value>
+    <value>İzin yok. Açık bir sertifika izni verilene kadar bu istemci imzalama yapamaz.</value>
   </data>
   <data name="AdminClients.RuntimeAccess" xml:space="preserve">
     <value>Çalışma zamanı erişimi</value>
@@ -2092,7 +2083,7 @@
     <value>Tehlikeli bölge</value>
   </data>
   <data name="AdminClients.DeleteWarning" xml:space="preserve">
-    <value>Silme işlemi anahtarı iptal eder, istemciyi devre dışı bırakır ve listeden kaldırır. Denetim, imzalama izni ve iş geçmişi korunur.</value>
+    <value>Silme işlemi anahtarı iptal eder, istemciyi devre dışı bırakır ve listeden kaldırır. Denetim, izin ve iş geçmişi korunur.</value>
   </data>
   <data name="AdminClients.DeleteTitle" xml:space="preserve">
     <value>İstemciyi Sil</value>
@@ -2221,10 +2212,10 @@
     <value>bu istemci anahtarını yenileme</value>
   </data>
   <data name="AdminPermissions.PageTitle" xml:space="preserve">
-    <value>İmzalama İzinleri — SealForge</value>
+    <value>İzinler — SealForge</value>
   </data>
   <data name="AdminPermissions.Description" xml:space="preserve">
-    <value>Bir kullanıcıya veya istemciye kayıtlı bir sertifikaya erişim izni verin. Birden çok asıl aynı sertifikayı kullanabilir.</value>
+    <value>Bir kullanıcıya veya istemciye kayıtlı bir sertifikaya erişim izni verin. Aynı sertifikayı birden çok asıl kullanabilir.</value>
   </data>
   <data name="AdminPermissions.Principal" xml:space="preserve">
     <value>Asıl</value>
@@ -2257,10 +2248,10 @@
     <value>Tüm sertifikalar</value>
   </data>
   <data name="AdminPermissions.Empty.None" xml:space="preserve">
-    <value>Yapılandırılmış imzalama izni yok. Vermek için "Oluştur"a tıklayın.</value>
+    <value>Yapılandırılmış izin yok. Vermek için "Oluştur"a tıklayın.</value>
   </data>
   <data name="AdminPermissions.Empty.Filtered" xml:space="preserve">
-    <value>Seçilen filtrelerle eşleşen imzalama izni yok.</value>
+    <value>Seçilen filtrelerle eşleşen izin yok.</value>
   </data>
   <data name="AdminPermissions.EditTitle" xml:space="preserve">
     <value>İzni Düzenle</value>
@@ -2269,7 +2260,7 @@
     <value>Yeni İzin</value>
   </data>
   <data name="AdminPermissions.CloseDialog" xml:space="preserve">
-    <value>İmzalama izni penceresini kapat</value>
+    <value>İzin penceresini kapat</value>
   </data>
   <data name="AdminPermissions.AssignmentId" xml:space="preserve">
     <value>Atama kimliği</value>
@@ -2305,7 +2296,7 @@
     <value>Uygun sertifikaya sahip etkin token yok. Bu izni yine de devre dışı bırakabilirsiniz.</value>
   </data>
   <data name="AdminPermissions.NoUsableToken" xml:space="preserve">
-    <value>Kullanılabilir token veya sertifika yok. İmzalama izni oluşturmadan önce bir token kaydedin veya etkinleştirin.</value>
+    <value>Kullanılabilir token veya sertifika yok. İzin oluşturmadan önce bir token kaydedin veya etkinleştirin.</value>
   </data>
   <data name="AdminPermissions.AddPermission" xml:space="preserve">
     <value>İzin Ekle</value>
@@ -2371,19 +2362,19 @@
     <value>İzin adı gerekli.</value>
   </data>
   <data name="AdminPermissions.MfaAction.Create" xml:space="preserve">
-    <value>bu imzalama iznini oluşturma</value>
+    <value>bu izni oluşturma</value>
   </data>
   <data name="AdminPermissions.MfaAction.Update" xml:space="preserve">
-    <value>bu imzalama iznini güncelleme</value>
+    <value>bu izni güncelleme</value>
   </data>
   <data name="AdminPermissions.MfaAction.Enable" xml:space="preserve">
-    <value>bu imzalama iznini etkinleştirme</value>
+    <value>bu izni etkinleştirme</value>
   </data>
   <data name="AdminPermissions.MfaAction.Disable" xml:space="preserve">
-    <value>bu imzalama iznini devre dışı bırakma</value>
+    <value>bu izni devre dışı bırakma</value>
   </data>
   <data name="AdminPermissions.MfaAction.Delete" xml:space="preserve">
-    <value>bu imzalama iznini silme</value>
+    <value>bu izni silme</value>
   </data>
   <data name="AdminLdap.PageTitle" xml:space="preserve">
     <value>Bölgeler — SealForge</value>
@@ -2755,7 +2746,7 @@
     <value>Doğrudan bu kullanıcıya verilir. Sahip olduğu istemcilerde bulunan izinler ayrıdır ve her istemcinin ayrıntılarında görünür.</value>
   </data>
   <data name="AdminUsers.DirectSigningPermissions" xml:space="preserve">
-    <value>Doğrudan imzalama izinleri</value>
+    <value>Doğrudan izinler</value>
   </data>
   <data name="AdminUsers.DirectoryLookupRequired" xml:space="preserve">
     <value>Bu kullanıcıyı oluşturmadan önce dizin hesabını arayın.</value>
@@ -2881,7 +2872,7 @@
     <value>Bu kullanıcı için MFA durumu kullanılamıyor.</value>
   </data>
   <data name="AdminUsers.NoDirectPermissions" xml:space="preserve">
-    <value>Doğrudan imzalama izni yok. Erişim yalnızca açık bir sertifika izniyle verilir.</value>
+    <value>Doğrudan izin yok. Erişim yalnızca açık bir sertifika izniyle verilir.</value>
   </data>
   <data name="AdminUsers.NoOwnedClients" xml:space="preserve">
     <value>Bu kullanıcı hiçbir istemciye sahip değil.</value>
@@ -3964,7 +3955,7 @@
     <value>Disk</value>
   </data>
   <data name="AdminHealth.ExplicitSigningPermission" xml:space="preserve">
-    <value>Açık imzalama izni</value>
+    <value>Açık izin</value>
   </data>
   <data name="AdminHealth.FileEmpty" xml:space="preserve">
     <value>Dosya boş</value>
@@ -4606,7 +4597,7 @@
     <value>istek/dakika</value>
   </data>
   <data name="AdminSettings.Message.StaleReloaded" xml:space="preserve">
-    <value>Çalışma zamanı ayarları başka bir yönetici tarafından değiştirildi. Güncel değerler yüklendi; gözden geçirip tekrar kaydedin.</value>
+    <value>Ayarlar başka bir yönetici tarafından değiştirildi. Güncel değerler yüklendi; gözden geçirip tekrar kaydedin.</value>
   </data>
   <data name="AdminSettings.Message.SaveFailedUnknown" xml:space="preserve">
     <value>Hiçbir değişiklik kaydedilmedi.</value>
@@ -5261,10 +5252,10 @@
     <value>Sağlanan PIN ile sertifika anahtarı doğrulaması: zaman aşımı.</value>
   </data>
   <data name="AdminPermissions.Service.PermissionNotFound" xml:space="preserve">
-    <value>İmzalama izni bulunamadı.</value>
+    <value>İzin bulunamadı.</value>
   </data>
   <data name="AdminPermissions.Service.PermissionRemovedConcurrently" xml:space="preserve">
-    <value>İmzalama izni başka bir işlem tarafından kaldırıldı. Yenileyip tekrar deneyin.</value>
+    <value>İzin başka bir işlem tarafından kaldırıldı. Yenileyip tekrar deneyin.</value>
   </data>
   <data name="AdminPermissions.Service.DeleteFailed" xml:space="preserve">
     <value>İzin silinemedi. Yenileyip tekrar deneyin.</value>

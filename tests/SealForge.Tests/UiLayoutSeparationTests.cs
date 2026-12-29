@@ -114,11 +114,58 @@ public class UiLayoutSeparationTests
             "/admin/audit",
             "/admin/realms",
             "/admin/tokens",
-            "/admin/login-limits"
+            "/admin/login-limits",
+            "/admin/settings"
         };
 
         foreach (var route in expectedRoutes)
             Assert.Contains(route, renderedRoutes);
+    }
+
+    [Fact]
+    public async Task NavMenu_CollapsedKeepsEveryDestinationReachable()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        var cut = context.Render<NavMenu>(parameters => parameters
+            .Add(component => component.Collapsed, true));
+
+        var renderedRoutes = cut.FindAll("a[href]")
+            .Select(element => element.GetAttribute("href"))
+            .Where(href => href is not null)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var route in new[]
+                 {
+                     "/dashboard", "/jobs", "/api-docs", "/admin/users", "/admin/clients", "/admin/realms",
+                     "/admin/signing-permissions", "/admin/jobs", "/admin/tokens", "/admin/health",
+                     "/admin/audit", "/admin/login-limits", "/admin/settings"
+                 })
+        {
+            Assert.Contains(route, renderedRoutes);
+        }
+
+        Assert.Empty(cut.FindAll(".mud-nav-group"));
+    }
+
+    [Fact]
+    public async Task NavMenu_GroupsToggleIndependently()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        var cut = context.Render<NavMenu>();
+
+        var toggles = cut.FindAll(".mud-nav-group > button");
+        Assert.True(toggles.Count > 1);
+        Assert.All(toggles, toggle => Assert.Equal("true", toggle.GetAttribute("aria-expanded")));
+
+        await toggles[0].ClickAsync(new MouseEventArgs());
+        cut.WaitForAssertion(() =>
+        {
+            var updated = cut.FindAll(".mud-nav-group > button");
+            Assert.Equal("false", updated[0].GetAttribute("aria-expanded"));
+            Assert.Equal("true", updated[1].GetAttribute("aria-expanded"));
+        });
     }
 
     [Fact]
@@ -231,6 +278,40 @@ public class UiLayoutSeparationTests
         Assert.False(string.IsNullOrWhiteSpace(version));
         Assert.Contains($"v{version}", footer.TextContent);
         Assert.DoesNotContain("ProductVersion", footer.TextContent);
+    }
+
+    [Fact]
+    public async Task MainLayout_CollapsedNavCookieRestoresRailAndTogglePersists()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        var httpContext = new DefaultHttpContext
+        {
+            User = new System.Security.Claims.ClaimsPrincipal(
+                new System.Security.Claims.ClaimsIdentity("Test"))
+        };
+        httpContext.Request.Headers.Cookie = "sealforge-nav=collapsed";
+        context.Services.Add(ServiceDescriptor.Singleton<IHttpContextAccessor>(new HttpContextAccessor
+        {
+            HttpContext = httpContext
+        }));
+        context.Services.Add(ServiceDescriptor.Singleton<SealForge.Web.Services.INotificationService>(
+            new UiNotificationService()));
+        context.ComponentFactories.AddStub<SessionCoordinator>();
+        context.ComponentFactories.AddStub<SessionStatusButton>();
+        context.JSInterop.SetupVoid("SealForge.nav.setCollapsed", _ => true).SetVoidResult();
+
+        var cut = context.Render<MainLayout>();
+
+        Assert.Contains("mud-drawer--closed", cut.Find(".mud-drawer").ClassList);
+        await cut.Find(".sf-appbar button").ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("mud-drawer--open", cut.Find(".mud-drawer").ClassList));
+        var invocation = Assert.Single(
+            context.JSInterop.Invocations,
+            invocation => invocation.Identifier == "SealForge.nav.setCollapsed");
+        Assert.Equal(false, invocation.Arguments[0]);
     }
 
     [Fact]

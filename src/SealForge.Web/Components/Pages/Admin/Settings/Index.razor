@@ -19,7 +19,7 @@
 
 <PageTitle>@Localizer["AdminSettings.PageTitle"]</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["AdminSettings.Title"]</MudText>
+<MudText Typo="Typo.h4" GutterBottom="true">@Localizer["Nav.Settings"]</MudText>
 <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
     @Localizer["AdminSettings.Description"]
 </MudText>
@@ -43,26 +43,30 @@ else
         </MudAlert>
     }
 
-    <div class="sf-settings-layout">
-        <MudPaper Outlined="true" Elevation="0" Class="sf-settings-nav">
-            <nav class="sf-settings-nav__list" aria-label="@Localizer["AdminSettings.CategoriesAria"]">
-                @for (var index = 0; index < SettingsCategories.Length; index++)
-                {
-                    var category = SettingsCategories[index];
-                    var categoryIndex = index;
-                    var isActive = _activeSection == categoryIndex;
-                    <button type="button"
-                            class="sf-settings-nav__item @(isActive ? "sf-settings-nav__item--active" : null)"
-                            aria-current="@(isActive ? "page" : null)"
-                            @onclick="() => SelectSectionAsync(categoryIndex)">
-                        <MudIcon Icon="@category.Icon" Size="Size.Small" />
-                        <span>@Localizer[category.LabelKey]</span>
-                    </button>
-                }
-            </nav>
-        </MudPaper>
+    <MudPaper Outlined="true" Elevation="0" Class="sf-settings-surface">
+        <nav class="sf-settings-tabs" role="tablist" aria-label="@Localizer["AdminSettings.CategoriesAria"]">
+            @for (var index = 0; index < SettingsCategories.Length; index++)
+            {
+                var category = SettingsCategories[index];
+                var categoryIndex = index;
+                var isActive = _activeSection == categoryIndex;
+                <button type="button"
+                        role="tab"
+                        id="@($"sf-settings-tab-{categoryIndex}")"
+                        class="sf-settings-tab @(isActive ? "sf-settings-tab--active" : null)"
+                        aria-selected="@(isActive ? "true" : "false")"
+                        aria-controls="sf-settings-panel"
+                        @onclick="() => SelectSectionAsync(categoryIndex)">
+                    <MudIcon Icon="@category.Icon" Size="Size.Small" />
+                    <span>@Localizer[category.LabelKey]</span>
+                </button>
+            }
+        </nav>
 
-        <MudPaper Outlined="true" Elevation="0" Class="sf-settings-panel">
+        <div id="sf-settings-panel"
+             role="tabpanel"
+             aria-labelledby="@($"sf-settings-tab-{_activeSection}")"
+             class="sf-settings-panel">
             @switch (_activeSection)
             {
                 case 0:
@@ -72,7 +76,7 @@ else
                         </MudText>
 
                         <MudGrid>
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <SettingField OnReset="@ResetNeverDownloadedTtl" Disabled="@(_neverDownloadedTtlHours == RuntimeConfigurationDefaults.NeverDownloadedTtlDefaultMinutes / 60)" ResetLabel="@Localizer["AdminSettings.ResetNeverDownloadedTtl"]">
                                     <MudNumericField T="int" @bind-Value="_neverDownloadedTtlHours" Label="@Localizer["AdminSettings.Field.NeverDownloadedTtl"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
@@ -82,7 +86,7 @@ else
                                 <SettingHint Recommended="24" Min="1" Max="720" Unit="@Localizer["AdminSettings.Unit.Hours"]" />
                             </MudItem>
 
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <SettingField OnReset="@ResetPostDownloadTtl" Disabled="@(_postDownloadTtl == RuntimeConfigurationDefaults.PostDownloadTtlDefaultMinutes)" ResetLabel="@Localizer["AdminSettings.ResetPostDownloadTtl"]">
                                     <MudNumericField T="int" @bind-Value="_postDownloadTtl" Label="@Localizer["AdminSettings.Field.PostDownloadTtl"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
@@ -92,7 +96,7 @@ else
                                 <SettingHint Recommended="60" Min="@RuntimeConfigurationDefaults.PostDownloadTtlMinimumMinutes" Max="@RuntimeConfigurationDefaults.PostDownloadTtlMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
                             </MudItem>
 
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <SettingField OnReset="@ResetFailedInputTtl" Disabled="@(_failedInputTtlHours == RuntimeConfigurationDefaults.FailedInputTtlDefaultMinutes / 60)" ResetLabel="@Localizer["AdminSettings.ResetFailedInputTtl"]">
                                     <MudNumericField T="int" @bind-Value="_failedInputTtlHours" Label="@Localizer["AdminSettings.Field.FailedInputTtl"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
@@ -102,7 +106,7 @@ else
                                 <SettingHint Recommended="24" Min="1" Max="720" Unit="@Localizer["AdminSettings.Unit.Hours"]" />
                             </MudItem>
 
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <SettingField OnReset="@ResetPerJobPostDownloadExpiry" Disabled="@(_perJobPostDownloadExpiry == RuntimeConfigurationDefaults.PerJobPostDownloadExpiryDefaultMinutes)" ResetLabel="@Localizer["AdminSettings.ResetPerJobPostDownloadExpiry"]">
                                     <MudNumericField T="int" @bind-Value="_perJobPostDownloadExpiry" Label="@Localizer["AdminSettings.Field.PerJobPostDownloadExpiry"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
@@ -112,7 +116,7 @@ else
                                 <SettingHint Recommended="30" Min="@RuntimeConfigurationDefaults.PerJobPostDownloadExpiryMinimumMinutes" Max="@RuntimeConfigurationDefaults.PerJobPostDownloadExpiryMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
                             </MudItem>
 
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <SettingField OnReset="@ResetSweepInterval" Disabled="@(_sweepInterval == RuntimeConfigurationDefaults.SweepIntervalDefaultMinutes)" ResetLabel="@Localizer["AdminSettings.ResetSweepInterval"]">
                                     <MudNumericField T="int" @bind-Value="_sweepInterval" Label="@Localizer["AdminSettings.Field.SweepInterval"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
@@ -122,7 +126,7 @@ else
                                 <SettingHint Recommended="15" Min="@RuntimeConfigurationDefaults.SweepIntervalMinimumMinutes" Max="@RuntimeConfigurationDefaults.SweepIntervalMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
                             </MudItem>
 
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <MudPaper Class="pa-3" Outlined="true">
                                     <MudSwitch T="bool" @bind-Value="_debugRetention" Color="Color.Warning" Label="@Localizer["AdminSettings.Field.DisableDeletion"]" />
                                 </MudPaper>
@@ -238,7 +242,7 @@ else
                         </MudText>
 
                         <MudGrid>
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <SettingField OnReset="@ResetSessionIdleTimeout" Disabled="@(_sessionIdleTimeout == RuntimeConfigurationDefaults.SessionIdleTimeoutDefaultMinutes)" ResetLabel="@Localizer["AdminSettings.ResetSessionIdleTimeout"]">
                                     <MudNumericField T="int" @bind-Value="_sessionIdleTimeout" Label="@Localizer["AdminSettings.Field.SessionIdleTimeout"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
@@ -248,7 +252,7 @@ else
                                 <SettingHint Recommended="15" Min="@RuntimeConfigurationDefaults.SessionIdleTimeoutMinimumMinutes" Max="@RuntimeConfigurationDefaults.SessionIdleTimeoutMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
                             </MudItem>
 
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <SettingField OnReset="@ResetSessionAbsoluteLifetime" Disabled="@(_sessionAbsoluteLifetime == RuntimeConfigurationDefaults.SessionAbsoluteLifetimeDefaultMinutes)" ResetLabel="@Localizer["AdminSettings.ResetSessionAbsoluteLifetime"]">
                                     <MudNumericField T="int" @bind-Value="_sessionAbsoluteLifetime" Label="@Localizer["AdminSettings.Field.SessionAbsoluteLifetime"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
@@ -258,7 +262,7 @@ else
                                 <SettingHint Recommended="60" Min="@RuntimeConfigurationDefaults.SessionAbsoluteLifetimeMinimumMinutes" Max="@RuntimeConfigurationDefaults.SessionAbsoluteLifetimeMaximumMinutes" Unit="@Localizer["AdminSettings.Unit.Minutes"]" />
                             </MudItem>
 
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <SettingField OnReset="@ResetMfaFreshnessWindow" Disabled="@(_mfaFreshnessWindow == RuntimeConfigurationDefaults.MfaFreshnessWindowDefaultMinutes)" ResetLabel="@Localizer["AdminSettings.ResetMfaFreshnessWindow"]">
                                     <MudNumericField T="int" @bind-Value="_mfaFreshnessWindow" Label="@Localizer["AdminSettings.Field.MfaFreshnessWindow"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
@@ -276,13 +280,17 @@ else
                         <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
                             @Localizer["AdminSettings.Display.Description"]
                         </MudText>
-                        <MudAutocomplete T="string" @bind-Value="_displayTimeZone"
-                                         SearchFunc="SearchDisplayTimeZones"
-                                         Label="@Localizer["AdminSettings.Field.DisplayTimeZone"]"
-                                         Variant="Variant.Outlined" FullWidth="true"
-                                         Clearable="false" CoerceValue="true"
-                                         ResetValueOnEmptyText="false" OpenOnFocus="true"
-                                         HelperText="@Localizer["AdminSettings.Display.Helper"]" />
+                        <MudGrid>
+                            <MudItem xs="12" md="6">
+                                <MudAutocomplete T="string" @bind-Value="_displayTimeZone"
+                                                 SearchFunc="SearchDisplayTimeZones"
+                                                 Label="@Localizer["AdminSettings.Field.DisplayTimeZone"]"
+                                                 Variant="Variant.Outlined" FullWidth="true"
+                                                 Clearable="false" CoerceValue="true"
+                                                 ResetValueOnEmptyText="false" OpenOnFocus="true"
+                                                 HelperText="@Localizer["AdminSettings.Display.Helper"]" />
+                            </MudItem>
+                        </MudGrid>
                     </div>
                     break;
 
@@ -296,7 +304,7 @@ else
                             @Localizer["AdminSettings.Limits.ApiTrafficDescription"]
                         </MudText>
                         <MudGrid>
-                            <MudItem xs="12" md="6">
+                            <MudItem xs="12" sm="6" lg="4">
                                 <SettingField OnReset="@ResetApiRateLimitRequestsPerMinute" Disabled="@(_apiRateLimitRequestsPerMinute == RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault)" ResetLabel="@Localizer["AdminSettings.ResetApiRateLimitRequestsPerMinute"]">
                                     <MudNumericField T="int" @bind-Value="_apiRateLimitRequestsPerMinute" Label="@Localizer["AdminSettings.Field.ApiRateLimitRequestsPerMinute"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
@@ -361,8 +369,8 @@ else
                     @(_saving ? Localizer["AdminSettings.Saving"] : Localizer["AdminSettings.Save"])
                 </MudButton>
             </div>
-        </MudPaper>
-    </div>
+        </div>
+    </MudPaper>
 }
 
 <MfaReVerificationModal Visible="@_showMfaReVerification"
@@ -393,7 +401,7 @@ else
         ("AdminSettings.Category.Pkcs11Modules", Icons.Material.Filled.Extension),
         ("AdminSettings.Category.AuthenticationMfa", Icons.Material.Filled.Security),
         ("AdminSettings.Category.Display", Icons.Material.Filled.Schedule),
-        ("AdminSettings.Category.NupkgInnerSigning", Icons.Material.Filled.Inventory2)
+        ("AdminSettings.Category.NupkgInnerSigning", Icons.Material.Filled.Speed)
     };
 
     private bool _debugRetention;
@@ -478,9 +486,19 @@ else
 
         await LoadSettingsAsync();
 
-        if (string.Equals(Section, "modules", StringComparison.OrdinalIgnoreCase))
-            await SelectSectionAsync(1);
+        if (ResolveSectionIndex(Section) is { } sectionIndex)
+            await SelectSectionAsync(sectionIndex);
     }
+
+    private static int? ResolveSectionIndex(string? section) => section?.Trim().ToLowerInvariant() switch
+    {
+        "retention" => 0,
+        "modules" or "pkcs11" => 1,
+        "session" or "mfa" or "authentication" => 2,
+        "display" => 3,
+        "limits" => 4,
+        _ => null
+    };
 
     private async Task LoadSettingsAsync()
     {
