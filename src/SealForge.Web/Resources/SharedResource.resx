@@ -1785,7 +1785,7 @@
     <value>Time zone</value>
   </data>
   <data name="AdminSettings.Display.Helper" xml:space="preserve">
-    <value>Select an available IANA time zone.</value>
+    <value>Select or type to search an available IANA time zone.</value>
   </data>
   <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
     <value>Limits use uncompressed sizes and are checked before any package-internal .exe or .dll is signed. Entry and total limits cover the whole package; the per-file limit covers only the selected files. They bound ZIP parsing, disk use and token-signing time.</value>

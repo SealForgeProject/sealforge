@@ -1783,7 +1783,7 @@
     <value>Saat dilimi</value>
   </data>
   <data name="AdminSettings.Display.Helper" xml:space="preserve">
-    <value>Kullanılabilir bir IANA saat dilimi seçin.</value>
+    <value>Kullanılabilir bir IANA saat dilimi seçin veya aramak için yazın.</value>
   </data>
   <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
     <value>Sınırlar sıkıştırılmamış boyutları kullanır ve paket içindeki herhangi bir .exe veya .dll imzalanmadan önce denetlenir. Girdi ve toplam sınırları tüm paketi kapsar; dosya başına sınır yalnızca seçilen dosyaları kapsar. ZIP ayrıştırma, disk kullanımı ve token imzalama süresini sınırlarlar.</value>
