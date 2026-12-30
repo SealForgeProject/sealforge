@@ -204,7 +204,7 @@ docker compose logs --follow sealforge-web
 
 ## Backup, retention, and updates
 
-Use [System backup / restore in the host TUI](tui-installer.md#system-backup-and-recovery).
+Use [Backups in the host TUI](tui-installer.md#backups-and-recovery).
 Keep an encrypted backup off the host and test recovery into a separate
 installation. The encrypted system backup includes the host `tls/` certificate
 store (active pair, optional CA, previous pair, and optional pending CSR and
@@ -218,7 +218,7 @@ Update Web and Worker together when the schema changes. Back up the database and
 
 ### Admin recovery
 
-Create the first administrator from the host TUI: **Set up first
+Create the first administrator from the host TUI: **Deployment → Set up first
 administrator** (or run `docker compose exec sealforge-web dotnet
 /app/SealForge.Web.dll setup-admin`). The password prompt requires a terminal.
 
@@ -245,7 +245,7 @@ manager:
 sudo bash -c "$(curl -fsSL https://getsealforge.com/install)"
 ```
 
-Choose **Uninstall / remove data** in the TUI and follow its confirmations.
+Choose **Deployment → Uninstall / remove data** in the TUI and follow its confirmations.
 Data volumes are kept by default. See the [TUI guide](tui-installer.md#uninstall).
 
 ## Troubleshooting

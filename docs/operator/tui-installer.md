@@ -81,28 +81,28 @@ starting services. It still reads Docker state for the preflight.
 
 The menu is state-aware. With no deployment, only **Install / reconfigure**,
 **Install from system backup** and **Exit** are shown. After installation, the
-management entries appear; **Install from system backup** is hidden. Hub
-deployments show **Upgrade from Docker Hub**; local-source deployments show
-**Sync deployment files** instead.
+top level lists managed objects and every submenu ends with **Back to main
+menu**:
 
-| Entry | Action |
+| Entry | What it manages |
 | --- | --- |
-| Install / reconfigure | First install, or re-run the wizard for an existing TUI deployment. |
-| Install from system backup | Restore to an empty directory instead of starting a new installation. Available only before a deployment exists. |
-| System backup / restore | Create, verify, or restore an encrypted backup of an existing installation. |
-| Update environment settings | Edit any deployment value and redeploy. |
-| Status and health | Compose service state and the `/health` response. |
-| Service control | Start, stop or restart all services without removing containers, volumes or images. |
-| USB token / hotplug | Show host hotplug and host pcscd status, run token/reader diagnostics, repair the USB stack, restart the pcscd sidecar, remove the hotplug chain, stop/restore host pcscd with explicit confirmation, and show hotplug logs. |
-| Show logs | Tail 120 lines for one service or all services. |
-| Set up first administrator | Create the first Local administrator (password read without echo). |
+| Deployment | Reconfigure the deployment, upgrade from Docker Hub or sync local-source files, set up the first administrator, or uninstall. |
+| Environment settings | Edit any deployment value and redeploy. |
 | TLS certificate | Show the active certificate, import a PEM pair (optionally with its CA), generate a CSR, install a signed response, roll back, or run a verified probe. |
-| Sync deployment files | Local-source deployments only: copy the current Compose files, Dockerfiles, scripts and source into the deployment directory. `.env`, `tls/`, `pkcs11/` and `trust/` are never touched. |
-| Upgrade from Docker Hub (pinned tag) | Docker Hub deployments only: update to the latest Docker Hub release using minisign-signed release metadata. |
-| Uninstall / remove data | Remove containers, optionally volumes, the hotplug chain and the deployment directory. |
+| Services | Status and health, logs, and start, stop or restart all services without removing containers, volumes or images. |
+| USB token / hotplug | Show host hotplug and host pcscd status, run token/reader diagnostics, repair the USB stack, restart the pcscd sidecar, remove the hotplug chain, stop/restore host pcscd with explicit confirmation, and show hotplug logs. |
+| Backups | Create, verify, or restore an encrypted backup of an existing installation. |
+| Exit | Leave the manager. |
 
-### Service control
+Hub deployments show **Upgrade from Docker Hub (pinned tag)** inside
+**Deployment**; local-source deployments show **Sync deployment files from
+source** instead. **Reconfigure deployment** and **Set up first administrator**
+are also inside **Deployment**.
 
+### Services
+
+**Status and health** shows Compose service state and the `/health` response.
+**Show logs** tails 120 lines for one service or all services.
 **Start** runs `compose up -d --remove-orphans`, prepares TLS again and checks
 the verified health endpoint. **Stop** runs `compose stop`; containers,
 volumes and images are kept. **Restart** runs `compose restart` and checks
@@ -111,8 +111,8 @@ worker's in-memory PIN is lost and must be entered again after the worker
 starts. A stopped worker leaves an in-flight job `Processing`; startup
 recovery handles it.
 
-The menu never runs `compose down` or removes data. Use **Uninstall / remove
-data** for teardown.
+The Services menu never runs `compose down` or removes data. Use **Deployment
+→ Uninstall / remove data** for teardown.
 
 ### USB token / hotplug
 
@@ -165,7 +165,7 @@ non-default names created by a restore or a custom project. On a host without
 
 ## Upgrade from Docker Hub
 
-Select **Upgrade from Docker Hub (pinned tag)** from the main menu when
+Select **Deployment → Upgrade from Docker Hub (pinned tag)** when
 `SOURCE=hub` in `.sealforge-tui-state`. The TUI queries GitHub Releases for the
 latest stable release tag, downloads the release's minisign-signed
 `release-metadata.json`, validates its tag/commit/image digests, and redeploys
@@ -235,7 +235,8 @@ without asking for digest values.
 
 For a `SOURCE=local` deployment, update from a newer verified release bundle
 in two menu actions: run `sudo sealforge-tui` to open the latest release, choose
-**Sync deployment files**, then choose **Reconfigure deployment**. The sync
+**Deployment → Sync deployment files**, then choose **Deployment → Reconfigure
+deployment**. The sync
 copies the current Compose files, Dockerfiles, scripts and source into the
 deployment directory; it preserves `.env`, `certs/`, `pkcs11/`, `tls/` and
 `trust/`. Reconfigure rebuilds the images, redeploys and verifies health. No
@@ -326,7 +327,7 @@ CI runners.
 
 `SEALFORGE_HTTPS_PORT` is asked during first install, immediately after the
 public FQDN. It is also exposed under **Advanced settings** during first install
-and under **Update environment settings** on reconfigure. The TUI validates the
+and under **Environment settings** on reconfigure. The TUI validates the
 port range (`1`–`65535`) but does not preflight the port — Docker Compose reports
 bind conflicts when the host port is already in use.
 
@@ -434,11 +435,12 @@ name under **Advanced settings** to start clean.
 9. Optional USB hotplug chain installation.
 10. **Set up first administrator**: display name, username and a
     twice-entered password, read from the terminal without echo. The command
-    also stays available from the main menu for an interrupted first run.
+    also stays available from **Deployment → Set up first administrator** for
+    an interrupted first run.
 11. First-run summary with the MFA sign-in steps.
 
 A failed health check keeps the deployment in place for troubleshooting; use
-**Show logs** from the main menu.
+**Services → Show logs**.
 
 ### First administrator and MFA
 
@@ -460,7 +462,7 @@ If the only administrator is lost, use the `recover-admin` Web command described
 in the [operations guide](operations.md#admin-recovery). Do not try to create a
 second "first" administrator.
 
-## System backup and recovery
+## Backups and recovery
 
 Run the manager from a trusted checkout or verified release on the Linux
 Docker host. This feature supports an installer-managed deployment, the
@@ -510,8 +512,9 @@ separate recovery rehearsal is still needed to validate the restored
 environment.
 
 **Install from system backup** restores directly to the empty deployment
-directory before Web starts. For a running installation, select **System
-backup / restore → Restore to a new deployment** and choose a separate empty
+directory before Web starts. The pre-install menu offers it as **Install from
+system backup**. For a running installation, select **Backups → Restore to a
+new deployment** and choose a separate empty
 directory. The restore stages new volumes and requires typing `RESTORE`. It
 checks the database archive and installs the Compose recipe stored in the
 backup. It builds or pulls the required images before stopping the old

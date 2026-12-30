@@ -135,6 +135,33 @@ grep -q -- "--exclude='./tls'" tui/sealforge-tui.sh \
 ! grep -q 'restart "Restart nginx + web without changing the certificate"' tui/sealforge-tui.sh \
     || { echo "FAIL: TLS menu still offers a Web/nginx restart" >&2; exit 1; }
 
+# Object-model menu skeleton: top level lists managed objects, every submenu
+# offers back, and the pre-install restore tag is restore.
+grep -Fq 'deployment "Deployment — reconfigure, upgrade, uninstall"' tui/sealforge-tui.sh \
+    || { echo "FAIL: main menu has no Deployment object" >&2; exit 1; }
+grep -Fq 'settings "Environment settings — edit .env inputs and redeploy"' tui/sealforge-tui.sh \
+    || { echo "FAIL: main menu has no Environment settings object" >&2; exit 1; }
+grep -Fq 'tls "TLS certificate — status, import, CSR, rollback"' tui/sealforge-tui.sh \
+    || { echo "FAIL: main menu has no TLS certificate object" >&2; exit 1; }
+grep -Fq 'services "Services — health, logs, start / stop / restart"' tui/sealforge-tui.sh \
+    || { echo "FAIL: main menu has no Services object" >&2; exit 1; }
+grep -Fq 'usb "USB token / hotplug — overlay, host chain, diagnostics"' tui/sealforge-tui.sh \
+    || { echo "FAIL: main menu has no USB token object" >&2; exit 1; }
+grep -Fq 'backups "Backups — create, verify, restore"' tui/sealforge-tui.sh \
+    || { echo "FAIL: main menu has no Backups object" >&2; exit 1; }
+grep -Fq 'restore "Install from system backup"' tui/sealforge-tui.sh \
+    || { echo "FAIL: pre-install restore tag is not restore" >&2; exit 1; }
+grep -Fq 'choices+=("WORKER_MEMORY"' tui/sealforge-tui.sh \
+    || { echo "FAIL: settings pseudo-tag WORKER_MEMORY is missing" >&2; exit 1; }
+grep -Fq 'choices+=("USB"' tui/sealforge-tui.sh \
+    || { echo "FAIL: settings pseudo-tag USB is missing" >&2; exit 1; }
+grep -Fq 'choices+=("PROJECT_NAME"' tui/sealforge-tui.sh \
+    || { echo "FAIL: settings pseudo-tag PROJECT_NAME is missing" >&2; exit 1; }
+if grep -Eq '^[[:space:]]*(system_backup|restore_install) "' tui/sealforge-tui.sh; then
+    echo "FAIL: old main-menu tags are still present" >&2
+    exit 1
+fi
+
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
 
@@ -278,7 +305,7 @@ fi
     || { echo "dry run created files: $workdir/hub-flow" >&2; exit 1; }
 
 # Installation recovery and replacement use the same restore helper.
-printf 'restore_install\n/fixture/system.tar.age\nquit\n' \
+printf 'restore\n/fixture/system.tar.age\nquit\n' \
     | run_flow restore-install bash tui/sealforge-tui.sh --dry-run --dir "$workdir/restore-install"
 grep -Fq "restore to $workdir/restore-install" "$workdir/restore-install.log"
 [[ ! -e "$workdir/restore-install" ]]
@@ -286,7 +313,7 @@ grep -Fq "restore to $workdir/restore-install" "$workdir/restore-install.log"
 mkdir -p "$workdir/backup-source"
 printf 'PROJECT_NAME=sealforge-backup-fixture\nSOURCE=local\nUSB=false\nHOTPLUG_INSTALLED=false\n' \
     >"$workdir/backup-source/.sealforge-tui-state"
-printf 'system_backup\ncreate\n/fixture/new.tar.age\nauto\ny\nsystem_backup\nverify\n/fixture/new.tar.age\nsystem_backup\nrestore\n/fixture/new.tar.age\n%s\nquit\n' \
+printf 'backups\ncreate\n/fixture/new.tar.age\nauto\ny\nbackups\nverify\n/fixture/new.tar.age\nbackups\nrestore\n/fixture/new.tar.age\n%s\nquit\n' \
     "$workdir/backup-target" \
     | run_flow backup-existing bash tui/sealforge-tui.sh --dry-run --dir "$workdir/backup-source"
 grep -Fq 'sealforge-backup.py create /fixture/new.tar.age --directory' "$workdir/backup-existing.log"
@@ -300,7 +327,7 @@ deploy="$workdir/uninstall-flow"
 mkdir -p "$deploy"
 printf 'PROJECT_NAME=sealforge-tui-contract-test\nSOURCE=local\nUSB=false\nHOTPLUG_INSTALLED=false\n' \
     >"$deploy/.sealforge-tui-state"
-printf 'uninstall\ny\nall\nDESTROY\ny\nDELETE\nquit\n' \
+printf 'deployment\nuninstall\ny\nall\nDESTROY\ny\nDELETE\nquit\n' \
     | run_flow uninstall-flow bash tui/sealforge-tui.sh --dry-run --dir "$deploy"
 [[ -f "$deploy/.sealforge-tui-state" ]] \
     || { echo "dry-run uninstall removed the deployment directory" >&2; exit 1; }
@@ -411,7 +438,7 @@ make_upgrade_deploy "$upgrade_deploy1" "v1.2.3"
     export GITHUB_RELEASE_TAG=v1.2.4
     export PATH="$workdir/stub:$PATH"
     export TUI=text
-    printf 'upgrade\nn\nquit\n' \
+    printf 'deployment\nupgrade\nn\nquit\n' \
         | run_flow upgrade-cancel-confirm bash tui/sealforge-tui.sh --dry-run --dir "$upgrade_deploy1"
 )
 # .env must be unchanged after cancel.
@@ -426,7 +453,7 @@ make_upgrade_deploy "$upgrade_deploy2" "v1.2.3"
     export GITHUB_RELEASE_TAG=v2.0.0
     export PATH="$workdir/stub:$PATH"
     export TUI=text
-    printf 'upgrade\nn\nquit\n' \
+    printf 'deployment\nupgrade\nn\nquit\n' \
         | run_flow upgrade-cancel-major bash tui/sealforge-tui.sh --dry-run --dir "$upgrade_deploy2"
 )
 # .env must be unchanged after cancel.
@@ -441,7 +468,7 @@ make_upgrade_deploy "$upgrade_deploy3" ""
     export GITHUB_RELEASE_TAG=v2.0.0
     export PATH="$workdir/stub:$PATH"
     export TUI=text
-    printf 'upgrade\ny\nn\nquit\n' \
+    printf 'deployment\nupgrade\ny\nn\nquit\n' \
         | run_flow upgrade-unknown-version bash tui/sealforge-tui.sh --dry-run --dir "$upgrade_deploy3"
 )
 # .env must be unchanged after cancel.
@@ -455,7 +482,7 @@ make_upgrade_deploy "$upgrade_deploy4" "v1.5.0"
     export GITHUB_RELEASE_TAG=v1.5.0
     export PATH="$workdir/stub:$PATH"
     export TUI=text
-    printf 'upgrade\nquit\n' \
+    printf 'deployment\nupgrade\nquit\n' \
         | run_flow upgrade-up-to-date bash tui/sealforge-tui.sh --dry-run --dir "$upgrade_deploy4"
 )
 # .env must be unchanged.
@@ -470,7 +497,7 @@ make_upgrade_deploy "$upgrade_deploy5" "v1.2.3"
     export GITHUB_RELEASE_TAG=v1.3.0
     export PATH="$workdir/stub:$PATH"
     export TUI=text
-    printf 'upgrade\ny\nquit\n' \
+    printf 'deployment\nupgrade\ny\nquit\n' \
         | run_flow upgrade-dry-run-ok bash tui/sealforge-tui.sh --dry-run --dir "$upgrade_deploy5"
 )
 grep -Fq 'Signed release metadata verified: v1.3.0' "$workdir/upgrade-dry-run-ok.log" \
@@ -495,7 +522,7 @@ chmod 600 "$upgrade_deploy6/.sealforge-tui-state"
     export GITHUB_RELEASE_TAG=v1.3.0
     export PATH="$workdir/stub:$PATH"
     export TUI=text
-    printf 'upgrade\nquit\n' \
+    printf 'deployment\nupgrade\nquit\n' \
         | run_flow upgrade-non-hub bash tui/sealforge-tui.sh --dry-run --dir "$upgrade_deploy6"
 )
 # .env must be unchanged.
@@ -510,7 +537,7 @@ make_upgrade_deploy "$upgrade_deploy7" "v1.2.3"
     export PATH="$workdir/stub:$PATH"
     export TUI=text
     # Upgrade aborts at the GitHub API step, then the menu loop exits.
-    printf 'upgrade\nquit\n' \
+    printf 'deployment\nupgrade\nquit\n' \
         | run_flow upgrade-no-github bash tui/sealforge-tui.sh --dry-run --dir "$upgrade_deploy7"
 )
 # .env must be unchanged after abort.

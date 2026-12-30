@@ -130,10 +130,9 @@ The TUI manages:
   - every deployment .env input consumed by docker-compose*.yml
   - the managed TLS certificate store (PEM import, CSR, status)
   - the production (Docker Hub) and USB Compose overlays
-  - status, health and logs
-  - start, stop and restart all services
+  - service status, health, logs and start, stop and restart
   - USB token / hotplug status, install, repair and removal
-  - encrypted system backup and restore (requires age)
+  - encrypted backups and restore (requires age)
   - uninstall with keep-data, database-only or full data removal
 
 It runs over an interactive terminal or SSH. When whiptail or dialog is
@@ -885,17 +884,19 @@ settings_menu() {
             esac
             choices+=("$key" "$(setting_label "$key"): $(display_value "$key")")
         done
-        choices+=("worker_memory" "Signing service memory limit (auto): ${VALUES[WORKER_MEM_LIMIT]}")
+        choices+=("WORKER_MEMORY" "Signing service memory limit (auto): ${VALUES[WORKER_MEM_LIMIT]}")
         if [[ ! -f "$STATE_FILE" ]]; then
-            choices+=("project" "Compose project name: $PROJECT_NAME")
+            choices+=("PROJECT_NAME" "Compose project name: $PROJECT_NAME")
         fi
-        choices+=("usb" "USB token overlay: $USB")
+        choices+=("USB" "USB token overlay: $USB")
         choices+=("review" "Review and apply")
+        choices+=("back" "Back to main menu")
 
-        choice=$(tui_menu "Settings" "All deployment inputs. Select a field to edit." "${choices[@]}") || return 1
+        choice=$(tui_menu "Environment settings" "All deployment inputs. Select a field to edit." "${choices[@]}") || return 1
         case "$choice" in
             review) return 0 ;;
-            worker_memory)
+            back) return 1 ;;
+            WORKER_MEMORY)
                 tui_msg "Signing service memory limit" "This value is managed from the upload limit.
 
 Upload limit: ${VALUES[SEALFORGE_MAX_UPLOAD_SIZE]:-1024} MiB
@@ -904,12 +905,12 @@ Memory limit: ${VALUES[WORKER_MEM_LIMIT]}
 The TUI sets the signing service limit to the upload limit plus 1 GiB and
 never lowers a larger existing value. Raise SEALFORGE_MAX_UPLOAD_SIZE to
 increase it automatically." ;;
-            project)
+            PROJECT_NAME)
                 local project
                 project=$(tui_input "Compose project" "Project name (lowercase)." "$PROJECT_NAME") || continue
                 [[ "$project" =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]] || { tui_msg "Invalid project" "Use lowercase letters, digits, underscore or hyphen."; continue; }
                 PROJECT_NAME="$project" ;;
-            usb)
+            USB)
                 if [[ "$USB" == "true" ]]; then USB=false; else USB=true; fi ;;
             *)
                 edit_setting "$choice" || true
@@ -1667,7 +1668,7 @@ image digests; they cannot be entered manually."
         return 0
     fi
     if ! run compose up -d --remove-orphans; then
-        warn "Compose startup failed. Inspect the service logs from the main menu."
+        warn "Compose startup failed. Inspect the service logs from Services → Show logs."
         return 1
     fi
 
@@ -1690,7 +1691,7 @@ image digests; they cannot be entered manually."
     else
         warn "Health check did not pass. Recent service status:"
         compose ps || true
-        warn "Inspect logs from the main menu. The deployment was kept for troubleshooting."
+        warn "Inspect logs from Services → Show logs. The deployment was kept for troubleshooting."
         return 1
     fi
 }
@@ -1723,7 +1724,7 @@ install_hotplug() {
         HOTPLUG_INSTALLED=true
         return 0
     fi
-    warn "USB hotplug installation failed. The stack is running; fix the helper and redeploy from Update environment settings."
+    warn "USB hotplug installation failed. The stack is running; fix the helper and redeploy from Environment settings."
     return 0
 }
 
@@ -1737,7 +1738,7 @@ Source:       $SOURCE
 USB overlay:  $USB
 
 First sign-in:
-  1. If no administrator was created, choose Set up first administrator.
+  1. If no administrator was created, choose Deployment → Set up first administrator.
   2. Open ${VALUES[SEALFORGE_PUBLIC_URL]} on a trusted network.
   3. Sign in to enroll MFA and save the recovery codes, then sign in again.
   4. Enroll the token under Admin → Tokens and grant a Signing Permission.
@@ -1745,7 +1746,7 @@ First sign-in:
      A freshly generated self-signed certificate is not trusted by clients
      until you import a CA-issued certificate and trust its CA root.
 
-Use System backup / restore to keep an encrypted copy of this installation."
+Use Backups to keep an encrypted copy of this installation."
     if [[ "$TLS_PREPARE_CSR" == "true" && "$DRY_RUN" != "true" ]]; then
         text+="
 
@@ -1837,6 +1838,35 @@ Apply the change to PostgreSQL separately, or keep the original credentials."
     fi
 }
 
+cmd_deployment_menu() {
+    [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
+    assert_deploy_trust
+    local release_label="${SEALFORGE_RELEASE_TAG:-development}"
+    local -a actions=(
+        reconfigure "Reconfigure deployment"
+    )
+    if [[ "$SOURCE" == "hub" ]]; then
+        actions+=(upgrade "Upgrade from Docker Hub (pinned tag)")
+    elif [[ "$SOURCE" == "local" ]]; then
+        actions+=(sync "Sync deployment files from source")
+    fi
+    actions+=(
+        setupadmin "Set up first administrator"
+        uninstall "Uninstall / remove data"
+        back "Back to main menu"
+    )
+    local choice
+    choice=$(tui_menu "Deployment" "Release:   $release_label\nSource:    $SOURCE\nDirectory: $DEPLOY_DIR" "${actions[@]}") || return 0
+    case "$choice" in
+        reconfigure) cmd_install ;;
+        upgrade) cmd_upgrade ;;
+        sync) sync_deploy_files ;;
+        setupadmin) cmd_setup_admin ;;
+        uninstall) cmd_uninstall ;;
+        back) return 0 ;;
+    esac
+}
+
 cmd_status() {
     [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
     init_values
@@ -1886,19 +1916,9 @@ service_control_is_running() {
     [[ -n "$(compose ps -q 2>/dev/null | head -n 1)" ]]
 }
 
-cmd_service_control() {
-    [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
-    init_values
-    assert_deploy_trust
-    local choice
-    choice=$(tui_menu "Service control" "Project: $PROJECT_NAME
-Directory: $DEPLOY_DIR
-
-$(compose ps 2>&1 || true)" \
-        start "Start all services" \
-        stop "Stop all services" \
-        restart "Restart all services") || return 0
-    case "$choice" in
+service_control_action() {
+    local action="$1"
+    case "$action" in
         start)
             info "Starting all services ..."
             if ! tls_prepare_effective; then
@@ -1906,7 +1926,7 @@ $(compose ps 2>&1 || true)" \
                 return 1
             fi
             if ! run compose up -d --remove-orphans; then
-                warn "Compose startup failed. Inspect the logs from the main menu."
+                warn "Compose startup failed. Inspect the service logs from Services → Show logs."
                 return 1
             fi
             if wait_health; then
@@ -1950,11 +1970,34 @@ PIN is lost. Containers, volumes and images are kept." || return 0
             if wait_health; then
                 ok "All services restarted and healthy."
             else
-                warn "Health check did not pass after restart. Inspect the logs from the main menu."
+                warn "Health check did not pass after restart. Inspect the logs from Services → Show logs."
                 compose ps || true
                 return 1
             fi
             ;;
+    esac
+}
+
+cmd_services_menu() {
+    [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
+    init_values
+    assert_deploy_trust
+    local choice
+    choice=$(tui_menu "Services" "Project: $PROJECT_NAME
+Directory: $DEPLOY_DIR
+
+$(compose ps 2>&1 || true)" \
+        status "Status and health" \
+        logs "Show logs" \
+        start "Start all services" \
+        stop "Stop all services" \
+        restart "Restart all services" \
+        back "Back to main menu") || return 0
+    case "$choice" in
+        status) cmd_status ;;
+        logs) cmd_logs ;;
+        start|stop|restart) service_control_action "$choice" ;;
+        back) return 0 ;;
     esac
 }
 
@@ -2177,7 +2220,7 @@ usb_status_text() {
 
 cmd_usb_diagnostics() {
     if [[ "$USB" != "true" ]]; then
-        tui_msg "USB diagnostics" "The USB token overlay is disabled. Enable it under Update environment settings first."
+        tui_msg "USB diagnostics" "The USB token overlay is disabled. Enable it in Environment settings first."
         return 0
     fi
     local output="" module
@@ -2251,7 +2294,7 @@ cleanup_hotplug_stage() {
 
 cmd_usb_repair() {
     if [[ "$USB" != "true" ]]; then
-        tui_msg "USB overlay disabled" "Enable the USB token overlay under Update environment settings first."
+        tui_msg "USB overlay disabled" "Enable the USB token overlay in Environment settings first."
         return 0
     fi
     if ! command -v systemctl >/dev/null 2>&1 || ! command -v udevadm >/dev/null 2>&1; then
@@ -2288,7 +2331,7 @@ worker is not restarted by this action." || return 0
 
 cmd_usb_install() {
     if [[ "$USB" != "true" ]]; then
-        tui_msg "USB overlay disabled" "Enable the USB token overlay under Update environment settings first."
+        tui_msg "USB overlay disabled" "Enable the USB token overlay in Environment settings first."
         return 0
     fi
     if ! command -v systemctl >/dev/null 2>&1 || ! command -v udevadm >/dev/null 2>&1; then
@@ -2389,7 +2432,7 @@ cmd_usb_restart_sidecar() {
     local sidecar_id
     sidecar_id="$(compose ps -q sealforge-pcscd 2>/dev/null | head -n 1)"
     if [[ -z "$sidecar_id" ]]; then
-        tui_msg "pcscd restart" "The pcscd sidecar is not running. Use Service control to start the stack."
+        tui_msg "pcscd restart" "The pcscd sidecar is not running. Use Services → Start all services."
         return 0
     fi
     tui_yesno "Restart pcscd sidecar" "Restart only the pcscd sidecar to re-enumerate USB readers?
@@ -2606,13 +2649,15 @@ cmd_tls_menu() {
         import "Upload a PEM certificate chain and private key" \
         csr "Generate a CSR for a new private key" \
         install "Install a signed certificate for the pending CSR" \
-        rollback "Confirm manual rollback to the previous TLS configuration") || return 0
+        rollback "Confirm manual rollback to the previous TLS configuration" \
+        back "Back to main menu") || return 0
     case "$choice" in
         status) cmd_tls_status ;;
         import) cmd_tls_import ;;
         csr) cmd_tls_csr ;;
         install) cmd_tls_install_response ;;
         rollback) cmd_tls_rollback ;;
+        back) return 0 ;;
     esac
 }
 
@@ -2658,9 +2703,10 @@ Review the error above and retry."
 cmd_system_backup() {
     local choice archive
     ensure_age || return 1
-    choice=$(tui_menu "System backup / restore" "Backups contain deployment credentials. Store the encrypted file and passphrase separately." \
-        create "Create encrypted backup" verify "Verify backup" restore "Restore to a new deployment") || return 0
+    choice=$(tui_menu "Backups" "Backups contain deployment credentials. Store the encrypted file and passphrase separately." \
+        create "Create encrypted backup" verify "Verify backup" restore "Restore to a new deployment" back "Back to main menu") || return 0
     case "$choice" in
+        back) return 0 ;;
         create)
             local passphrase_mode passphrase="" passphrase_confirm="" backup_status=0
             archive=$(tui_input "Create system backup" "Enter an absolute output path. The default is under the installation backups directory; a root-controlled path outside the installation is also allowed." \
@@ -2767,7 +2813,7 @@ cmd_uninstall() {
     fi
     tui_yesno "Uninstall" "Stop and remove the SealForge containers for project '$PROJECT_NAME'?
 
-Use System backup / restore first if you need to keep an encrypted copy." || return 0
+Use Backups first if you need to keep an encrypted copy." || return 0
 
     local data_choice
     data_choice=$(tui_menu "Data removal" "What should happen to persistent volumes?" \
@@ -2872,7 +2918,7 @@ cmd_setup_admin() {
     }
     assert_deploy_trust
     if ! run compose exec sealforge-web dotnet /app/SealForge.Web.dll setup-admin; then
-        warn "Administrator setup did not finish. Use Set up first administrator to retry."
+        warn "Administrator setup did not finish. Use Deployment → Set up first administrator to retry."
         return 0
     fi
     [[ "$DRY_RUN" == "true" ]] && return 0
@@ -2888,7 +2934,7 @@ Do it now:
   2. Sign in as the new administrator to enroll MFA.
   3. Save the recovery codes, then sign in again with password + TOTP.
 
-Run 'Set up first administrator' again only to retry an interrupted creation."
+Use Deployment → Set up first administrator again only to retry an interrupted creation."
 }
 
 cmd_upgrade() {
@@ -2912,7 +2958,7 @@ cmd_upgrade() {
 
 Current source: $SOURCE
 
-Switch to Docker Hub under Update environment settings first."
+The deployment source is fixed at install time; to use Docker Hub, install a new deployment with --source hub."
         return 0
     fi
 
@@ -3152,7 +3198,7 @@ Check the logs and retry."
     else
         warn "Health check did not pass after upgrade. Recent service status:"
         compose ps || true
-        warn "Inspect logs from the main menu. The deployment was kept for troubleshooting."
+        warn "Inspect logs from Services → Show logs. The deployment was kept for troubleshooting."
         tui_msg "Upgrade failed" "The stack did not pass its health check after the upgrade.
 
 The deployment was kept for troubleshooting. Inspect the service logs and retry or roll back."
@@ -3167,29 +3213,18 @@ main_menu() {
     local -a actions=()
     if [[ -f "$STATE_FILE" ]]; then
         actions=(
-            install "Reconfigure deployment"
-            system_backup "System backup / restore"
-            settings "Update environment settings"
-        )
-        if [[ "$SOURCE" == "hub" ]]; then
-            actions+=(upgrade "Upgrade from Docker Hub (pinned tag)")
-        elif [[ "$SOURCE" == "local" ]]; then
-            actions+=(sync "Sync deployment files from source")
-        fi
-        actions+=(
-            status "Status and health"
-            service "Service control (start / stop / restart)"
-            usb "USB token / hotplug"
-            logs "Show logs"
-            setupadmin "Set up first administrator"
-            tls "TLS certificate (status / import / CSR)"
-            uninstall "Uninstall / remove data"
+            deployment "Deployment — reconfigure, upgrade, uninstall"
+            settings "Environment settings — edit .env inputs and redeploy"
+            tls "TLS certificate — status, import, CSR, rollback"
+            services "Services — health, logs, start / stop / restart"
+            usb "USB token / hotplug — overlay, host chain, diagnostics"
+            backups "Backups — create, verify, restore"
             quit "Exit"
         )
     else
         actions=(
             install "Install / reconfigure"
-            restore_install "Install from system backup"
+            restore "Install from system backup"
             quit "Exit"
         )
     fi
@@ -3201,18 +3236,13 @@ Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB" \
         "${actions[@]}") || return 1
     case "$choice" in
         install) ACTIVE_OPERATION="Installation"; cmd_install || true ;;
-        system_backup) ACTIVE_OPERATION="System backup"; cmd_system_backup || true ;;
-        restore_install) ACTIVE_OPERATION="System restore"; cmd_restore_system_backup || true ;;
+        restore) ACTIVE_OPERATION="System restore"; cmd_restore_system_backup || true ;;
+        deployment) ACTIVE_OPERATION="Deployment"; cmd_deployment_menu || true ;;
         settings) ACTIVE_OPERATION="Settings update"; cmd_settings || true ;;
-        upgrade) ACTIVE_OPERATION="Upgrade"; cmd_upgrade || true ;;
-        status) ACTIVE_OPERATION="Status check"; cmd_status || true ;;
-        service) ACTIVE_OPERATION="Service control"; cmd_service_control || true ;;
-        usb) ACTIVE_OPERATION="USB operation"; cmd_usb_menu || true ;;
-        logs) ACTIVE_OPERATION="Log view"; cmd_logs || true ;;
-        setupadmin) ACTIVE_OPERATION="First administrator setup"; cmd_setup_admin || true ;;
         tls) ACTIVE_OPERATION="TLS operation"; cmd_tls_menu || true ;;
-        sync) ACTIVE_OPERATION="Deployment sync"; sync_deploy_files || true ;;
-        uninstall) ACTIVE_OPERATION="Uninstall"; cmd_uninstall || true ;;
+        services) ACTIVE_OPERATION="Services"; cmd_services_menu || true ;;
+        usb) ACTIVE_OPERATION="USB operation"; cmd_usb_menu || true ;;
+        backups) ACTIVE_OPERATION="Backups"; cmd_system_backup || true ;;
         quit) return 1 ;;
     esac
     ACTIVE_OPERATION=""
@@ -3263,7 +3293,8 @@ self_test() {
         tls_prepare_check tls_prepare_effective \
         cmd_tls_status cmd_tls_import \
         cmd_tls_csr cmd_tls_install_response cmd_tls_menu \
-        cmd_service_control cmd_usb_menu cmd_usb_diagnostics cmd_usb_repair hotplug_installer_path cleanup_hotplug_stage \
+        cmd_deployment_menu cmd_services_menu service_control_action \
+        cmd_usb_menu cmd_usb_diagnostics cmd_usb_repair hotplug_installer_path cleanup_hotplug_stage \
         cmd_usb_install cmd_usb_remove \
         cmd_usb_rescan cmd_usb_restart_sidecar cmd_usb_logs hotplug_chain_present \
         cmd_usb_stop_host_pcscd cmd_usb_restore_host_pcscd \
