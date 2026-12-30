@@ -1017,6 +1017,9 @@
   <data name="Jobs.Footer.InteractiveSession" xml:space="preserve">
     <value>Etkileşimli imzalama istekleri, oturumunuzu kullanır. İmzalamayı otomatikleştirme hakkında bilgi için bkz.: </value>
   </data>
+  <data name="Jobs.Footer.InteractiveSessionAnd" xml:space="preserve">
+    <value> ve </value>
+  </data>
   <data name="Jobs.Owner.Client" xml:space="preserve">
     <value>İstemci</value>
   </data>
@@ -5619,6 +5622,9 @@
   </data>
   <data name="CliDocs.MsBuildTargetStep" xml:space="preserve">
     <value>Ardından paketlemenin imzalamaya ve doğrulama korumasına bağlı olması için bu paketleme hedefinin {1} değerine {0} ekleyin.</value>
+  </data>
+  <data name="CliDocs.MsBuildGuide" xml:space="preserve">
+    <value>Ayrıntılı MSBuild kılavuzu ve örnek akış</value>
   </data>
   <data name="CliDocs.OptionOutput" xml:space="preserve">
     <value>Hedef dosya yolu. Varsayılan: build/SealForge.targets.</value>
