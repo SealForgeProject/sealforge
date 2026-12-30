@@ -2543,7 +2543,7 @@ app.MapPost(AccountService.ChangePasswordEndpoint, async (
 .WithName("ChangePassword");
 
 // ── Health Check Endpoints ────────────────────────────────────────
-// ── Command-mode: setup-admin / recover-admin ────────────────────
+// ── Command-mode: setup-admin / setup-status / recover-admin ──────
 // These run without starting the web server. setup-admin is invoked by the host
 // TUI and needs an interactive terminal for the masked password prompt.
 if (args.Length > 0 && args[0].Equals("setup-admin", StringComparison.OrdinalIgnoreCase))
@@ -2557,6 +2557,19 @@ if (args.Length > 0 && args[0].Equals("setup-admin", StringComparison.OrdinalIgn
     var setupLogger = app.Services.GetRequiredService<ILoggerFactory>()
         .CreateLogger("FirstAdminCommand");
     return await FirstAdminCommand.RunAsync(app.Services, setupLogger);
+}
+
+if (args.Length > 0 && args[0].Equals("setup-status", StringComparison.OrdinalIgnoreCase))
+{
+    if (args.Length > 1)
+    {
+        Console.Error.WriteLine("ERROR: setup-status takes no arguments.");
+        return 1;
+    }
+
+    var statusLogger = app.Services.GetRequiredService<ILoggerFactory>()
+        .CreateLogger("SetupStatusCommand");
+    return await SetupStatusCommand.RunAsync(app.Services, statusLogger);
 }
 
 if (args.Length > 0 && args[0].Equals("recover-admin", StringComparison.OrdinalIgnoreCase))

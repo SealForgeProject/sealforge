@@ -976,6 +976,7 @@ def cmd_status(settings, args):
         _check_store(settings)
     except TlsError as exc:
         print(f"State: damaged ({exc})")
+        _print_recoverable(settings)
         return 0
     if settings.active.exists() or settings.active.is_symlink():
         try:
@@ -1000,8 +1001,22 @@ def cmd_status(settings, args):
         print("Active pair: absent")
     for name, label in (("pending", "Pending CSR"), ("previous", "Previous")):
         print(f"{label}: {'present' if (settings.root / name).exists() else 'absent'}")
+    if state != "initialized":
+        _print_recoverable(settings)
     print(f"State: {state}")
     return 0
+
+
+def _print_recoverable(settings):
+    if not settings.previous.exists():
+        return
+    try:
+        _previous(settings)
+    except TlsError:
+        return
+    print("Recoverable: the active certificate is missing or damaged; "
+          "run rollback to restore the previous pair.")
+
 def cmd_csr(settings, args):
     require_root()
     with _locked(settings, create=False):

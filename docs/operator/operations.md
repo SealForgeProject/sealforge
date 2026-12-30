@@ -218,9 +218,12 @@ Update Web and Worker together when the schema changes. Back up the database and
 
 ### Admin recovery
 
-Create the first administrator from the host TUI: **Deployment → Set up first
-administrator** (or run `docker compose exec sealforge-web dotnet
-/app/SealForge.Web.dll setup-admin`). The password prompt requires a terminal.
+Create the first administrator from the host TUI during installation; if the
+first-run step was interrupted, choose **Deployment → Resume installation**.
+Alternatively run `docker compose exec sealforge-web dotnet
+/app/SealForge.Web.dll setup-admin` in a terminal. The TUI checks the read-only
+`setup-status` command to see whether first-administrator setup is still
+required.
 
 If the only administrator is lost, an authorized operator runs this in the
 environment containing the Web DLL:

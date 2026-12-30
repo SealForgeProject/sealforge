@@ -1,7 +1,7 @@
 # Terminal TUI installer and manager
 
 `sealforge-tui.sh` is the single operator interface for installing,
-reconfiguring, inspecting, updating and uninstalling a single-host Docker
+resuming, inspecting, updating and uninstalling a single-host Docker
 Compose deployment. The release bootstrap verifies the latest stable
 release bundle, then launches this TUI.
 
@@ -79,25 +79,89 @@ starting services. It still reads Docker state for the preflight.
 
 ### Main menu
 
-The menu is state-aware. With no deployment, only **Install / reconfigure**,
-**Install from system backup** and **Exit** are shown. After installation, the
-top level lists managed objects and every submenu ends with **Back to main
-menu**:
+The menu is state-aware. With no deployment, only **Install SealForge**,
+**Install from system backup** and **Exit** are shown (plus **Recover
+interrupted restore** when a previous restore left a marker). After
+installation, the top level lists managed objects and every submenu ends with
+**Back to main menu**:
 
 | Entry | What it manages |
 | --- | --- |
-| Deployment | Reconfigure the deployment, upgrade from Docker Hub or sync local-source files, set up the first administrator, or uninstall. |
+| Deployment | Resume an interrupted installation, upgrade from Docker Hub or sync local-source files, or uninstall. |
 | Environment settings | Edit any deployment value and redeploy. |
 | TLS certificate | Show the active certificate, import a PEM pair (optionally with its CA), generate a CSR, install a signed response, roll back, or run a verified probe. |
 | Services | Status and health, logs, and start, stop or restart all services without removing containers, volumes or images. |
 | USB token / hotplug | Show host hotplug and host pcscd status, run token/reader diagnostics, repair the USB stack, restart the pcscd sidecar, remove the hotplug chain, stop/restore host pcscd with explicit confirmation, and show hotplug logs. |
-| Backups | Create, verify, or restore an encrypted backup of an existing installation. |
+| Backups | Create, verify, or restore an encrypted backup of an existing installation, or clean up an interrupted backup/restore. |
 | Exit | Leave the manager. |
 
 Hub deployments show **Upgrade from Docker Hub (pinned tag)** inside
 **Deployment**; local-source deployments show **Sync deployment files from
-source** instead. **Reconfigure deployment** and **Set up first administrator**
-are also inside **Deployment**.
+source and redeploy** instead. While an installation is incomplete, upgrade
+and sync are hidden and **Deployment** shows **Resume installation** instead.
+
+### Installation state and resume
+
+`.sealforge-tui-state` records `INSTALL_STAGE`:
+
+- `config` — the wizard is done, deployment files and `.env` are written, and
+  the stack is not yet healthy;
+- `deployed` — the stack is healthy and the first-administrator step has not
+  finished;
+- `complete` — installation finished. A missing or unknown value is treated as
+  `complete` for deployments created by older TUI releases.
+
+A fresh install stages the file copy, initializes TLS, writes `.env` and state
+at `config`, deploys the stack, advances to `deployed`, runs the first
+administrator command, then advances to `complete`. Settings apply, upgrade
+and sync can advance `config` to `deployed` but never straight to `complete`.
+
+While `INSTALL_STAGE` is not `complete`, **Deployment** offers **Resume
+installation — …** together with **Uninstall / remove data** and **Back**; it
+never re-asks the wizard. A `config`-stage resume deploys and verifies the
+existing `.env` and TLS store; a `deployed`-stage resume runs only the
+first-administrator step. After `setup-admin`, the TUI reconciles the stage
+through the read-only Web command `setup-status` (`docker compose exec -T
+sealforge-web dotnet /app/SealForge.Web.dll setup-status` prints
+`setup-status: required` or `setup-status: complete`). A non-zero
+`setup-admin` (Ctrl-C or abort) keeps the `deployed` stage; an already
+initialized database marks `complete` instead of re-running the command.
+**Backups → Create** stays disabled until the installation is complete.
+
+### Recovery for interrupted operations
+
+Only one half-finished operation is tracked at a time. Each mutating flow
+writes a root-owned mode `600` marker in `.sealforge-tui-state` (and
+`.env.previous`/`.sealforge-tui-state.previous` snapshots where needed) before
+changing anything; success clears it. While a marker exists, the matching
+object menu offers its contextual recovery actions and other mutating actions
+are locked (Services, TLS and USB keep read-only status/logs/diagnostics);
+**Uninstall / remove data** stays available and clears the markers.
+
+| Operation | Marker and snapshot | Resume | Roll back / clean up |
+| --- | --- | --- | --- |
+| Upgrade | `UPGRADE_PENDING=true`, `.env.previous`, `.sealforge-tui-state.previous` | **Deployment → Resume upgrade** verifies signed metadata for the target tag, pulls, redeploys and checks health. | **Deployment → Roll back upgrade** restores the previous pins, verifies the old digests, pulls if needed and redeploys. |
+| Settings apply | `SETTINGS_PENDING=true`, snapshot of `.env` and state (including the USB toggle) | **Environment settings → Resume settings apply** validates TLS and redeploys the current `.env`. | **Environment settings → Roll back settings** writes both snapshots back byte-for-byte, then redeploys. |
+| Local sync | `SYNC_PENDING=true` | **Deployment → Resume deployment** rebuilds and redeploys. | Copy from the previous release checkout again with **Sync deployment files from source and redeploy**. |
+| Restore | `RESTORE_PENDING=true`, `RESTORE_TARGET`, `RESTORE_PROJECT`, plus `<parent>/.sealforge-restore-pending` | In **Backups → Recover interrupted restore**, keep a completed restored deployment and clear the marker; or retry the restore after cleanup. | **Clean up** removes `.sealforge-restore-*` staging, the candidate `sealforge-restored-*` containers/volumes and the partial target, then restarts the previous deployment. |
+| Backup create | `BACKUP_PENDING=true`, `BACKUP_TARGET` | **Backups → Clean up the interrupted backup** restarts the stopped services and removes root-owned `.sealforge-*` temporary files in the target directory. | The archive is hard-linked to its final path only on success; no partial target exists. |
+| Uninstall | `UNINSTALL_PENDING=<keep/db/all>`; directory removal also writes parent-side `.sealforge-removing-<name>` | **Deployment → Resume uninstall** continues with the same data mode. | Destructive by design; directory deletion happens last through a rename to `*.removing`, and an interrupted delete finishes on the next `--dir` open. |
+
+The pending check runs before the "Already up to date" comparison in upgrade,
+so an interrupted upgrade is never hidden behind the latest-version message.
+An interrupted restore after a successful restore runs `setup-status` and
+writes `INSTALL_STAGE=deployed` when administrator setup is still required,
+otherwise `complete`. New installs also keep an existing active TLS store on
+retry with a warning instead of failing as already initialized. The
+deployment file copy is staged next to the target (with a
+`.sealforge-copy-pending` marker) so a retry resumes over a partial tree.
+
+On startup, the TUI removes root-owned leftovers of a killed run:
+`$ENV_FILE.tmp.*`, `$STATE_FILE.tmp.*`, staged copy directories, the
+`.sealforge-hotplug-stage` directory, `/tmp/sealforge-release-metadata.*` and
+text-dialog temp files. Those text-dialog files (including an auto-generated
+backup passphrase) live under the root-only `/run/sealforge-tui` directory
+while the manager runs.
 
 ### Services
 
@@ -174,8 +238,12 @@ without asking for digest values.
 ### How it works
 
 1. Queries the GitHub Releases API for the latest stable release tag.
-2. Compares the current `SEALFORGE_IMAGE_VERSION` from `.env` with the GitHub
-   release tag. If they match, the deployment is current and the TUI reports
+2. Checks for a pending upgrade recovery marker first. If `UPGRADE_PENDING=true`,
+   the TUI offers **Resume upgrade** / **Roll back upgrade** instead of
+   starting a new upgrade; this check runs before comparing
+   `SEALFORGE_IMAGE_VERSION` with the GitHub release tag, so an interrupted
+   upgrade is never reported as "Already up to date". Otherwise, if the
+   versions match, the deployment is current and the TUI reports
    "Already up to date".
 3. If the GitHub release major version number is greater than the current version's major number, the TUI
    shows a major-version warning with a link to the release notes and asks for
@@ -191,13 +259,17 @@ without asking for digest values.
 7. Runs the production image preflight (`verify-production-images.sh`) to verify
    the tag and digests cover the host architecture, and the official Nginx pin
    from the base Compose file.
-8. Shows the digest differences, requires confirmation, updates
-   `SEALFORGE_IMAGE_VERSION` and the two `*_IMAGE_DIGEST` values, pulls the
-   new images, and redeploys.
-9. On metadata, pull or compose failure, no image pin is changed; on pull or
-   compose failure, the TUI also restores the original values in `.env` from
-   memory (rollback). On health-check failure, the stack is left in place for
-   troubleshooting but `.env` is not rolled back.
+8. Shows the digest differences, requires confirmation, snapshots `.env` and
+   state into `.env.previous` and `.sealforge-tui-state.previous`, marks
+   `UPGRADE_PENDING=true`, writes the new pin set, pulls the new images and
+   redeploys. On success it clears the pending marker and snapshots.
+9. If metadata, preflight, pull, TLS preparation, Compose up or the health
+   check fails, the pending marker and snapshots remain. Resolve the upgrade
+   from **Deployment → Resume upgrade** (re-verifies the signed target
+   metadata, pulls, redeploys and checks health) or **Roll back upgrade**
+   (restores the previous `.env` and state snapshot byte-for-byte, verifies
+   the old pinned images, pulls them if needed and redeploys). Upgrade never
+   runs while `INSTALL_STAGE` is not `complete`.
 10. The TUI ends with an explicit **Upgrade succeeded** or **Upgrade failed**
     dialog; installation likewise ends with **Installation succeeded** or
     **Installation failed**.
@@ -225,22 +297,26 @@ without asking for digest values.
 | Unknown current version | Conservative warning; user must confirm. |
 | Release metadata missing/invalid | Aborts before changing `.env`; no manual digest fallback. |
 | Image preflight fails | "Digest validation failed" — no changes; verify the published release metadata and host platform. |
-| Pull fails | Rollback of `.env` (version + digests); returns error. |
-| Compose up fails | Rollback of `.env` (version + digests); returns error. |
-| Health check fails | No rollback; stack left for troubleshooting; returns error. |
+| Pull fails | Pending marker and `.env` snapshot remain; choices: Resume upgrade or Roll back upgrade. |
+| Compose up fails | Pending marker remains; choices: Resume upgrade or Roll back upgrade. |
+| Health check fails | Pending marker remains; stack is left for troubleshooting; choices: Resume upgrade or Roll back upgrade. |
+| Upgrade interrupted or host killed | On next open, Deployment offers Resume upgrade / Roll back upgrade; a pending upgrade is checked before "Already up to date". |
 | SOURCE != hub | "Upgrade unavailable" — upgrade is only for Hub-source deployments. |
 | User cancels at any prompt | No changes to `.env` or the deployment. |
 
 ### Local source update
 
 For a `SOURCE=local` deployment, update from a newer verified release bundle
-in two menu actions: run `sudo sealforge-tui` to open the latest release, choose
-**Deployment → Sync deployment files**, then choose **Deployment → Reconfigure
-deployment**. The sync
-copies the current Compose files, Dockerfiles, scripts and source into the
-deployment directory; it preserves `.env`, `certs/`, `pkcs11/`, `tls/` and
-`trust/`. Reconfigure rebuilds the images, redeploys and verifies health. No
-manual source or `.env` editing is required.
+in one menu action: run `sudo sealforge-tui` to open the latest release and
+choose **Deployment → Sync deployment files from source and redeploy**. The
+sync copies the current Compose files, Dockerfiles, scripts and source into the
+deployment directory using the staged copy, preserves `.env`, `certs/`,
+`pkcs11/`, `tls/` and `trust/`, then rebuilds the images, redeploys and
+verifies health. If the rebuild or deploy fails, `SYNC_PENDING` remains and
+**Deployment → Resume deployment** retries the rebuild/redeploy; to roll back,
+sync from the previous release checkout again. No manual source or `.env`
+editing is required. Sync is hidden while the installation is incomplete or
+another operation is pending.
 
 ## Deployment inputs
 
@@ -316,7 +392,9 @@ The **TLS certificate** menu manages the store at any time:
 Activation stops only Nginx, switches `tls/active`, recreates only the Nginx
 service, and verifies the served certificate. The interruption is short and
 Nginx-only; Web and Worker are not restarted. On failure the previous pair is
-restored and verified.
+restored and verified. If a killed activation leaves `tls/active` missing or
+damaged while `tls/previous` is valid, **Status** reports `Recoverable:` and
+the TUI offers a one-step rollback to restore the previous pair.
 
 The `tls/` store is included in the encrypted system backup, so a restore
 keeps the active certificate. Client trust in the issuing CA remains the
@@ -327,9 +405,9 @@ CI runners.
 
 `SEALFORGE_HTTPS_PORT` is asked during first install, immediately after the
 public FQDN. It is also exposed under **Advanced settings** during first install
-and under **Environment settings** on reconfigure. The TUI validates the
-port range (`1`–`65535`) but does not preflight the port — Docker Compose reports
-bind conflicts when the host port is already in use.
+and under **Environment settings** on an existing deployment. The TUI
+validates the port range (`1`–`65535`) but does not preflight the port — Docker
+Compose reports bind conflicts when the host port is already in use.
 
 The TUI writes the value to `.env` and applies it via Compose. Nginx container
 port is always `443`. Updating the host port and redeploying recreates the Nginx
@@ -387,7 +465,9 @@ The overlay order is the same as the manual deployment guide:
 | `/opt/sealforge` | Default deployment directory. |
 | `<deployment>/.env` | Managed environment file, mode `600`, root-owned. |
 | `<deployment>/tls/` | Host-managed TLS store: `active/`, optional `pending/` and `previous/`, mode `0700`; private keys `0600`. |
-| `<deployment>/.sealforge-tui-state` | Project name, image source, USB and hotplug state, mode `600`. No secrets. |
+| `<deployment>/.sealforge-tui-state` | Project name, image source, USB and hotplug state, `INSTALL_STAGE`, pending-operation recovery markers and pending restore/backup targets, mode `600`. No secret material (path metadata only). |
+| `<deployment>/.env.previous`, `<deployment>/.sealforge-tui-state.previous` | Exact pre-change snapshots for a pending settings apply or upgrade; mode `600`, removed on success or after rollback. |
+| `<deployment>/../.sealforge-restore-pending`, `<deployment>/../.sealforge-removing-<name>` | Parent-side markers for an interrupted restore or uninstall directory removal; mode `600`. |
 
 The deployment directory must be absolute, must differ from the source
 checkout, must not be inside it, and must not contain it. The TUI refuses to
@@ -423,22 +503,31 @@ name under **Advanced settings** to start clean.
    automatically.
 3. Optional **Advanced settings** review of all deployment settings.
 4. Confirmation and a review screen; secrets are never printed.
-5. Deployment files copied to the deployment directory; ownership fixed and
-   group write removed.
+5. Deployment files staged next to the target and copied into the deployment
+   directory; ownership fixed and group write removed. A `.sealforge-copy-pending`
+   marker lets an interrupted copy resume on the next attempt.
 6. TLS inputs validated; `init` is required before the first `up` and
-   `prepare` renders the generated Nginx configuration. `.env` is written and
-   state is saved.
+   `prepare` renders the generated Nginx configuration. An existing active TLS
+   store is kept with a warning on retry instead of failing as already
+   initialized. `.env` is written and state is saved at `INSTALL_STAGE=config`.
 7. `docker compose config --quiet`, then build or pull.
 8. `docker compose up -d --remove-orphans` (Docker enforces the
    `SEALFORGE_HTTPS_PORT` port binding), then up to 120 seconds of `/health`
-   polling through the verified TLS probe.
+   polling through the verified TLS probe. On success the stage becomes
+   `deployed`.
 9. Optional USB hotplug chain installation.
 10. **Set up first administrator**: display name, username and a
-    twice-entered password, read from the terminal without echo. The command
-    also stays available from **Deployment → Set up first administrator** for
-    an interrupted first run.
-11. First-run summary with the MFA sign-in steps.
+    twice-entered password, read from the terminal without echo. This step is
+    part of installation (and **Deployment → Resume installation** when
+    interrupted); there is no separate steady-state menu entry. The read-only
+    `setup-status` Web command confirms whether the database already has an
+    administrator and a setup marker.
+11. First-run summary with the MFA sign-in steps; `INSTALL_STAGE=complete`.
 
+If the stack never becomes healthy, state stays at `config` and the failure
+dialog points to **Deployment → Resume installation**. If the administrator
+step is aborted, state stays at `deployed`; Resume runs only that step again.
+Settings apply, upgrade and sync never mark an installation `complete`.
 A failed health check keeps the deployment in place for troubleshooting; use
 **Services → Show logs**.
 
@@ -448,7 +537,11 @@ There is no browser setup form or setup code. The manager creates the first
 Local administrator inside the Web container; the password never appears in
 arguments, environment variables, logs or files. `setup-admin` refuses a
 non-interactive terminal and refuses any database that already has a Local
-administrator or a setup marker, including a restored backup.
+administrator or a setup marker, including a restored backup. The host TUI
+checks `setup-status` before and after the command: `setup-status: complete`
+skips the interactive prompt, `setup-status: required` runs it, and a
+completed or already-initialized database advances the install stage instead
+of failing.
 
 The account starts without MFA. Right after creating it, the manager and the
 `setup-admin` output warn that the password alone can still start MFA
@@ -477,9 +570,13 @@ work finish first. The TUI pauses Web, nginx and the Worker, dumps PostgreSQL
 18 and captures the files while application writes are stopped. It restarts
 the previously running writers after the operation. The TUI offers to
 auto-generate the `age` passphrase or lets you enter your own twice. An
-auto-generated passphrase is shown once with the backup path. The passphrase is
-never stored. The resulting archive is mode `600`. Copy it off the host and
-store the passphrase separately; there is no passphrase reset.
+auto-generated passphrase is shown and must be confirmed as stored before the
+backup starts; if the manager or host dies during the backup, the
+`BACKUP_PENDING` marker lets **Backups → Clean up the interrupted backup**
+restart the stopped services and remove root-owned `.sealforge-*` temporary
+files. The passphrase is never stored. The resulting archive is mode `600`.
+Copy it off the host and store the passphrase separately; there is no
+passphrase reset. **Create** is disabled until `INSTALL_STAGE=complete`.
 
 The archive contains:
 
@@ -529,7 +626,19 @@ deployment runs the trusted TLS helper `prepare` before the candidate stack
 starts. If startup fails, it attempts to stop the candidate and restart the old
 stack. Keep the old directory and volumes until verification is complete. Do
 not start both deployments: the default Compose subnet and HTTPS port can
-conflict. A hard host shutdown can require manual restart of the old project.
+conflict.
+
+A restore writes `RESTORE_PENDING`, `RESTORE_TARGET` and `RESTORE_PROJECT` to
+the previous deployment's state plus a parent-side `.sealforge-restore-pending`
+marker before starting the helper. If the restore is interrupted or fails,
+**Backups → Recover interrupted restore** (or **Recover interrupted restore**
+on the pre-install menu) offers either to keep a completed restored deployment
+and clear the marker, or to clean up `.sealforge-restore-*` staging, the
+candidate `sealforge-restored-*` containers/volumes and the partial target and
+restart the previous deployment. After a successful restore, the TUI runs
+`setup-status`: when the restored database still needs a first administrator,
+the new deployment gets `INSTALL_STAGE=deployed` and **Deployment → Resume
+installation** completes that step; otherwise it is `complete`.
 
 Use `--dir` with the new directory after recovery. Reconnect hardware and
 verify PC/SC and PIN availability separately. The restored deployment keeps a
@@ -567,6 +676,14 @@ udev/systemd USB hotplug chain, and optionally deletes the deployment
 directory after typing `DELETE`. If the deployment directory contains a real
 `backups/` directory, uninstall removes the deployment files but keeps
 `backups/` so encrypted backups are not deleted accidentally.
+
+Uninstall records `UNINSTALL_PENDING=<keep|db|all>` before touching Docker so
+an interrupted uninstall resumes with **Deployment → Resume uninstall** using
+the same data mode, and clears any other pending-operation markers. Directory
+removal happens last: the TUI writes a parent-side `.sealforge-removing-<name>`
+marker and, without kept backups, renames the directory to `*.removing` before
+deleting it. If directory deletion is interrupted, the next open with the
+same `--dir` offers to finish removing it.
 
 Uninstall does not remove Docker images. The TUI manages the selected Compose
 project and its own deployment directory; it does not remove unrelated

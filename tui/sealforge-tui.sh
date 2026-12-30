@@ -57,6 +57,17 @@ TLS_IMPORT_CERT=""
 TLS_IMPORT_KEY=""
 TLS_IMPORT_CA=""
 TLS_PREPARE_CSR=false
+# Install state machine and half-finished operation recovery markers.
+INSTALL_STAGE="complete"
+UPGRADE_PENDING=false
+SETTINGS_PENDING=false
+SYNC_PENDING=false
+RESTORE_PENDING=false
+RESTORE_TARGET=""
+RESTORE_PROJECT=""
+BACKUP_PENDING=false
+BACKUP_TARGET=""
+UNINSTALL_PENDING=""
 
 ENV_FILE=""
 STATE_FILE=""
@@ -126,7 +137,7 @@ Options:
   --help, -h    Show this help
 
 The TUI manages:
-  - install and reconfigure
+  - install, resume an interrupted installation and upgrade
   - every deployment .env input consumed by docker-compose*.yml
   - the managed TLS certificate store (PEM import, CSR, status)
   - the production (Docker Hub) and USB Compose overlays
@@ -312,7 +323,11 @@ tui_plain_menu() {
 tui_text() {
     local title="$1" text="$2"
     local tmp
-    tmp="$(mktemp)" || die "mktemp failed"
+    if [[ "$DRY_RUN" != "true" && -n "${manager_lock_dir:-}" && -d "$manager_lock_dir" ]]; then
+        tmp="$(mktemp "$manager_lock_dir/text.XXXXXX")" || die "mktemp failed"
+    else
+        tmp="$(mktemp)" || die "mktemp failed"
+    fi
     printf '%s\n' "$text" >"$tmp"
     case "$TUI" in
         whiptail) whiptail --title "SealForge — $title" --scrolltext --textbox "$tmp" 24 100 ;;
@@ -546,6 +561,27 @@ load_state() {
             || die "Refusing to load a state file accessible by group or other: $STATE_FILE"
     fi
     local line key value
+    # Re-load into clean defaults so switching deployments (restore/rollback)
+    # never inherits flags from a different state file.
+    PROJECT_NAME="sealforge"
+    SOURCE="hub"
+    USB=false
+    HOTPLUG_INSTALLED=false
+    HOST_PCSCD_STOPPED=false
+    HOST_PCSCD_SOCKET_WAS_ACTIVE=false
+    HOST_PCSCD_SOCKET_ENABLED_STATE=unknown
+    HOST_PCSCD_SERVICE_WAS_ACTIVE=false
+    HOST_PCSCD_SERVICE_ENABLED_STATE=unknown
+    INSTALL_STAGE="complete"
+    UPGRADE_PENDING=false
+    SETTINGS_PENDING=false
+    SYNC_PENDING=false
+    RESTORE_PENDING=false
+    RESTORE_TARGET=""
+    RESTORE_PROJECT=""
+    BACKUP_PENDING=false
+    BACKUP_TARGET=""
+    UNINSTALL_PENDING=""
     while IFS= read -r line; do
         [[ "$line" =~ ^([A-Z_]+)=(.*)$ ]] || continue
         key="${BASH_REMATCH[1]}"
@@ -573,6 +609,32 @@ load_state() {
                 if [[ "$value" == "true" ]]; then HOST_PCSCD_SERVICE_WAS_ACTIVE=true; else HOST_PCSCD_SERVICE_WAS_ACTIVE=false; fi ;;
             HOST_PCSCD_SERVICE_ENABLED_STATE)
                 HOST_PCSCD_SERVICE_ENABLED_STATE="$value" ;;
+            INSTALL_STAGE)
+                case "$value" in
+                    config|deployed|complete) INSTALL_STAGE="$value" ;;
+                    *) INSTALL_STAGE="complete" ;;
+                esac ;;
+            UPGRADE_PENDING)
+                if [[ "$value" == "true" ]]; then UPGRADE_PENDING=true; else UPGRADE_PENDING=false; fi ;;
+            SETTINGS_PENDING)
+                if [[ "$value" == "true" ]]; then SETTINGS_PENDING=true; else SETTINGS_PENDING=false; fi ;;
+            SYNC_PENDING)
+                if [[ "$value" == "true" ]]; then SYNC_PENDING=true; else SYNC_PENDING=false; fi ;;
+            RESTORE_PENDING)
+                if [[ "$value" == "true" ]]; then RESTORE_PENDING=true; else RESTORE_PENDING=false; fi ;;
+            RESTORE_TARGET)
+                if [[ "$value" == /* ]]; then RESTORE_TARGET="$value"; fi ;;
+            RESTORE_PROJECT)
+                if [[ "$value" =~ ^sealforge-restored-[0-9a-f]{12}$ ]]; then RESTORE_PROJECT="$value"; fi ;;
+            BACKUP_PENDING)
+                if [[ "$value" == "true" ]]; then BACKUP_PENDING=true; else BACKUP_PENDING=false; fi ;;
+            BACKUP_TARGET)
+                if [[ "$value" == /* ]]; then BACKUP_TARGET="$value"; fi ;;
+            UNINSTALL_PENDING)
+                case "$value" in
+                    keep|db|all) UNINSTALL_PENDING="$value" ;;
+                    *) UNINSTALL_PENDING="" ;;
+                esac ;;
         esac
     done <"$STATE_FILE"
     return 0
@@ -595,9 +657,62 @@ save_state() {
         printf 'HOST_PCSCD_SOCKET_ENABLED_STATE=%s\n' "$HOST_PCSCD_SOCKET_ENABLED_STATE"
         printf 'HOST_PCSCD_SERVICE_WAS_ACTIVE=%s\n' "$HOST_PCSCD_SERVICE_WAS_ACTIVE"
         printf 'HOST_PCSCD_SERVICE_ENABLED_STATE=%s\n' "$HOST_PCSCD_SERVICE_ENABLED_STATE"
+        printf 'INSTALL_STAGE=%s\n' "$INSTALL_STAGE"
+        printf 'UPGRADE_PENDING=%s\n' "$UPGRADE_PENDING"
+        printf 'SETTINGS_PENDING=%s\n' "$SETTINGS_PENDING"
+        printf 'SYNC_PENDING=%s\n' "$SYNC_PENDING"
+        printf 'RESTORE_PENDING=%s\n' "$RESTORE_PENDING"
+        [[ -z "$RESTORE_TARGET" ]] || printf 'RESTORE_TARGET=%s\n' "$RESTORE_TARGET"
+        [[ -z "$RESTORE_PROJECT" ]] || printf 'RESTORE_PROJECT=%s\n' "$RESTORE_PROJECT"
+        printf 'BACKUP_PENDING=%s\n' "$BACKUP_PENDING"
+        [[ -z "$BACKUP_TARGET" ]] || printf 'BACKUP_TARGET=%s\n' "$BACKUP_TARGET"
+        [[ -z "$UNINSTALL_PENDING" ]] || printf 'UNINSTALL_PENDING=%s\n' "$UNINSTALL_PENDING"
     } >"$tmp"
     chmod 600 "$tmp"
     mv -f "$tmp" "$STATE_FILE"
+}
+
+pending_operation() {
+    if [[ "$UPGRADE_PENDING" == "true" ]]; then printf 'upgrade'
+    elif [[ "$SETTINGS_PENDING" == "true" ]]; then printf 'settings'
+    elif [[ "$SYNC_PENDING" == "true" ]]; then printf 'sync'
+    elif [[ "$RESTORE_PENDING" == "true" ]]; then printf 'restore'
+    elif [[ "$BACKUP_PENDING" == "true" ]]; then printf 'backup'
+    elif [[ -n "$UNINSTALL_PENDING" ]]; then printf 'uninstall'
+    fi
+}
+
+clear_pending_markers() {
+    UPGRADE_PENDING=false
+    SETTINGS_PENDING=false
+    SYNC_PENDING=false
+    RESTORE_PENDING=false
+    RESTORE_TARGET=""
+    RESTORE_PROJECT=""
+    BACKUP_PENDING=false
+    BACKUP_TARGET=""
+    UNINSTALL_PENDING=""
+}
+
+clear_pending_operation() {
+    clear_pending_markers
+    [[ "$DRY_RUN" == "true" ]] && return 0
+    rm -f -- "$ENV_FILE.previous" "$STATE_FILE.previous" 2>/dev/null || true
+}
+
+snapshot_env_state() {
+    [[ "$DRY_RUN" == "true" ]] && return 0
+    install -m 600 -o 0 -g 0 "$ENV_FILE" "$ENV_FILE.previous" \
+        && install -m 600 -o 0 -g 0 "$STATE_FILE" "$STATE_FILE.previous" \
+        || die "Could not snapshot the deployment settings for recovery."
+}
+
+restore_env_state_snapshot() {
+    [[ "$DRY_RUN" == "true" ]] && return 0
+    [[ -f "$ENV_FILE.previous" && -f "$STATE_FILE.previous" ]] || return 1
+    install -m 600 -o 0 -g 0 "$ENV_FILE.previous" "$ENV_FILE" || return 1
+    install -m 600 -o 0 -g 0 "$STATE_FILE.previous" "$STATE_FILE" || return 1
+    load_state
 }
 
 is_env_key() {
@@ -1130,8 +1245,22 @@ Choose No to enter them yourself."; then
 
 copy_tree() {
     local source="$1" target="$2"
-    mkdir -p "$target"
-    tar -C "$source" \
+    local target_parent target_base stage marker
+    target_parent="$(dirname "$target")"
+    target_base="${target##*/}"
+    marker="$target/.sealforge-copy-pending"
+    if [[ "$DRY_RUN" == "true" ]]; then
+        dim "[DRY-RUN] Would stage and copy deployment files from $source to $target."
+        return 0
+    fi
+    mkdir -p "$target" "$target_parent"
+    # The marker lets a retry resume over a partially copied tree instead of
+    # tripping prepare_deploy_dir's unexpected-entry check.
+    : >"$marker" || die "Could not write the copy marker in $target."
+    chmod 600 "$marker" 2>/dev/null || true
+    stage="$(mktemp -d "$target_parent/.sealforge-copy.$target_base.XXXXXX")" \
+        || die "Could not create a staging directory next to $target."
+    if ! tar -C "$source" \
         --exclude='./.git' \
         --exclude='./.env' \
         --exclude='./certs' \
@@ -1140,8 +1269,16 @@ copy_tree() {
         --exclude='./tls' \
         --exclude='*/bin' \
         --exclude='*/obj' \
-        -cf - . | tar -C "$target" -xf - \
-        || die "Could not copy deployment files from $source to $target."
+        -cf - . | tar -C "$stage" -xf -; then
+        rm -rf -- "$stage"
+        die "Could not copy deployment files from $source to $target."
+    fi
+    if ! tar -C "$stage" -cf - . | tar -C "$target" -xf -; then
+        rm -rf -- "$stage"
+        die "Could not install staged deployment files into $target."
+    fi
+    rm -rf -- "$stage"
+    rm -f -- "$marker"
 }
 
 fix_deploy_ownership() {
@@ -1247,7 +1384,7 @@ prepare_deploy_dir() {
         return 0
     fi
 
-    if [[ -f "$DEPLOY_DIR/docker-compose.yml" ]]; then
+    if [[ -f "$DEPLOY_DIR/docker-compose.yml" && ! -f "$DEPLOY_DIR/.sealforge-copy-pending" ]]; then
         # Never chown a pre-existing deployment before proving that every
         # executable path and its parents are already root-owned and sealed.
         assert_deploy_trust
@@ -1255,13 +1392,13 @@ prepare_deploy_dir() {
         ok "Existing deployment files found; keeping them."
     else
         assert_separate_dirs
-        if [[ -d "$DEPLOY_DIR" ]]; then
+        if [[ -d "$DEPLOY_DIR" && ! -f "$DEPLOY_DIR/.sealforge-copy-pending" ]]; then
             local entry base unexpected=()
             shopt -s nullglob dotglob
             for entry in "$DEPLOY_DIR"/*; do
                 base="${entry##*/}"
                 case "$base" in
-                    backups|certs|pkcs11|trust|tls|.env|.env.example) ;;
+                    backups|certs|pkcs11|trust|tls|.env|.env.example|.sealforge-copy-pending) ;;
                     *) unexpected+=("$base") ;;
                 esac
             done
@@ -1281,6 +1418,16 @@ Choose an empty directory with --dir or clean it manually: $DEPLOY_DIR"
 }
 
 sync_deploy_files() {
+    [[ "$INSTALL_STAGE" == "complete" ]] || {
+        tui_msg "Installation incomplete" "Finish the installation from Deployment → Resume installation before syncing deployment files."
+        return 0
+    }
+    local pending
+    pending="$(pending_operation)"
+    if [[ -n "$pending" ]]; then
+        tui_msg "Recovery pending" "Resolve the pending $pending operation first. Use Deployment → Resume deployment for a pending sync."
+        return 0
+    fi
     [[ -f "$SCRIPT_DIR/docker-compose.yml" ]] \
         || die "Source checkout is missing docker-compose.yml; cannot sync deployment files."
     assert_deploy_trust
@@ -1298,16 +1445,46 @@ to:
 
 $DEPLOY_DIR
 
+then rebuild and redeploy the stack.
+
 .env, certs/, pkcs11/, tls/ and trust/ are never touched. Existing files
 are overwritten; removed files are not deleted." || return 0
     if [[ "$DRY_RUN" == "true" ]]; then
-        dim "[DRY-RUN] Would sync deployment files into $DEPLOY_DIR"
+        dim "[DRY-RUN] Would sync deployment files into $DEPLOY_DIR and rebuild/redeploy the stack."
         return 0
     fi
+    preflight
+    init_values
     copy_tree "$SCRIPT_DIR" "$DEPLOY_DIR"
     mkdir -p "$DEPLOY_DIR/trust/tls" "$DEPLOY_DIR/trust/code-signing"
     fix_deploy_ownership
     ok "Deployment files synchronized."
+    SYNC_PENDING=true
+    save_state
+    if deploy_stack; then
+        SYNC_PENDING=false
+        save_state
+        ok "Deployment rebuilt and redeployed."
+        return 0
+    fi
+    tui_msg "Sync incomplete" "Deployment files were copied, but the rebuild or redeploy did not complete.
+
+Resolve it from Deployment → Resume deployment."
+    return 1
+}
+
+resume_deployment_op() {
+    assert_deploy_trust
+    preflight
+    init_values
+    if deploy_stack; then
+        SYNC_PENDING=false
+        save_state
+        tui_msg "Deployment resumed" "The deployment was rebuilt, redeployed and passed its health check."
+        return 0
+    fi
+    tui_msg "Resume incomplete" "The deployment did not finish rebuilding. Review the messages above and retry from Deployment → Resume deployment."
+    return 1
 }
 
 format_env_value() {
@@ -1528,8 +1705,7 @@ tls_active_exists() {
 tls_init_if_needed() {
     if tls_active_exists; then
         if [[ -n "${TLS_IMPORT_CERT:-}" ]]; then
-            err "The TLS store at $DEPLOY_DIR/tls is already initialized. Replace the certificate from the TLS menu instead of re-running the first install."
-            return 1
+            warn "The TLS store at $DEPLOY_DIR/tls is already initialized; keeping the active certificate. Replace it from TLS certificate → Import a certificate."
         fi
         return 0
     fi
@@ -1738,11 +1914,10 @@ Source:       $SOURCE
 USB overlay:  $USB
 
 First sign-in:
-  1. If no administrator was created, choose Deployment → Set up first administrator.
-  2. Open ${VALUES[SEALFORGE_PUBLIC_URL]} on a trusted network.
-  3. Sign in to enroll MFA and save the recovery codes, then sign in again.
-  4. Enroll the token under Admin → Tokens and grant a Signing Permission.
-  5. Open TLS certificate in this menu to confirm the active certificate.
+  1. Open ${VALUES[SEALFORGE_PUBLIC_URL]} on a trusted network.
+  2. Sign in as the administrator you just created to enroll MFA and save the recovery codes, then sign in again.
+  3. Enroll the token under Admin → Tokens and grant a Signing Permission.
+  4. Open TLS certificate in this menu to confirm the active certificate.
      A freshly generated self-signed certificate is not trusted by clients
      until you import a CA-issued certificate and trust its CA root.
 
@@ -1759,6 +1934,97 @@ Install a signed certificate."
 }
 
 # --- commands ----------------------------------------------------------
+
+setup_status_value() {
+    if [[ "$DRY_RUN" == "true" ]]; then
+        printf 'required'
+        return 0
+    fi
+    local out
+    if ! out="$(compose exec -T sealforge-web dotnet /app/SealForge.Web.dll setup-status 2>/dev/null)"; then
+        printf 'error'
+        return 0
+    fi
+    case "$out" in
+        *"setup-status: complete"*) printf 'complete' ;;
+        *"setup-status: required"*) printf 'required' ;;
+        *) printf 'error' ;;
+    esac
+}
+
+# Runs only the first-administrator step; returns 0 once setup is complete.
+complete_install_admin_step() {
+    if [[ "$DRY_RUN" == "true" ]]; then
+        run compose exec sealforge-web dotnet /app/SealForge.Web.dll setup-admin || return 1
+        return 0
+    fi
+    local status
+    status="$(setup_status_value)"
+    if [[ "$status" == "complete" ]]; then
+        return 0
+    fi
+    if [[ "$status" == "error" ]]; then
+        warn "Could not verify the administrator setup state through setup-status; running setup-admin."
+    fi
+    if ! run compose exec sealforge-web dotnet /app/SealForge.Web.dll setup-admin; then
+        return 1
+    fi
+    status="$(setup_status_value)"
+    if [[ "$status" == "required" ]]; then
+        return 1
+    fi
+    return 0
+}
+
+install_resume_hint() {
+    case "$INSTALL_STAGE" in
+        config) printf 'deploy and verify the stack' ;;
+        deployed) printf 'create the first administrator' ;;
+        *) printf 'finish the installation' ;;
+    esac
+}
+
+cmd_resume_install() {
+    [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
+    local pending
+    pending="$(pending_operation)"
+    if [[ -n "$pending" ]]; then
+        tui_msg "Recovery pending" "Resolve the pending $pending operation first."
+        return 0
+    fi
+    if [[ "$INSTALL_STAGE" == "complete" ]]; then
+        tui_msg "Installation complete" "No installation step is pending."
+        return 0
+    fi
+    assert_deploy_trust
+    preflight
+    init_values
+    if [[ "$INSTALL_STAGE" == "config" ]]; then
+        if [[ ! -f "$ENV_FILE" ]]; then
+            tui_msg "Resume unavailable" "The saved environment file is missing: $ENV_FILE"
+            return 1
+        fi
+        if ! deploy_stack; then
+            save_state
+            tui_msg "Resume incomplete" "The stack did not become healthy. Review the messages above and retry from Deployment → Resume installation."
+            return 1
+        fi
+        INSTALL_STAGE="deployed"
+        install_hotplug
+        save_state
+    fi
+    assert_deploy_trust
+    init_values
+    if ! complete_install_admin_step; then
+        save_state
+        tui_msg "Resume incomplete" "The first administrator was not created. The stack remains healthy; use Deployment → Resume installation to retry."
+        return 1
+    fi
+    INSTALL_STAGE="complete"
+    save_state
+    first_run_summary
+    return 0
+}
 
 cmd_install() {
     local fresh_install=false
@@ -1799,26 +2065,52 @@ Fix the certificate input or TLS store and retry."
         fi
     fi
 
+    if [[ "$fresh_install" == "true" ]]; then
+        INSTALL_STAGE="config"
+    fi
     write_env_file
     save_state
     if deploy_stack; then
+        if [[ "$fresh_install" == "true" ]]; then
+            INSTALL_STAGE="deployed"
+        fi
         install_hotplug
         save_state
         if [[ "$fresh_install" == "true" ]]; then
-            cmd_setup_admin
+            if ! complete_install_admin_step; then
+                save_state
+                tui_msg "Installation incomplete" "The stack is running and healthy, but the first administrator was not created.
+
+Use Deployment → Resume installation to continue with the administrator step."
+                return 1
+            fi
+            INSTALL_STAGE="complete"
+            save_state
+            first_run_summary
+            return 0
         fi
-        first_run_summary
         return 0
     fi
     tui_msg "Installation failed" "Installation did not complete. The stack was not started or did not pass health checks.
 
-Review the messages above and the service logs, fix the reported problem, then retry."
+Review the messages above and the service logs, then fix the reported problem.
+Fresh installs keep their state at stage '$INSTALL_STAGE'; resume them from Deployment → Resume installation."
     return 1
 }
 
 cmd_settings() {
     [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
     assert_deploy_trust
+    if [[ "$SETTINGS_PENDING" == "true" ]]; then
+        settings_recovery_menu
+        return 0
+    fi
+    local pending
+    pending="$(pending_operation)"
+    if [[ -n "$pending" ]]; then
+        tui_msg "Recovery pending" "Resolve the pending $pending operation first."
+        return 0
+    fi
     preflight
     init_values
     settings_menu || return 0
@@ -1830,38 +2122,154 @@ Apply the change to PostgreSQL separately, or keep the original credentials."
     tui_text "Review" "$(review_text)"
     tui_yesno "Apply settings" "Write the settings and redeploy now?" || return 0
     tls_prepare_check || return 0
+    snapshot_env_state
+    SETTINGS_PENDING=true
+    save_state
     write_env_file
     save_state
-    if deploy_stack; then
-        install_hotplug
-        save_state
+    if ! deploy_stack; then
+        tui_msg "Settings apply incomplete" "The new .env was written, but the redeploy did not finish.
+
+Resolve it from Environment settings → Resume apply or Roll back settings."
+        return 1
     fi
+    install_hotplug
+    if [[ "$INSTALL_STAGE" == "config" ]]; then
+        INSTALL_STAGE="deployed"
+    fi
+    clear_pending_operation
+    save_state
+    ok "Settings applied and deployment redeployed."
+}
+
+settings_recovery_menu() {
+    local choice
+    choice=$(tui_menu "Environment settings" "The last settings apply did not finish.
+
+Resume it or roll back to the previous .env and state file." \
+        resume "Resume settings apply (redeploy the current .env)" \
+        rollback "Roll back settings to the previous .env and state" \
+        back "Back to main menu") || return 0
+    case "$choice" in
+        resume) settings_resume_apply ;;
+        rollback) settings_rollback ;;
+        back) return 0 ;;
+    esac
+}
+
+settings_resume_apply() {
+    assert_deploy_trust
+    if [[ "$DRY_RUN" == "true" ]]; then
+        dim "[DRY-RUN] Would redeploy the current .env and clear the settings recovery marker."
+        clear_pending_operation
+        return 0
+    fi
+    preflight
+    init_values
+    tls_prepare_check || return 1
+    if ! deploy_stack; then
+        tui_msg "Settings apply incomplete" "The redeploy did not finish. Resolve it from Environment settings → Resume apply or Roll back settings."
+        return 1
+    fi
+    install_hotplug
+    if [[ "$INSTALL_STAGE" == "config" ]]; then
+        INSTALL_STAGE="deployed"
+    fi
+    clear_pending_operation
+    save_state
+    tui_msg "Settings applied" "The current settings were redeployed and the stack passed its health check."
+}
+
+settings_rollback() {
+    assert_deploy_trust
+    if [[ "$DRY_RUN" == "true" ]]; then
+        dim "[DRY-RUN] Would restore the previous .env and state snapshot and redeploy."
+        return 0
+    fi
+    if [[ ! -f "$ENV_FILE.previous" || ! -f "$STATE_FILE.previous" ]]; then
+        tui_msg "Settings rollback" "The previous .env/state snapshot is missing; the rollback cannot run."
+        return 1
+    fi
+    restore_env_state_snapshot || die "Could not restore the previous .env/state snapshot."
+    # Keep the recovery marker until the previous settings deploy cleanly.
+    SETTINGS_PENDING=true
+    save_state
+    init_values
+    preflight
+    tls_prepare_check || return 1
+    if ! deploy_stack; then
+        tui_msg "Settings rollback incomplete" "The previous settings were restored but the redeploy did not finish. Retry Roll back settings or Resume apply."
+        return 1
+    fi
+    install_hotplug
+    if [[ "$INSTALL_STAGE" == "config" ]]; then
+        INSTALL_STAGE="deployed"
+    fi
+    clear_pending_operation
+    save_state
+    tui_msg "Settings rolled back" "The previous .env and state files were restored and redeployed."
 }
 
 cmd_deployment_menu() {
     [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
     assert_deploy_trust
     local release_label="${SEALFORGE_RELEASE_TAG:-development}"
-    local -a actions=(
-        reconfigure "Reconfigure deployment"
-    )
-    if [[ "$SOURCE" == "hub" ]]; then
-        actions+=(upgrade "Upgrade from Docker Hub (pinned tag)")
-    elif [[ "$SOURCE" == "local" ]]; then
-        actions+=(sync "Sync deployment files from source")
+    local pending
+    pending="$(pending_operation)"
+    local -a actions=()
+    if [[ "$INSTALL_STAGE" != "complete" ]]; then
+        actions+=(
+            resume "Resume installation — $(install_resume_hint)"
+            uninstall "Uninstall / remove data"
+            back "Back to main menu"
+        )
+    elif [[ "$pending" == "upgrade" ]]; then
+        actions+=(
+            resume-upgrade "Resume upgrade"
+            rollback-upgrade "Roll back upgrade to the previous release"
+            uninstall "Uninstall / remove data"
+            back "Back to main menu"
+        )
+    elif [[ "$pending" == "sync" ]]; then
+        actions+=(
+            resume "Resume deployment — rebuild and redeploy"
+            uninstall "Uninstall / remove data"
+            back "Back to main menu"
+        )
+    elif [[ "$pending" == "uninstall" ]]; then
+        actions+=(
+            resume "Resume uninstall (data mode: $UNINSTALL_PENDING)"
+            back "Back to main menu"
+        )
+    elif [[ -n "$pending" ]]; then
+        tui_msg "Recovery pending" "Resolve the pending $pending operation first (Environment settings or Backups), or uninstall the deployment."
+        actions+=(
+            uninstall "Uninstall / remove data"
+            back "Back to main menu"
+        )
+    else
+        if [[ "$SOURCE" == "hub" ]]; then
+            actions+=(upgrade "Upgrade from Docker Hub (pinned tag)")
+        elif [[ "$SOURCE" == "local" ]]; then
+            actions+=(sync "Sync deployment files from source and redeploy")
+        fi
+        actions+=(
+            uninstall "Uninstall / remove data"
+            back "Back to main menu"
+        )
     fi
-    actions+=(
-        setupadmin "Set up first administrator"
-        uninstall "Uninstall / remove data"
-        back "Back to main menu"
-    )
     local choice
     choice=$(tui_menu "Deployment" "Release:   $release_label\nSource:    $SOURCE\nDirectory: $DEPLOY_DIR" "${actions[@]}") || return 0
     case "$choice" in
-        reconfigure) cmd_install ;;
+        resume)
+            if [[ "$INSTALL_STAGE" != "complete" ]]; then cmd_resume_install
+            elif [[ -n "$UNINSTALL_PENDING" ]]; then cmd_uninstall_resume
+            else resume_deployment_op
+            fi ;;
+        resume-upgrade) upgrade_resume ;;
+        rollback-upgrade) upgrade_rollback ;;
         upgrade) cmd_upgrade ;;
         sync) sync_deploy_files ;;
-        setupadmin) cmd_setup_admin ;;
         uninstall) cmd_uninstall ;;
         back) return 0 ;;
     esac
@@ -1982,21 +2390,37 @@ cmd_services_menu() {
     [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
     init_values
     assert_deploy_trust
-    local choice
-    choice=$(tui_menu "Services" "Project: $PROJECT_NAME
+    local pending
+    pending="$(pending_operation)"
+    local -a actions=(
+        status "Status and health"
+        logs "Show logs"
+    )
+    local prompt="Project: $PROJECT_NAME
 Directory: $DEPLOY_DIR
 
-$(compose ps 2>&1 || true)" \
-        status "Status and health" \
-        logs "Show logs" \
-        start "Start all services" \
-        stop "Stop all services" \
-        restart "Restart all services" \
-        back "Back to main menu") || return 0
+$(compose ps 2>&1 || true)"
+    if [[ -z "$pending" ]]; then
+        actions+=(
+            start "Start all services"
+            stop "Stop all services"
+            restart "Restart all services"
+        )
+    else
+        prompt+=$'\n\n'"Recovery pending ($pending): service changes are locked until it is resolved."
+    fi
+    actions+=(back "Back to main menu")
+    local choice
+    choice=$(tui_menu "Services" "$prompt" "${actions[@]}") || return 0
     case "$choice" in
         status) cmd_status ;;
         logs) cmd_logs ;;
-        start|stop|restart) service_control_action "$choice" ;;
+        start|stop|restart)
+            if [[ -n "$pending" ]]; then
+                tui_msg "Recovery pending" "Resolve the pending $pending operation first."
+                return 0
+            fi
+            service_control_action "$choice" ;;
         back) return 0 ;;
     esac
 }
@@ -2490,31 +2914,46 @@ cmd_usb_menu() {
     while :; do
         local -a usb_choices=(
             diagnostics "Run token / reader diagnostics"
-            repair "Repair USB stack (hotplug + pcscd)"
-            rescan "Restart hotplug service"
-            restart "Restart pcscd sidecar"
         )
-        if [[ "$HOST_PCSCD_STOPPED" == "true" ]]; then
-            usb_choices+=(restore-host "Restore host pcscd")
-        else
-            usb_choices+=(stop-host "Stop host pcscd (frees the reader)")
+        local usb_pending
+        usb_pending="$(pending_operation)"
+        if [[ -z "$usb_pending" ]]; then
+            usb_choices+=(
+                repair "Repair USB stack (hotplug + pcscd)"
+                rescan "Restart hotplug service"
+                restart "Restart pcscd sidecar"
+            )
+            if [[ "$HOST_PCSCD_STOPPED" == "true" ]]; then
+                usb_choices+=(restore-host "Restore host pcscd")
+            else
+                usb_choices+=(stop-host "Stop host pcscd (frees the reader)")
+            fi
         fi
         usb_choices+=(
             logs "Show hotplug logs"
-            remove "Remove hotplug chain"
-            back "Back to main menu"
         )
+        if [[ -z "$usb_pending" ]]; then
+            usb_choices+=(remove "Remove hotplug chain")
+        fi
+        usb_choices+=(back "Back to main menu")
         choice=$(tui_menu "USB token / hotplug" "$(usb_status_text)" "${usb_choices[@]}") || return 0
         case "$choice" in
             diagnostics) cmd_usb_diagnostics ;;
-            repair) cmd_usb_repair ;;
-            rescan) cmd_usb_rescan ;;
-            restart) cmd_usb_restart_sidecar ;;
-            stop-host) cmd_usb_stop_host_pcscd ;;
-            restore-host) cmd_usb_restore_host_pcscd ;;
             logs) cmd_usb_logs ;;
-            remove) cmd_usb_remove ;;
             back) return 0 ;;
+            repair|rescan|restart|stop-host|restore-host|remove)
+                if [[ -n "$usb_pending" ]]; then
+                    tui_msg "Recovery pending" "Resolve the pending $usb_pending operation first."
+                    continue
+                fi
+                case "$choice" in
+                    repair) cmd_usb_repair ;;
+                    rescan) cmd_usb_rescan ;;
+                    restart) cmd_usb_restart_sidecar ;;
+                    stop-host) cmd_usb_stop_host_pcscd ;;
+                    restore-host) cmd_usb_restore_host_pcscd ;;
+                    remove) cmd_usb_remove ;;
+                esac ;;
         esac
     done
 }
@@ -2530,6 +2969,20 @@ cmd_tls_status() {
         return 1
     fi
     tui_text "TLS certificate" "$status"
+    if [[ "$DRY_RUN" != "true" && "$status" == *"Recoverable:"* ]]; then
+        if tui_yesno "TLS certificate" "The active certificate is missing or damaged and the previous pair is still in the store.
+
+Restore the previous TLS pair now?"; then
+            local result
+            if result="$(tls_runtime rollback 2>&1)"; then
+                tui_msg "TLS rolled back" "The previous TLS pair was restored.
+$result"
+            else
+                tui_msg "Rollback failed" "The helper reported:
+$result"
+            fi
+        fi
+    fi
 }
 
 cmd_tls_import() {
@@ -2643,20 +3096,174 @@ Nothing was changed. Fix the issue and retry."
 
 cmd_tls_menu() {
     [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
+    local pending
+    pending="$(pending_operation)"
+    local -a actions=(
+        status "Show the active certificate and pending CSR"
+    )
+    if [[ -z "$pending" ]]; then
+        actions+=(
+            import "Upload a PEM certificate chain and private key"
+            csr "Generate a CSR for a new private key"
+            install "Install a signed certificate for the pending CSR"
+            rollback "Confirm manual rollback to the previous TLS configuration"
+        )
+    fi
+    actions+=(back "Back to main menu")
+    local prompt="One managed certificate store. HTTPS is always enabled; client trust is the operator's responsibility."
+    if [[ -n "$pending" ]]; then
+        prompt+=$'\n\n'"Recovery pending ($pending): certificate changes are locked until it is resolved."
+    fi
     local choice
-    choice=$(tui_menu "TLS certificate" "One managed certificate store. HTTPS is always enabled; client trust is the operator's responsibility." \
-        status "Show the active certificate and pending CSR" \
-        import "Upload a PEM certificate chain and private key" \
-        csr "Generate a CSR for a new private key" \
-        install "Install a signed certificate for the pending CSR" \
-        rollback "Confirm manual rollback to the previous TLS configuration" \
-        back "Back to main menu") || return 0
+    choice=$(tui_menu "TLS certificate" "$prompt" "${actions[@]}") || return 0
     case "$choice" in
         status) cmd_tls_status ;;
-        import) cmd_tls_import ;;
-        csr) cmd_tls_csr ;;
-        install) cmd_tls_install_response ;;
-        rollback) cmd_tls_rollback ;;
+        import|csr|install|rollback)
+            if [[ -n "$pending" ]]; then
+                tui_msg "Recovery pending" "Resolve the pending $pending operation first."
+                return 0
+            fi
+            case "$choice" in
+                import) cmd_tls_import ;;
+                csr) cmd_tls_csr ;;
+                install) cmd_tls_install_response ;;
+                rollback) cmd_tls_rollback ;;
+            esac ;;
+        back) return 0 ;;
+    esac
+}
+
+restore_marker_path() {
+    local target="$1"
+    printf '%s/.sealforge-restore-pending' "$(dirname "$target")"
+}
+
+read_marker_value() {
+    local file="$1" key="$2" line
+    [[ -f "$file" ]] || return 1
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        if [[ "$line" == "$key="* ]]; then
+            printf '%s' "${line#*=}"
+            return 0
+        fi
+    done <"$file"
+    return 1
+}
+
+restore_recovery_info() {
+    if [[ -f "$STATE_FILE" && "$RESTORE_PENDING" == "true" ]]; then
+        printf '%s\t%s\t%s\n' "$RESTORE_TARGET" "$RESTORE_PROJECT" "$DEPLOY_DIR"
+        return 0
+    fi
+    local marker
+    marker="$(restore_marker_path "$DEPLOY_DIR")"
+    if [[ -f "$marker" && ! -L "$marker" ]]; then
+        printf '%s\t%s\t%s\n' \
+            "$(read_marker_value "$marker" TARGET || true)" \
+            "$(read_marker_value "$marker" PROJECT || true)" \
+            "$(read_marker_value "$marker" PREVIOUS || true)"
+        return 0
+    fi
+    return 1
+}
+
+cmd_restore_recovery_finish() {
+    local target="$1" marker
+    marker="$(restore_marker_path "$target")"
+    if [[ "$DRY_RUN" == "true" ]]; then
+        dim "[DRY-RUN] Would clear the restore recovery marker for $target."
+        return 0
+    fi
+    rm -f -- "$marker" 2>/dev/null || true
+    if [[ -f "$STATE_FILE" ]]; then
+        RESTORE_PENDING=false
+        RESTORE_TARGET=""
+        RESTORE_PROJECT=""
+        save_state
+    fi
+    tui_msg "Restore recovery" "Recovery marker cleared.
+
+Manage the restored deployment with:
+  --dir $target"
+}
+
+cmd_restore_recovery_cleanup() {
+    local target="$1" project="$2" previous="$3" marker
+    marker="$(restore_marker_path "$target")"
+    tui_yesno "Restore recovery" "This removes:
+  - staging directories next to $target
+  - containers and volumes labelled $project
+  - the directory $target
+
+The previous deployment is then started again if it is this deployment.
+Continue?" || return 0
+    if [[ "$DRY_RUN" == "true" ]]; then
+        dim "[DRY-RUN] Would clean up restore leftovers for $target ($project) and restart the previous deployment."
+        return 0
+    fi
+    local path id volume
+    shopt -s nullglob
+    for path in "$(dirname "$target")"/.sealforge-restore-*; do
+        if [[ -d "$path" && ! -L "$path" ]]; then
+            rm -rf -- "$path" || true
+        fi
+    done
+    shopt -u nullglob
+    while IFS= read -r id; do
+        [[ -n "$id" ]] || continue
+        docker_local rm -f "$id" >/dev/null 2>&1 || true
+    done < <(docker_local ps -aq --filter "label=com.docker.compose.project=$project" 2>/dev/null || true)
+    while IFS= read -r volume; do
+        [[ -n "$volume" ]] || continue
+        docker_local volume rm -f "$volume" >/dev/null 2>&1 || true
+    done < <(docker_local volume ls -q --filter "label=com.docker.compose.project=$project" 2>/dev/null || true)
+    if [[ -e "$target" || -L "$target" ]]; then
+        local real depth
+        real="$(realpath -m "$target" 2>/dev/null || true)"
+        depth="$(awk -F/ '{print NF-1}' <<<"$real")"
+        if [[ "$target" == /* && "$target" != "/" && ! -L "$target" && -n "$real" && "$depth" -ge 2 ]]; then
+            rm -rf -- "$target" || warn "Could not remove the partial restore target completely: $target"
+        else
+            warn "Refusing to remove an unexpected restore target: $target"
+        fi
+    fi
+    rm -f -- "$marker" 2>/dev/null || true
+    if [[ -f "$STATE_FILE" ]]; then
+        RESTORE_PENDING=false
+        RESTORE_TARGET=""
+        RESTORE_PROJECT=""
+        save_state
+    fi
+    if [[ -n "$previous" && "$previous" == "$DEPLOY_DIR" && -f "$STATE_FILE" ]]; then
+        info "Restarting the previous deployment ..."
+        init_values
+        service_control_action start || warn "The previous deployment did not start cleanly; inspect it from Services."
+    fi
+    tui_msg "Restore recovery" "Restore leftovers were removed."
+}
+
+cmd_restore_recovery() {
+    local info target project previous
+    if ! info="$(restore_recovery_info)"; then
+        tui_msg "Restore recovery" "No interrupted restore was recorded."
+        return 0
+    fi
+    IFS=$'\t' read -r target project previous <<<"$info"
+    if [[ -z "$target" || ! "$project" =~ ^sealforge-restored-[0-9a-f]{12}$ ]]; then
+        tui_msg "Restore recovery" "The interrupted restore record is incomplete."
+        return 1
+    fi
+    local choice
+    choice=$(tui_menu "Restore recovery" "An interrupted restore was recorded.
+
+Target:  $target
+Project: $project" \
+        finish "Keep the restored deployment at $target (clear recovery)" \
+        cleanup "Clean up the interrupted restore and restart the previous deployment" \
+        back "Leave recovery for later") || return 0
+    case "$choice" in
+        finish) cmd_restore_recovery_finish "$target" ;;
+        cleanup) cmd_restore_recovery_cleanup "$target" "$project" "$previous" ;;
         back) return 0 ;;
     esac
 }
@@ -2664,6 +3271,10 @@ cmd_tls_menu() {
 cmd_restore_system_backup() {
     local archive target
     local -a replacement=()
+    if [[ "$RESTORE_PENDING" == "true" ]] || [[ -f "$(restore_marker_path "$DEPLOY_DIR")" ]]; then
+        cmd_restore_recovery
+        return 0
+    fi
     ensure_age || return 1
     archive=$(tui_input "Restore system backup" "Enter the absolute path to the encrypted backup.") || return 0
     [[ -n "$archive" ]] || return 0
@@ -2678,36 +3289,147 @@ cmd_restore_system_backup() {
         dim "[DRY-RUN] Would verify the encrypted backup and restore to $target."
         return 0
     fi
+    if [[ "$target" != /* || ! -d "$(dirname "$target")" || -L "$(dirname "$target")" ]]; then
+        tui_msg "System restore failed" "The restore destination parent directory must exist and must not be a symbolic link: $(dirname "$target")"
+        return 1
+    fi
     if [[ ! -f "$STATE_FILE" ]]; then
         preflight
     fi
-    if python3 -I "$BACKUP_HELPER" restore "$archive" --directory "$target" "${replacement[@]}"; then
+    local project marker
+    project="sealforge-restored-$(openssl rand -hex 6)"
+    marker="$(restore_marker_path "$target")"
+    if ! printf 'TARGET=%s\nPROJECT=%s\nPREVIOUS=%s\n' "$target" "$project" "$([[ -f "$STATE_FILE" ]] && printf '%s' "$DEPLOY_DIR")" >"$marker"; then
+        die "Could not record the restore recovery marker: $marker"
+    fi
+    chmod 600 "$marker"
+    if [[ -f "$STATE_FILE" ]]; then
+        RESTORE_PENDING=true
+        RESTORE_TARGET="$target"
+        RESTORE_PROJECT="$project"
+        save_state
+    fi
+    if python3 -I "$BACKUP_HELPER" restore "$archive" --directory "$target" --project "$project" "${replacement[@]}"; then
+        rm -f -- "$marker" 2>/dev/null || true
+        if [[ -f "$STATE_FILE" ]]; then
+            RESTORE_PENDING=false
+            RESTORE_TARGET=""
+            RESTORE_PROJECT=""
+            save_state
+        fi
         DEPLOY_DIR="$target"
         ENV_FILE="$DEPLOY_DIR/$ENV_FILE_NAME"
         STATE_FILE="$DEPLOY_DIR/$STATE_FILE_NAME"
         load_state
+        init_values
+        local status
+        status="$(setup_status_value)"
+        if [[ "$status" == "required" ]]; then
+            INSTALL_STAGE="deployed"
+        else
+            INSTALL_STAGE="complete"
+        fi
+        save_state
         if [[ "$USB" == "true" ]]; then
             warn "Reconnect the token and check the host's PC/SC hotplug setup for project $PROJECT_NAME."
         fi
         ok "Use --dir $DEPLOY_DIR to manage the restored installation."
-        tui_msg "System restore complete" "The encrypted backup was restored to:
+        if [[ "$INSTALL_STAGE" == "deployed" ]]; then
+            tui_msg "System restore complete" "The encrypted backup was restored to:
+$DEPLOY_DIR
+
+First-administrator setup is still required. Open the manager with --dir $DEPLOY_DIR and use Deployment → Resume installation."
+        else
+            tui_msg "System restore complete" "The encrypted backup was restored to:
 $DEPLOY_DIR"
+        fi
         return 0
     fi
-    tui_msg "System restore failed" "The encrypted backup was not restored. The existing deployment was not changed.
+    tui_msg "System restore failed" "The encrypted backup was not restored completely.
 
-Review the error above and retry."
+Recovery is available from Backups → Recover interrupted restore. Resolve it before retrying the restore."
     return 1
+}
+
+cmd_backup_recovery() {
+    local target="${BACKUP_TARGET:-}"
+    if [[ -z "$target" ]]; then
+        tui_msg "Backup recovery" "The interrupted backup target path is missing."
+        return 1
+    fi
+    tui_yesno "Backup recovery" "The backup to $target was interrupted.
+
+Restart the stopped services and remove temporary files?" || return 0
+    if [[ "$DRY_RUN" != "true" ]]; then
+        service_control_action start || warn "Some services did not restart cleanly."
+        local dir tmp base
+        dir="$(dirname "$target")"
+        shopt -s nullglob
+        for tmp in "$dir"/.sealforge-*; do
+            [[ -f "$tmp" && ! -L "$tmp" ]] || continue
+            base="${tmp##*/}"
+            if [[ "$base" =~ ^\.sealforge-[A-Za-z0-9_]+$ ]]; then
+                rm -f -- "$tmp" || true
+            fi
+        done
+        shopt -u nullglob
+    fi
+    BACKUP_PENDING=false
+    BACKUP_TARGET=""
+    save_state
+    tui_msg "Backup recovery" "Services were restarted and temporary backup files were removed.
+The incomplete backup was never linked to its final path."
 }
 
 cmd_system_backup() {
     local choice archive
     ensure_age || return 1
-    choice=$(tui_menu "Backups" "Backups contain deployment credentials. Store the encrypted file and passphrase separately." \
-        create "Create encrypted backup" verify "Verify backup" restore "Restore to a new deployment" back "Back to main menu") || return 0
+    local pending marker_present=false
+    pending="$(pending_operation)"
+    if [[ -f "$(restore_marker_path "$DEPLOY_DIR")" ]]; then
+        marker_present=true
+    fi
+    local -a actions=()
+    if [[ "$pending" == "backup" ]]; then
+        actions+=(
+            recover "Clean up the interrupted backup"
+            verify "Verify backup"
+        )
+    elif [[ "$pending" == "restore" || "$marker_present" == "true" ]]; then
+        actions+=(
+            recover "Recover interrupted restore"
+            verify "Verify backup"
+        )
+    elif [[ "$INSTALL_STAGE" != "complete" || -n "$pending" ]]; then
+        actions+=(verify "Verify backup")
+    else
+        actions+=(
+            create "Create encrypted backup"
+            verify "Verify backup"
+            restore "Restore to a new deployment"
+        )
+    fi
+    actions+=(back "Back to main menu")
+    choice=$(tui_menu "Backups" "Backups contain deployment credentials. Store the encrypted file and passphrase separately." "${actions[@]}") || return 0
     case "$choice" in
         back) return 0 ;;
+        recover)
+            if [[ "$pending" == "backup" ]]; then
+                cmd_backup_recovery
+            elif [[ "$pending" == "restore" || "$marker_present" == "true" ]]; then
+                cmd_restore_recovery
+            else
+                tui_msg "Backups" "No interrupted backup or restore is recorded."
+            fi ;;
         create)
+            if [[ "$INSTALL_STAGE" != "complete" ]]; then
+                tui_msg "Backups" "Backups can be created after the installation is complete (including the first administrator)."
+                return 0
+            fi
+            if [[ -n "$pending" ]]; then
+                tui_msg "Recovery pending" "Resolve the pending $pending operation first."
+                return 0
+            fi
             local passphrase_mode passphrase="" passphrase_confirm="" backup_status=0
             archive=$(tui_input "Create system backup" "Enter an absolute output path. The default is under the installation backups directory; a root-controlled path outside the installation is also allowed." \
                 "$DEPLOY_DIR/backups/sealforge-$(date -u +%Y%m%dT%H%M%SZ).tar.age") || return 0
@@ -2717,6 +3439,19 @@ cmd_system_backup() {
             if [[ "$passphrase_mode" == "auto" ]]; then
                 passphrase="$(openssl rand -hex 24)" || die "Could not generate a backup passphrase."
                 [[ -n "$passphrase" ]] || die "Could not generate a backup passphrase."
+                tui_text "Backup passphrase" "Auto-generated passphrase:
+
+$passphrase
+
+Record this passphrase now and store it separately from the backup.
+It cannot be recovered."
+                if ! tui_yesno "Backup passphrase" "Have you stored the passphrase in a safe place?
+
+The backup will not start until you confirm."; then
+                    unset passphrase
+                    tui_msg "Backup cancelled" "The backup was not created."
+                    return 0
+                fi
             else
                 passphrase=$(tui_password "Backup passphrase" "Enter the encryption passphrase for this backup.") || return 0
                 if [[ -z "$passphrase" ]]; then
@@ -2740,18 +3475,22 @@ The backup includes the PKCS#11 files you supplied. Proceed only if you may copy
                 unset passphrase
                 return 0
             }
+            BACKUP_PENDING=true
+            BACKUP_TARGET="$archive"
+            save_state
             exec 3<<<"$passphrase"
             run python3 -I "$BACKUP_HELPER" create "$archive" --directory "$DEPLOY_DIR" --passphrase-fd 3 || backup_status=$?
             exec 3<&-
             if ((backup_status == 0)); then
+                BACKUP_PENDING=false
+                BACKUP_TARGET=""
+                save_state
                 if [[ "$passphrase_mode" == "auto" ]]; then
-                    tui_text "System backup complete" "Encrypted backup created:
+                    tui_msg "System backup complete" "The encrypted backup was created:
 $archive
 
-Auto-generated passphrase:
-$passphrase
-
-Store the passphrase separately from the backup. It cannot be recovered."
+The auto-generated passphrase was shown before the backup started.
+Restore requires that passphrase."
                 else
                     tui_msg "System backup complete" "The encrypted backup was created:
 $archive"
@@ -2759,6 +3498,9 @@ $archive"
                 unset passphrase
                 return 0
             fi
+            BACKUP_PENDING=false
+            BACKUP_TARGET=""
+            save_state
             unset passphrase
             tui_msg "System backup failed" "The encrypted backup was not created. Review the error above and retry."
             return 1
@@ -2776,7 +3518,12 @@ A restore rehearsal is still required to validate the restored environment."
             tui_msg "Backup verification failed" "The encrypted backup was not accepted. Review the error above and retry."
             return 1
             ;;
-        restore) cmd_restore_system_backup ;;
+        restore)
+            if [[ "$INSTALL_STAGE" != "complete" || -n "$pending" ]]; then
+                tui_msg "System restore" "Resolve the pending step or installation before restoring a backup."
+                return 0
+            fi
+            cmd_restore_system_backup ;;
     esac
 }
 
@@ -2801,35 +3548,127 @@ remove_volumes() {
     done
 }
 
-cmd_uninstall() {
-    init_values
-    if [[ ! -f "$STATE_FILE" && ! -f "$DEPLOY_DIR/docker-compose.yml" ]]; then
-        tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."
+delete_deployment_directory() {
+    local dir="$1" keep_backups="$2"
+    local real depth parent marker removing entry
+    assert_separate_dirs
+    real="${DEPLOY_REAL:-$(realpath -m "$dir")}"
+    depth="$(awk -F/ '{print NF-1}' <<<"$real")"
+    ((depth >= 2)) || die "Refusing to remove a top-level directory: $real"
+    [[ ! -L "$dir" ]] || die "Refusing to remove a symlinked deployment directory: $dir"
+    if [[ "$DRY_RUN" == "true" ]]; then
+        if [[ "$keep_backups" == "true" ]]; then
+            dim "[DRY-RUN] Would remove deployment files in $real and keep backups/"
+        else
+            dim "[DRY-RUN] Would remove $real"
+        fi
         return 0
     fi
+    parent="$(dirname "$dir")"
+    marker="$parent/.sealforge-removing-${dir##*/}"
+    if ! printf 'TARGET=%s\nKEEP_BACKUPS=%s\n' "$dir" "$keep_backups" >"$marker"; then
+        die "Could not write the uninstall recovery marker: $marker"
+    fi
+    chmod 600 "$marker"
+    if [[ "$keep_backups" == "true" ]]; then
+        if [[ -d "$real" ]]; then
+            shopt -s nullglob dotglob
+            for entry in "$real"/*; do
+                [[ "${entry##*/}" == "backups" ]] && continue
+                rm -rf -- "$entry"
+            done
+            shopt -u nullglob dotglob
+        fi
+        rm -f -- "$marker" 2>/dev/null || true
+        ok "Deployment directory removed; backups kept in $real/backups."
+        return 0
+    fi
+    removing="$real.removing"
+    if [[ -e "$removing" && ! -d "$removing" ]]; then
+        die "Refusing to remove unexpected file: $removing"
+    fi
+    rm -rf -- "$removing" 2>/dev/null || true
+    if [[ -d "$real" ]]; then
+        mv -- "$real" "$removing" || die "Could not rename $real before removal."
+    fi
+    rm -rf -- "$removing"
+    rm -f -- "$marker" 2>/dev/null || true
+    ok "Deployment directory removed."
+}
+
+finish_uninstall_directory_from_marker() {
+    local marker="$1"
+    local target keep real depth removing entry
+    target="$(read_marker_value "$marker" TARGET || true)"
+    keep="$(read_marker_value "$marker" KEEP_BACKUPS || true)"
+    if [[ -z "$target" ]]; then
+        rm -f -- "$marker" 2>/dev/null || true
+        return 0
+    fi
+    if [[ "$target" != "$DEPLOY_DIR" ]]; then
+        warn "Uninstall recovery marker points to a different deployment: $target"
+        return 0
+    fi
+    real="$(realpath -m "$target" 2>/dev/null || true)"
+    depth="$(awk -F/ '{print NF-1}' <<<"$real")"
+    if [[ -z "$real" || "$real" == "/" || "$depth" -lt 2 || -L "$target" ]]; then
+        die "Refusing an unsafe uninstall recovery target: $target"
+    fi
+    removing="$real.removing"
+    if [[ "$keep" == "true" ]]; then
+        if [[ -d "$real" ]]; then
+            shopt -s nullglob dotglob
+            for entry in "$real"/*; do
+                [[ "${entry##*/}" == "backups" ]] && continue
+                rm -rf -- "$entry"
+            done
+            shopt -u nullglob dotglob
+        fi
+        if [[ -d "$removing" ]]; then
+            rm -rf -- "$removing" 2>/dev/null || true
+        fi
+    else
+        if [[ -d "$real" ]]; then
+            rm -rf -- "$real"
+        fi
+        if [[ -d "$removing" ]]; then
+            rm -rf -- "$removing"
+        fi
+    fi
+    rm -f -- "$marker" 2>/dev/null || true
+}
+
+recover_interrupted_uninstall_directory() {
+    [[ "$DRY_RUN" != "true" ]] || return 0
+    local parent marker target
+    parent="$(dirname "$DEPLOY_DIR")"
+    marker="$parent/.sealforge-removing-${DEPLOY_DIR##*/}"
+    [[ -f "$marker" && ! -L "$marker" ]] || return 0
+    target="$(read_marker_value "$marker" TARGET || true)"
+    if [[ -z "$target" ]]; then
+        rm -f -- "$marker" 2>/dev/null || true
+        return 0
+    fi
+    if tui_yesno "Uninstall recovery" "A previous uninstall left directory removal incomplete:
+
+$target
+
+Finish removing it now?"; then
+        finish_uninstall_directory_from_marker "$marker"
+        tui_msg "Uninstall recovery" "The deployment directory removal finished."
+    fi
+}
+
+uninstall_execute() {
+    local data_choice="$1"
     assert_deploy_trust
     if [[ "$DRY_RUN" != "true" ]]; then
         docker_local info >/dev/null 2>&1 || die "Docker Engine is not running; refusing to report a partial uninstall."
+        rm -f -- "$ENV_FILE.previous" "$STATE_FILE.previous" 2>/dev/null || true
     fi
-    tui_yesno "Uninstall" "Stop and remove the SealForge containers for project '$PROJECT_NAME'?
-
-Use Backups first if you need to keep an encrypted copy." || return 0
-
-    local data_choice
-    data_choice=$(tui_menu "Data removal" "What should happen to persistent volumes?" \
-        keep "Keep all data volumes (default)" \
-        db "Remove only the PostgreSQL volume" \
-        all "Remove ALL SealForge volumes (destructive)") || return 0
-    case "$data_choice" in
-        keep|db|all) ;;
-        *) warn "Unknown data removal choice: $data_choice"; return 0 ;;
-    esac
-
-    if [[ "$data_choice" != "keep" ]]; then
-        local confirmation
-        confirmation=$(tui_input "Destructive action" "Type DESTROY to confirm $data_choice data removal." "") || return 0
-        [[ "$confirmation" == "DESTROY" ]] || { tui_msg "Cancelled" "Data removal cancelled."; return 0; }
-    fi
+    clear_pending_markers
+    UNINSTALL_PENDING="$data_choice"
+    save_state
 
     info "Stopping containers ..."
     if ! run compose down --remove-orphans; then
@@ -2861,6 +3700,7 @@ Inspect: docker ps -a --filter label=com.docker.compose.project=$PROJECT_NAME"
 
     save_state
 
+    local dir_removed=false
     if [[ "$(realpath -e "$SCRIPT_DIR" 2>/dev/null || true)" == "$(realpath -m "$DEPLOY_DIR" 2>/dev/null || true)" ]]; then
         info "Deployment directory kept: the TUI is running from it. Run from the checkout to remove it."
     elif
@@ -2875,40 +3715,70 @@ data-removal choice above."
         tui_yesno "Deployment files" "$removal_text"
     then
         local confirmation
-        confirmation=$(tui_input "Delete directory" "Type DELETE to remove $DEPLOY_DIR." "") || return 0
+        confirmation=$(tui_input "Delete directory" "Type DELETE to remove $DEPLOY_DIR." "") || confirmation=""
         if [[ "$confirmation" == "DELETE" ]]; then
-            local depth keep_backups=false entry
-            assert_separate_dirs
-            depth="$(awk -F/ '{print NF-1}' <<<"$DEPLOY_REAL")"
-            ((depth >= 2)) || die "Refusing to remove a top-level directory: $DEPLOY_REAL"
-            [[ ! -L "$DEPLOY_DIR" ]] || die "Refusing to remove a symlinked deployment directory: $DEPLOY_DIR"
-            if [[ -d "$DEPLOY_REAL/backups" && ! -L "$DEPLOY_REAL/backups" ]]; then
+            local keep_backups=false
+            if [[ -d "$DEPLOY_DIR/backups" && ! -L "$DEPLOY_DIR/backups" ]]; then
                 keep_backups=true
             fi
-            if [[ "$DRY_RUN" == "true" ]]; then
-                if [[ "$keep_backups" == "true" ]]; then
-                    dim "[DRY-RUN] Would remove deployment files in $DEPLOY_REAL and keep backups/"
-                else
-                    dim "[DRY-RUN] Would remove $DEPLOY_REAL"
-                fi
-            elif [[ "$keep_backups" == "true" ]]; then
-                shopt -s nullglob dotglob
-                for entry in "$DEPLOY_REAL"/*; do
-                    [[ "${entry##*/}" == "backups" ]] && continue
-                    rm -rf -- "$entry"
-                done
-                shopt -u nullglob dotglob
-                ok "Deployment directory removed; backups kept in $DEPLOY_REAL/backups."
-            else
-                rm -rf -- "$DEPLOY_REAL"
-                ok "Deployment directory removed."
-            fi
+            delete_deployment_directory "$DEPLOY_DIR" "$keep_backups"
+            dir_removed=true
         else
             info "Directory kept."
         fi
     fi
 
+    if [[ "$dir_removed" != "true" ]]; then
+        clear_pending_markers
+        save_state
+    fi
     ok "Uninstall complete. Data mode: $data_choice."
+}
+
+cmd_uninstall_resume() {
+    local mode="$UNINSTALL_PENDING"
+    if [[ -z "$mode" ]]; then
+        tui_msg "Uninstall" "No uninstall is pending."
+        return 0
+    fi
+    tui_yesno "Resume uninstall" "Continue the interrupted uninstall with data mode: $mode?" || return 0
+    uninstall_execute "$mode"
+}
+
+cmd_uninstall() {
+    init_values
+    if [[ ! -f "$STATE_FILE" && ! -f "$DEPLOY_DIR/docker-compose.yml" ]]; then
+        tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."
+        return 0
+    fi
+    assert_deploy_trust
+    if [[ -n "$UNINSTALL_PENDING" ]]; then
+        cmd_uninstall_resume
+        return 0
+    fi
+    if [[ "$DRY_RUN" != "true" ]]; then
+        docker_local info >/dev/null 2>&1 || die "Docker Engine is not running; refusing to report a partial uninstall."
+    fi
+    tui_yesno "Uninstall" "Stop and remove the SealForge containers for project '$PROJECT_NAME'?
+
+Use Backups first if you need to keep an encrypted copy." || return 0
+
+    local data_choice
+    data_choice=$(tui_menu "Data removal" "What should happen to persistent volumes?" \
+        keep "Keep all data volumes (default)" \
+        db "Remove only the PostgreSQL volume" \
+        all "Remove ALL SealForge volumes (destructive)") || return 0
+    case "$data_choice" in
+        keep|db|all) ;;
+        *) warn "Unknown data removal choice: $data_choice"; return 0 ;;
+    esac
+
+    if [[ "$data_choice" != "keep" ]]; then
+        local confirmation
+        confirmation=$(tui_input "Destructive action" "Type DESTROY to confirm $data_choice data removal." "") || return 0
+        [[ "$confirmation" == "DESTROY" ]] || { tui_msg "Cancelled" "Data removal cancelled."; return 0; }
+    fi
+    uninstall_execute "$data_choice"
 }
 
 cmd_setup_admin() {
@@ -2917,12 +3787,20 @@ cmd_setup_admin() {
         return 0
     }
     assert_deploy_trust
-    if ! run compose exec sealforge-web dotnet /app/SealForge.Web.dll setup-admin; then
-        warn "Administrator setup did not finish. Use Deployment → Set up first administrator to retry."
+    init_values
+    if [[ "$INSTALL_STAGE" == "complete" ]]; then
+        tui_msg "Administrator setup" "The first administrator step is already complete.
+
+Use the server CLI 'recover-admin' if the administrator account was lost."
         return 0
     fi
+    if ! complete_install_admin_step; then
+        warn "Administrator setup did not finish. Resume it from Deployment → Resume installation."
+        return 1
+    fi
     [[ "$DRY_RUN" == "true" ]] && return 0
-
+    INSTALL_STAGE="complete"
+    save_state
     tui_msg "MFA is not enrolled yet" "The first administrator exists, but MFA is not enrolled yet.
 
 Until MFA is enrolled, the account password alone can start MFA enrollment.
@@ -2932,9 +3810,110 @@ authenticator and take over the account.
 Do it now:
   1. Open ${VALUES[SEALFORGE_PUBLIC_URL]} on a trusted device and network.
   2. Sign in as the new administrator to enroll MFA.
-  3. Save the recovery codes, then sign in again with password + TOTP.
+  3. Save the recovery codes, then sign in again with password + TOTP."
+}
 
-Use Deployment → Set up first administrator again only to retry an interrupted creation."
+upgrade_apply_target() {
+    if ! run compose pull; then
+        warn "Image pull failed for the target release."
+        return 1
+    fi
+    if ! tls_prepare_effective; then
+        warn "TLS configuration preparation failed."
+        return 1
+    fi
+    info "Redeploying the stack ..."
+    if ! run compose up -d --remove-orphans; then
+        warn "Compose redeploy failed. Inspect the service logs from Services → Show logs."
+        return 1
+    fi
+    if ! wait_health; then
+        warn "Health check did not pass after redeploy."
+        compose ps || true
+        return 1
+    fi
+    return 0
+}
+
+upgrade_resume() {
+    assert_deploy_trust
+    if [[ "$UPGRADE_PENDING" != "true" ]]; then
+        tui_msg "Upgrade resume" "No interrupted upgrade is recorded."
+        return 0
+    fi
+    preflight
+    init_values
+    local target_tag="${VALUES[SEALFORGE_IMAGE_VERSION]:-}"
+    if [[ "$SOURCE" != "hub" || -z "$target_tag" ]]; then
+        tui_msg "Upgrade resume" "The pending upgrade record is incomplete."
+        return 1
+    fi
+    if ! load_release_metadata "$target_tag"; then
+        tui_msg "Upgrade resume" "The signed release metadata for $target_tag could not be verified.
+
+Check network connectivity and retry, or roll back from Deployment."
+        return 1
+    fi
+    write_env_file
+    save_state
+    if ! verify_hub_images; then
+        tui_msg "Upgrade resume" "The pinned digests did not pass the production preflight.
+
+Retry from Deployment → Resume upgrade, or roll back."
+        return 1
+    fi
+    if ! upgrade_apply_target; then
+        tui_msg "Upgrade incomplete" "The upgrade did not finish.
+
+Retry from Deployment → Resume upgrade, or roll back."
+        return 1
+    fi
+    UPGRADE_PENDING=false
+    [[ "$DRY_RUN" == "true" ]] || rm -f -- "$ENV_FILE.previous" "$STATE_FILE.previous" 2>/dev/null || true
+    save_state
+    ok "Upgrade complete. Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
+    tui_msg "Upgrade succeeded" "Resumed upgrade complete. Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
+}
+
+upgrade_rollback() {
+    assert_deploy_trust
+    init_values
+    if [[ "$UPGRADE_PENDING" != "true" ]]; then
+        tui_msg "Upgrade rollback" "No interrupted upgrade is recorded."
+        return 0
+    fi
+    if [[ ! -f "$ENV_FILE.previous" || ! -f "$STATE_FILE.previous" ]]; then
+        tui_msg "Upgrade rollback" "The previous .env/state snapshot is missing; the rollback cannot run."
+        return 1
+    fi
+    tui_yesno "Roll back upgrade" "Restore the previous release pins and redeploy the previous images?" || return 0
+    if [[ "$DRY_RUN" == "true" ]]; then
+        dim "[DRY-RUN] Would restore the previous release pins and redeploy."
+        return 0
+    fi
+    restore_env_state_snapshot || die "Could not restore the previous .env/state snapshot."
+    UPGRADE_PENDING=true
+    save_state
+    init_values
+    if [[ "$SOURCE" == "hub" ]]; then
+        if ! verify_hub_images; then
+            tui_msg "Upgrade rollback" "The previous pinned images did not pass the production preflight.
+
+Retry Deployment → Roll back upgrade, or inspect .env."
+            return 1
+        fi
+    fi
+    if ! upgrade_apply_target; then
+        tui_msg "Upgrade rollback incomplete" "The previous release did not redeploy cleanly.
+
+Retry Deployment → Roll back upgrade, or inspect Services → Show logs."
+        return 1
+    fi
+    clear_pending_operation
+    save_state
+    ok "Upgrade rolled back. Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
+    tui_msg "Upgrade rolled back" "The previous release was restored and passed its health check.
+Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
 }
 
 cmd_upgrade() {
@@ -2949,6 +3928,22 @@ cmd_upgrade() {
 
     [[ -f "$STATE_FILE" ]] || { tui_msg "Not installed" "No TUI deployment was found at $DEPLOY_DIR."; return 0; }
     assert_deploy_trust
+    local pending
+    pending="$(pending_operation)"
+    if [[ "$pending" == "upgrade" ]]; then
+        tui_msg "Upgrade pending" "An interrupted upgrade is recorded.
+
+Resolve it from Deployment → Resume upgrade or Roll back upgrade."
+        return 0
+    fi
+    if [[ "$INSTALL_STAGE" != "complete" ]]; then
+        tui_msg "Installation incomplete" "Finish the installation from Deployment → Resume installation before upgrading."
+        return 0
+    fi
+    if [[ -n "$pending" ]]; then
+        tui_msg "Recovery pending" "Resolve the pending $pending operation first."
+        return 0
+    fi
     preflight
     init_values
 
@@ -3140,69 +4135,65 @@ Containers will be briefly interrupted."
         return 0
     fi
 
-    # Write the new pin set. Keep the previous values in memory for rollback.
+    # Snapshot the previous files and mark the operation pending BEFORE the
+    # new pins reach .env, so an interrupt can be resumed or rolled back.
+    snapshot_env_state
+    UPGRADE_PENDING=true
+    save_state
     write_env_file
     save_state
 
-    # Pull and redeploy. Roll back .env on pull or startup failure.
     info "Pulling new images from Docker Hub ..."
     if [[ "$DRY_RUN" == "true" ]]; then
+        UPGRADE_PENDING=false
         dim "[DRY-RUN] Would pull and redeploy with updated images."
         ok "Dry run upgrade complete. No host changes were made."
         return 0
     fi
 
-    if ! run compose pull; then
-        warn "Image pull failed. Rolling back .env to the previous state."
-        VALUES[SEALFORGE_IMAGE_VERSION]="$orig_version"
-        VALUES[SEALFORGE_WEB_IMAGE_DIGEST]="$orig_web_digest"
-        VALUES[SEALFORGE_WORKER_IMAGE_DIGEST]="$orig_worker_digest"
-        write_env_file
-        save_state
-        tui_msg "Upgrade failed" "Image pull failed. The previous image version was restored.
+    if ! upgrade_apply_target; then
+        tui_msg "Upgrade failed" "The upgrade did not finish.
 
-Check Docker Hub access and credentials, then retry."
+Resolve it from Deployment → Resume upgrade or Roll back upgrade."
         return 1
     fi
 
-    if ! tls_prepare_effective; then
-        warn "TLS configuration preparation failed. Rolling back .env to the previous state."
-        VALUES[SEALFORGE_IMAGE_VERSION]="$orig_version"
-        VALUES[SEALFORGE_WEB_IMAGE_DIGEST]="$orig_web_digest"
-        VALUES[SEALFORGE_WORKER_IMAGE_DIGEST]="$orig_worker_digest"
-        write_env_file
-        save_state
-        tui_msg "Upgrade failed" "TLS configuration preparation failed. The previous image version was restored.
+    UPGRADE_PENDING=false
+    rm -f -- "$ENV_FILE.previous" "$STATE_FILE.previous" 2>/dev/null || true
+    save_state
+    ok "Upgrade complete. Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
+    tui_msg "Upgrade succeeded" "Upgrade complete. Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
+}
 
-Inspect the TLS settings and retry."
-        return 1
-    fi
-
-    info "Redeploying the stack ..."
-    if ! run compose up -d --remove-orphans; then
-        warn "Compose redeploy failed. Rolling back .env to the previous state."
-        VALUES[SEALFORGE_IMAGE_VERSION]="$orig_version"
-        VALUES[SEALFORGE_WEB_IMAGE_DIGEST]="$orig_web_digest"
-        VALUES[SEALFORGE_WORKER_IMAGE_DIGEST]="$orig_worker_digest"
-        write_env_file
-        save_state
-        tui_msg "Upgrade failed" "Compose redeploy failed. The previous image version was restored.
-
-Check the logs and retry."
-        return 1
-    fi
-
-    if wait_health; then
-        ok "Upgrade complete. Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
-        tui_msg "Upgrade succeeded" "Upgrade complete. Running version: ${VALUES[SEALFORGE_IMAGE_VERSION]:-unknown}"
-    else
-        warn "Health check did not pass after upgrade. Recent service status:"
-        compose ps || true
-        warn "Inspect logs from Services → Show logs. The deployment was kept for troubleshooting."
-        tui_msg "Upgrade failed" "The stack did not pass its health check after the upgrade.
-
-The deployment was kept for troubleshooting. Inspect the service logs and retry or roll back."
-        return 1
+cleanup_stale_temp_files() {
+    [[ "$DRY_RUN" != "true" ]] || return 0
+    local path
+    shopt -s nullglob
+    for path in "$ENV_FILE".tmp.* "$STATE_FILE".tmp.*; do
+        if [[ -f "$path" && ! -L "$path" ]]; then
+            rm -f -- "$path" 2>/dev/null || true
+        fi
+    done
+    for path in "$(dirname "$DEPLOY_DIR")/.sealforge-copy.${DEPLOY_DIR##*/}."*; do
+        if [[ -d "$path" && ! -L "$path" ]]; then
+            rm -rf -- "$path" 2>/dev/null || true
+        fi
+    done
+    for path in "${manager_lock_dir:-/nonexistent}"/text.*; do
+        if [[ -f "$path" && ! -L "$path" ]]; then
+            rm -f -- "$path" 2>/dev/null || true
+        fi
+    done
+    for path in /tmp/sealforge-release-metadata.*; do
+        if [[ -d "$path" && ! -L "$path" &&
+            "$(stat -c '%u' "$path" 2>/dev/null || true)" == "0" ]]; then
+            rm -rf -- "$path" 2>/dev/null || true
+        fi
+    done
+    shopt -u nullglob
+    if [[ -d "$DEPLOY_DIR" && ! -L "$DEPLOY_DIR" &&
+        -d "$DEPLOY_DIR/.sealforge-hotplug-stage" && ! -L "$DEPLOY_DIR/.sealforge-hotplug-stage" ]]; then
+        rm -rf -- "$DEPLOY_DIR/.sealforge-hotplug-stage" 2>/dev/null || true
     fi
 }
 
@@ -3211,9 +4202,10 @@ The deployment was kept for troubleshooting. Inspect the service logs and retry 
 main_menu() {
     local release_label="${SEALFORGE_RELEASE_TAG:-development}"
     local -a actions=()
+    local choice prompt
     if [[ -f "$STATE_FILE" ]]; then
         actions=(
-            deployment "Deployment — reconfigure, upgrade, uninstall"
+            deployment "Deployment — upgrade or sync, resume, uninstall"
             settings "Environment settings — edit .env inputs and redeploy"
             tls "TLS certificate — status, import, CSR, rollback"
             services "Services — health, logs, start / stop / restart"
@@ -3221,30 +4213,48 @@ main_menu() {
             backups "Backups — create, verify, restore"
             quit "Exit"
         )
+        prompt="SealForge at $DEPLOY_DIR — release $release_label
+
+Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB"
+        local pending
+        pending="$(pending_operation)"
+        if [[ "$INSTALL_STAGE" != "complete" ]]; then
+            prompt+=$'\n\n'"Installation incomplete (stage: $INSTALL_STAGE) — use Deployment → Resume installation."
+        elif [[ -n "$pending" ]]; then
+            prompt+=$'\n\n'"Recovery pending: $pending."
+        fi
+        choice=$(tui_menu "Main menu — $release_label" "$prompt" "${actions[@]}") || return 1
+        case "$choice" in
+            deployment) ACTIVE_OPERATION="Deployment"; cmd_deployment_menu || true ;;
+            settings) ACTIVE_OPERATION="Settings update"; cmd_settings || true ;;
+            tls) ACTIVE_OPERATION="TLS operation"; cmd_tls_menu || true ;;
+            services) ACTIVE_OPERATION="Services"; cmd_services_menu || true ;;
+            usb) ACTIVE_OPERATION="USB operation"; cmd_usb_menu || true ;;
+            backups) ACTIVE_OPERATION="Backups"; cmd_system_backup || true ;;
+            quit) return 1 ;;
+            *) return 0 ;;
+        esac
     else
         actions=(
-            install "Install / reconfigure"
+            install "Install SealForge"
             restore "Install from system backup"
-            quit "Exit"
         )
+        if [[ -f "$(restore_marker_path "$DEPLOY_DIR")" ]]; then
+            actions+=(recover "Recover interrupted restore")
+        fi
+        actions+=(quit "Exit")
+        prompt="SealForge at $DEPLOY_DIR — release $release_label
+
+Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB"
+        choice=$(tui_menu "Main menu — $release_label" "$prompt" "${actions[@]}") || return 1
+        case "$choice" in
+            install) ACTIVE_OPERATION="Installation"; cmd_install || true ;;
+            restore) ACTIVE_OPERATION="System restore"; cmd_restore_system_backup || true ;;
+            recover) ACTIVE_OPERATION="Restore recovery"; cmd_restore_recovery || true ;;
+            quit) return 1 ;;
+            *) return 0 ;;
+        esac
     fi
-
-    local choice
-    choice=$(tui_menu "Main menu — $release_label" "SealForge at $DEPLOY_DIR — release $release_label
-
-Project: $PROJECT_NAME   Source: $SOURCE   USB: $USB" \
-        "${actions[@]}") || return 1
-    case "$choice" in
-        install) ACTIVE_OPERATION="Installation"; cmd_install || true ;;
-        restore) ACTIVE_OPERATION="System restore"; cmd_restore_system_backup || true ;;
-        deployment) ACTIVE_OPERATION="Deployment"; cmd_deployment_menu || true ;;
-        settings) ACTIVE_OPERATION="Settings update"; cmd_settings || true ;;
-        tls) ACTIVE_OPERATION="TLS operation"; cmd_tls_menu || true ;;
-        services) ACTIVE_OPERATION="Services"; cmd_services_menu || true ;;
-        usb) ACTIVE_OPERATION="USB operation"; cmd_usb_menu || true ;;
-        backups) ACTIVE_OPERATION="Backups"; cmd_system_backup || true ;;
-        quit) return 1 ;;
-    esac
     ACTIVE_OPERATION=""
     return 0
 }
@@ -3294,6 +4304,16 @@ self_test() {
         cmd_tls_status cmd_tls_import \
         cmd_tls_csr cmd_tls_install_response cmd_tls_menu \
         cmd_deployment_menu cmd_services_menu service_control_action \
+        setup_status_value complete_install_admin_step install_resume_hint cmd_resume_install \
+        pending_operation clear_pending_markers clear_pending_operation \
+        snapshot_env_state restore_env_state_snapshot resume_deployment_op \
+        settings_recovery_menu settings_resume_apply settings_rollback \
+        restore_marker_path read_marker_value restore_recovery_info \
+        cmd_restore_recovery cmd_restore_recovery_finish cmd_restore_recovery_cleanup \
+        cmd_backup_recovery delete_deployment_directory \
+        finish_uninstall_directory_from_marker recover_interrupted_uninstall_directory \
+        uninstall_execute cmd_uninstall_resume cleanup_stale_temp_files \
+        upgrade_apply_target upgrade_resume upgrade_rollback \
         cmd_usb_menu cmd_usb_diagnostics cmd_usb_repair hotplug_installer_path cleanup_hotplug_stage \
         cmd_usb_install cmd_usb_remove \
         cmd_usb_rescan cmd_usb_restart_sidecar cmd_usb_logs hotplug_chain_present \
@@ -3428,6 +4448,8 @@ if [[ -f "$STATE_FILE" ]]; then
 fi
 
 if [[ "$DRY_RUN" != "true" ]]; then
+    cleanup_stale_temp_files
+    recover_interrupted_uninstall_directory
     mkdir -p "$DEPLOY_DIR" 2>/dev/null || true
 fi
 

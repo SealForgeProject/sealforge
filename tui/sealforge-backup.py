@@ -60,6 +60,10 @@ STATE_KEYS = (
     "HOST_PCSCD_STOPPED", "HOST_PCSCD_SOCKET_WAS_ACTIVE",
     "HOST_PCSCD_SOCKET_ENABLED_STATE", "HOST_PCSCD_SERVICE_WAS_ACTIVE",
     "HOST_PCSCD_SERVICE_ENABLED_STATE",
+    # Install/resume state and half-finished operation recovery markers.
+    "INSTALL_STAGE", "UPGRADE_PENDING", "SETTINGS_PENDING", "SYNC_PENDING",
+    "RESTORE_PENDING", "RESTORE_TARGET", "RESTORE_PROJECT",
+    "BACKUP_PENDING", "BACKUP_TARGET", "UNINSTALL_PENDING",
 )
 PROJECT = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
 LITERAL = re.compile(r"[A-Za-z0-9_./:@%+=,-]*")
@@ -821,7 +825,7 @@ def activate(candidate, previous, dump, values, target):
         raise
 
 
-def restore(backup, destination, installer, replace):
+def restore(backup, destination, installer, replace, project=None):
     previous = Stack.installed(replace) if replace else None
     if previous:
         previous.validate_container_scope()
@@ -833,9 +837,13 @@ def restore(backup, destination, installer, replace):
         checked_directory(target)
         require(not any(target.iterdir()), "The restore destination must be empty.")
     require(not target.is_symlink(), "The restore destination cannot be a symbolic link.")
+    if project is None:
+        project = "sealforge-restored-" + secrets.token_hex(6)
+    else:
+        require(isinstance(project, str) and re.fullmatch(r"sealforge-restored-[0-9a-f]{12}", project),
+                "Invalid restore project name.")
     staging = Path(tempfile.mkdtemp(prefix=".sealforge-restore-", dir=parent))
     paths = {}
-    project = "sealforge-restored-" + secrets.token_hex(6)
     kept = False
 
     def allocate(root):
@@ -941,6 +949,7 @@ def main():
     parser.add_argument("archive")
     parser.add_argument("--directory")
     parser.add_argument("--replace")
+    parser.add_argument("--project")
     parser.add_argument("--passphrase-fd", type=int)
     args = parser.parse_args()
     os.umask(0o077)
@@ -960,7 +969,7 @@ def main():
         if args.action == "create":
             create(args.directory, args.archive, args.passphrase_fd)
         else:
-            restore(args.archive, args.directory, installer, args.replace)
+            restore(args.archive, args.directory, installer, args.replace, args.project)
 
 
 def interrupt(_signum, _frame):
