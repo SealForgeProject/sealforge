@@ -738,6 +738,19 @@ def copy_installer(installer, stage):
     for name in ("Directory.Build.props", ".dockerignore", ".env.example", "LICENSE", "NOTICE",
                  "THIRD_PARTY_NOTICES.md", COMPOSE, "docker-compose.prod.yml", "docker-compose.usb.yml"):
         shutil.copyfile(installer / name, stage / name)
+    # A developer checkout can carry group/other-writable modes (for example
+    # 0775/0664 from a permissive umask). The restored deployment must satisfy
+    # the same root-owned, go-w-free trust contract as a fresh install.
+    for name in ("deploy", "scripts", "src"):
+        root = stage / name
+        for path in (root, *root.rglob("*")):
+            info = path.lstat()
+            require(stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode),
+                    "Unsupported installer file type.")
+            mode = stat.S_IMODE(info.st_mode) & 0o777 & ~0o022
+            if stat.S_ISDIR(info.st_mode):
+                mode |= 0o700
+            path.chmod(mode)
 
 
 def prepare_images(stack, values):
