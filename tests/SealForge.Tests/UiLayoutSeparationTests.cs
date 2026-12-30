@@ -27,6 +27,7 @@ using SealForge.Web.Services;
 using QRCoder;
 using SignPage = SealForge.Web.Components.Pages.Jobs;
 using ApiDocsPage = SealForge.Web.Components.Pages.ApiDocs;
+using CliDocsPage = SealForge.Web.Components.Pages.CliDocs;
 using DashboardPage = SealForge.Web.Components.Pages.Dashboard;
 using RequestsPage = SealForge.Web.Components.Pages.Jobs;
 using LoginPage = SealForge.Web.Components.Pages.Login;
@@ -78,12 +79,14 @@ public class UiLayoutSeparationTests
         var publicCut = unauthenticated.Render<NavMenu>();
         Assert.DoesNotContain("/admin/", publicCut.Markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("/jobs", publicCut.Markup);
+        Assert.DoesNotContain("/cli-docs", publicCut.Markup);
 
         await using var userContext = UiRenderTestHelpers.CreateContext();
         UiRenderTestHelpers.SetUser(userContext);
         var userCut = userContext.Render<NavMenu>();
         Assert.Contains("/jobs", userCut.Markup);
         Assert.Contains("API Docs", userCut.Markup);
+        Assert.Contains("/cli-docs", userCut.Markup);
         Assert.DoesNotContain("/admin/", userCut.Markup, StringComparison.OrdinalIgnoreCase);
 
         await using var adminContext = UiRenderTestHelpers.CreateContext();
@@ -137,7 +140,7 @@ public class UiLayoutSeparationTests
 
         foreach (var route in new[]
                  {
-                     "/dashboard", "/jobs", "/api-docs", "/admin/users", "/admin/clients", "/admin/realms",
+                     "/dashboard", "/jobs", "/api-docs", "/cli-docs", "/admin/users", "/admin/clients", "/admin/realms",
                      "/admin/signing-permissions", "/admin/jobs", "/admin/tokens", "/admin/health",
                      "/admin/audit", "/admin/login-limits", "/admin/settings"
                  })
@@ -360,6 +363,27 @@ public class UiLayoutSeparationTests
         Assert.Contains("Sign artifact", cut.Markup);
         Assert.DoesNotContain("your-sealforge-host", cut.Markup);
         Assert.Contains("jobId", cut.Markup);
+        Assert.Contains("href=\"/cli-docs\"", cut.Markup);
+    }
+
+    [Fact]
+    public async Task CliDocsPage_UsesInteractiveUserPolicyAndShowsLiveOrigin()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context);
+        context.Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("https://sealforge.example.test/");
+        var cut = context.Render<CliDocsPage>();
+
+        Assert.Contains("https://sealforge.example.test", cut.Markup);
+        Assert.DoesNotContain("your-sealforge-host", cut.Markup);
+        Assert.Contains("href=\"/api-docs\"", cut.Markup);
+        Assert.Contains("SEALFORGE_URL", cut.Markup);
+
+        var authorize = Assert.Single(typeof(CliDocsPage)
+            .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true)
+            .OfType<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>());
+        Assert.Equal(AuthConstants.InteractiveUserPolicy, authorize.Policy);
     }
 
     [Fact]
