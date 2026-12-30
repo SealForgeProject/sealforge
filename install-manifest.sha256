@@ -1,6 +1,6 @@
 # SealForge v1.1.3 release manifest
 # Canonical release manifest v2: path + NUL + type + NUL + mode + NUL + SHA-256 + LF.
-84e14444d3121d051bedece2bd9cee95a5fd70d3d766048ff5b63dfef1ffc2b2  0640  a  sealforge-v1.1.3.tar.gz
+3e23d136c75173fd428475a613dd65522c745d1ce9ef92e19e7b9c0e71872d3b  0640  a  sealforge-v1.1.3.tar.gz
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  .config
 88c311a13542a09531d0705d8b399e6a874de4f655c8965bca8a064aa6f36fe9  0640  f  .config/dotnet-tools.json
 96dd68cba6884629b19e11afead5f67c7793163f8883012dd70b41b2d62bdd9a  0640  f  .dockerignore
@@ -22,14 +22,14 @@ cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  0640  f  LICEN
 537db70bf829c581ca4264c5671e4cdda153aacc814c914321fbde40910bfdf6  0640  f  README.md
 bd0d3c55ba289ea8c189d0092ad31c10b4b57b212a11fe76bc70eb956cafe114  0640  f  SECURITY.md
 340a5fbaeaf79ad5810ec88f3286deb69e9168170861ab17a18bdc642efac6ad  0640  f  SealForge.sln
-b67a07d32f913f6c78e5701ddc0b676fcbba67099e9c87ca3b09a2a429f75828  0640  f  THIRD-PARTY-SBOM.md
-e1d4731f834adf26c6e2c406c37a1207a29888ed94dfddaeb996b06a162f38c6  0640  f  THIRD_PARTY_NOTICES.md
+f71b7d8deb953fae3c87b687dcc3ec5eec3298b0ba2c0719ae9722db96d8a239  0640  f  THIRD-PARTY-SBOM.md
+3b4e36583d38fa60a10ba998c80f40332d396892fa8afc4e37468599ddb47290  0640  f  THIRD_PARTY_NOTICES.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/docker
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/docker/web
 543a2ab0da293d15aa7dc24141bfc66357d41a39d73c7796d421482b3316dcd1  0640  f  deploy/docker/web/Dockerfile
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  0750  d  deploy/docker/worker
-b29c9a0a2fcfe7973be67d3ed99299a67ffccb4a79cf983594309b6e51d9ff76  0640  f  deploy/docker/worker/Dockerfile
+b3c89d751feb4e14cfa1fd585b4d6a65b47597a7ba90159c8b3f3f187269ee39  0640  f  deploy/docker/worker/Dockerfile
 383eba3becdb27465b1c563ded96d3da4afdcff726e26c0e432c0863b3f8ebd7  0750  f  deploy/docker/worker/import-trust.sh
 c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  0640  f  deploy/docker/worker/jsign-LICENSE.txt
 3ffcbacf56ffb91d153671696dc6f9638c8a814b32d9646332e4026b8fd607e5  0750  f  deploy/docker/worker/sealforge-bootstrap-secrets.sh
