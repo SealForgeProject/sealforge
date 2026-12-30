@@ -21,7 +21,7 @@ complete license text is shipped inside the image by the distribution under
 | Jsign | 7.5 | Apache-2.0 | `/usr/local/bin/jsign.jar` (+ `jsign` wrapper) | `/usr/share/doc/sealforge/jsign/LICENSE.txt` (upstream, unmodified) |
 | OpenJDK JRE (headless) | 17.x (Debian) | GPL-2.0+CE | JVM used to run Jsign | `/usr/share/doc/openjdk-17-jre-headless/copyright` |
 | osslsigncode | Debian package | GPL-3.0-or-later | `/usr/bin/osslsigncode` (Authenticode verification) | `/usr/share/doc/osslsigncode/copyright` |
-| OpenSC / opensc-pkcs11 | 0.27.0-rc1 (source build) | LGPL-2.1+ | PKCS#11 middleware for smart cards/USB tokens | `/usr/share/doc/opensc/copyright`, `/usr/share/doc/opensc-pkcs11/copyright` |
+| OpenSC / opensc-pkcs11 | Debian package | LGPL-2.1+ | PKCS#11 middleware for smart cards/USB tokens | `/usr/share/doc/opensc/copyright`, `/usr/share/doc/opensc-pkcs11/copyright` |
 | libccid | Debian package | LGPL-2.1+ | CCID smart-card reader driver | `/usr/share/doc/libccid/copyright` |
 | pcscd (pcsc-lite) | Debian package | BSD-3-Clause | PC/SC daemon (USB sidecar path) | `/usr/share/doc/pcscd/copyright` |
 | .NET SDK & Runtime | 10.0.x | MIT | Runtime + SDK (SDK required for `dotnet nuget verify --all`) | `/usr/share/doc/sealforge/NOTICE` (dotnet upstream notices) |

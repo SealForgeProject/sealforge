@@ -36,12 +36,12 @@ copied into every image under /usr/share/doc/sealforge/.
    - Source: https://github.com/mtrojnar/osslsigncode
    - Debian copyright: /usr/share/doc/osslsigncode/copyright
 
-4. OpenSC + opensc-pkcs11 (0.27.0-rc1 source build in the worker image)
+4. OpenSC + opensc-pkcs11 (Debian packages)
    - Purpose: PKCS#11 middleware for smart cards / USB tokens (opensc-pkcs11
      provides the default module the worker scans; additional vendor modules
      are listed in the Admin UI setting "pkcs11.modules")
    - License: LGPL-2.1+
-   - Source: https://github.com/OpenSC/OpenSC/tree/0.27.0-rc1
+   - Source: https://github.com/OpenSC/OpenSC
    - Debian copyright: /usr/share/doc/opensc/copyright,
      /usr/share/doc/opensc-pkcs11/copyright
 
