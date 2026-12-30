@@ -2258,8 +2258,11 @@ cmd_deployment_menu() {
             back "Back to main menu"
         )
     fi
-    local choice
-    choice=$(tui_menu "Deployment" "Release:   $release_label\nSource:    $SOURCE\nDirectory: $DEPLOY_DIR" "${actions[@]}") || return 0
+    local choice prompt
+    prompt="Release:   $release_label
+Source:    $SOURCE
+Directory: $DEPLOY_DIR"
+    choice=$(tui_menu "Deployment" "$prompt" "${actions[@]}") || return 0
     case "$choice" in
         resume)
             if [[ "$INSTALL_STAGE" != "complete" ]]; then cmd_resume_install
