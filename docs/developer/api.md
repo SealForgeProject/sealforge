@@ -8,6 +8,15 @@ checking job status, downloading signed artifacts, and administering the system.
 **Base URL**: `https://your-sealforge-host:your-sealforge-port/api/v1`
 **Swagger UI**: Available at `/swagger` when running in development mode.
 
+### Client compatibility
+
+The `/api/v1` contract is stable across Server 1.x releases. SealForge CLI 1.x
+supports Server 1.x over `/api/v1`; server minor and patch versions within 1.x
+remain compatible and do not need to match the CLI version exactly (for example,
+CLI 1.1.0 works with Server 1.1.3). New CLI features may require a newer 1.x
+server. A new major version starts a new compatibility line. See the
+[CLI compatibility guide](https://github.com/SealForgeProject/cli/blob/main/docs/compatibility.md).
+
 ## Authentication
 
 ### API Key (Bearer Token)
