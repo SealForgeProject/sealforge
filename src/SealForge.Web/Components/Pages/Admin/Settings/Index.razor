@@ -54,6 +54,7 @@ else
                         role="tab"
                         id="@($"sf-settings-tab-{categoryIndex}")"
                         class="sf-settings-tab @(isActive ? "sf-settings-tab--active" : null)"
+                        data-category="@category.LabelKey"
                         aria-selected="@(isActive ? "true" : "false")"
                         aria-controls="sf-settings-panel"
                         @onclick="() => SelectSectionAsync(categoryIndex)">
@@ -308,6 +309,7 @@ else
                                 <SettingField OnReset="@ResetApiRateLimitRequestsPerMinute" Disabled="@(_apiRateLimitRequestsPerMinute == RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteDefault)" ResetLabel="@Localizer["AdminSettings.ResetApiRateLimitRequestsPerMinute"]">
                                     <MudNumericField T="int" @bind-Value="_apiRateLimitRequestsPerMinute" Label="@Localizer["AdminSettings.Field.ApiRateLimitRequestsPerMinute"]"
                                                      Variant="Variant.Outlined" FullWidth="true" Immediate="true"
+                                                     UserAttributes='new Dictionary<string, object> { ["id"] = "sf-settings-api-rate-limit" }'
                                                      Min="@RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMinimum"
                                                      Max="@RuntimeConfigurationDefaults.ApiRateLimitRequestsPerMinuteMaximum" />
                                 </SettingField>

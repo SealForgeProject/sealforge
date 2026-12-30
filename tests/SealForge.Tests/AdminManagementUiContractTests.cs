@@ -373,7 +373,9 @@ public sealed class AdminManagementUiContractTests
             Assert.Equal(50, stored.RequestsPerMinuteOverride);
         });
         var quotaField = cut.FindComponents<MudTextField<string>>()
-            .Single(field => field.Instance.Label == "API traffic override (requests/minute, optional)");
+            .Single(field => field.Instance.UserAttributes is { } attributes
+                && attributes.TryGetValue("id", out var id)
+                && string.Equals(id?.ToString(), "sf-client-api-rate-limit-edit", StringComparison.Ordinal));
 #pragma warning disable MUD0012 // Test-only read of the rendered component's parameter state.
         cut.WaitForAssertion(() => Assert.Equal("50", quotaField.Instance.Value));
 #pragma warning restore MUD0012

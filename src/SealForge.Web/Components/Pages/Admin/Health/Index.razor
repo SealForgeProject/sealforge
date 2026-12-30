@@ -974,7 +974,7 @@
         var details = new List<DetailItem>
         {
             new(Localizer["AdminHealth.Provider"].Value, GetDataString(PostgresEntry, "provider")),
-            new(Localizer["AdminHealth.RateLimitPersistence"].Value, GetStatusLabel(rateLimitEntry), ValueColor: GetStatusColor(rateLimitEntry)),
+            new(Localizer["AdminHealth.RateLimitPersistence"].Value, GetStatusLabel(rateLimitEntry), ValueColor: GetStatusColor(rateLimitEntry), Key: "rate-limit-persistence"),
             new(Localizer["AdminHealth.Check"].Value, Localizer["AdminHealth.Connection"].Value)
         };
 

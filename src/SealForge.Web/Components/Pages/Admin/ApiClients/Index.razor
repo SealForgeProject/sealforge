@@ -194,7 +194,8 @@ else
                 <MudTextField @bind-Value="createRequestsPerMinuteOverride" Variant="Variant.Outlined" FullWidth="true"
                               Immediate="true" InputType="InputType.Number"
                               Label="@Localizer["AdminClients.ApiRateLimitOverride"]"
-                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]" />
+                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]"
+                              UserAttributes='new Dictionary<string, object> { ["id"] = "sf-client-api-rate-limit-create" }' />
                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
                     @Localizer["AdminClients.ApiRateLimitCreateHelper", RuntimeConfiguration.Current.ApiRateLimitRequestsPerMinute]
                 </MudText>
@@ -245,7 +246,7 @@ else
                             <DetailField Label="@Localizer["Layout.Account.Title"]" Value="@(_selectedClient.Enabled ? Localizer["Common.Enabled"].Value : Localizer["Common.Disabled"].Value)" />
                             <DetailField Label="@Localizer["Jobs.Column.Created"]" Value="@DisplayTimeZone.Format(_selectedClient.CreatedAt)" />
                             <DetailField Label="@Localizer["AdminClients.Expires"]" Value="@DisplayTimeZone.Format(_selectedClient.ExpiresAt, missingValue: Localizer["AdminClients.NoExpiry"].Value)" />
-                            <DetailField Label="@Localizer["ApiDocs.Scopes"]" Value="@(_selectedClient.Scopes ?? Localizer["AdminClients.NoScopesDetail"].Value)" />
+                            <DetailField Label="@Localizer["ApiDocs.Scopes"]" Value="@(_selectedClient.Scopes ?? Localizer["Common.None"].Value)" />
                             <DetailField Label="@Localizer["AdminClients.IpAllowlist"]" Value="@(_selectedClient.IpAllowlist ?? Localizer["AdminClients.IpAllowlistAll"].Value)" />
                             <DetailField Label="@Localizer["AdminClients.ApiRateLimitEffectiveLabel"]" Value="@ClientApiRateLimitText(_selectedClient)" />
                             <DetailField Label="@Localizer["Nav.Permissions"]" Value="@SelectedPermissionSummary" />
@@ -348,7 +349,8 @@ else
                                 <MudTextField @bind-Value="_editRequestsPerMinuteOverride" Variant="Variant.Outlined" FullWidth="true"
                                               Immediate="true" InputType="InputType.Number"
                                               Label="@Localizer["AdminClients.ApiRateLimitOverride"]"
-                                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]" />
+                                              Placeholder="@Localizer["AdminClients.ApiRateLimitOverridePlaceholder"]"
+                                              UserAttributes='new Dictionary<string, object> { ["id"] = "sf-client-api-rate-limit-edit" }' />
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
                                     @EditApiRateLimitHelper
                                 </MudText>

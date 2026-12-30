@@ -3,7 +3,7 @@ namespace SealForge.Domain.Entities;
 /// <summary>
 /// Tracks MFA lifecycle state for a user.
 /// This entity stores state flags and protected (encrypted) TOTP secrets.
-/// No plaintext TOTP secrets, FIDO keys, recovery codes, or PINs are stored here.
+/// No plaintext TOTP secrets, recovery codes, or PINs are stored here.
 /// </summary>
 public class MfaState
 {

@@ -1788,7 +1788,7 @@
     <value>Select or type to search an available IANA time zone.</value>
   </data>
   <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
-    <value>Limits use uncompressed sizes and are checked before any package-internal .exe or .dll is signed. Entry and total limits cover the whole package; the per-file limit covers only the selected files. They bound ZIP parsing, disk use and token-signing time.</value>
+    <value>Uncompressed size limits checked before any package-internal .exe or .dll is signed. Entry and total limits apply to the whole package; the per-file limit only to selected files.</value>
   </data>
   <data name="AdminSettings.Field.NupkgInnerMaxEntries" xml:space="preserve">
     <value>NUPKG inner entry limit (entries)</value>
@@ -2038,9 +2038,6 @@
   </data>
   <data name="AdminClients.NoExpiry" xml:space="preserve">
     <value>No expiry</value>
-  </data>
-  <data name="AdminClients.NoScopesDetail" xml:space="preserve">
-    <value>No scopes — the key cannot access any API endpoints.</value>
   </data>
   <data name="AdminClients.IpAllowlistAll" xml:space="preserve">
     <value>All IP addresses allowed</value>
@@ -4062,7 +4059,7 @@
     <value>Query failed</value>
   </data>
   <data name="AdminHealth.RateLimitPersistence" xml:space="preserve">
-    <value>Rate-limit persistence</value>
+    <value>Rate limit persistence</value>
   </data>
   <data name="AdminHealth.Reachable" xml:space="preserve">
     <value>Reachable</value>
@@ -4578,22 +4575,22 @@
     <value>{0} inner files</value>
   </data>
   <data name="AdminSettings.Limits.Description" xml:space="preserve">
-    <value>API traffic and NuGet package inner-signing safety limits. Changes apply to new requests and jobs.</value>
+    <value>API rate limits and NuGet package inner-signing safety limits. Changes apply to new requests and jobs.</value>
   </data>
   <data name="AdminSettings.Limits.ApiTrafficTitle" xml:space="preserve">
-    <value>API traffic</value>
+    <value>API rate limits</value>
   </data>
   <data name="AdminSettings.Limits.ApiTrafficDescription" xml:space="preserve">
-    <value>Maximum requests per API client in a 60-second sliding window. Clients can set a per-client override in Admin → Clients. Zero is not unlimited.</value>
+    <value>Maximum requests per API client in a 60-second sliding window. Per-client overrides are set in Admin → Clients. Zero is not unlimited.</value>
   </data>
   <data name="AdminSettings.Limits.NuGetInnerTitle" xml:space="preserve">
     <value>NuGet package inner signing</value>
   </data>
   <data name="AdminSettings.Field.ApiRateLimitRequestsPerMinute" xml:space="preserve">
-    <value>API traffic limit (requests/minute)</value>
+    <value>API rate limit (requests/minute)</value>
   </data>
   <data name="AdminSettings.ResetApiRateLimitRequestsPerMinute" xml:space="preserve">
-    <value>Reset API traffic limit to recommended</value>
+    <value>Reset API rate limit to recommended</value>
   </data>
   <data name="AdminSettings.Unit.RequestsPerMinute" xml:space="preserve">
     <value>requests/minute</value>
@@ -4605,16 +4602,16 @@
     <value>No changes were saved.</value>
   </data>
   <data name="AdminClients.ApiRateLimitOverride" xml:space="preserve">
-    <value>API traffic override (requests/minute, optional)</value>
+    <value>API rate limit override (requests/minute, optional)</value>
   </data>
   <data name="AdminClients.ApiRateLimitOverridePlaceholder" xml:space="preserve">
     <value>Blank follows system setting</value>
   </data>
   <data name="AdminClients.ApiRateLimitCreateHelper" xml:space="preserve">
-    <value>Blank inherits the current system limit of {0} requests/minute. A non-blank value stays fixed even when it equals the system limit.</value>
+    <value>Blank inherits the current system rate limit of {0} requests/minute. A non-blank value stays fixed even when it equals the system rate limit.</value>
   </data>
   <data name="AdminClients.ApiRateLimitEffectiveLabel" xml:space="preserve">
-    <value>API traffic limit</value>
+    <value>API rate limit</value>
   </data>
   <data name="AdminClients.ApiRateLimitEffectiveOverride" xml:space="preserve">
     <value>Override: {0} requests/minute (system default: {1})</value>
@@ -4623,7 +4620,7 @@
     <value>Inherited from system: {0} requests/minute</value>
   </data>
   <data name="AdminClients.ApiRateLimitInvalid" xml:space="preserve">
-    <value>API traffic override must be a whole number from 1 to 10,000.</value>
+    <value>API rate limit override must be a whole number from 1 to 10,000.</value>
   </data>
   <data name="AdminClients.ResetRateLimitOverride" xml:space="preserve">
     <value>Reset to system default</value>
@@ -4784,9 +4781,6 @@
   </data>
   <data name="Login.Service.ReenrollmentRequired" xml:space="preserve">
     <value>MFA re-enrollment required after recovery code use</value>
-  </data>
-  <data name="Login.Service.PasskeyUnsupported" xml:space="preserve">
-    <value>Passkey/FIDO2 login is not supported in V1.0.0</value>
   </data>
   <data name="Profile.Service.SessionInvalid" xml:space="preserve">
     <value>The current user session is invalid.</value>
@@ -5428,10 +5422,10 @@
     <value>Too Many Requests</value>
   </data>
   <data name="ApiDocs.TooManyCause" xml:space="preserve">
-    <value>API traffic limit exceeded; honor Retry-After.</value>
+    <value>API rate limit exceeded; honor Retry-After.</value>
   </data>
   <data name="Login.Heading" xml:space="preserve">
-    <value>Sign in to SealForge</value>
+    <value>Sign In to SealForge</value>
   </data>
   <data name="Common.ShowPassword" xml:space="preserve">
     <value>Show password</value>

@@ -9,7 +9,7 @@ using SealForge.Infrastructure.Security;
 namespace SealForge.Infrastructure.Persistence;
 
 /// <summary>
-/// EF Core DbContext for SealForge V1.0.0.
+/// EF Core DbContext for SealForge.
 /// Does not contain any property named "Pin" in the persisted model.
 /// </summary>
 public class SealForgeDbContext : DbContext
