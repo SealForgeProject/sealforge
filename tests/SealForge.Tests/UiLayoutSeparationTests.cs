@@ -655,6 +655,22 @@ public class UiLayoutSeparationTests
         Assert.Equal("button", cut.Find("#components-reconnect-button").GetAttribute("type"));
     }
 
+    [Fact]
+    public void ReconnectModal_Styles_OverrideMudBlazorBuiltInReconnectRules()
+    {
+        var css = File.ReadAllText(Path.Combine(WebProjectDir, "Components", "Layout", "ReconnectModal.razor.css"));
+
+        // MudBlazor.min.css ships #components-reconnect-modal button { margin: 40px auto !important;
+        // text-transform: uppercase; letter-spacing: ...; min-width: 64px } and a
+        // !important background on #components-reconnect-modal. The component's own styles
+        // must keep overriding those (compact footer, normal-case label, token surface).
+        Assert.Contains("margin: 0 !important;", css, StringComparison.Ordinal);
+        Assert.Contains("text-transform: none;", css, StringComparison.Ordinal);
+        Assert.Contains("letter-spacing: normal;", css, StringComparison.Ordinal);
+        Assert.Contains("min-width: 0;", css, StringComparison.Ordinal);
+        Assert.Contains("background: var(--mud-palette-surface, var(--sf-surface, #ffffff)) !important;", css, StringComparison.Ordinal);
+    }
+
     private static BunitContext CreateSignRenderContext(bool isAdmin)
     {
         var context = UiRenderTestHelpers.CreateContext();

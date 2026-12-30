@@ -27,7 +27,9 @@
     border: 1px solid var(--mud-palette-lines-default, var(--sf-border, #e2e4e9));
     border-radius: var(--mud-default-borderradius, var(--sf-radius, 10px));
     outline: none;
-    background: var(--mud-palette-surface, var(--sf-surface, #ffffff));
+    /* MudBlazor.min.css ships its own #components-reconnect-modal background
+       with !important; keep our tokenized surface on top. */
+    background: var(--mud-palette-surface, var(--sf-surface, #ffffff)) !important;
     color: var(--mud-palette-text-primary, var(--sf-text, #1a1d23));
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
     font-family: var(--sf-font, inherit);
@@ -61,7 +63,7 @@
 
 html[data-theme-mode="dark"] #components-reconnect-modal,
 html.mud-theme-dark #components-reconnect-modal {
-    background: var(--mud-palette-surface, var(--sf-surface, #1a1d23));
+    background: var(--mud-palette-surface, var(--sf-surface, #1a1d23)) !important;
     color: var(--mud-palette-text-primary, var(--sf-text, #f3f4f6));
     border-color: var(--mud-palette-lines-default, var(--sf-border, #2a2d35));
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
@@ -93,15 +95,23 @@ html.mud-theme-dark #components-reconnect-modal::backdrop {
     text-align: center;
 }
 
+/* MudBlazor.min.css also styles #components-reconnect-modal button (its own
+   template): margin: 40px auto !important, uppercase, letter-spacing and
+   min-width. Reset those so the retry action stays a normal compact button. */
 #components-reconnect-modal button {
     border: 0;
     border-radius: var(--mud-default-borderradius, var(--sf-radius-sm, 6px));
     background: var(--mud-palette-primary, var(--sf-accent, #316b73));
     color: var(--mud-palette-primary-text, #ffffff);
     padding: 0.5rem 1.5rem;
+    margin: 0 !important;
+    min-width: 0;
     font: inherit;
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: normal;
+    text-transform: none;
     cursor: pointer;
     transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
