@@ -647,7 +647,7 @@ public sealed class HardwareTokenStatusUiContractTests
         // Certificate choice is an explicit, per-permission signing action —
         // the health page never selects or matches a global certificate.
         Assert.Contains("Certificate selection", provider.Markup);
-        Assert.Contains("Explicit signing permission", provider.Markup);
+        Assert.Contains("Explicit permission", provider.Markup);
         // Signing readiness comes only from the structured component state.
         Assert.Contains("Ready", provider.Markup);
         Assert.Contains("Detected", provider.Markup);

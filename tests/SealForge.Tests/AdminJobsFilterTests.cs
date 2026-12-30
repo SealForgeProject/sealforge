@@ -170,13 +170,13 @@ public sealed class AdminJobsFilterTests
         }
 
         var cut = context.Render<JobsPage>();
-        cut.WaitForAssertion(() => Assert.Contains("No signing jobs found.", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("No jobs found.", cut.Markup));
 
         await FilterToggle(cut).ClickAsync(new MouseEventArgs());
         await SelectOwnerAsync(cut, alice.Id, "Alice Admin", isApiClient: false);
 
-        cut.WaitForAssertion(() => Assert.Contains("No signing jobs found.", cut.Markup));
-        Assert.DoesNotContain("No signing jobs match the selected filters.", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Contains("No jobs found.", cut.Markup));
+        Assert.DoesNotContain("No jobs match the selected filters.", cut.Markup);
     }
 
     [Fact]
@@ -200,8 +200,8 @@ public sealed class AdminJobsFilterTests
         await FilterToggle(cut).ClickAsync(new MouseEventArgs());
         await SelectOwnerAsync(cut, alice.Id, "Alice Admin", isApiClient: false);
 
-        cut.WaitForAssertion(() => Assert.Contains("No signing jobs match the selected filters.", cut.Markup));
-        Assert.DoesNotContain("No signing jobs found.", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Contains("No jobs match the selected filters.", cut.Markup));
+        Assert.DoesNotContain("No jobs found.", cut.Markup);
     }
 
     private static IElement FilterToggle(IRenderedComponent<JobsPage> cut) =>

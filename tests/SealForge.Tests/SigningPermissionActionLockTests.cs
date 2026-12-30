@@ -385,7 +385,7 @@ public sealed class SigningPermissionActionLockTests
 
     private static AngleSharp.Dom.IElement FindCloseButton(IRenderedComponent<AssignmentsPage> cut)
         => cut.Find("[role='dialog'][aria-label$='Permission']")
-            .QuerySelector("button[aria-label='Close signing permission dialog']")!;
+            .QuerySelector("button[aria-label='Close permission dialog']")!;
 
     private static AngleSharp.Dom.IElement FindMfaButton(IRenderedComponent<AssignmentsPage> cut, string text)
         => cut.FindAll(".sf-mfa-modal button").Single(button => button.TextContent.Trim() == text);

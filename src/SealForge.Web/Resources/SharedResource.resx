@@ -30,6 +30,12 @@
   <data name="Layout.Account.Title" xml:space="preserve">
     <value>Account</value>
   </data>
+  <data name="Layout.Nav.Collapse" xml:space="preserve">
+    <value>Collapse navigation</value>
+  </data>
+  <data name="Layout.Nav.Expand" xml:space="preserve">
+    <value>Expand navigation</value>
+  </data>
   <data name="Layout.Footer.Tagline" xml:space="preserve">
     <value>Sign code, keep your keys.</value>
   </data>
@@ -201,8 +207,17 @@
   <data name="Login.Validation.TotpRequired" xml:space="preserve">
     <value>TOTP code is required.</value>
   </data>
-  <data name="Nav.Administration" xml:space="preserve">
-    <value>Administration</value>
+  <data name="Nav.Group.AccessControl" xml:space="preserve">
+    <value>Access Control</value>
+  </data>
+  <data name="Nav.Group.Monitoring" xml:space="preserve">
+    <value>Monitoring</value>
+  </data>
+  <data name="Nav.Group.SigningOperations" xml:space="preserve">
+    <value>Signing Operations</value>
+  </data>
+  <data name="Nav.Group.SystemConfiguration" xml:space="preserve">
+    <value>System</value>
   </data>
   <data name="Nav.ApiDocs" xml:space="preserve">
     <value>API Docs</value>
@@ -234,8 +249,8 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Nav.SigningPermissions" xml:space="preserve">
-    <value>Signing Permissions</value>
+  <data name="Nav.Permissions" xml:space="preserve">
+    <value>Permissions</value>
   </data>
   <data name="Nav.Tokens" xml:space="preserve">
     <value>Tokens</value>
@@ -916,7 +931,7 @@
     <value>No usable signing permission is granted to your account. Contact an administrator.</value>
   </data>
   <data name="Jobs.NewJob.SigningPermission" xml:space="preserve">
-    <value>Signing Permission</value>
+    <value>Permission</value>
   </data>
   <data name="Jobs.NewJob.RequiresApproval" xml:space="preserve">
     <value>An administrator must approve these jobs before signing can begin.</value>
@@ -1424,14 +1439,8 @@
   <data name="Common.PagerInfo" xml:space="preserve">
     <value>{first_item}–{last_item} of {all_items}</value>
   </data>
-  <data name="AdminJobs.PageTitle" xml:space="preserve">
-    <value>Signing Jobs — SealForge</value>
-  </data>
-  <data name="AdminJobs.Title" xml:space="preserve">
-    <value>Signing Jobs</value>
-  </data>
   <data name="AdminJobs.Description" xml:space="preserve">
-    <value>Review recent signing jobs. Select a row for details and audit records.</value>
+    <value>Review recent jobs. Select a row for details and audit records.</value>
   </data>
   <data name="AdminJobs.SearchPlaceholder" xml:space="preserve">
     <value>External job ID or file name</value>
@@ -1440,16 +1449,13 @@
     <value>Show deleted</value>
   </data>
   <data name="AdminJobs.LoadFailed" xml:space="preserve">
-    <value>Could not load signing jobs. Refresh to try again.</value>
+    <value>Could not load jobs. Refresh to try again.</value>
   </data>
   <data name="AdminJobs.Empty.None" xml:space="preserve">
-    <value>No signing jobs found.</value>
-  </data>
-  <data name="AdminJobs.Empty.Filtered" xml:space="preserve">
-    <value>No signing jobs match the selected filters.</value>
+    <value>No jobs found.</value>
   </data>
   <data name="AdminJobs.DialogTitle" xml:space="preserve">
-    <value>Signing job {0}</value>
+    <value>Job {0}</value>
   </data>
   <data name="AdminJobs.DetailsLoadFailed" xml:space="preserve">
     <value>Could not load the job details. Refresh to try again.</value>
@@ -1470,10 +1476,7 @@
     <value>Could not confirm the job status. Refresh before trying again.</value>
   </data>
   <data name="AdminJobs.MfaAction" xml:space="preserve">
-    <value>this signing job action</value>
-  </data>
-  <data name="AdminJobs.DetailsTitle" xml:space="preserve">
-    <value>Signing Job Details</value>
+    <value>this job action</value>
   </data>
   <data name="AdminJobs.Tab.Summary" xml:space="preserve">
     <value>Summary</value>
@@ -1491,7 +1494,7 @@
     <value>The job will not be signed. Confirm to continue.</value>
   </data>
   <data name="AdminJobs.Field.SigningPermissionId" xml:space="preserve">
-    <value>Signing permission ID</value>
+    <value>Permission ID</value>
   </data>
   <data name="AdminJobs.Field.CertificateThumbprint" xml:space="preserve">
     <value>Certificate thumbprint</value>
@@ -1533,10 +1536,7 @@
     <value>Audit Event Data</value>
   </data>
   <data name="AdminAudit.PageTitle" xml:space="preserve">
-    <value>Audit Log — SealForge</value>
-  </data>
-  <data name="AdminAudit.Title" xml:space="preserve">
-    <value>Audit Log</value>
+    <value>Audit — SealForge</value>
   </data>
   <data name="AdminAudit.Description" xml:space="preserve">
     <value>Review and export sanitized administrative audit events.</value>
@@ -1659,16 +1659,13 @@
     <value>Unlocked {0}: {1}</value>
   </data>
   <data name="AdminSettings.PageTitle" xml:space="preserve">
-    <value>Runtime Settings — SealForge</value>
-  </data>
-  <data name="AdminSettings.Title" xml:space="preserve">
-    <value>Runtime Settings</value>
+    <value>Settings — SealForge</value>
   </data>
   <data name="AdminSettings.Description" xml:space="preserve">
     <value>Changes are applied without restarting the Web or Worker processes.</value>
   </data>
   <data name="AdminSettings.CategoriesAria" xml:space="preserve">
-    <value>Runtime settings categories</value>
+    <value>Settings categories</value>
   </data>
   <data name="AdminSettings.Category.ArtifactRetention" xml:space="preserve">
     <value>Artifact Retention</value>
@@ -1677,10 +1674,10 @@
     <value>PKCS#11 Modules</value>
   </data>
   <data name="AdminSettings.Category.AuthenticationMfa" xml:space="preserve">
-    <value>Authentication &amp; MFA</value>
+    <value>Sessions &amp; MFA</value>
   </data>
   <data name="AdminSettings.Category.Display" xml:space="preserve">
-    <value>Display</value>
+    <value>Time Zone</value>
   </data>
   <data name="AdminSettings.Category.NupkgInnerSigning" xml:space="preserve">
     <value>Limits</value>
@@ -1785,10 +1782,10 @@
     <value>User-visible timestamps and zone-less time input use this application time zone. Stored timestamps remain UTC.</value>
   </data>
   <data name="AdminSettings.Field.DisplayTimeZone" xml:space="preserve">
-    <value>Application time zone</value>
+    <value>Time zone</value>
   </data>
   <data name="AdminSettings.Display.Helper" xml:space="preserve">
-    <value>Select an available IANA time zone.</value>
+    <value>Select or type to search an available IANA time zone.</value>
   </data>
   <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
     <value>Uncompressed size limits checked before any package-internal .exe or .dll is signed. Entry and total limits apply to the whole package; the per-file limit only to selected files.</value>
@@ -1845,25 +1842,25 @@
     <value>Recommended: {0} · Allowed: {1}–{2} {3}</value>
   </data>
   <data name="AdminSettings.Message.Saved" xml:space="preserve">
-    <value>Runtime settings saved and applied without restart.</value>
+    <value>Settings saved and applied without restart.</value>
   </data>
   <data name="AdminSettings.Message.SaveFailed" xml:space="preserve">
-    <value>Runtime settings could not be saved: {0}</value>
+    <value>Settings could not be saved: {0}</value>
   </data>
   <data name="AdminSettings.Access.MfaSessionRequired" xml:space="preserve">
-    <value>An MFA-authenticated administrator session is required to access Runtime Settings.</value>
+    <value>An MFA-authenticated administrator session is required to access Settings.</value>
   </data>
   <data name="AdminSettings.Access.MfaFreshAccess" xml:space="preserve">
-    <value>Fresh MFA verification is required to access Runtime Settings.</value>
+    <value>Fresh MFA verification is required to access Settings.</value>
   </data>
   <data name="AdminSettings.Access.MfaSessionForAction" xml:space="preserve">
     <value>An MFA-authenticated administrator session is required for this action.</value>
   </data>
   <data name="AdminSettings.MfaAction.Access" xml:space="preserve">
-    <value>accessing runtime settings</value>
+    <value>accessing settings</value>
   </data>
   <data name="AdminSettings.MfaAction.Update" xml:space="preserve">
-    <value>updating runtime settings</value>
+    <value>updating settings</value>
   </data>
   <data name="Common.Actor" xml:space="preserve">
     <value>Actor</value>
@@ -1982,9 +1979,6 @@
   <data name="AdminClients.Column.KeyPrefix" xml:space="preserve">
     <value>Key Prefix</value>
   </data>
-  <data name="AdminClients.Permissions" xml:space="preserve">
-    <value>Permissions</value>
-  </data>
   <data name="AdminClients.Expires" xml:space="preserve">
     <value>Expires</value>
   </data>
@@ -2039,9 +2033,6 @@
   <data name="AdminClients.Tab.Info" xml:space="preserve">
     <value>Client Info</value>
   </data>
-  <data name="AdminClients.SigningPermissions" xml:space="preserve">
-    <value>Signing permissions</value>
-  </data>
   <data name="AdminClients.ClientId" xml:space="preserve">
     <value>Client ID</value>
   </data>
@@ -2058,13 +2049,13 @@
     <value>{0} certificate permissions</value>
   </data>
   <data name="AdminClients.PermissionsHeading" xml:space="preserve">
-    <value>Signing permissions for this client</value>
+    <value>Permissions for this client</value>
   </data>
   <data name="AdminClients.PermissionsHelper" xml:space="preserve">
     <value>Granted directly to this client. The accountable owner does not inherit them.</value>
   </data>
   <data name="AdminClients.PermissionsEmpty" xml:space="preserve">
-    <value>No signing permissions. This client cannot sign until an explicit certificate permission is granted.</value>
+    <value>No permissions. This client cannot sign until an explicit certificate permission is granted.</value>
   </data>
   <data name="AdminClients.RuntimeAccess" xml:space="preserve">
     <value>Runtime access</value>
@@ -2091,7 +2082,7 @@
     <value>Danger zone</value>
   </data>
   <data name="AdminClients.DeleteWarning" xml:space="preserve">
-    <value>Deleting revokes the key, disables the client and removes it from the list. Audit, signing permission and job history are preserved.</value>
+    <value>Deleting revokes the key, disables the client and removes it from the list. Audit, permission and job history are preserved.</value>
   </data>
   <data name="AdminClients.DeleteTitle" xml:space="preserve">
     <value>Delete Client</value>
@@ -2220,7 +2211,7 @@
     <value>rotating this client key</value>
   </data>
   <data name="AdminPermissions.PageTitle" xml:space="preserve">
-    <value>Signing Permissions — SealForge</value>
+    <value>Permissions — SealForge</value>
   </data>
   <data name="AdminPermissions.Description" xml:space="preserve">
     <value>Grant a user or client access to one enrolled certificate. Multiple principals can use the same certificate.</value>
@@ -2256,10 +2247,10 @@
     <value>All certificates</value>
   </data>
   <data name="AdminPermissions.Empty.None" xml:space="preserve">
-    <value>No signing permissions configured. Click "Create" to grant one.</value>
+    <value>No permissions configured. Click "Create" to grant one.</value>
   </data>
   <data name="AdminPermissions.Empty.Filtered" xml:space="preserve">
-    <value>No signing permissions match the selected filters.</value>
+    <value>No permissions match the selected filters.</value>
   </data>
   <data name="AdminPermissions.EditTitle" xml:space="preserve">
     <value>Edit Permission</value>
@@ -2268,7 +2259,7 @@
     <value>New Permission</value>
   </data>
   <data name="AdminPermissions.CloseDialog" xml:space="preserve">
-    <value>Close signing permission dialog</value>
+    <value>Close permission dialog</value>
   </data>
   <data name="AdminPermissions.AssignmentId" xml:space="preserve">
     <value>Assignment ID</value>
@@ -2304,7 +2295,7 @@
     <value>No enabled token with an eligible certificate is available. You can still disable this permission.</value>
   </data>
   <data name="AdminPermissions.NoUsableToken" xml:space="preserve">
-    <value>No usable token or certificate is available. Enroll or enable a token before creating a signing permission.</value>
+    <value>No usable token or certificate is available. Enroll or enable a token before creating a permission.</value>
   </data>
   <data name="AdminPermissions.AddPermission" xml:space="preserve">
     <value>Add Permission</value>
@@ -2370,19 +2361,19 @@
     <value>Permission name is required.</value>
   </data>
   <data name="AdminPermissions.MfaAction.Create" xml:space="preserve">
-    <value>creating this signing permission</value>
+    <value>creating this permission</value>
   </data>
   <data name="AdminPermissions.MfaAction.Update" xml:space="preserve">
-    <value>updating this signing permission</value>
+    <value>updating this permission</value>
   </data>
   <data name="AdminPermissions.MfaAction.Enable" xml:space="preserve">
-    <value>enabling this signing permission</value>
+    <value>enabling this permission</value>
   </data>
   <data name="AdminPermissions.MfaAction.Disable" xml:space="preserve">
-    <value>disabling this signing permission</value>
+    <value>disabling this permission</value>
   </data>
   <data name="AdminPermissions.MfaAction.Delete" xml:space="preserve">
-    <value>deleting this signing permission</value>
+    <value>deleting this permission</value>
   </data>
   <data name="AdminLdap.PageTitle" xml:space="preserve">
     <value>Realms — SealForge</value>
@@ -2754,7 +2745,7 @@
     <value>Granted directly to this user. Permissions held by clients they own are separate and appear in each client's details.</value>
   </data>
   <data name="AdminUsers.DirectSigningPermissions" xml:space="preserve">
-    <value>Direct signing permissions</value>
+    <value>Direct permissions</value>
   </data>
   <data name="AdminUsers.DirectoryLookupRequired" xml:space="preserve">
     <value>Look up the directory account before creating this user.</value>
@@ -2880,7 +2871,7 @@
     <value>MFA state is not available for this user.</value>
   </data>
   <data name="AdminUsers.NoDirectPermissions" xml:space="preserve">
-    <value>No direct signing permissions. Access is granted only through an explicit certificate permission.</value>
+    <value>No direct permissions. Access is granted only through an explicit certificate permission.</value>
   </data>
   <data name="AdminUsers.NoOwnedClients" xml:space="preserve">
     <value>This user does not own any clients.</value>
@@ -3963,7 +3954,7 @@
     <value>Disk</value>
   </data>
   <data name="AdminHealth.ExplicitSigningPermission" xml:space="preserve">
-    <value>Explicit signing permission</value>
+    <value>Explicit permission</value>
   </data>
   <data name="AdminHealth.FileEmpty" xml:space="preserve">
     <value>File empty</value>
@@ -4605,7 +4596,7 @@
     <value>requests/minute</value>
   </data>
   <data name="AdminSettings.Message.StaleReloaded" xml:space="preserve">
-    <value>Runtime settings were changed by another administrator. Reloaded the current values; review and save again.</value>
+    <value>Settings were changed by another administrator. Reloaded the current values; review and save again.</value>
   </data>
   <data name="AdminSettings.Message.SaveFailedUnknown" xml:space="preserve">
     <value>No changes were saved.</value>
@@ -5257,10 +5248,10 @@
     <value>Certificate key validation with the supplied PIN: timed out.</value>
   </data>
   <data name="AdminPermissions.Service.PermissionNotFound" xml:space="preserve">
-    <value>Signing permission was not found.</value>
+    <value>Permission was not found.</value>
   </data>
   <data name="AdminPermissions.Service.PermissionRemovedConcurrently" xml:space="preserve">
-    <value>Signing permission was removed by another operation. Reload and retry.</value>
+    <value>Permission was removed by another operation. Reload and retry.</value>
   </data>
   <data name="AdminPermissions.Service.DeleteFailed" xml:space="preserve">
     <value>Permission could not be deleted. Reload and retry.</value>

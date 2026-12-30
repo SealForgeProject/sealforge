@@ -36,7 +36,7 @@ public sealed class AdminSigningAssignmentManagementService(
             .Include(permission => permission.TokenCertificate)
             .SingleOrDefaultAsync(permission => permission.Id == assignmentId, cancellationToken);
         if (assignment is null)
-            return SigningAssignmentManagementResult.Failure("Signing permission was not found.");
+            return SigningAssignmentManagementResult.Failure("Permission was not found.");
 
         try
         {
@@ -46,7 +46,7 @@ public sealed class AdminSigningAssignmentManagementService(
             if (!await db.SigningAssignments.AnyAsync(
                     permission => permission.Id == assignmentId, cancellationToken))
                 return SigningAssignmentManagementResult.Failure(
-                    "Signing permission was removed by another operation. Reload and retry.");
+                    "Permission was removed by another operation. Reload and retry.");
             db.SigningAssignments.Remove(assignment);
             await auditService.RecordAuditAsync(new AuditRecord(
                 "SigningPermission",
@@ -87,7 +87,7 @@ public sealed class AdminSigningAssignmentManagementService(
             return SigningAssignmentManagementResult.Failure("A fresh MFA-authenticated administrator session is required.");
         var assignment = id.HasValue ? await db.SigningAssignments.SingleOrDefaultAsync(p => p.Id == id, ct) : null;
         if (id.HasValue && assignment is null)
-            return SigningAssignmentManagementResult.Failure("Signing permission was not found.");
+            return SigningAssignmentManagementResult.Failure("Permission was not found.");
         if (enabledOverride.HasValue && assignment is not null)
         {
             change = new SigningAssignmentChange(
