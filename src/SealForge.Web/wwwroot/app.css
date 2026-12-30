@@ -2497,6 +2497,60 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
         width: 6rem;
     }
 
+    .sf-api-hero-art {
+        display: grid;
+        flex: 0 0 auto;
+        height: 7.75rem;
+        margin-left: 2rem;
+        place-items: center;
+        position: relative;
+        width: 10rem;
+    }
+
+    .sf-api-hero-art .sf-api-hero-icon {
+        margin-left: 0;
+    }
+
+    .sf-api-hero-chip {
+        background: var(--mud-palette-surface);
+        border: 1px solid var(--sf-api-border);
+        border-radius: 8px;
+        box-shadow: 0 6px 16px color-mix(in srgb, #000 14%, transparent);
+        color: var(--mud-palette-primary);
+        font-family: var(--sf-font-mono);
+        font-size: .68rem;
+        font-weight: 600;
+        letter-spacing: .02em;
+        padding: .25rem .5rem;
+        position: absolute;
+        white-space: nowrap;
+        z-index: 1;
+    }
+
+    .sf-api-hero-art--api .sf-api-hero-chip--one {
+        left: -.2rem;
+        top: .2rem;
+        transform: rotate(-4deg);
+    }
+
+    .sf-api-hero-art--api .sf-api-hero-chip--two {
+        bottom: .15rem;
+        right: -.15rem;
+        transform: rotate(4deg);
+    }
+
+    .sf-api-hero-art--cli .sf-api-hero-chip--one {
+        right: -.15rem;
+        top: .2rem;
+        transform: rotate(4deg);
+    }
+
+    .sf-api-hero-art--cli .sf-api-hero-chip--two {
+        bottom: .15rem;
+        left: -.2rem;
+        transform: rotate(-4deg);
+    }
+
     .sf-api-hero-mark {
         height: 4.25rem;
         width: 4.25rem;
@@ -2736,6 +2790,11 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
     .sf-method-get {
         background: color-mix(in srgb, var(--mud-palette-info) 14%, transparent);
         color: var(--mud-palette-info);
+    }
+
+    .sf-method-cli {
+        background: var(--mud-palette-primary-hover);
+        color: var(--mud-palette-primary);
     }
 
     .sf-endpoint-path {
@@ -3031,7 +3090,7 @@ html[data-theme-mode="dark"] .sf-brand-logo img.sf-brand-logo__dark {
             padding: 1.5rem;
         }
 
-        .sf-api-hero-icon {
+        .sf-api-hero-art {
             display: none;
         }
 
