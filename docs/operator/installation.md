@@ -78,6 +78,12 @@ deployment can replace the certificate at any time from the **TLS certificate**
 menu, including a CSR flow for an external CA; clients must trust the issuing
 CA, and that trust is the operator's responsibility.
 
+The TUI organizes management into Deployment, Environment settings, TLS
+certificate, Services, USB token / hotplug and Backups menus. An interrupted
+install, update, sync, backup, restore or uninstall leaves a recovery marker
+and offers a clean resume or rollback from the same object menu; see the
+[TUI guide](tui-installer.md#recovery-for-interrupted-operations).
+
 The proxy is the stock Docker Official Nginx image pinned by tag and index
 digest in the base Compose file. The Docker Hub release path reads the release
 tag and Web/Worker image digests from the release's minisign-signed
