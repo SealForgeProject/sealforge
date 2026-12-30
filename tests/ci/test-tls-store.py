@@ -648,6 +648,14 @@ class StoreTests(unittest.TestCase):
         self.assertNotIn("BEGIN PRIVATE KEY", out)
         self.assertNotIn(key, out)
 
+    def test_status_reports_recoverable_previous_pair_when_active_is_missing(self):
+        root = self.init("--public-url", "https://sealforge.test")
+        os.rename(root / "active", root / "previous")
+        code, out, err = self.run_cli("--dir", self.deployment, "status")
+        self.assertEqual(0, code, err)
+        self.assertIn("Active pair: absent", out)
+        self.assertIn("Recoverable: the active certificate is missing or damaged", out)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

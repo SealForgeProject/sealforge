@@ -1,9 +1,9 @@
 SealForge Software Bill of Materials (SBOM)
 ============================================
-Version: V1.1.2
+Version: V1.1.3
 Generated: December 2026
 
-This document lists third-party components used in SealForge V1.1.2
+This document lists third-party components used in SealForge V1.1.3
 container images, split by image (worker, web, nginx). Test/build-only
 dependencies are listed separately at the end.
 

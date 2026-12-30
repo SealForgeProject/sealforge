@@ -378,6 +378,7 @@ public class UiLayoutSeparationTests
         Assert.Contains("https://sealforge.example.test", cut.Markup);
         Assert.DoesNotContain("your-sealforge-host", cut.Markup);
         Assert.Contains("href=\"/api-docs\"", cut.Markup);
+        Assert.Contains("https://github.com/SealForgeProject/cli/blob/main/docs/msbuild.md", cut.Markup);
         Assert.Contains("SEALFORGE_URL", cut.Markup);
 
         var authorize = Assert.Single(typeof(CliDocsPage)
@@ -402,6 +403,19 @@ public class UiLayoutSeparationTests
         UiRenderTestHelpers.AddDatabase(context);
         var cut = context.Render<RequestsPage>();
         cut.WaitForAssertion(() => Assert.Contains("Jobs", cut.Markup));
+    }
+
+    [Fact]
+    public async Task JobsPage_FooterLinksApiAndCliDocs()
+    {
+        await using var context = CreateRequestsRenderContext(isAdmin: false);
+        UiRenderTestHelpers.AddDatabase(context);
+        var cut = context.Render<RequestsPage>();
+
+        cut.WaitForAssertion(() => Assert.Contains(
+            "Signing automation is documented in the", cut.Markup));
+        Assert.Contains("href=\"/api-docs\"", cut.Markup);
+        Assert.Contains("href=\"/cli-docs\"", cut.Markup);
     }
 
     [Fact]

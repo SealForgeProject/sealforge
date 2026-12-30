@@ -1056,7 +1056,7 @@ MFA**: the caller's last MFA verification must be inside the runtime
 returns `403 Forbidden` and the block stays in place; the admin UI asks for a
 one-time TOTP code and retries the same unlock.
 
-System backup and recovery are [host TUI operations](../operator/tui-installer.md#system-backup-and-recovery).
+System backup and recovery are [host TUI operations](../operator/tui-installer.md#backups-and-recovery).
 
 ## Error Responses
 

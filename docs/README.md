@@ -11,8 +11,9 @@ reference for operators, integrators, and developers.
 
 - [Installation](operator/installation.md) — One-command TUI installer and manual
   Docker Compose option.
-- [Terminal TUI installer](operator/tui-installer.md) — Install, reconfigure,
-  update, inspect status/logs, manage TLS certificates, and uninstall over SSH.
+- [Terminal TUI installer](operator/tui-installer.md) — Install, resume,
+  configure, update, inspect status/logs, manage TLS certificates, and
+  uninstall over SSH.
 - [Docker Compose deployment](operator/deployment-docker-compose.md) — Manual
   production deployment, TLS, PostgreSQL, secrets, image pinning, USB token and
   PKCS#11 configuration.

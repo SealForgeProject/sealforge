@@ -26,8 +26,8 @@ sudo bash -c "$(curl -fsSL https://getsealforge.com/install)"
 ```
 
 This selects the latest **stable** release, never a prerelease. It verifies its signed source bundle,
-and opens the **SealForge TUI** to install, configure, inspect, update, or
-uninstall the Docker Compose deployment. Requires `python3`, `curl`, `sudo`,
+and opens the **SealForge TUI** to install, configure, resume interrupted
+operations, inspect, update, or uninstall the Docker Compose deployment. Requires `python3`, `curl`, `sudo`,
 and an interactive Linux terminal; the TUI checks Docker/Compose prerequisites
 and can install supported packages. USB hotplug also requires host `systemd`
 and `udev`. See the

@@ -9,6 +9,7 @@ import io
 import os
 from pathlib import Path
 import secrets
+import stat
 import tarfile
 import tempfile
 import unittest
@@ -291,6 +292,53 @@ class ArchiveTests(ArchiveFixture, unittest.TestCase):
         self.assertEqual("sealforge", state["PROJECT_NAME"])
         self.assertEqual("true", state["USB"])
         self.assertEqual("enabled", state["HOST_PCSCD_SOCKET_ENABLED_STATE"])
+
+    def test_tui_state_with_install_stage_and_recovery_markers_is_accepted(self):
+        data = (
+            b"PROJECT_NAME=sealforge\n"
+            b"SOURCE=hub\n"
+            b"USB=false\n"
+            b"INSTALL_STAGE=deployed\n"
+            b"UPGRADE_PENDING=true\n"
+            b"SETTINGS_PENDING=false\n"
+            b"SYNC_PENDING=false\n"
+            b"RESTORE_PENDING=true\n"
+            b"RESTORE_TARGET=/opt/sealforge-restored\n"
+            b"RESTORE_PROJECT=sealforge-restored-0123456789ab\n"
+            b"BACKUP_PENDING=false\n"
+            b"BACKUP_TARGET=/opt/backups/sealforge.tar.age\n"
+            b"UNINSTALL_PENDING=all\n"
+        )
+        state = backup.settings(data, backup.STATE_KEYS)
+        self.assertEqual("deployed", state["INSTALL_STAGE"])
+        self.assertEqual("true", state["RESTORE_PENDING"])
+        self.assertEqual("/opt/sealforge-restored", state["RESTORE_TARGET"])
+        self.assertEqual("sealforge-restored-0123456789ab", state["RESTORE_PROJECT"])
+        self.assertEqual("all", state["UNINSTALL_PENDING"])
+
+    def test_restore_copy_normalizes_group_or_other_writable_modes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            installer = root / "installer"
+            stage = root / "stage"
+            stage.mkdir()
+            for name in ("deploy", "scripts", "src"):
+                (installer / name).mkdir(parents=True)
+            script = installer / "scripts" / "run.sh"
+            source = installer / "src" / "app.cs"
+            script.write_text("#!/bin/sh\n", encoding="ascii")
+            source.write_text("// test\n", encoding="ascii")
+            os.chmod(script, 0o775)
+            os.chmod(source, 0o664)
+            os.chmod(installer / "src", 0o775)
+            for name in ("Directory.Build.props", ".dockerignore", ".env.example", "LICENSE", "NOTICE",
+                         "THIRD_PARTY_NOTICES.md", backup.COMPOSE, "docker-compose.prod.yml",
+                         "docker-compose.usb.yml"):
+                (installer / name).write_text("", encoding="ascii")
+            backup.copy_installer(installer, stage)
+            self.assertEqual(0o755, stat.S_IMODE((stage / "scripts" / "run.sh").stat().st_mode))
+            self.assertEqual(0o644, stat.S_IMODE((stage / "src" / "app.cs").stat().st_mode))
+            self.assertEqual(0o755, stat.S_IMODE((stage / "src").stat().st_mode))
 
     def test_default_backup_parent_is_created_inside_installation(self):
         with tempfile.TemporaryDirectory() as temp:

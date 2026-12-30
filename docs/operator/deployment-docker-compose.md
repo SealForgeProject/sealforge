@@ -891,8 +891,8 @@ port is configurable via `SEALFORGE_HTTPS_PORT` in `.env`:
 | Compose mapping | `${SEALFORGE_HTTPS_PORT:-443}:443` |
 
 **TUI behavior:** the TUI exposes `SEALFORGE_HTTPS_PORT` under **Advanced
-settings** during first install, and under **Update environment settings** on
-reconfigure. The TUI validates the port range (`1`–`65535`) but does not
+settings** during first install, and under **Environment settings** on
+an existing deployment. The TUI validates the port range (`1`–`65535`) but does not
 preflight the port — Docker Compose reports bind conflicts when the host port is
 already in use. The TUI writes the value to `.env` and applies it through Compose.
 

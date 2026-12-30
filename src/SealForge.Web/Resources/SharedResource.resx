@@ -1017,6 +1017,9 @@
   <data name="Jobs.Footer.InteractiveSession" xml:space="preserve">
     <value>Interactive signing requests use your authenticated session. Signing automation is documented in the </value>
   </data>
+  <data name="Jobs.Footer.InteractiveSessionAnd" xml:space="preserve">
+    <value> and the </value>
+  </data>
   <data name="Jobs.Owner.Client" xml:space="preserve">
     <value>Client</value>
   </data>
@@ -5621,6 +5624,9 @@
   </data>
   <data name="CliDocs.MsBuildTargetStep" xml:space="preserve">
     <value>Then add {0} to that packaging target's {1} so packaging depends on signing and the verification guard.</value>
+  </data>
+  <data name="CliDocs.MsBuildGuide" xml:space="preserve">
+    <value>Detailed MSBuild guide and sample flow</value>
   </data>
   <data name="CliDocs.OptionOutput" xml:space="preserve">
     <value>Target file path. Default: build/SealForge.targets.</value>

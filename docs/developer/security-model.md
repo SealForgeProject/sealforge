@@ -456,7 +456,7 @@ elevated privileges.
   MFA enrollment until it is registered. The enrollment session is not upgraded
   and must sign out before a normal password-plus-TOTP login.
 - Backup and restoration require root access to the Linux host. Web and
-  bootstrap endpoints do not accept database archives. The [TUI](../operator/tui-installer.md#system-backup-and-recovery)
+  bootstrap endpoints do not accept database archives. The [TUI](../operator/tui-installer.md#backups-and-recovery)
   encrypts the backup and restores into a separate Compose project.
 - The backup contains operational data, credentials and key material. Store
   the archive and passphrase separately. Restore only a backup you trust;
