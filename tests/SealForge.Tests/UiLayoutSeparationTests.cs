@@ -27,6 +27,7 @@ using SealForge.Web.Services;
 using QRCoder;
 using SignPage = SealForge.Web.Components.Pages.Jobs;
 using ApiDocsPage = SealForge.Web.Components.Pages.ApiDocs;
+using CliDocsPage = SealForge.Web.Components.Pages.CliDocs;
 using DashboardPage = SealForge.Web.Components.Pages.Dashboard;
 using RequestsPage = SealForge.Web.Components.Pages.Jobs;
 using LoginPage = SealForge.Web.Components.Pages.Login;
@@ -78,12 +79,14 @@ public class UiLayoutSeparationTests
         var publicCut = unauthenticated.Render<NavMenu>();
         Assert.DoesNotContain("/admin/", publicCut.Markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("/jobs", publicCut.Markup);
+        Assert.DoesNotContain("/cli-docs", publicCut.Markup);
 
         await using var userContext = UiRenderTestHelpers.CreateContext();
         UiRenderTestHelpers.SetUser(userContext);
         var userCut = userContext.Render<NavMenu>();
         Assert.Contains("/jobs", userCut.Markup);
         Assert.Contains("API Docs", userCut.Markup);
+        Assert.Contains("/cli-docs", userCut.Markup);
         Assert.DoesNotContain("/admin/", userCut.Markup, StringComparison.OrdinalIgnoreCase);
 
         await using var adminContext = UiRenderTestHelpers.CreateContext();
@@ -114,11 +117,58 @@ public class UiLayoutSeparationTests
             "/admin/audit",
             "/admin/realms",
             "/admin/tokens",
-            "/admin/login-limits"
+            "/admin/login-limits",
+            "/admin/settings"
         };
 
         foreach (var route in expectedRoutes)
             Assert.Contains(route, renderedRoutes);
+    }
+
+    [Fact]
+    public async Task NavMenu_CollapsedKeepsEveryDestinationReachable()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        var cut = context.Render<NavMenu>(parameters => parameters
+            .Add(component => component.Collapsed, true));
+
+        var renderedRoutes = cut.FindAll("a[href]")
+            .Select(element => element.GetAttribute("href"))
+            .Where(href => href is not null)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var route in new[]
+                 {
+                     "/dashboard", "/jobs", "/api-docs", "/cli-docs", "/admin/users", "/admin/clients", "/admin/realms",
+                     "/admin/signing-permissions", "/admin/jobs", "/admin/tokens", "/admin/health",
+                     "/admin/audit", "/admin/login-limits", "/admin/settings"
+                 })
+        {
+            Assert.Contains(route, renderedRoutes);
+        }
+
+        Assert.Empty(cut.FindAll(".mud-nav-group"));
+    }
+
+    [Fact]
+    public async Task NavMenu_GroupsToggleIndependently()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        var cut = context.Render<NavMenu>();
+
+        var toggles = cut.FindAll(".mud-nav-group > button");
+        Assert.True(toggles.Count > 1);
+        Assert.All(toggles, toggle => Assert.Equal("true", toggle.GetAttribute("aria-expanded")));
+
+        await toggles[0].ClickAsync(new MouseEventArgs());
+        cut.WaitForAssertion(() =>
+        {
+            var updated = cut.FindAll(".mud-nav-group > button");
+            Assert.Equal("false", updated[0].GetAttribute("aria-expanded"));
+            Assert.Equal("true", updated[1].GetAttribute("aria-expanded"));
+        });
     }
 
     [Fact]
@@ -234,6 +284,40 @@ public class UiLayoutSeparationTests
     }
 
     [Fact]
+    public async Task MainLayout_CollapsedNavCookieRestoresRailAndTogglePersists()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context, isAdmin: true);
+        var httpContext = new DefaultHttpContext
+        {
+            User = new System.Security.Claims.ClaimsPrincipal(
+                new System.Security.Claims.ClaimsIdentity("Test"))
+        };
+        httpContext.Request.Headers.Cookie = "sealforge-nav=collapsed";
+        context.Services.Add(ServiceDescriptor.Singleton<IHttpContextAccessor>(new HttpContextAccessor
+        {
+            HttpContext = httpContext
+        }));
+        context.Services.Add(ServiceDescriptor.Singleton<SealForge.Web.Services.INotificationService>(
+            new UiNotificationService()));
+        context.ComponentFactories.AddStub<SessionCoordinator>();
+        context.ComponentFactories.AddStub<SessionStatusButton>();
+        context.JSInterop.SetupVoid("SealForge.nav.setCollapsed", _ => true).SetVoidResult();
+
+        var cut = context.Render<MainLayout>();
+
+        Assert.Contains("mud-drawer--closed", cut.Find(".mud-drawer").ClassList);
+        await cut.Find(".sf-appbar button").ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("mud-drawer--open", cut.Find(".mud-drawer").ClassList));
+        var invocation = Assert.Single(
+            context.JSInterop.Invocations,
+            invocation => invocation.Identifier == "SealForge.nav.setCollapsed");
+        Assert.Equal(false, invocation.Arguments[0]);
+    }
+
+    [Fact]
     public async Task MainLayout_FooterShowsNewReleaseLink()
     {
         await using var context = UiRenderTestHelpers.CreateContext();
@@ -279,6 +363,27 @@ public class UiLayoutSeparationTests
         Assert.Contains("Sign artifact", cut.Markup);
         Assert.DoesNotContain("your-sealforge-host", cut.Markup);
         Assert.Contains("jobId", cut.Markup);
+        Assert.Contains("href=\"/cli-docs\"", cut.Markup);
+    }
+
+    [Fact]
+    public async Task CliDocsPage_UsesInteractiveUserPolicyAndShowsLiveOrigin()
+    {
+        await using var context = UiRenderTestHelpers.CreateContext();
+        UiRenderTestHelpers.SetUser(context);
+        context.Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("https://sealforge.example.test/");
+        var cut = context.Render<CliDocsPage>();
+
+        Assert.Contains("https://sealforge.example.test", cut.Markup);
+        Assert.DoesNotContain("your-sealforge-host", cut.Markup);
+        Assert.Contains("href=\"/api-docs\"", cut.Markup);
+        Assert.Contains("SEALFORGE_URL", cut.Markup);
+
+        var authorize = Assert.Single(typeof(CliDocsPage)
+            .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true)
+            .OfType<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>());
+        Assert.Equal(AuthConstants.InteractiveUserPolicy, authorize.Policy);
     }
 
     [Fact]

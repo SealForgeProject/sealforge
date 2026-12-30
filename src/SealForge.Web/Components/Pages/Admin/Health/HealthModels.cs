@@ -14,7 +14,8 @@ public sealed record DetailItem(
     string Label,
     string Value,
     bool ValueIsCode = false,
-    Color? ValueColor = null);
+    Color? ValueColor = null,
+    string? Key = null);
 
 public sealed record LockedInstanceDetail(
     string DisplayName,

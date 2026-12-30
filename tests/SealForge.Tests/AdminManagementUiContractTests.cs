@@ -193,7 +193,7 @@ public sealed class AdminManagementUiContractTests
             .Single(tab => tab.TextContent.Contains("Permissions", StringComparison.Ordinal))
             .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         cut.WaitForAssertion(() => Assert.Contains("Add Permission", cut.Markup));
-        Assert.Contains("Signing permissions for this client", cut.Markup);
+        Assert.Contains("Permissions for this client", cut.Markup);
         Assert.Contains(certificate.Label, cut.Markup);
         Assert.Contains(certificate.Thumbprint, cut.Markup);
 
@@ -373,7 +373,9 @@ public sealed class AdminManagementUiContractTests
             Assert.Equal(50, stored.RequestsPerMinuteOverride);
         });
         var quotaField = cut.FindComponents<MudTextField<string>>()
-            .Single(field => field.Instance.Label == "API traffic override (requests/minute, optional)");
+            .Single(field => field.Instance.UserAttributes is { } attributes
+                && attributes.TryGetValue("id", out var id)
+                && string.Equals(id?.ToString(), "sf-client-api-rate-limit-edit", StringComparison.Ordinal));
 #pragma warning disable MUD0012 // Test-only read of the rendered component's parameter state.
         cut.WaitForAssertion(() => Assert.Equal("50", quotaField.Instance.Value));
 #pragma warning restore MUD0012

@@ -33,14 +33,14 @@ public sealed class AdminJobsDetailsUiContractTests
 
         var row = cut.FindAll("tbody tr").Single(item => item.TextContent.Contains(job.Id.ToString(), StringComparison.Ordinal));
         await row.ClickAsync(new MouseEventArgs());
-        Assert.DoesNotContain("Signing Job Details", provider.Markup);
+        Assert.DoesNotContain("Job Details", provider.Markup);
 
         var detailsButton = cut.FindAll("tbody tr")
             .Single(item => item.TextContent.Contains(job.Id.ToString(), StringComparison.Ordinal))
             .QuerySelectorAll("button")
             .Single(button => button.TextContent.Trim() == "Details");
         await detailsButton.ClickAsync(new MouseEventArgs());
-        provider.WaitForAssertion(() => Assert.Contains("Signing Job Details", provider.Markup));
+        provider.WaitForAssertion(() => Assert.Contains("Job Details", provider.Markup));
         Assert.Contains(job.Id.ToString(), provider.Markup);
     }
 
@@ -62,12 +62,12 @@ public sealed class AdminJobsDetailsUiContractTests
         };
 
         await context.Services.GetRequiredService<IDialogService>()
-            .ShowAsync<SigningJobDetailsDialog>("Signing Job Details", parameters);
-        provider.WaitForAssertion(() => Assert.Contains("Signing Job Details", provider.Markup));
+            .ShowAsync<SigningJobDetailsDialog>("Job Details", parameters);
+        provider.WaitForAssertion(() => Assert.Contains("Job Details", provider.Markup));
 
         Assert.Contains("Error code", provider.Markup);
         Assert.Contains("Failure reason", provider.Markup);
-        Assert.Contains("Signing permission ID", provider.Markup);
+        Assert.Contains("Permission ID", provider.Markup);
         Assert.Contains("Certificate thumbprint", provider.Markup);
         Assert.True(provider.Markup.IndexOf("Certificate thumbprint", StringComparison.Ordinal) <
                     provider.Markup.IndexOf("Error code", StringComparison.Ordinal));
@@ -113,9 +113,9 @@ public sealed class AdminJobsDetailsUiContractTests
         };
 
         await context.Services.GetRequiredService<IDialogService>()
-            .ShowAsync<SigningJobDetailsDialog>("Signing Job Details", parameters);
+            .ShowAsync<SigningJobDetailsDialog>("Job Details", parameters);
 
-        provider.WaitForAssertion(() => Assert.Contains("Signing Job Details", provider.Markup));
+        provider.WaitForAssertion(() => Assert.Contains("Job Details", provider.Markup));
         Assert.Contains("Inner files", provider.Markup);
         Assert.Contains(".exe, .dll", provider.Markup);
     }

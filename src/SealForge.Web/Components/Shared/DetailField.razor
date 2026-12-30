@@ -1,6 +1,6 @@
 @* One label/value pair in a detail grid. Every detail surface uses this so the
    muted label and bold value stay identical across screens. *@
-<div class="@(Full ? "sf-detail-grid--full" : null)">
+<div class="@(Full ? "sf-detail-grid--full" : null)" data-detail-key="@Key">
     <span>@Label</span>
     @if (Code)
     {
@@ -18,4 +18,5 @@
     [Parameter] public bool Code { get; set; }
     [Parameter] public bool Full { get; set; }
     [Parameter] public string? ValueClass { get; set; }
+    [Parameter] public string? Key { get; set; }
 }

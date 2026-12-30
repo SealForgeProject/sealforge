@@ -740,7 +740,7 @@ public sealed class AdminApiClientService
         if (requestsPerMinuteOverride is < ApiClient.RequestsPerMinuteOverrideMinimum
             or > ApiClient.RequestsPerMinuteOverrideMaximum)
         {
-            error = $"API traffic override must be between {ApiClient.RequestsPerMinuteOverrideMinimum} and {ApiClient.RequestsPerMinuteOverrideMaximum} requests per minute.";
+            error = $"API rate limit override must be between {ApiClient.RequestsPerMinuteOverrideMinimum} and {ApiClient.RequestsPerMinuteOverrideMaximum} requests per minute.";
             return false;
         }
 

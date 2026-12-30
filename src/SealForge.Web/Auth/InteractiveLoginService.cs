@@ -32,20 +32,8 @@ public record InteractiveCredentialValidationResult(
 public sealed record LoginRealmOption(Guid Id, string Name);
 
 /// <summary>
-/// Result of a passkey (FIDO2) assertion attempt. **Future capability — NOT available in V1.0.0.**
-/// V1 MFA is TOTP-only per user decision. This type is a stub to ensure the contract
-/// surface compiles; it always fails closed.
-/// </summary>
-public record PasskeyAssertionResult(bool Success, string? FailureReason);
-
-/// <summary>
 /// V1 interactive login service providing password+TOTP authentication
 /// and recovery code handling.
-///
-/// Passkey/FIDO2 is a **future capability only** — V1 MFA is exclusively TOTP
-/// per user decision. The <see cref="PasskeyAssertionResult"/> type and
-/// <see cref="AssertPasskey"/> method are contract surface stubs that always
-/// fail closed; they are NOT usable in V1.0.0.
 ///
 /// Password hashing uses ASP.NET Core <see cref="PasswordHasher{TUser}"/>.
 /// TOTP secrets are stored encrypted at rest via <see cref="ISecretProtector"/>.
@@ -908,17 +896,6 @@ public class InteractiveLoginService
             ?? Failure(failureMessage);
     }
 
-
-    /// <summary>
-    /// **Future capability placeholder — NOT available in V1.0.0.**
-    /// V1 MFA is TOTP-only per user decision. This method always fails closed
-    /// to prevent any accidental use.
-    /// </summary>
-    public PasskeyAssertionResult AssertPasskey(string credentialId)
-    {
-        // Fail closed — no passkey support in V1
-        return new PasskeyAssertionResult(false, "Passkey/FIDO2 login is not supported in V1.0.0");
-    }
 
     /// <summary>
     /// Creates cookie authentication properties with the session's fixed absolute

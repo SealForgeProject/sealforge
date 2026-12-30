@@ -65,6 +65,8 @@ async function _encryptPinWithWebCrypto(publicKeySpkiBase64, keyId, pin) {
 }
 
 const themeCookieName = 'sealforge-theme';
+const navCookieName = 'sealforge-nav';
+const navGroupsCookieName = 'sealforge-nav-groups';
 
 function _getCookie(name) {
     const match = document.cookie.match(new RegExp('(?:^| )' + name + '=([^;]+)'));
@@ -143,6 +145,22 @@ window.SealForge = {
             const isDarkMode = window.SealForge.theme.get();
             window.SealForge.theme.set(isDarkMode);
             return isDarkMode;
+        }
+    },
+
+    nav: {
+        setCollapsed: function (collapsed) {
+            const mode = collapsed ? 'collapsed' : 'expanded';
+            window.document.cookie = `${navCookieName}=${mode}; path=/; max-age=31536000; samesite=lax`;
+        },
+
+        setCollapsedGroups: function (collapsedKeys) {
+            const value = String(collapsedKeys ?? '');
+            if (!value) {
+                window.document.cookie = `${navGroupsCookieName}=; path=/; max-age=0; samesite=lax`;
+                return;
+            }
+            window.document.cookie = `${navGroupsCookieName}=${value}; path=/; max-age=31536000; samesite=lax`;
         }
     },
 

@@ -272,7 +272,7 @@ public static class RuntimeConfigurationDefaults
             NupkgInnerMaxTotalMiBMaximum),
         new(
             ApiRateLimitRequestsPerMinuteKey,
-            "API traffic limit",
+            "API rate limit",
             "Maximum API requests per API client inside a 60-second sliding window. Clients may override this value in Admin Clients; zero is not unlimited.",
             "Requests/minute",
             ApiRateLimitRequestsPerMinuteDefault.ToString(CultureInfo.InvariantCulture),

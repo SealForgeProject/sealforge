@@ -1167,13 +1167,16 @@ public sealed class HealthDashboardUiTests
     // ── PostgreSQL rate-limit detail ─────────────────────────
 
     [Theory]
-    [InlineData(false, "Healthy", "sf-health-detail-value--success")]
-    [InlineData(true, "Unhealthy", "sf-health-detail-value--error")]
-    public async Task HealthDetailsDialog_PostgresShowsRateLimitPersistenceStatus(
-        bool failing,
-        string expectedLabel,
-        string expectedValueClass)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HealthDetailsDialog_PostgresShowsRateLimitPersistenceStatus(bool failing)
     {
+        var expectedLabel = TestResources.Text(failing
+            ? "Dashboard.Health.Unhealthy"
+            : "Dashboard.Health.Healthy");
+        var expectedValueClass = failing
+            ? "sf-health-detail-value--error"
+            : "sf-health-detail-value--success";
         var state = new RateLimitPersistenceHealthState();
         if (failing)
             state.MarkFailed(new InvalidOperationException("write failed"));
@@ -1197,9 +1200,9 @@ public sealed class HealthDashboardUiTests
         var dialog = provider.Find(".sf-health-details-dialog");
 
         Assert.Equal("PostgreSQL", dialog.QuerySelector("h5")!.TextContent.Trim());
-        Assert.Equal(expectedLabel, DetailFieldValue(dialog, "Rate-limit persistence"));
-        Assert.Contains(expectedValueClass, DetailFieldClass(dialog, "Rate-limit persistence"));
-        Assert.Equal("Healthy", CardBadge(cut, "PostgreSQL"));
+        Assert.Equal(expectedLabel, DetailFieldValueByKey(dialog, "rate-limit-persistence"));
+        Assert.Contains(expectedValueClass, DetailFieldClassByKey(dialog, "rate-limit-persistence"));
+        Assert.Equal(TestResources.Text("Dashboard.Health.Healthy"), CardBadge(cut, "PostgreSQL"));
     }
 
     [Fact]
@@ -1222,9 +1225,11 @@ public sealed class HealthDashboardUiTests
         provider.WaitForAssertion(() => Assert.Contains("PostgreSQL", provider.Markup));
         var dialog = provider.Find(".sf-health-details-dialog");
 
-        Assert.Equal("Not reported", DetailFieldValue(dialog, "Rate-limit persistence"));
-        Assert.Equal(string.Empty, DetailFieldClass(dialog, "Rate-limit persistence"));
-        Assert.Equal("Healthy", CardBadge(cut, "PostgreSQL"));
+        Assert.Equal(
+            TestResources.Text("Dashboard.Health.NotReported"),
+            DetailFieldValueByKey(dialog, "rate-limit-persistence"));
+        Assert.Equal(string.Empty, DetailFieldClassByKey(dialog, "rate-limit-persistence"));
+        Assert.Equal(TestResources.Text("Dashboard.Health.Healthy"), CardBadge(cut, "PostgreSQL"));
     }
 
     // ── Helpers ──────────────────────────────────────────────
@@ -1482,6 +1487,16 @@ public sealed class HealthDashboardUiTests
     private static IElement DetailFieldRow(IElement dialog, string label) =>
         dialog.QuerySelectorAll(".sf-health-detail-grid > div")
             .Single(row => row.QuerySelector("span")?.TextContent.Trim() == label);
+
+    private static string DetailFieldValueByKey(IElement dialog, string key) =>
+        DetailFieldRowByKey(dialog, key).QuerySelector("strong")?.TextContent.Trim() ?? string.Empty;
+
+    private static string DetailFieldClassByKey(IElement dialog, string key) =>
+        DetailFieldRowByKey(dialog, key).QuerySelector("strong")?.ClassName ?? string.Empty;
+
+    private static IElement DetailFieldRowByKey(IElement dialog, string key) =>
+        dialog.QuerySelector($"[data-detail-key='{key}']")
+        ?? throw new InvalidOperationException($"Missing detail field '{key}'.");
 
     private static Color WarningsChipColor(IRenderedComponent<HealthPage> cut) =>
         cut.FindComponents<MudChip<string>>()

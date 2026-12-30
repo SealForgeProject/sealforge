@@ -146,7 +146,7 @@ public class ApiClient
             throw new ArgumentOutOfRangeException(
                 nameof(requestsPerMinuteOverride),
                 requestsPerMinuteOverride,
-                $"The API traffic override must be between {RequestsPerMinuteOverrideMinimum} and {RequestsPerMinuteOverrideMaximum} requests per minute.");
+                $"The API rate limit override must be between {RequestsPerMinuteOverrideMinimum} and {RequestsPerMinuteOverrideMaximum} requests per minute.");
         }
 
         RequestsPerMinuteOverride = requestsPerMinuteOverride;

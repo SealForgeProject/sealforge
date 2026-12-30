@@ -8,6 +8,15 @@ checking job status, downloading signed artifacts, and administering the system.
 **Base URL**: `https://your-sealforge-host:your-sealforge-port/api/v1`
 **Swagger UI**: Available at `/swagger` when running in development mode.
 
+### Client compatibility
+
+The `/api/v1` contract is stable across Server 1.x releases. SealForge CLI 1.x
+supports Server 1.x over `/api/v1`; server minor and patch versions within 1.x
+remain compatible and do not need to match the CLI version exactly (for example,
+CLI 1.1.0 works with Server 1.1.3). New CLI features may require a newer 1.x
+server. A new major version starts a new compatibility line. See the
+[CLI compatibility guide](https://github.com/SealForgeProject/cli/blob/main/docs/compatibility.md).
+
 ## Authentication
 
 ### API Key (Bearer Token)
@@ -33,7 +42,7 @@ Admin endpoints use cookie-based authentication established through the Blazor
 Admin UI login flow. These endpoints require an active interactive session with
 MFA and the `Admin` role.
 
-### API traffic limits
+### API rate limits
 
 Each API client has a per-minute request limit evaluated over a 60-second
 sliding window. The system default is **100 requests/minute** and is configured
@@ -1061,7 +1070,7 @@ System backup and recovery are [host TUI operations](../operator/tui-installer.m
 | `413 Payload Too Large` | Artifact exceeds the configured maximum upload size (`SEALFORGE_MAX_UPLOAD_SIZE`, default 1024 MiB) |
 | `415 Unsupported Artifact Type` | File extension is not supported (.exe, .dll, .msi, .nupkg, and compound .vsto.zip only) |
 | `422 Unprocessable Entity` | Idempotency key reused with a different file, permission, or selection (`IDEMPOTENCY_KEY_REUSED`) |
-| `429 Too Many Requests` | API traffic limit exceeded (`API_RATE_LIMITED`); honor `Retry-After` |
+| `429 Too Many Requests` | API rate limit exceeded (`API_RATE_LIMITED`); honor `Retry-After` |
 | `500 Internal Server Error` | Unexpected server error |
 | `503 Service Unavailable` | Temporary service issue |
 | `507 Insufficient Storage` | Storage volume does not have enough capacity to process this artifact |
@@ -1214,7 +1223,7 @@ at submission for all subsequent polls. Status queries do not read artifact
 storage, do not start or extend retention, and do not expose `outputSha256`
 outside the eligible `ReadyForDownload` case. Optional submission idempotency
 is described in [Optional idempotency key](#optional-idempotency-key); status
-queries and replays both count toward the client's API traffic limit.
+queries and replays both count toward the client's API rate limit.
 
 ### Timeout
 

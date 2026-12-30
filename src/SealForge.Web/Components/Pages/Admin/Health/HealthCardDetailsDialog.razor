@@ -24,7 +24,8 @@
                     <DetailField Label="@item.Label"
                                  Value="@ValueOrNone(item.Value)"
                                  Code="@item.ValueIsCode"
-                                 ValueClass="@GetDetailValueClass(item.ValueColor)" />
+                                 ValueClass="@GetDetailValueClass(item.ValueColor)"
+                                 Key="@item.Key" />
                 }
             </div>
         }

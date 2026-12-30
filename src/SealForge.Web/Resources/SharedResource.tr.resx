@@ -30,6 +30,12 @@
   <data name="Layout.Account.Title" xml:space="preserve">
     <value>Hesap</value>
   </data>
+  <data name="Layout.Nav.Collapse" xml:space="preserve">
+    <value>Menüyü daralt</value>
+  </data>
+  <data name="Layout.Nav.Expand" xml:space="preserve">
+    <value>Menüyü genişlet</value>
+  </data>
   <data name="Layout.Footer.Tagline" xml:space="preserve">
     <value>Kodu imzalayın, anahtarlarınız sizde kalsın.</value>
   </data>
@@ -201,11 +207,23 @@
   <data name="Login.Validation.TotpRequired" xml:space="preserve">
     <value>TOTP kodu gerekli.</value>
   </data>
-  <data name="Nav.Administration" xml:space="preserve">
-    <value>Yönetim</value>
+  <data name="Nav.Group.AccessControl" xml:space="preserve">
+    <value>Erişim Kontrolü</value>
+  </data>
+  <data name="Nav.Group.Monitoring" xml:space="preserve">
+    <value>İzleme</value>
+  </data>
+  <data name="Nav.Group.SigningOperations" xml:space="preserve">
+    <value>İmzalama İşlemleri</value>
+  </data>
+  <data name="Nav.Group.SystemConfiguration" xml:space="preserve">
+    <value>Sistem</value>
   </data>
   <data name="Nav.ApiDocs" xml:space="preserve">
     <value>API Belgeleri</value>
+  </data>
+  <data name="Nav.CliDocs" xml:space="preserve">
+    <value>CLI Belgeleri</value>
   </data>
   <data name="Nav.Audit" xml:space="preserve">
     <value>Denetim</value>
@@ -234,8 +252,8 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Ayarlar</value>
   </data>
-  <data name="Nav.SigningPermissions" xml:space="preserve">
-    <value>İmzalama İzinleri</value>
+  <data name="Nav.Permissions" xml:space="preserve">
+    <value>İzinler</value>
   </data>
   <data name="Nav.Tokens" xml:space="preserve">
     <value>Tokenlar</value>
@@ -916,7 +934,7 @@
     <value>Hesabınıza kullanabileceğiniz bir imzalama izni verilmemiş. Bir yöneticiyle iletişime geçin.</value>
   </data>
   <data name="Jobs.NewJob.SigningPermission" xml:space="preserve">
-    <value>İmzalama İzni</value>
+    <value>İzin</value>
   </data>
   <data name="Jobs.NewJob.RequiresApproval" xml:space="preserve">
     <value>İmzalamanın başlayabilmesi için bir yöneticinin bu işleri onaylaması gerekir.</value>
@@ -1136,6 +1154,12 @@
   </data>
   <data name="ApiDocs.Reference" xml:space="preserve">
     <value>İşletimle ilgili tüm ayrıntılar için GitHub'daki {0} dosyasına bakın.</value>
+  </data>
+  <data name="ApiDocs.ReferenceLinkText" xml:space="preserve">
+    <value>API referansı</value>
+  </data>
+  <data name="ApiDocs.CliCrossLink" xml:space="preserve">
+    <value>Komut satırını mı tercih ediyorsunuz? {0} sayfasına bakın.</value>
   </data>
   <data name="ApiDocs.Flow" xml:space="preserve">
     <value>Entegrasyon akışı</value>
@@ -1422,14 +1446,8 @@
   <data name="Common.PagerInfo" xml:space="preserve">
     <value>{all_items} kayıttan {first_item}–{last_item} arası</value>
   </data>
-  <data name="AdminJobs.PageTitle" xml:space="preserve">
-    <value>İmzalama İşleri — SealForge</value>
-  </data>
-  <data name="AdminJobs.Title" xml:space="preserve">
-    <value>İmzalama İşleri</value>
-  </data>
   <data name="AdminJobs.Description" xml:space="preserve">
-    <value>Son imzalama işlerini inceleyin. Ayrıntılar ve denetim kayıtları için bir satıra tıklayın.</value>
+    <value>Son işleri inceleyin. Ayrıntılar ve denetim kayıtları için bir satıra tıklayın.</value>
   </data>
   <data name="AdminJobs.SearchPlaceholder" xml:space="preserve">
     <value>Harici iş kimliği veya dosya adı</value>
@@ -1438,16 +1456,13 @@
     <value>Silinenleri göster</value>
   </data>
   <data name="AdminJobs.LoadFailed" xml:space="preserve">
-    <value>İmzalama işleri yüklenemedi. Yeniden denemek için yenileyin.</value>
+    <value>İşler yüklenemedi. Yeniden denemek için yenileyin.</value>
   </data>
   <data name="AdminJobs.Empty.None" xml:space="preserve">
-    <value>İmzalama işi bulunamadı.</value>
-  </data>
-  <data name="AdminJobs.Empty.Filtered" xml:space="preserve">
-    <value>Seçilen filtrelerle eşleşen imzalama işi yok.</value>
+    <value>İş bulunamadı.</value>
   </data>
   <data name="AdminJobs.DialogTitle" xml:space="preserve">
-    <value>İmzalama işi {0}</value>
+    <value>İş {0}</value>
   </data>
   <data name="AdminJobs.DetailsLoadFailed" xml:space="preserve">
     <value>İş ayrıntıları yüklenemedi. Yeniden denemek için yenileyin.</value>
@@ -1468,10 +1483,7 @@
     <value>İş durumu doğrulanamadı. Tekrar denemeden önce yenileyin.</value>
   </data>
   <data name="AdminJobs.MfaAction" xml:space="preserve">
-    <value>bu imzalama işi eylemi</value>
-  </data>
-  <data name="AdminJobs.DetailsTitle" xml:space="preserve">
-    <value>İmzalama İşi Ayrıntıları</value>
+    <value>bu iş eylemi</value>
   </data>
   <data name="AdminJobs.Tab.Summary" xml:space="preserve">
     <value>Özet</value>
@@ -1489,7 +1501,7 @@
     <value>İş imzalanmayacak. Devam etmek için onaylayın.</value>
   </data>
   <data name="AdminJobs.Field.SigningPermissionId" xml:space="preserve">
-    <value>İmzalama izni kimliği</value>
+    <value>İzin kimliği</value>
   </data>
   <data name="AdminJobs.Field.CertificateThumbprint" xml:space="preserve">
     <value>Sertifika parmak izi</value>
@@ -1531,10 +1543,7 @@
     <value>Denetim Olayı Verisi</value>
   </data>
   <data name="AdminAudit.PageTitle" xml:space="preserve">
-    <value>Denetim Günlüğü — SealForge</value>
-  </data>
-  <data name="AdminAudit.Title" xml:space="preserve">
-    <value>Denetim Günlüğü</value>
+    <value>Denetim — SealForge</value>
   </data>
   <data name="AdminAudit.Description" xml:space="preserve">
     <value>Arındırılmış yönetici denetim olaylarını inceleyin ve dışa aktarın.</value>
@@ -1657,16 +1666,13 @@
     <value>Kilit açıldı {0}: {1}</value>
   </data>
   <data name="AdminSettings.PageTitle" xml:space="preserve">
-    <value>Çalışma Zamanı Ayarları — SealForge</value>
-  </data>
-  <data name="AdminSettings.Title" xml:space="preserve">
-    <value>Çalışma Zamanı Ayarları</value>
+    <value>Ayarlar — SealForge</value>
   </data>
   <data name="AdminSettings.Description" xml:space="preserve">
     <value>Değişiklikler Web veya Worker süreçleri yeniden başlatılmadan uygulanır.</value>
   </data>
   <data name="AdminSettings.CategoriesAria" xml:space="preserve">
-    <value>Çalışma zamanı ayarları kategorileri</value>
+    <value>Ayar kategorileri</value>
   </data>
   <data name="AdminSettings.Category.ArtifactRetention" xml:space="preserve">
     <value>Artefakt Saklama</value>
@@ -1675,10 +1681,10 @@
     <value>PKCS#11 Modülleri</value>
   </data>
   <data name="AdminSettings.Category.AuthenticationMfa" xml:space="preserve">
-    <value>Kimlik Doğrulama ve MFA</value>
+    <value>Oturum ve MFA</value>
   </data>
   <data name="AdminSettings.Category.Display" xml:space="preserve">
-    <value>Görünüm</value>
+    <value>Saat Dilimi</value>
   </data>
   <data name="AdminSettings.Category.NupkgInnerSigning" xml:space="preserve">
     <value>Limitler</value>
@@ -1783,13 +1789,13 @@
     <value>Kullanıcıya gösterilen zaman damgaları ve saat dilimi içermeyen zaman girişi bu uygulama saat dilimini kullanır. Saklanan zaman damgaları UTC olarak kalır.</value>
   </data>
   <data name="AdminSettings.Field.DisplayTimeZone" xml:space="preserve">
-    <value>Uygulama saat dilimi</value>
+    <value>Saat dilimi</value>
   </data>
   <data name="AdminSettings.Display.Helper" xml:space="preserve">
-    <value>Kullanılabilir bir IANA saat dilimi seçin.</value>
+    <value>Kullanılabilir bir IANA saat dilimi seçin veya aramak için yazın.</value>
   </data>
   <data name="AdminSettings.Nupkg.Description" xml:space="preserve">
-    <value>Sınırlar sıkıştırılmamış boyutları kullanır ve paket içindeki herhangi bir .exe veya .dll imzalanmadan önce denetlenir. Girdi ve toplam sınırları tüm paketi kapsar; dosya başına sınır yalnızca seçilen dosyaları kapsar. ZIP ayrıştırma, disk kullanımı ve token imzalama süresini sınırlarlar.</value>
+    <value>Sıkıştırılmamış boyut sınırları, paket içindeki .exe veya .dll dosyaları imzalanmadan önce denetlenir. Girdi ve toplam sınırları tüm paketi, dosya başına sınırı yalnızca seçilen dosyaları kapsar.</value>
   </data>
   <data name="AdminSettings.Field.NupkgInnerMaxEntries" xml:space="preserve">
     <value>NUPKG iç girdi sınırı (girdi)</value>
@@ -1843,25 +1849,25 @@
     <value>Önerilen: {0} · İzin verilen: {1}–{2} {3}</value>
   </data>
   <data name="AdminSettings.Message.Saved" xml:space="preserve">
-    <value>Çalışma zamanı ayarları kaydedildi ve yeniden başlatma olmadan uygulandı.</value>
+    <value>Ayarlar kaydedildi ve yeniden başlatma olmadan uygulandı.</value>
   </data>
   <data name="AdminSettings.Message.SaveFailed" xml:space="preserve">
-    <value>Çalışma zamanı ayarları kaydedilemedi: {0}</value>
+    <value>Ayarlar kaydedilemedi: {0}</value>
   </data>
   <data name="AdminSettings.Access.MfaSessionRequired" xml:space="preserve">
-    <value>Çalışma Zamanı Ayarlarına erişmek için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
+    <value>Ayarlara erişmek için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
   </data>
   <data name="AdminSettings.Access.MfaFreshAccess" xml:space="preserve">
-    <value>Çalışma Zamanı Ayarlarına erişmek için güncel MFA doğrulaması gerekli.</value>
+    <value>Ayarlara erişmek için güncel MFA doğrulaması gerekli.</value>
   </data>
   <data name="AdminSettings.Access.MfaSessionForAction" xml:space="preserve">
     <value>Bu eylem için MFA ile kimliği doğrulanmış bir yönetici oturumu gerekli.</value>
   </data>
   <data name="AdminSettings.MfaAction.Access" xml:space="preserve">
-    <value>çalışma zamanı ayarlarına erişme</value>
+    <value>ayarlara erişme</value>
   </data>
   <data name="AdminSettings.MfaAction.Update" xml:space="preserve">
-    <value>çalışma zamanı ayarlarını güncelleme</value>
+    <value>ayarları güncelleme</value>
   </data>
   <data name="Common.Actor" xml:space="preserve">
     <value>Aktör</value>
@@ -1980,9 +1986,6 @@
   <data name="AdminClients.Column.KeyPrefix" xml:space="preserve">
     <value>Anahtar öneki</value>
   </data>
-  <data name="AdminClients.Permissions" xml:space="preserve">
-    <value>İzinler</value>
-  </data>
   <data name="AdminClients.Expires" xml:space="preserve">
     <value>Süre sonu</value>
   </data>
@@ -2037,17 +2040,11 @@
   <data name="AdminClients.Tab.Info" xml:space="preserve">
     <value>İstemci Bilgileri</value>
   </data>
-  <data name="AdminClients.SigningPermissions" xml:space="preserve">
-    <value>İmzalama izinleri</value>
-  </data>
   <data name="AdminClients.ClientId" xml:space="preserve">
     <value>İstemci kimliği</value>
   </data>
   <data name="AdminClients.NoExpiry" xml:space="preserve">
     <value>Süre sonu yok</value>
-  </data>
-  <data name="AdminClients.NoScopesDetail" xml:space="preserve">
-    <value>Yetki kapsamı yok — anahtar hiçbir API uç noktasına erişemez.</value>
   </data>
   <data name="AdminClients.IpAllowlistAll" xml:space="preserve">
     <value>Tüm IP adreslerine izin verilir</value>
@@ -2059,13 +2056,13 @@
     <value>{0} sertifika izni</value>
   </data>
   <data name="AdminClients.PermissionsHeading" xml:space="preserve">
-    <value>Bu istemcinin imzalama izinleri</value>
+    <value>Bu istemcinin izinleri</value>
   </data>
   <data name="AdminClients.PermissionsHelper" xml:space="preserve">
     <value>Doğrudan bu istemciye verilir. Sorumlu sahip bunları devralmaz.</value>
   </data>
   <data name="AdminClients.PermissionsEmpty" xml:space="preserve">
-    <value>İmzalama izni yok. Açık bir sertifika izni verilene kadar bu istemci imzalama yapamaz.</value>
+    <value>İzin yok. Açık bir sertifika izni verilene kadar bu istemci imzalama yapamaz.</value>
   </data>
   <data name="AdminClients.RuntimeAccess" xml:space="preserve">
     <value>Çalışma zamanı erişimi</value>
@@ -2092,7 +2089,7 @@
     <value>Tehlikeli bölge</value>
   </data>
   <data name="AdminClients.DeleteWarning" xml:space="preserve">
-    <value>Silme işlemi anahtarı iptal eder, istemciyi devre dışı bırakır ve listeden kaldırır. Denetim, imzalama izni ve iş geçmişi korunur.</value>
+    <value>Silme işlemi anahtarı iptal eder, istemciyi devre dışı bırakır ve listeden kaldırır. Denetim, izin ve iş geçmişi korunur.</value>
   </data>
   <data name="AdminClients.DeleteTitle" xml:space="preserve">
     <value>İstemciyi Sil</value>
@@ -2221,10 +2218,10 @@
     <value>bu istemci anahtarını yenileme</value>
   </data>
   <data name="AdminPermissions.PageTitle" xml:space="preserve">
-    <value>İmzalama İzinleri — SealForge</value>
+    <value>İzinler — SealForge</value>
   </data>
   <data name="AdminPermissions.Description" xml:space="preserve">
-    <value>Bir kullanıcıya veya istemciye kayıtlı bir sertifikaya erişim izni verin. Birden çok asıl aynı sertifikayı kullanabilir.</value>
+    <value>Bir kullanıcıya veya istemciye kayıtlı bir sertifikaya erişim izni verin. Aynı sertifikayı birden çok asıl kullanabilir.</value>
   </data>
   <data name="AdminPermissions.Principal" xml:space="preserve">
     <value>Asıl</value>
@@ -2257,10 +2254,10 @@
     <value>Tüm sertifikalar</value>
   </data>
   <data name="AdminPermissions.Empty.None" xml:space="preserve">
-    <value>Yapılandırılmış imzalama izni yok. Vermek için "Oluştur"a tıklayın.</value>
+    <value>Yapılandırılmış izin yok. Vermek için "Oluştur"a tıklayın.</value>
   </data>
   <data name="AdminPermissions.Empty.Filtered" xml:space="preserve">
-    <value>Seçilen filtrelerle eşleşen imzalama izni yok.</value>
+    <value>Seçilen filtrelerle eşleşen izin yok.</value>
   </data>
   <data name="AdminPermissions.EditTitle" xml:space="preserve">
     <value>İzni Düzenle</value>
@@ -2269,7 +2266,7 @@
     <value>Yeni İzin</value>
   </data>
   <data name="AdminPermissions.CloseDialog" xml:space="preserve">
-    <value>İmzalama izni penceresini kapat</value>
+    <value>İzin penceresini kapat</value>
   </data>
   <data name="AdminPermissions.AssignmentId" xml:space="preserve">
     <value>Atama kimliği</value>
@@ -2305,7 +2302,7 @@
     <value>Uygun sertifikaya sahip etkin token yok. Bu izni yine de devre dışı bırakabilirsiniz.</value>
   </data>
   <data name="AdminPermissions.NoUsableToken" xml:space="preserve">
-    <value>Kullanılabilir token veya sertifika yok. İmzalama izni oluşturmadan önce bir token kaydedin veya etkinleştirin.</value>
+    <value>Kullanılabilir token veya sertifika yok. İzin oluşturmadan önce bir token kaydedin veya etkinleştirin.</value>
   </data>
   <data name="AdminPermissions.AddPermission" xml:space="preserve">
     <value>İzin Ekle</value>
@@ -2371,19 +2368,19 @@
     <value>İzin adı gerekli.</value>
   </data>
   <data name="AdminPermissions.MfaAction.Create" xml:space="preserve">
-    <value>bu imzalama iznini oluşturma</value>
+    <value>bu izni oluşturma</value>
   </data>
   <data name="AdminPermissions.MfaAction.Update" xml:space="preserve">
-    <value>bu imzalama iznini güncelleme</value>
+    <value>bu izni güncelleme</value>
   </data>
   <data name="AdminPermissions.MfaAction.Enable" xml:space="preserve">
-    <value>bu imzalama iznini etkinleştirme</value>
+    <value>bu izni etkinleştirme</value>
   </data>
   <data name="AdminPermissions.MfaAction.Disable" xml:space="preserve">
-    <value>bu imzalama iznini devre dışı bırakma</value>
+    <value>bu izni devre dışı bırakma</value>
   </data>
   <data name="AdminPermissions.MfaAction.Delete" xml:space="preserve">
-    <value>bu imzalama iznini silme</value>
+    <value>bu izni silme</value>
   </data>
   <data name="AdminLdap.PageTitle" xml:space="preserve">
     <value>Bölgeler — SealForge</value>
@@ -2755,7 +2752,7 @@
     <value>Doğrudan bu kullanıcıya verilir. Sahip olduğu istemcilerde bulunan izinler ayrıdır ve her istemcinin ayrıntılarında görünür.</value>
   </data>
   <data name="AdminUsers.DirectSigningPermissions" xml:space="preserve">
-    <value>Doğrudan imzalama izinleri</value>
+    <value>Doğrudan izinler</value>
   </data>
   <data name="AdminUsers.DirectoryLookupRequired" xml:space="preserve">
     <value>Bu kullanıcıyı oluşturmadan önce dizin hesabını arayın.</value>
@@ -2881,7 +2878,7 @@
     <value>Bu kullanıcı için MFA durumu kullanılamıyor.</value>
   </data>
   <data name="AdminUsers.NoDirectPermissions" xml:space="preserve">
-    <value>Doğrudan imzalama izni yok. Erişim yalnızca açık bir sertifika izniyle verilir.</value>
+    <value>Doğrudan izin yok. Erişim yalnızca açık bir sertifika izniyle verilir.</value>
   </data>
   <data name="AdminUsers.NoOwnedClients" xml:space="preserve">
     <value>Bu kullanıcı hiçbir istemciye sahip değil.</value>
@@ -3964,7 +3961,7 @@
     <value>Disk</value>
   </data>
   <data name="AdminHealth.ExplicitSigningPermission" xml:space="preserve">
-    <value>Açık imzalama izni</value>
+    <value>Açık izin</value>
   </data>
   <data name="AdminHealth.FileEmpty" xml:space="preserve">
     <value>Dosya boş</value>
@@ -4585,43 +4582,43 @@
     <value>{0} iç dosya</value>
   </data>
   <data name="AdminSettings.Limits.Description" xml:space="preserve">
-    <value>API trafiği ve NuGet paket içi imzalama güvenlik sınırları. Değişiklikler yeni isteklere ve işlere uygulanır.</value>
+    <value>API istek sınırları ve NuGet paket içi imzalama güvenlik sınırları. Değişiklikler yeni isteklere ve işlere uygulanır.</value>
   </data>
   <data name="AdminSettings.Limits.ApiTrafficTitle" xml:space="preserve">
-    <value>API trafiği</value>
+    <value>API istek sınırları</value>
   </data>
   <data name="AdminSettings.Limits.ApiTrafficDescription" xml:space="preserve">
-    <value>API istemcisi başına 60 saniyelik kayan pencerede en fazla istek sayısı. İstemciler Yönetici → İstemciler bölümünde özel değer tanımlayabilir. Sıfır sınırsız değildir.</value>
+    <value>API istemcisi başına 60 saniyelik kayan pencerede en fazla istek sayısı. İstemci başına özel değerler Yönetici → İstemciler bölümünde tanımlanır. Sıfır sınırsız değildir.</value>
   </data>
   <data name="AdminSettings.Limits.NuGetInnerTitle" xml:space="preserve">
     <value>NuGet paket içi imzalama</value>
   </data>
   <data name="AdminSettings.Field.ApiRateLimitRequestsPerMinute" xml:space="preserve">
-    <value>API trafik sınırı (istek/dakika)</value>
+    <value>API istek sınırı (istek/dakika)</value>
   </data>
   <data name="AdminSettings.ResetApiRateLimitRequestsPerMinute" xml:space="preserve">
-    <value>API trafik sınırını önerilene sıfırla</value>
+    <value>API istek sınırını önerilene sıfırla</value>
   </data>
   <data name="AdminSettings.Unit.RequestsPerMinute" xml:space="preserve">
     <value>istek/dakika</value>
   </data>
   <data name="AdminSettings.Message.StaleReloaded" xml:space="preserve">
-    <value>Çalışma zamanı ayarları başka bir yönetici tarafından değiştirildi. Güncel değerler yüklendi; gözden geçirip tekrar kaydedin.</value>
+    <value>Ayarlar başka bir yönetici tarafından değiştirildi. Güncel değerler yüklendi; gözden geçirip tekrar kaydedin.</value>
   </data>
   <data name="AdminSettings.Message.SaveFailedUnknown" xml:space="preserve">
     <value>Hiçbir değişiklik kaydedilmedi.</value>
   </data>
   <data name="AdminClients.ApiRateLimitOverride" xml:space="preserve">
-    <value>API trafik özel değeri (istek/dakika, isteğe bağlı)</value>
+    <value>API istek sınırı özel değeri (istek/dakika, isteğe bağlı)</value>
   </data>
   <data name="AdminClients.ApiRateLimitOverridePlaceholder" xml:space="preserve">
     <value>Boş bırakılırsa sistem ayarını izler</value>
   </data>
   <data name="AdminClients.ApiRateLimitCreateHelper" xml:space="preserve">
-    <value>Boş bırakılırsa geçerli sistem sınırı olan dakikada {0} isteği izler. Dolu değer, sistem sınırıyla aynı olsa dahi sabit kalır.</value>
+    <value>Boş bırakılırsa geçerli sistem istek sınırı olan dakikada {0} isteği izler. Dolu değer, sistem istek sınırıyla aynı olsa dahi sabit kalır.</value>
   </data>
   <data name="AdminClients.ApiRateLimitEffectiveLabel" xml:space="preserve">
-    <value>API trafik sınırı</value>
+    <value>API istek sınırı</value>
   </data>
   <data name="AdminClients.ApiRateLimitEffectiveOverride" xml:space="preserve">
     <value>Özel değer: dakikada {0} istek (sistem varsayılanı: {1})</value>
@@ -4630,7 +4627,7 @@
     <value>Sistemden devralındı: dakikada {0} istek</value>
   </data>
   <data name="AdminClients.ApiRateLimitInvalid" xml:space="preserve">
-    <value>API trafik özel değeri 1 ile 10.000 arasında bir tam sayı olmalıdır.</value>
+    <value>API istek sınırı özel değeri 1 ile 10.000 arasında bir tam sayı olmalıdır.</value>
   </data>
   <data name="AdminClients.ResetRateLimitOverride" xml:space="preserve">
     <value>Sistem varsayılanına dön</value>
@@ -4706,13 +4703,13 @@
     <value>Parola sıfırlama kodu oluşturma geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.</value>
   </data>
   <data name="PasswordReset.Service.GenerationRateLimited" xml:space="preserve">
-    <value>Parola sıfırlama kodu oluşturma hız sınırına ulaşıldı.</value>
+    <value>Parola sıfırlama kodu oluşturma istek sınırına ulaşıldı.</value>
   </data>
   <data name="PasswordReset.Service.EnabledAdminRequired" xml:space="preserve">
     <value>Etkin bir yönetici gerekli.</value>
   </data>
   <data name="PasswordReset.Service.ConsumeRateLimited" xml:space="preserve">
-    <value>Parola sıfırlama kodu kullanım hız sınırına ulaşıldı.</value>
+    <value>Parola sıfırlama kodu kullanımı istek sınırına ulaşıldı.</value>
   </data>
   <data name="PasswordReset.Service.ConsumeFailed" xml:space="preserve">
     <value>Parola sıfırlama kodu kullanımı başarısız oldu.</value>
@@ -4791,9 +4788,6 @@
   </data>
   <data name="Login.Service.ReenrollmentRequired" xml:space="preserve">
     <value>Kurtarma kodu kullanımından sonra MFA yeniden kaydı gerekli</value>
-  </data>
-  <data name="Login.Service.PasskeyUnsupported" xml:space="preserve">
-    <value>Geçiş anahtarı/FIDO2 oturum açma V1.0.0'da desteklenmiyor</value>
   </data>
   <data name="Profile.Service.SessionInvalid" xml:space="preserve">
     <value>Geçerli kullanıcı oturumu geçersiz.</value>
@@ -5261,10 +5255,10 @@
     <value>Sağlanan PIN ile sertifika anahtarı doğrulaması: zaman aşımı.</value>
   </data>
   <data name="AdminPermissions.Service.PermissionNotFound" xml:space="preserve">
-    <value>İmzalama izni bulunamadı.</value>
+    <value>İzin bulunamadı.</value>
   </data>
   <data name="AdminPermissions.Service.PermissionRemovedConcurrently" xml:space="preserve">
-    <value>İmzalama izni başka bir işlem tarafından kaldırıldı. Yenileyip tekrar deneyin.</value>
+    <value>İzin başka bir işlem tarafından kaldırıldı. Yenileyip tekrar deneyin.</value>
   </data>
   <data name="AdminPermissions.Service.DeleteFailed" xml:space="preserve">
     <value>İzin silinemedi. Yenileyip tekrar deneyin.</value>
@@ -5435,10 +5429,256 @@
     <value>Çok fazla istek</value>
   </data>
   <data name="ApiDocs.TooManyCause" xml:space="preserve">
-    <value>API trafik sınırı aşıldı; Retry-After değerine uyun.</value>
+    <value>API istek sınırı aşıldı; Retry-After değerine uyun.</value>
+  </data>
+  <data name="CliDocs.PageTitle" xml:space="preserve">
+    <value>CLI Belgeleri — SealForge</value>
+  </data>
+  <data name="CliDocs.Kicker" xml:space="preserve">
+    <value>Geliştirici CLI’si</value>
+  </data>
+  <data name="CliDocs.Title" xml:space="preserve">
+    <value>Dosyaları komut satırından imzalayın</value>
+  </data>
+  <data name="CliDocs.Intro" xml:space="preserve">
+    <value>SealForge CLI'yı bir kez yapılandırın; ardından dosyaları imzalayın, doğrulamayı bekleyin ve her doğrulanmış çıktıyı yerinde veya ayrı bir yolda atomik olarak yazın.</value>
+  </data>
+  <data name="CliDocs.Platforms" xml:space="preserve">
+    <value>Windows · Linux · macOS</value>
+  </data>
+  <data name="CliDocs.StepSetup" xml:space="preserve">
+    <value>Kur ve yapılandır</value>
+  </data>
+  <data name="CliDocs.StepSetupHint" xml:space="preserve">
+    <value>CLI'yı kurun ve imzalamayı ayarlayın</value>
+  </data>
+  <data name="CliDocs.Navigation" xml:space="preserve">
+    <value>CLI belgeleri gezinme menüsü</value>
+  </data>
+  <data name="CliDocs.ApiCrossLink" xml:space="preserve">
+    <value>CLI'ın arkasındaki REST uç noktaları için {0} sayfasına bakın.</value>
+  </data>
+  <data name="CliDocs.FlowTitle" xml:space="preserve">
+    <value>Komut satırı akışı</value>
+  </data>
+  <data name="CliDocs.FlowIntro" xml:space="preserve">
+    <value>Her çalıştırma tek bir dosyayı işler. CLI, aynı REST API'yi kullanır ve hedefe yazmadan önce her indirmeyi doğrular.</value>
+  </data>
+  <data name="CliDocs.CompatibilityTitle" xml:space="preserve">
+    <value>Uyumluluk</value>
+  </data>
+  <data name="CliDocs.CompatibilityBody" xml:space="preserve">
+    <value>SealForge CLI 1.x, SealForge Server 1.x sürümlerini /api/v1 üzerinden destekler; patch ve minor sürümlerin eşleşmesi gerekmez (örneğin CLI 1.1.0, Server 1.1.3 ile çalışır). Yeni CLI özellikleri daha yeni bir 1.x sunucu gerektirebilir. Yeni bir major sürüm yeni bir uyumluluk hattı başlatır.</value>
+  </data>
+  <data name="CliDocs.StepSignHint" xml:space="preserve">
+    <value>Tek dosya yükleyin ve işi takip edin</value>
+  </data>
+  <data name="CliDocs.StepVerify" xml:space="preserve">
+    <value>Çıktıyı doğrula</value>
+  </data>
+  <data name="CliDocs.StepVerifyHint" xml:space="preserve">
+    <value>outputSha256 değerini denetleyin ve hedefe yazın</value>
+  </data>
+  <data name="CliDocs.InstallTitle" xml:space="preserve">
+    <value>CLI'yı kurun</value>
+  </data>
+  <data name="CliDocs.InstallIntro" xml:space="preserve">
+    <value>NuGet aracını veya tek dosyalık ikiliyi seçin. İkisi de aynı komutları, seçenekleri ve çıkış kodlarını sunar.</value>
+  </data>
+  <data name="CliDocs.NuGetToolTitle" xml:space="preserve">
+    <value>NuGet .NET aracı</value>
+  </data>
+  <data name="CliDocs.NuGetToolDesc" xml:space="preserve">
+    <value>.NET 10 SDK veya çalışma zamanı gerektirir. Genel olarak veya depo başına kurun.</value>
+  </data>
+  <data name="CliDocs.StandaloneTitle" xml:space="preserve">
+    <value>Tek dosyalık ikili</value>
+  </data>
+  <data name="CliDocs.StandaloneDesc" xml:space="preserve">
+    <value>Kendi kendine yeten tek dosyalık sürüm; .NET çalışma zamanı gerekmez.</value>
+  </data>
+  <data name="CliDocs.DownloadBuilds" xml:space="preserve">
+    <value>Tek dosyalık sürümleri indirin</value>
+  </data>
+  <data name="CliDocs.ConfigTitle" xml:space="preserve">
+    <value>CLI yapılandırması</value>
+  </data>
+  <data name="CliDocs.ConfigIntro" xml:space="preserve">
+    <value>Windows profilini veya SEALFORGE_* ortam değişkenlerini kullanın. İki kaynak arasında otomatik geri dönüş yoktur.</value>
+  </data>
+  <data name="CliDocs.KeyRule" xml:space="preserve">
+    <value>API anahtarı komut satırı bağımsız değişkeni olarak kabul edilmez. Windows Credential Manager'da veya SEALFORGE_API_KEY_FILE ile belirtilen dosyada saklayın.</value>
+  </data>
+  <data name="CliDocs.WindowsProfileTitle" xml:space="preserve">
+    <value>Windows profili</value>
+  </data>
+  <data name="CliDocs.WindowsProfileDesc" xml:space="preserve">
+    <value>configure komutunu bir kez çalıştırın. Normalleştirilmiş HTTPS sunucu adresini ve seçilen imzalama iznini kullanıcı profilinde saklar, API anahtarını Windows Credential Manager'da tutar.</value>
+  </data>
+  <data name="CliDocs.WindowsOnlyNote" xml:space="preserve">
+    <value>configure, Windows güvenli kimlik bilgisi deposu gerektirir. Linux ve macOS'ta ortam değişkenlerini kullanın.</value>
+  </data>
+  <data name="CliDocs.EnvTitle" xml:space="preserve">
+    <value>Ortam değişkenleri</value>
+  </data>
+  <data name="CliDocs.EnvDesc" xml:space="preserve">
+    <value>SEALFORGE_* adlarından herhangi biri tanımlıysa üçü birlikte gereklidir.</value>
+  </data>
+  <data name="CliDocs.VariableColumn" xml:space="preserve">
+    <value>Değişken</value>
+  </data>
+  <data name="CliDocs.ValueColumn" xml:space="preserve">
+    <value>Değer</value>
+  </data>
+  <data name="CliDocs.EnvUrlDesc" xml:space="preserve">
+    <value>HTTPS sunucu kökü.</value>
+  </data>
+  <data name="CliDocs.EnvAssignmentDesc" xml:space="preserve">
+    <value>Atanmış imzalama izni UUID'si.</value>
+  </data>
+  <data name="CliDocs.EnvKeyFileDesc" xml:space="preserve">
+    <value>Yalnızca Bearer API anahtarını içeren dosya.</value>
+  </data>
+  <data name="CliDocs.ClientRequirement" xml:space="preserve">
+    <value>İstemcinin {0}, {1} ve {2} kapsamlarına ve açık bir imzalama iznine ({3}) sahip olması gerekir.</value>
+  </data>
+  <data name="CliDocs.SharedOptionsNote" xml:space="preserve">
+    <value>Tüm örnekler aynı {0} komutunu kullanır. {1} veya {2} seçeneklerinden tam birini kullanın; {3} ve {4} NuGet iç imzalama ve VSTO paketlerinde de geçerlidir.</value>
+  </data>
+  <data name="CliDocs.SignIntro" xml:space="preserve">
+    <value>Tek bir dosyayı imzalayın ve doğrulanmış çıktıyı hedefe yazın. CLI seçilen izni doğrular, dosyayı yükler, işi sorgular, outputSha256 değerini denetler ve --in-place ile giriş dosyasını atomik olarak değiştirir veya --output ile ayrı bir dosyaya yazar.</value>
+  </data>
+  <data name="CliDocs.Command" xml:space="preserve">
+    <value>Komut</value>
+  </data>
+  <data name="CliDocs.Option" xml:space="preserve">
+    <value>Seçenek</value>
+  </data>
+  <data name="CliDocs.OneOf" xml:space="preserve">
+    <value>Biri</value>
+  </data>
+  <data name="CliDocs.OptionInPlace" xml:space="preserve">
+    <value>Giriş dosyasını doğrulanmış imzalı çıktıyla değiştirir. --in-place veya --output seçeneklerinden tam birini kullanın.</value>
+  </data>
+  <data name="CliDocs.OptionSignOutput" xml:space="preserve">
+    <value>Doğrulanmış imzalı çıktıyı ayrı bir dosyaya yazar ve giriş dosyasını değiştirmez. Var olan çıktı dosyası yalnızca doğrulamadan sonra değiştirilir.</value>
+  </data>
+  <data name="CliDocs.OptionTimeout" xml:space="preserve">
+    <value>İzin sorgusundan hedefe yazmaya kadar toplam süre sınırı, örneğin 00:15:00. Varsayılan 00:15:00.</value>
+  </data>
+  <data name="CliDocs.OptionCorrelation" xml:space="preserve">
+    <value>CI/CD takibi için isteğe bağlı clientCorrelationId, en fazla 255 karakter. Kabul satırında, final başarı satırında ve hata özetinde gösterilir; durum satırlarında yalnızca iş kimliği bulunur.</value>
+  </data>
+  <data name="CliDocs.ConsoleOutput" xml:space="preserve">
+    <value>Konsol çıktısı</value>
+  </data>
+  <data name="CliDocs.VerificationNote" xml:space="preserve">
+    <value>CLI, güncel ReadyForDownload durumundan geçerli bir outputSha256 ister ve hedefe yazmadan önce indirilen baytları doğrular.</value>
+  </data>
+  <data name="CliDocs.RetryNote" xml:space="preserve">
+    <value>CLI, yoklamayı ve istek sınırı beklemelerini otomatik yönetir; sunucu destekliyorsa tekrarları idempotent biçimde yapar. Belirsiz bir gönderim asla yeniden gönderilmez.</value>
+  </data>
+  <data name="CliDocs.SupportedTypes" xml:space="preserve">
+    <value>Desteklenen girişler: .exe, .dll, .msi, .nupkg ve .vsto.zip.</value>
+  </data>
+  <data name="CliDocs.NupkgIntro" xml:space="preserve">
+    <value>Paketi tek başına imzalayın veya aynı sign komutuna iç .exe/.dll dosyalarını ekleyin. Hedef seçimi ile --timeout ve --correlation-id gibi standart seçenekler yine geçerlidir; --inner-extensions ile --inner-entry birlikte kullanılamaz.</value>
+  </data>
+  <data name="CliDocs.OptionInnerExtensions" xml:space="preserve">
+    <value>İç imzalama için virgülle ayrılmış .exe/.dll listesi; eşleşen ve zaten imzalı dosyalar değiştirilmez. --inner-entry ile birlikte kullanılamaz.</value>
+  </data>
+  <data name="CliDocs.OptionInnerEntry" xml:space="preserve">
+    <value>Tam, büyük/küçük harfe duyarlı ZIP girdi yolu; dosya başına seçeneği tekrarlayın. Seçilen girdilerden biri zaten imzalıysa komut başarısız olur. --inner-extensions ile birlikte kullanılamaz.</value>
+  </data>
+  <data name="CliDocs.NupkgModeNote" xml:space="preserve">
+    <value>Uzantı modu zaten imzalı dosyaları korur. Tam yol modu, seçilen girdi imzalıysa başarısız olur.</value>
+  </data>
+  <data name="CliDocs.NupkgLimitNote" xml:space="preserve">
+    <value>CLI, yerel olarak en fazla 256 tam --inner-entry yolu kabul eder; sunucu tarafı sınırları bir seçimi reddedebilir.</value>
+  </data>
+  <data name="CliDocs.VstoTitle" xml:space="preserve">
+    <value>VSTO / ClickOnce paketi</value>
+  </data>
+  <data name="CliDocs.VstoIntro" xml:space="preserve">
+    <value>Dağıtım bildirimi, uygulama bildirimi ve yük dosyalarını içeren tek bir .vsto.zip paketini imzalayın. Sunucu iki bildirimi de imzalar ve doğrular; CLI paketi değiştirmeden yükler, outputSha256 değerini doğrular ve hedefe yazar. Hedef seçimi ile --timeout ve --correlation-id burada da geçerlidir.</value>
+  </data>
+  <data name="CliDocs.VstoRequirement" xml:space="preserve">
+    <value>Seçilen izin RSA sertifikası kullanmalıdır. RSA olmayan izin, iş oluşturulmadan önce HTTP 400 ile reddedilir.</value>
+  </data>
+  <data name="CliDocs.VstoBundleStep" xml:space="preserve">
+    <value>Önce yük ikililerini imzalayın, ardından eğik çizgili ZIP girdileriyle tek düzeni paketleyin ve paketi imzalayın.</value>
+  </data>
+  <data name="CliDocs.MsBuildTitle" xml:space="preserve">
+    <value>MSBuild entegrasyonu</value>
+  </data>
+  <data name="CliDocs.MsBuildIntro" xml:space="preserve">
+    <value>Depo kökünde {0} komutunu çalıştırarak {1} dosyasını oluşturun, ardından paketleme hedefine sahip projede içe aktarın.</value>
+  </data>
+  <data name="CliDocs.MsBuildImportStep" xml:space="preserve">
+    <value>Import ve özellikleri paketleme hedefine sahip projeye (veya Directory.Build.targets dosyasına) ekleyin. {0} imzalamayı açar; {1} paketleme hedefini belirtir ({2} yerine kendi hedefinizi yazın); import yolunu içe aktaran dosyaya göre ayarlayın.</value>
+  </data>
+  <data name="CliDocs.MsBuildTargetStep" xml:space="preserve">
+    <value>Ardından paketlemenin imzalamaya ve doğrulama korumasına bağlı olması için bu paketleme hedefinin {1} değerine {0} ekleyin.</value>
+  </data>
+  <data name="CliDocs.OptionOutput" xml:space="preserve">
+    <value>Hedef dosya yolu. Varsayılan: build/SealForge.targets.</value>
+  </data>
+  <data name="CliDocs.OptionEol" xml:space="preserve">
+    <value>Yeni içerik için satır sonları: lf veya crlf. Varsayılan: lf.</value>
+  </data>
+  <data name="CliDocs.OptionEncoding" xml:space="preserve">
+    <value>Dosya kodlaması: utf8 veya utf8-bom. Varsayılan: utf8.</value>
+  </data>
+  <data name="CliDocs.OptionCheck" xml:space="preserve">
+    <value>Dosyayı yazmadan durumu bildirir: 0 güncel, 2 eksik veya eski, 6 değiştirilmiş, yabancı veya daha yeni.</value>
+  </data>
+  <data name="CliDocs.OptionDryRun" xml:space="preserve">
+    <value>Dosyaları yazmadan neyin değişeceğini gösterir.</value>
+  </data>
+  <data name="CliDocs.OptionForce" xml:space="preserve">
+    <value>Değiştirilmiş, yabancı veya daha yeni dosyayı değiştirir ve .bak kopyası bırakır.</value>
+  </data>
+  <data name="CliDocs.ProjectWiring" xml:space="preserve">
+    <value>Proje bağlantısı</value>
+  </data>
+  <data name="CliDocs.MsBuildNote" xml:space="preserve">
+    <value>CLI yükseltmesinden sonra oluşturulan dosyayı yenilemek için init komutunu yeniden çalıştırın; elle düzenlenmiş dosyaların üzerine --force olmadan asla yazılmaz. Yerel araç yerine tek dosyalık ikiliyi kullanmak için SealForgeBinary değerini ayarlayın.</value>
+  </data>
+  <data name="CliDocs.ExitCodesTitle" xml:space="preserve">
+    <value>Çıkış kodları</value>
+  </data>
+  <data name="CliDocs.ExitCodesIntro" xml:space="preserve">
+    <value>Derleme hattının devam edip edemeyeceğine çıkış koduna göre karar verin. Yalnızca 0 çıkış kodu doğrulanmış yazmayı onaylar.</value>
+  </data>
+  <data name="CliDocs.CodeColumn" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="CliDocs.Exit0" xml:space="preserve">
+    <value>Doğrulanmış imzalı çıktı seçilen hedefe yazıldı.</value>
+  </data>
+  <data name="CliDocs.Exit2" xml:space="preserve">
+    <value>Kullanım veya yapılandırma hatası.</value>
+  </data>
+  <data name="CliDocs.Exit3" xml:space="preserve">
+    <value>Kimlik doğrulama veya izin hatası.</value>
+  </data>
+  <data name="CliDocs.Exit4" xml:space="preserve">
+    <value>API, aktarım veya belirsiz gönderim hatası.</value>
+  </data>
+  <data name="CliDocs.Exit5" xml:space="preserve">
+    <value>İş başarısız, reddedilmiş, iptal edilmiş veya süresi dolmuş.</value>
+  </data>
+  <data name="CliDocs.Exit6" xml:space="preserve">
+    <value>Bütünlük veya yerel dosya hatası; onay çıktısı yazılamadığında başarılı yazmadan sonra da oluşabilir.</value>
+  </data>
+  <data name="CliDocs.Exit7" xml:space="preserve">
+    <value>Süre aşımı.</value>
+  </data>
+  <data name="CliDocs.Exit130" xml:space="preserve">
+    <value>Kullanıcı iptali.</value>
   </data>
   <data name="Login.Heading" xml:space="preserve">
-    <value>SealForge'a giriş yapın</value>
+    <value>SealForge'da Oturum Açın</value>
   </data>
   <data name="Common.ShowPassword" xml:space="preserve">
     <value>Parolayı göster</value>

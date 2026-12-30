@@ -12,7 +12,7 @@ curl --cacert /path/to/https-ca.pem https://sealforge.example.com/health
 
 Healthy status does not grant a signing permission or prove physical-token E2E success. There is no global signing certificate. Do not put a PIN/API key in command arguments, logs, or support output. The [API contract](../developer/api.md) is authoritative.
 
-## API traffic, idempotency, and output verification
+## API rate limits, idempotency, and output verification
 
 - API clients share a per-client 60-second sliding-window request limit
   (default 100/minute; configured in **Admin → Settings → Limits**, overridable
