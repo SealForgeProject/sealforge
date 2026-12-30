@@ -21,13 +21,17 @@
                 <span><code>@(BaseUrl)</code></span>
             </div>
         </div>
-        <div class="sf-api-hero-icon" aria-hidden="true">
-            <img class="sf-api-hero-mark sf-api-hero-mark__light"
-                 src="@Assets["brand/symbol-on-dark.svg"]"
-                 alt="" aria-hidden="true" width="1024" height="1024" />
-            <img class="sf-api-hero-mark sf-api-hero-mark__dark"
-                 src="@Assets["brand/symbol-on-light.svg"]"
-                 alt="" aria-hidden="true" width="1024" height="1024" />
+        <div class="sf-api-hero-art sf-api-hero-art--api" aria-hidden="true">
+            <span class="sf-api-hero-chip sf-api-hero-chip--one">POST /jobs</span>
+            <span class="sf-api-hero-chip sf-api-hero-chip--two">201 Created</span>
+            <div class="sf-api-hero-icon">
+                <img class="sf-api-hero-mark sf-api-hero-mark__light"
+                     src="@Assets["brand/symbol-on-dark.svg"]"
+                     alt="" aria-hidden="true" width="1024" height="1024" />
+                <img class="sf-api-hero-mark sf-api-hero-mark__dark"
+                     src="@Assets["brand/symbol-on-light.svg"]"
+                     alt="" aria-hidden="true" width="1024" height="1024" />
+            </div>
         </div>
     </section>
 
@@ -47,7 +51,10 @@
             </nav>
             <MudDivider Class="my-4" />
             <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                @((MarkupString)Localizer["ApiDocs.Reference", "<a class=\"sf-api-ref-link\" href=\"https://github.com/SealForgeProject/sealforge/blob/main/docs/developer/api.md\" target=\"_blank\" rel=\"noopener noreferrer\">docs/developer/api.md</a>"].Value)
+                @ApiReferenceLink()
+            </MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2">
+                @CliDocsCrossLink()
             </MudText>
         </aside>
 
@@ -646,6 +653,14 @@
 </div>
 
 @code {
+    private MarkupString ApiReferenceLink() =>
+        (MarkupString)Localizer["ApiDocs.Reference",
+            $"<a class=\"sf-api-ref-link\" href=\"https://github.com/SealForgeProject/sealforge/blob/main/docs/developer/api.md\" target=\"_blank\" rel=\"noopener noreferrer\">{Localizer["ApiDocs.ReferenceLinkText"]}</a>"].Value;
+
+    private MarkupString CliDocsCrossLink() =>
+        (MarkupString)Localizer["ApiDocs.CliCrossLink",
+            $"<a class=\"sf-api-ref-link\" href=\"/cli-docs\">{Localizer["Nav.CliDocs"]}</a>"].Value;
+
     // The document base is "/", so a bare "#section" would navigate to the
     // homepage instead of scrolling this page.
     private string SectionHref(string id) => $"{Navigation.Uri.Split('#')[0]}#{id}";

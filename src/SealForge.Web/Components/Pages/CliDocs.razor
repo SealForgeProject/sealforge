@@ -1,0 +1,480 @@
+@page "/cli-docs"
+@using Microsoft.Extensions.Localization
+@using Microsoft.AspNetCore.Authorization
+@using SealForge.Web.Auth
+@attribute [Authorize(Policy = AuthConstants.InteractiveUserPolicy)]
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Localizer
+
+<PageTitle>@Localizer["CliDocs.PageTitle"]</PageTitle>
+
+<div class="sf-api-docs">
+    <section class="sf-api-hero" aria-labelledby="cli-docs-title">
+        <div>
+            <MudText Typo="Typo.overline" Class="sf-api-kicker">@Localizer["CliDocs.Kicker"]</MudText>
+            <MudText Typo="Typo.h4" Class="sf-api-hero-title" id="cli-docs-title">@Localizer["CliDocs.Title"]</MudText>
+            <MudText Typo="Typo.body1" Class="sf-api-hero-copy">
+                @Localizer["CliDocs.Intro"]
+            </MudText>
+            <div class="sf-api-hero-meta">
+                <span class="sf-api-version">CLI</span>
+                <span>@Localizer["CliDocs.Platforms"]</span>
+            </div>
+        </div>
+        <div class="sf-api-hero-art sf-api-hero-art--cli" aria-hidden="true">
+            <span class="sf-api-hero-chip sf-api-hero-chip--one">$ sealforge sign</span>
+            <span class="sf-api-hero-chip sf-api-hero-chip--two">exit 0</span>
+            <div class="sf-api-hero-icon">
+                <img class="sf-api-hero-mark sf-api-hero-mark__light"
+                     src="@Assets["brand/symbol-on-dark.svg"]"
+                     alt="" aria-hidden="true" width="1024" height="1024" />
+                <img class="sf-api-hero-mark sf-api-hero-mark__dark"
+                     src="@Assets["brand/symbol-on-light.svg"]"
+                     alt="" aria-hidden="true" width="1024" height="1024" />
+            </div>
+        </div>
+    </section>
+
+    <div class="sf-api-layout">
+        <aside class="sf-api-toc" aria-label="@Localizer["CliDocs.Navigation"]">
+            <MudText Typo="Typo.overline" Class="sf-api-toc-title">@Localizer["ApiDocs.Contents"]</MudText>
+            <nav>
+                <a href="@SectionHref("overview")">@Localizer["ApiDocs.Overview"]</a>
+                <a href="@SectionHref("compatibility")">@Localizer["CliDocs.CompatibilityTitle"]</a>
+                <a href="@SectionHref("install")">@Localizer["CliDocs.InstallTitle"]</a>
+                <a href="@SectionHref("configuration")">@Localizer["CliDocs.ConfigTitle"]</a>
+                <a href="@SectionHref("sign-artifact")">@Localizer["ApiDocs.StandardTitle"]</a>
+                <a href="@SectionHref("nupkg-inner-files")">@Localizer["ApiDocs.NupkgShort"]</a>
+                <a href="@SectionHref("vsto-clickonce")">@Localizer["CliDocs.VstoTitle"]</a>
+                <a href="@SectionHref("msbuild")">@Localizer["CliDocs.MsBuildTitle"]</a>
+                <a href="@SectionHref("exit-codes")">@Localizer["CliDocs.ExitCodesTitle"]</a>
+            </nav>
+            <MudDivider Class="my-4" />
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                @((MarkupString)Localizer["ApiDocs.Reference", "<a class=\"sf-api-ref-link\" href=\"https://github.com/SealForgeProject/cli/blob/main/README.md\" target=\"_blank\" rel=\"noopener noreferrer\">SealForge CLI README</a>"].Value)
+            </MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2">
+                @ApiDocsCrossLink()
+            </MudText>
+        </aside>
+
+        <main class="sf-api-main">
+            <section id="overview" class="sf-api-section">
+                <div class="sf-api-section-heading">
+                    <div>
+                        <MudText Typo="Typo.h5">@Localizer["CliDocs.FlowTitle"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["CliDocs.FlowIntro"]</MudText>
+                    </div>
+                    <span class="sf-api-section-label">CLI · .NET 10</span>
+                </div>
+                <div class="sf-api-flow">
+                    <div class="sf-api-flow-step">
+                        <span class="sf-api-flow-number">1</span>
+                        <div>
+                            <MudText Typo="Typo.subtitle2">@Localizer["CliDocs.StepSetup"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["CliDocs.StepSetupHint"]</MudText>
+                        </div>
+                        <span class="sf-api-flow-arrow" aria-hidden="true">→</span>
+                    </div>
+                    <div class="sf-api-flow-step">
+                        <span class="sf-api-flow-number">2</span>
+                        <div>
+                            <MudText Typo="Typo.subtitle2">@Localizer["ApiDocs.StandardTitle"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["CliDocs.StepSignHint"]</MudText>
+                        </div>
+                        <span class="sf-api-flow-arrow" aria-hidden="true">→</span>
+                    </div>
+                    <div class="sf-api-flow-step">
+                        <span class="sf-api-flow-number">3</span>
+                        <div>
+                            <MudText Typo="Typo.subtitle2">@Localizer["CliDocs.StepVerify"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer["CliDocs.StepVerifyHint"]</MudText>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="compatibility" class="sf-api-section">
+                <div class="sf-api-section-heading">
+                    <div>
+                        <MudText Typo="Typo.h5">@Localizer["CliDocs.CompatibilityTitle"]</MudText>
+                    </div>
+                    <span class="sf-api-section-label">1.x ↔ 1.x</span>
+                </div>
+                <MudPaper Class="sf-api-card" Elevation="0">
+                    <MudText Typo="Typo.body2">@Localizer["CliDocs.CompatibilityBody"]</MudText>
+                </MudPaper>
+            </section>
+
+            <section id="install" class="sf-api-section">
+                <div class="sf-api-section-heading">
+                    <div>
+                        <MudText Typo="Typo.h5">@Localizer["CliDocs.InstallTitle"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["CliDocs.InstallIntro"]</MudText>
+                    </div>
+                    <span class="sf-api-section-label">NUGET · BINARY</span>
+                </div>
+                <MudPaper Class="sf-api-card" Elevation="0">
+                    <div class="sf-auth-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@Localizer["CliDocs.NuGetToolTitle"]</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@Localizer["CliDocs.NuGetToolDesc"]</MudText>
+                            <div class="sf-code-caption"><span>dotnet</span></div>
+                            <pre class="sf-code-block"><code>dotnet tool install --global sealforge
+sealforge --version</code></pre>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@Localizer["CliDocs.StandaloneTitle"]</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@Localizer["CliDocs.StandaloneDesc"]</MudText>
+                            <MudText Typo="Typo.body2" Class="mb-3">
+                                <a class="sf-api-ref-link" href="https://github.com/SealForgeProject/cli/releases" target="_blank" rel="noopener noreferrer">@Localizer["CliDocs.DownloadBuilds"]</a>
+                            </MudText>
+                            <div class="sf-code-caption"><span>CLI</span></div>
+                            <pre class="sf-code-block"><code>sealforge --help</code></pre>
+                        </div>
+                    </div>
+                </MudPaper>
+            </section>
+
+            <section id="configuration" class="sf-api-section">
+                <div class="sf-api-section-heading">
+                    <div>
+                        <MudText Typo="Typo.h5">@Localizer["CliDocs.ConfigTitle"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["CliDocs.ConfigIntro"]</MudText>
+                    </div>
+                    <span class="sf-api-section-label sf-api-section-label-secure">PROFILE · ENV</span>
+                </div>
+                <MudPaper Class="sf-api-card" Elevation="0">
+                    <MudAlert Severity="Severity.Warning" Class="sf-api-alert">
+                        @Localizer["CliDocs.KeyRule"]
+                    </MudAlert>
+                    <div class="sf-auth-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@Localizer["CliDocs.WindowsProfileTitle"]</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@Localizer["CliDocs.WindowsProfileDesc"]</MudText>
+                            <div class="sf-code-caption"><span>PowerShell</span></div>
+                            <pre class="sf-code-block"><code>sealforge configure</code></pre>
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+                                @Localizer["CliDocs.WindowsOnlyNote"]
+                            </MudAlert>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@Localizer["CliDocs.EnvTitle"]</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@Localizer["CliDocs.EnvDesc"]</MudText>
+                            <table class="sf-param-table">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["CliDocs.VariableColumn"]</th><th scope="col">@Localizer["CliDocs.ValueColumn"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>SEALFORGE_URL</code></td><td>@Localizer["CliDocs.EnvUrlDesc"]</td></tr>
+                                    <tr><td><code>SEALFORGE_ASSIGNMENT_ID</code></td><td>@Localizer["CliDocs.EnvAssignmentDesc"]</td></tr>
+                                    <tr><td><code>SEALFORGE_API_KEY_FILE</code></td><td>@Localizer["CliDocs.EnvKeyFileDesc"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>bash</span></div>
+                            <pre class="sf-code-block"><code>export SEALFORGE_URL="@(BaseUrl)"
+export SEALFORGE_ASSIGNMENT_ID="YOUR_ASSIGNMENT_ID"
+export SEALFORGE_API_KEY_FILE="/run/secrets/sealforge-api-key"</code></pre>
+                        </div>
+                    </div>
+                </MudPaper>
+            </section>
+
+            <section id="sign-artifact" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-cli">CLI</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["ApiDocs.StandardTitle"]</MudText>
+                                <code class="sf-endpoint-path">sealforge sign &lt;artifact&gt; (--in-place | --output &lt;path&gt;) [options]</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-success">exit 0</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @Localizer["CliDocs.SignIntro"]
+                    </MudText>
+                    <div class="sf-endpoint-alerts">
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            @((MarkupString)Localizer["CliDocs.ClientRequirement", "<code>submit</code>", "<code>status</code>", "<code>download</code>", "<code>assignmentId</code>"].Value)
+                        </MudAlert>
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            @((MarkupString)Localizer["CliDocs.SharedOptionsNote", "<code>sealforge sign</code>", "<code>--in-place</code>", "<code>--output</code>", "<code>--timeout</code>", "<code>--correlation-id</code>"].Value)
+                        </MudAlert>
+                    </div>
+                    <div class="sf-endpoint-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["CliDocs.Command"]</MudText>
+                            <table class="sf-param-table">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["CliDocs.Option"]</th><th scope="col">@Localizer["ApiDocs.Required"]</th><th scope="col">@Localizer["ApiDocs.Description"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>--in-place</code></td><td><span class="sf-required">@Localizer["CliDocs.OneOf"]</span></td><td>@Localizer["CliDocs.OptionInPlace"]</td></tr>
+                                    <tr><td><code>--output &lt;path&gt;</code></td><td><span class="sf-required">@Localizer["CliDocs.OneOf"]</span></td><td>@Localizer["CliDocs.OptionSignOutput"]</td></tr>
+                                    <tr><td><code>--timeout &lt;hh:mm:ss&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionTimeout"]</td></tr>
+                                    <tr><td><code>--correlation-id &lt;value&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionCorrelation"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>CLI</span></div>
+                            <pre class="sf-code-block"><code>sealforge sign "MySetup.msi" --in-place --timeout 00:15:00 --correlation-id build-42
+sealforge sign "MySetup.msi" --output "signed/MySetup.msi" --correlation-id build-42</code></pre>
+                        </div>
+                        <div>
+                            <div class="sf-example-head">
+                                <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["CliDocs.ConsoleOutput"]</MudText>
+                                <div class="sf-example-meta">
+                                    <span class="sf-status sf-status-success">exit 0</span>
+                                </div>
+                            </div>
+                            <pre class="sf-code-block"><code>Job a1b2c3d4-e5f6-7890-abcd-ef1234567890 (correlation: build-42): Queued
+Job a1b2c3d4-e5f6-7890-abcd-ef1234567890: Processing
+Job a1b2c3d4-e5f6-7890-abcd-ef1234567890: ReadyForDownload - download ready
+Signed "/build/signed/MySetup.msi" (job a1b2c3d4-e5f6-7890-abcd-ef1234567890, correlation: build-42).</code></pre>
+                        </div>
+                    </div>
+                    <div class="sf-endpoint-alerts sf-endpoint-alerts--after-grid">
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            @Localizer["CliDocs.VerificationNote"]
+                        </MudAlert>
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            @Localizer["CliDocs.SupportedTypes"]
+                        </MudAlert>
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            @Localizer["CliDocs.RetryNote"]
+                        </MudAlert>
+                    </div>
+                </article>
+            </section>
+
+            <section id="nupkg-inner-files" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-cli">CLI</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["ApiDocs.NupkgTitle"]</MudText>
+                                <code class="sf-endpoint-path">sealforge sign "Package.nupkg" (--in-place | --output &lt;path&gt;) [options]</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-success">exit 0</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @Localizer["CliDocs.NupkgIntro"]
+                    </MudText>
+                    <div class="sf-endpoint-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["CliDocs.Command"]</MudText>
+                            <table class="sf-param-table">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["CliDocs.Option"]</th><th scope="col">@Localizer["ApiDocs.Required"]</th><th scope="col">@Localizer["ApiDocs.Description"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>--in-place</code></td><td><span class="sf-required">@Localizer["CliDocs.OneOf"]</span></td><td>@Localizer["CliDocs.OptionInPlace"]</td></tr>
+                                    <tr><td><code>--output &lt;path&gt;</code></td><td><span class="sf-required">@Localizer["CliDocs.OneOf"]</span></td><td>@Localizer["CliDocs.OptionSignOutput"]</td></tr>
+                                    <tr><td><code>--inner-extensions &lt;list&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionInnerExtensions"]</td></tr>
+                                    <tr><td><code>--inner-entry &lt;zip-path&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionInnerEntry"]</td></tr>
+                                    <tr><td><code>--timeout &lt;hh:mm:ss&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionTimeout"]</td></tr>
+                                    <tr><td><code>--correlation-id &lt;value&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionCorrelation"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>CLI</span><span>@Localizer["Jobs.NewJob.PackageOnly"]</span></div>
+                            <pre class="sf-code-block"><code>sealforge sign "Package.nupkg" --in-place
+sealforge sign "Package.nupkg" --output "signed/Package.nupkg"</code></pre>
+                            <div class="sf-code-caption mt-4"><span>CLI</span><span>@Localizer["ApiDocs.NupkgExtensionCaption"]</span></div>
+                            <pre class="sf-code-block"><code>sealforge sign "Package.nupkg" --in-place --inner-extensions .dll,.exe</code></pre>
+                            <div class="sf-code-caption mt-4"><span>CLI</span><span>@Localizer["ApiDocs.NupkgExactCaption"]</span></div>
+                            <pre class="sf-code-block"><code>sealforge sign "Package.nupkg" --in-place --inner-entry "lib/net10.0/A.dll" --inner-entry "tools/B.exe"</code></pre>
+                        </div>
+                        <div>
+                            <div class="sf-example-head">
+                                <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["CliDocs.ConsoleOutput"]</MudText>
+                                <div class="sf-example-meta">
+                                    <span class="sf-status sf-status-success">exit 0</span>
+                                </div>
+                            </div>
+                            <pre class="sf-code-block"><code>Job a1b2c3d4-e5f6-7890-abcd-ef1234567890: Queued
+Job a1b2c3d4-e5f6-7890-abcd-ef1234567890: Processing
+Job a1b2c3d4-e5f6-7890-abcd-ef1234567890: ReadyForDownload - download ready
+Signed "/build/Package.nupkg" (job a1b2c3d4-e5f6-7890-abcd-ef1234567890).</code></pre>
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+                                @Localizer["CliDocs.NupkgModeNote"]
+                            </MudAlert>
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">
+                                @Localizer["CliDocs.NupkgLimitNote"]
+                            </MudAlert>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section id="vsto-clickonce" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-cli">CLI</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["CliDocs.VstoTitle"]</MudText>
+                                <code class="sf-endpoint-path">sealforge sign "AddIn.vsto.zip" (--in-place | --output &lt;path&gt;) [options]</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-success">exit 0</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @Localizer["CliDocs.VstoIntro"]
+                    </MudText>
+                    <div class="sf-endpoint-alerts">
+                        <MudAlert Severity="Severity.Warning" Dense="true">
+                            @Localizer["CliDocs.VstoRequirement"]
+                        </MudAlert>
+                    </div>
+                    <div class="sf-endpoint-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["CliDocs.Command"]</MudText>
+                            <table class="sf-param-table">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["CliDocs.Option"]</th><th scope="col">@Localizer["ApiDocs.Required"]</th><th scope="col">@Localizer["ApiDocs.Description"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>--in-place</code></td><td><span class="sf-required">@Localizer["CliDocs.OneOf"]</span></td><td>@Localizer["CliDocs.OptionInPlace"]</td></tr>
+                                    <tr><td><code>--output &lt;path&gt;</code></td><td><span class="sf-required">@Localizer["CliDocs.OneOf"]</span></td><td>@Localizer["CliDocs.OptionSignOutput"]</td></tr>
+                                    <tr><td><code>--timeout &lt;hh:mm:ss&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionTimeout"]</td></tr>
+                                    <tr><td><code>--correlation-id &lt;value&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionCorrelation"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>CLI</span></div>
+                            <pre class="sf-code-block"><code>sealforge sign "AddIn.vsto.zip" --in-place
+sealforge sign "AddIn.vsto.zip" --output "signed/AddIn.vsto.zip" --correlation-id build-42</code></pre>
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+                                @Localizer["CliDocs.VstoBundleStep"]
+                            </MudAlert>
+                        </div>
+                        <div>
+                            <div class="sf-example-head">
+                                <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["CliDocs.ConsoleOutput"]</MudText>
+                                <div class="sf-example-meta">
+                                    <span class="sf-status sf-status-success">exit 0</span>
+                                </div>
+                            </div>
+                            <pre class="sf-code-block"><code>Job a1b2c3d4-e5f6-7890-abcd-ef1234567890 (correlation: build-42): Queued
+Job a1b2c3d4-e5f6-7890-abcd-ef1234567890: Processing
+Job a1b2c3d4-e5f6-7890-abcd-ef1234567890: ReadyForDownload - download ready
+Signed "/build/signed/AddIn.vsto.zip" (job a1b2c3d4-e5f6-7890-abcd-ef1234567890, correlation: build-42).</code></pre>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section id="msbuild" class="sf-api-section">
+                <article class="sf-endpoint-card">
+                    <header class="sf-endpoint-header">
+                        <div class="sf-endpoint-title-group">
+                            <span class="sf-method sf-method-cli">CLI</span>
+                            <div>
+                                <MudText Typo="Typo.h6">@Localizer["CliDocs.MsBuildTitle"]</MudText>
+                                <code class="sf-endpoint-path">sealforge msbuild init [options]</code>
+                            </div>
+                        </div>
+                        <span class="sf-status sf-status-success">exit 0</span>
+                    </header>
+                    <MudText Typo="Typo.body2" Class="sf-endpoint-description">
+                        @((MarkupString)Localizer["CliDocs.MsBuildIntro", "<code>sealforge msbuild init</code>", "<code>build/SealForge.targets</code>"].Value)
+                    </MudText>
+                    <div class="sf-endpoint-grid">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["CliDocs.Command"]</MudText>
+                            <table class="sf-param-table">
+                                <thead>
+                                    <tr><th scope="col">@Localizer["CliDocs.Option"]</th><th scope="col">@Localizer["ApiDocs.Required"]</th><th scope="col">@Localizer["ApiDocs.Description"]</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>--output &lt;path&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionOutput"]</td></tr>
+                                    <tr><td><code>--eol &lt;lf|crlf&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionEol"]</td></tr>
+                                    <tr><td><code>--encoding &lt;utf8|utf8-bom&gt;</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionEncoding"]</td></tr>
+                                    <tr><td><code>--check</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionCheck"]</td></tr>
+                                    <tr><td><code>--dry-run</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionDryRun"]</td></tr>
+                                    <tr><td><code>--force</code></td><td><span class="sf-optional">@Localizer["ApiDocs.No"]</span></td><td>@Localizer["CliDocs.OptionForce"]</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="sf-code-caption"><span>CLI</span></div>
+                            <pre class="sf-code-block"><code>sealforge msbuild init</code></pre>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="sf-example-title">@Localizer["CliDocs.ProjectWiring"]</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
+                                @((MarkupString)Localizer["CliDocs.MsBuildImportStep", "<code>SealForgeEnabled</code>", "<code>SealForgeBeforeTargets</code>", "<code>PackageMyApp</code>"].Value)
+                            </MudText>
+                            <pre class="sf-code-block"><code>&lt;Import Project="build/SealForge.targets" /&gt;
+
+&lt;PropertyGroup&gt;
+  &lt;SealForgeEnabled&gt;true&lt;/SealForgeEnabled&gt;
+  &lt;SealForgeBeforeTargets&gt;PackageMyApp&lt;/SealForgeBeforeTargets&gt;
+&lt;/PropertyGroup&gt;</code></pre>
+                            <MudText Typo="Typo.body2" Class="mt-3">
+                                @((MarkupString)Localizer["CliDocs.MsBuildTargetStep", "<code>SealForgeSign;SealForgeVerifySignedOutput</code>", "<code>DependsOnTargets</code>"].Value)
+                            </MudText>
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+                                @Localizer["CliDocs.MsBuildNote"]
+                            </MudAlert>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section id="exit-codes" class="sf-api-section">
+                <div class="sf-api-section-heading">
+                    <div>
+                        <MudText Typo="Typo.h5">@Localizer["CliDocs.ExitCodesTitle"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@Localizer["CliDocs.ExitCodesIntro"]</MudText>
+                    </div>
+                    <span class="sf-api-section-label">CLI</span>
+                </div>
+                <MudPaper Class="sf-api-card" Elevation="0">
+                    <table class="sf-status-table">
+                        <thead>
+                            <tr><th scope="col">@Localizer["CliDocs.CodeColumn"]</th><th scope="col">@Localizer["ApiDocs.Meaning"]</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><span class="sf-status sf-status-success">0</span></td><td>@Localizer["CliDocs.Exit0"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-warning">2</span></td><td>@Localizer["CliDocs.Exit2"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-error">3</span></td><td>@Localizer["CliDocs.Exit3"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-error">4</span></td><td>@Localizer["CliDocs.Exit4"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-error">5</span></td><td>@Localizer["CliDocs.Exit5"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-error">6</span></td><td>@Localizer["CliDocs.Exit6"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-warning">7</span></td><td>@Localizer["CliDocs.Exit7"]</td></tr>
+                            <tr><td><span class="sf-status sf-status-warning">130</span></td><td>@Localizer["CliDocs.Exit130"]</td></tr>
+                        </tbody>
+                    </table>
+                </MudPaper>
+            </section>
+        </main>
+    </div>
+</div>
+
+@code {
+    // The document base is "/", so a bare "#section" would navigate to the
+    // homepage instead of scrolling this page.
+    private string SectionHref(string id) => $"{Navigation.Uri.Split('#')[0]}#{id}";
+
+    // The public origin this page is being served on; per-installation and
+    // per-request, so CLI examples show the real server address.
+    private string BaseUrl
+    {
+        get
+        {
+            if (Uri.TryCreate(Navigation.Uri, UriKind.Absolute, out var uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                return uri.GetLeftPart(UriPartial.Authority);
+            }
+
+            return "https://your-sealforge-host:your-sealforge-port";
+        }
+    }
+
+    private MarkupString ApiDocsCrossLink() =>
+        (MarkupString)Localizer["CliDocs.ApiCrossLink",
+            $"<a class=\"sf-api-ref-link\" href=\"/api-docs\">{Localizer["Nav.ApiDocs"]}</a>"].Value;
+
+}

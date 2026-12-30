@@ -222,6 +222,9 @@
   <data name="Nav.ApiDocs" xml:space="preserve">
     <value>API Belgeleri</value>
   </data>
+  <data name="Nav.CliDocs" xml:space="preserve">
+    <value>CLI Belgeleri</value>
+  </data>
   <data name="Nav.Audit" xml:space="preserve">
     <value>Denetim</value>
   </data>
@@ -1151,6 +1154,12 @@
   </data>
   <data name="ApiDocs.Reference" xml:space="preserve">
     <value>İşletimle ilgili tüm ayrıntılar için GitHub'daki {0} dosyasına bakın.</value>
+  </data>
+  <data name="ApiDocs.ReferenceLinkText" xml:space="preserve">
+    <value>API referansı</value>
+  </data>
+  <data name="ApiDocs.CliCrossLink" xml:space="preserve">
+    <value>Komut satırını mı tercih ediyorsunuz? {0} sayfasına bakın.</value>
   </data>
   <data name="ApiDocs.Flow" xml:space="preserve">
     <value>Entegrasyon akışı</value>
@@ -5421,6 +5430,252 @@
   </data>
   <data name="ApiDocs.TooManyCause" xml:space="preserve">
     <value>API istek sınırı aşıldı; Retry-After değerine uyun.</value>
+  </data>
+  <data name="CliDocs.PageTitle" xml:space="preserve">
+    <value>CLI Belgeleri — SealForge</value>
+  </data>
+  <data name="CliDocs.Kicker" xml:space="preserve">
+    <value>Geliştirici CLI’si</value>
+  </data>
+  <data name="CliDocs.Title" xml:space="preserve">
+    <value>Dosyaları komut satırından imzalayın</value>
+  </data>
+  <data name="CliDocs.Intro" xml:space="preserve">
+    <value>SealForge CLI'yı bir kez yapılandırın; ardından dosyaları imzalayın, doğrulamayı bekleyin ve her doğrulanmış çıktıyı yerinde veya ayrı bir yolda atomik olarak yazın.</value>
+  </data>
+  <data name="CliDocs.Platforms" xml:space="preserve">
+    <value>Windows · Linux · macOS</value>
+  </data>
+  <data name="CliDocs.StepSetup" xml:space="preserve">
+    <value>Kur ve yapılandır</value>
+  </data>
+  <data name="CliDocs.StepSetupHint" xml:space="preserve">
+    <value>CLI'yı kurun ve imzalamayı ayarlayın</value>
+  </data>
+  <data name="CliDocs.Navigation" xml:space="preserve">
+    <value>CLI belgeleri gezinme menüsü</value>
+  </data>
+  <data name="CliDocs.ApiCrossLink" xml:space="preserve">
+    <value>CLI'ın arkasındaki REST uç noktaları için {0} sayfasına bakın.</value>
+  </data>
+  <data name="CliDocs.FlowTitle" xml:space="preserve">
+    <value>Komut satırı akışı</value>
+  </data>
+  <data name="CliDocs.FlowIntro" xml:space="preserve">
+    <value>Her çalıştırma tek bir dosyayı işler. CLI, aynı REST API'yi kullanır ve hedefe yazmadan önce her indirmeyi doğrular.</value>
+  </data>
+  <data name="CliDocs.CompatibilityTitle" xml:space="preserve">
+    <value>Uyumluluk</value>
+  </data>
+  <data name="CliDocs.CompatibilityBody" xml:space="preserve">
+    <value>SealForge CLI 1.x, SealForge Server 1.x sürümlerini /api/v1 üzerinden destekler; patch ve minor sürümlerin eşleşmesi gerekmez (örneğin CLI 1.1.0, Server 1.1.3 ile çalışır). Yeni CLI özellikleri daha yeni bir 1.x sunucu gerektirebilir. Yeni bir major sürüm yeni bir uyumluluk hattı başlatır.</value>
+  </data>
+  <data name="CliDocs.StepSignHint" xml:space="preserve">
+    <value>Tek dosya yükleyin ve işi takip edin</value>
+  </data>
+  <data name="CliDocs.StepVerify" xml:space="preserve">
+    <value>Çıktıyı doğrula</value>
+  </data>
+  <data name="CliDocs.StepVerifyHint" xml:space="preserve">
+    <value>outputSha256 değerini denetleyin ve hedefe yazın</value>
+  </data>
+  <data name="CliDocs.InstallTitle" xml:space="preserve">
+    <value>CLI'yı kurun</value>
+  </data>
+  <data name="CliDocs.InstallIntro" xml:space="preserve">
+    <value>NuGet aracını veya tek dosyalık ikiliyi seçin. İkisi de aynı komutları, seçenekleri ve çıkış kodlarını sunar.</value>
+  </data>
+  <data name="CliDocs.NuGetToolTitle" xml:space="preserve">
+    <value>NuGet .NET aracı</value>
+  </data>
+  <data name="CliDocs.NuGetToolDesc" xml:space="preserve">
+    <value>.NET 10 SDK veya çalışma zamanı gerektirir. Genel olarak veya depo başına kurun.</value>
+  </data>
+  <data name="CliDocs.StandaloneTitle" xml:space="preserve">
+    <value>Tek dosyalık ikili</value>
+  </data>
+  <data name="CliDocs.StandaloneDesc" xml:space="preserve">
+    <value>Kendi kendine yeten tek dosyalık sürüm; .NET çalışma zamanı gerekmez.</value>
+  </data>
+  <data name="CliDocs.DownloadBuilds" xml:space="preserve">
+    <value>Tek dosyalık sürümleri indirin</value>
+  </data>
+  <data name="CliDocs.ConfigTitle" xml:space="preserve">
+    <value>CLI yapılandırması</value>
+  </data>
+  <data name="CliDocs.ConfigIntro" xml:space="preserve">
+    <value>Windows profilini veya SEALFORGE_* ortam değişkenlerini kullanın. İki kaynak arasında otomatik geri dönüş yoktur.</value>
+  </data>
+  <data name="CliDocs.KeyRule" xml:space="preserve">
+    <value>API anahtarı komut satırı bağımsız değişkeni olarak kabul edilmez. Windows Credential Manager'da veya SEALFORGE_API_KEY_FILE ile belirtilen dosyada saklayın.</value>
+  </data>
+  <data name="CliDocs.WindowsProfileTitle" xml:space="preserve">
+    <value>Windows profili</value>
+  </data>
+  <data name="CliDocs.WindowsProfileDesc" xml:space="preserve">
+    <value>configure komutunu bir kez çalıştırın. Normalleştirilmiş HTTPS sunucu adresini ve seçilen imzalama iznini kullanıcı profilinde saklar, API anahtarını Windows Credential Manager'da tutar.</value>
+  </data>
+  <data name="CliDocs.WindowsOnlyNote" xml:space="preserve">
+    <value>configure, Windows güvenli kimlik bilgisi deposu gerektirir. Linux ve macOS'ta ortam değişkenlerini kullanın.</value>
+  </data>
+  <data name="CliDocs.EnvTitle" xml:space="preserve">
+    <value>Ortam değişkenleri</value>
+  </data>
+  <data name="CliDocs.EnvDesc" xml:space="preserve">
+    <value>SEALFORGE_* adlarından herhangi biri tanımlıysa üçü birlikte gereklidir.</value>
+  </data>
+  <data name="CliDocs.VariableColumn" xml:space="preserve">
+    <value>Değişken</value>
+  </data>
+  <data name="CliDocs.ValueColumn" xml:space="preserve">
+    <value>Değer</value>
+  </data>
+  <data name="CliDocs.EnvUrlDesc" xml:space="preserve">
+    <value>HTTPS sunucu kökü.</value>
+  </data>
+  <data name="CliDocs.EnvAssignmentDesc" xml:space="preserve">
+    <value>Atanmış imzalama izni UUID'si.</value>
+  </data>
+  <data name="CliDocs.EnvKeyFileDesc" xml:space="preserve">
+    <value>Yalnızca Bearer API anahtarını içeren dosya.</value>
+  </data>
+  <data name="CliDocs.ClientRequirement" xml:space="preserve">
+    <value>İstemcinin {0}, {1} ve {2} kapsamlarına ve açık bir imzalama iznine ({3}) sahip olması gerekir.</value>
+  </data>
+  <data name="CliDocs.SharedOptionsNote" xml:space="preserve">
+    <value>Tüm örnekler aynı {0} komutunu kullanır. {1} veya {2} seçeneklerinden tam birini kullanın; {3} ve {4} NuGet iç imzalama ve VSTO paketlerinde de geçerlidir.</value>
+  </data>
+  <data name="CliDocs.SignIntro" xml:space="preserve">
+    <value>Tek bir dosyayı imzalayın ve doğrulanmış çıktıyı hedefe yazın. CLI seçilen izni doğrular, dosyayı yükler, işi sorgular, outputSha256 değerini denetler ve --in-place ile giriş dosyasını atomik olarak değiştirir veya --output ile ayrı bir dosyaya yazar.</value>
+  </data>
+  <data name="CliDocs.Command" xml:space="preserve">
+    <value>Komut</value>
+  </data>
+  <data name="CliDocs.Option" xml:space="preserve">
+    <value>Seçenek</value>
+  </data>
+  <data name="CliDocs.OneOf" xml:space="preserve">
+    <value>Biri</value>
+  </data>
+  <data name="CliDocs.OptionInPlace" xml:space="preserve">
+    <value>Giriş dosyasını doğrulanmış imzalı çıktıyla değiştirir. --in-place veya --output seçeneklerinden tam birini kullanın.</value>
+  </data>
+  <data name="CliDocs.OptionSignOutput" xml:space="preserve">
+    <value>Doğrulanmış imzalı çıktıyı ayrı bir dosyaya yazar ve giriş dosyasını değiştirmez. Var olan çıktı dosyası yalnızca doğrulamadan sonra değiştirilir.</value>
+  </data>
+  <data name="CliDocs.OptionTimeout" xml:space="preserve">
+    <value>İzin sorgusundan hedefe yazmaya kadar toplam süre sınırı, örneğin 00:15:00. Varsayılan 00:15:00.</value>
+  </data>
+  <data name="CliDocs.OptionCorrelation" xml:space="preserve">
+    <value>CI/CD takibi için isteğe bağlı clientCorrelationId, en fazla 255 karakter. Kabul satırında, final başarı satırında ve hata özetinde gösterilir; durum satırlarında yalnızca iş kimliği bulunur.</value>
+  </data>
+  <data name="CliDocs.ConsoleOutput" xml:space="preserve">
+    <value>Konsol çıktısı</value>
+  </data>
+  <data name="CliDocs.VerificationNote" xml:space="preserve">
+    <value>CLI, güncel ReadyForDownload durumundan geçerli bir outputSha256 ister ve hedefe yazmadan önce indirilen baytları doğrular.</value>
+  </data>
+  <data name="CliDocs.RetryNote" xml:space="preserve">
+    <value>CLI, yoklamayı ve istek sınırı beklemelerini otomatik yönetir; sunucu destekliyorsa tekrarları idempotent biçimde yapar. Belirsiz bir gönderim asla yeniden gönderilmez.</value>
+  </data>
+  <data name="CliDocs.SupportedTypes" xml:space="preserve">
+    <value>Desteklenen girişler: .exe, .dll, .msi, .nupkg ve .vsto.zip.</value>
+  </data>
+  <data name="CliDocs.NupkgIntro" xml:space="preserve">
+    <value>Paketi tek başına imzalayın veya aynı sign komutuna iç .exe/.dll dosyalarını ekleyin. Hedef seçimi ile --timeout ve --correlation-id gibi standart seçenekler yine geçerlidir; --inner-extensions ile --inner-entry birlikte kullanılamaz.</value>
+  </data>
+  <data name="CliDocs.OptionInnerExtensions" xml:space="preserve">
+    <value>İç imzalama için virgülle ayrılmış .exe/.dll listesi; eşleşen ve zaten imzalı dosyalar değiştirilmez. --inner-entry ile birlikte kullanılamaz.</value>
+  </data>
+  <data name="CliDocs.OptionInnerEntry" xml:space="preserve">
+    <value>Tam, büyük/küçük harfe duyarlı ZIP girdi yolu; dosya başına seçeneği tekrarlayın. Seçilen girdilerden biri zaten imzalıysa komut başarısız olur. --inner-extensions ile birlikte kullanılamaz.</value>
+  </data>
+  <data name="CliDocs.NupkgModeNote" xml:space="preserve">
+    <value>Uzantı modu zaten imzalı dosyaları korur. Tam yol modu, seçilen girdi imzalıysa başarısız olur.</value>
+  </data>
+  <data name="CliDocs.NupkgLimitNote" xml:space="preserve">
+    <value>CLI, yerel olarak en fazla 256 tam --inner-entry yolu kabul eder; sunucu tarafı sınırları bir seçimi reddedebilir.</value>
+  </data>
+  <data name="CliDocs.VstoTitle" xml:space="preserve">
+    <value>VSTO / ClickOnce paketi</value>
+  </data>
+  <data name="CliDocs.VstoIntro" xml:space="preserve">
+    <value>Dağıtım bildirimi, uygulama bildirimi ve yük dosyalarını içeren tek bir .vsto.zip paketini imzalayın. Sunucu iki bildirimi de imzalar ve doğrular; CLI paketi değiştirmeden yükler, outputSha256 değerini doğrular ve hedefe yazar. Hedef seçimi ile --timeout ve --correlation-id burada da geçerlidir.</value>
+  </data>
+  <data name="CliDocs.VstoRequirement" xml:space="preserve">
+    <value>Seçilen izin RSA sertifikası kullanmalıdır. RSA olmayan izin, iş oluşturulmadan önce HTTP 400 ile reddedilir.</value>
+  </data>
+  <data name="CliDocs.VstoBundleStep" xml:space="preserve">
+    <value>Önce yük ikililerini imzalayın, ardından eğik çizgili ZIP girdileriyle tek düzeni paketleyin ve paketi imzalayın.</value>
+  </data>
+  <data name="CliDocs.MsBuildTitle" xml:space="preserve">
+    <value>MSBuild entegrasyonu</value>
+  </data>
+  <data name="CliDocs.MsBuildIntro" xml:space="preserve">
+    <value>Depo kökünde {0} komutunu çalıştırarak {1} dosyasını oluşturun, ardından paketleme hedefine sahip projede içe aktarın.</value>
+  </data>
+  <data name="CliDocs.MsBuildImportStep" xml:space="preserve">
+    <value>Import ve özellikleri paketleme hedefine sahip projeye (veya Directory.Build.targets dosyasına) ekleyin. {0} imzalamayı açar; {1} paketleme hedefini belirtir ({2} yerine kendi hedefinizi yazın); import yolunu içe aktaran dosyaya göre ayarlayın.</value>
+  </data>
+  <data name="CliDocs.MsBuildTargetStep" xml:space="preserve">
+    <value>Ardından paketlemenin imzalamaya ve doğrulama korumasına bağlı olması için bu paketleme hedefinin {1} değerine {0} ekleyin.</value>
+  </data>
+  <data name="CliDocs.OptionOutput" xml:space="preserve">
+    <value>Hedef dosya yolu. Varsayılan: build/SealForge.targets.</value>
+  </data>
+  <data name="CliDocs.OptionEol" xml:space="preserve">
+    <value>Yeni içerik için satır sonları: lf veya crlf. Varsayılan: lf.</value>
+  </data>
+  <data name="CliDocs.OptionEncoding" xml:space="preserve">
+    <value>Dosya kodlaması: utf8 veya utf8-bom. Varsayılan: utf8.</value>
+  </data>
+  <data name="CliDocs.OptionCheck" xml:space="preserve">
+    <value>Dosyayı yazmadan durumu bildirir: 0 güncel, 2 eksik veya eski, 6 değiştirilmiş, yabancı veya daha yeni.</value>
+  </data>
+  <data name="CliDocs.OptionDryRun" xml:space="preserve">
+    <value>Dosyaları yazmadan neyin değişeceğini gösterir.</value>
+  </data>
+  <data name="CliDocs.OptionForce" xml:space="preserve">
+    <value>Değiştirilmiş, yabancı veya daha yeni dosyayı değiştirir ve .bak kopyası bırakır.</value>
+  </data>
+  <data name="CliDocs.ProjectWiring" xml:space="preserve">
+    <value>Proje bağlantısı</value>
+  </data>
+  <data name="CliDocs.MsBuildNote" xml:space="preserve">
+    <value>CLI yükseltmesinden sonra oluşturulan dosyayı yenilemek için init komutunu yeniden çalıştırın; elle düzenlenmiş dosyaların üzerine --force olmadan asla yazılmaz. Yerel araç yerine tek dosyalık ikiliyi kullanmak için SealForgeBinary değerini ayarlayın.</value>
+  </data>
+  <data name="CliDocs.ExitCodesTitle" xml:space="preserve">
+    <value>Çıkış kodları</value>
+  </data>
+  <data name="CliDocs.ExitCodesIntro" xml:space="preserve">
+    <value>Derleme hattının devam edip edemeyeceğine çıkış koduna göre karar verin. Yalnızca 0 çıkış kodu doğrulanmış yazmayı onaylar.</value>
+  </data>
+  <data name="CliDocs.CodeColumn" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="CliDocs.Exit0" xml:space="preserve">
+    <value>Doğrulanmış imzalı çıktı seçilen hedefe yazıldı.</value>
+  </data>
+  <data name="CliDocs.Exit2" xml:space="preserve">
+    <value>Kullanım veya yapılandırma hatası.</value>
+  </data>
+  <data name="CliDocs.Exit3" xml:space="preserve">
+    <value>Kimlik doğrulama veya izin hatası.</value>
+  </data>
+  <data name="CliDocs.Exit4" xml:space="preserve">
+    <value>API, aktarım veya belirsiz gönderim hatası.</value>
+  </data>
+  <data name="CliDocs.Exit5" xml:space="preserve">
+    <value>İş başarısız, reddedilmiş, iptal edilmiş veya süresi dolmuş.</value>
+  </data>
+  <data name="CliDocs.Exit6" xml:space="preserve">
+    <value>Bütünlük veya yerel dosya hatası; onay çıktısı yazılamadığında başarılı yazmadan sonra da oluşabilir.</value>
+  </data>
+  <data name="CliDocs.Exit7" xml:space="preserve">
+    <value>Süre aşımı.</value>
+  </data>
+  <data name="CliDocs.Exit130" xml:space="preserve">
+    <value>Kullanıcı iptali.</value>
   </data>
   <data name="Login.Heading" xml:space="preserve">
     <value>SealForge'da Oturum Açın</value>

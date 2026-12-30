@@ -222,6 +222,9 @@
   <data name="Nav.ApiDocs" xml:space="preserve">
     <value>API Docs</value>
   </data>
+  <data name="Nav.CliDocs" xml:space="preserve">
+    <value>CLI Docs</value>
+  </data>
   <data name="Nav.Audit" xml:space="preserve">
     <value>Audit</value>
   </data>
@@ -1151,6 +1154,12 @@
   </data>
   <data name="ApiDocs.Reference" xml:space="preserve">
     <value>Need the full operational reference? See {0} on GitHub.</value>
+  </data>
+  <data name="ApiDocs.ReferenceLinkText" xml:space="preserve">
+    <value>the API reference</value>
+  </data>
+  <data name="ApiDocs.CliCrossLink" xml:space="preserve">
+    <value>Prefer the command line? See {0}.</value>
   </data>
   <data name="ApiDocs.Flow" xml:space="preserve">
     <value>Integration flow</value>
@@ -5423,6 +5432,252 @@
   </data>
   <data name="ApiDocs.TooManyCause" xml:space="preserve">
     <value>API rate limit exceeded; honor Retry-After.</value>
+  </data>
+  <data name="CliDocs.PageTitle" xml:space="preserve">
+    <value>CLI Docs — SealForge</value>
+  </data>
+  <data name="CliDocs.Kicker" xml:space="preserve">
+    <value>Developer CLI</value>
+  </data>
+  <data name="CliDocs.Title" xml:space="preserve">
+    <value>Sign artifacts from the command line</value>
+  </data>
+  <data name="CliDocs.Intro" xml:space="preserve">
+    <value>Configure the SealForge CLI once, then sign artifacts, wait for verification, and write each verified output atomically, in place or to a separate path.</value>
+  </data>
+  <data name="CliDocs.Platforms" xml:space="preserve">
+    <value>Windows · Linux · macOS</value>
+  </data>
+  <data name="CliDocs.StepSetup" xml:space="preserve">
+    <value>Install &amp; configure</value>
+  </data>
+  <data name="CliDocs.StepSetupHint" xml:space="preserve">
+    <value>Install the CLI and set up signing</value>
+  </data>
+  <data name="CliDocs.Navigation" xml:space="preserve">
+    <value>CLI documentation navigation</value>
+  </data>
+  <data name="CliDocs.ApiCrossLink" xml:space="preserve">
+    <value>Need the REST endpoints behind the CLI? See {0}.</value>
+  </data>
+  <data name="CliDocs.FlowTitle" xml:space="preserve">
+    <value>Command-line flow</value>
+  </data>
+  <data name="CliDocs.FlowIntro" xml:space="preserve">
+    <value>Each invocation handles one artifact. The CLI talks to the same REST API and verifies every download before writing the destination.</value>
+  </data>
+  <data name="CliDocs.CompatibilityTitle" xml:space="preserve">
+    <value>Compatibility</value>
+  </data>
+  <data name="CliDocs.CompatibilityBody" xml:space="preserve">
+    <value>SealForge CLI 1.x supports SealForge Server 1.x over /api/v1; patch and minor versions do not need to match (for example, CLI 1.1.0 works with Server 1.1.3). New CLI features may require a newer 1.x server. A new major version starts a new compatibility line.</value>
+  </data>
+  <data name="CliDocs.StepSignHint" xml:space="preserve">
+    <value>Upload one artifact and track the job</value>
+  </data>
+  <data name="CliDocs.StepVerify" xml:space="preserve">
+    <value>Verify output</value>
+  </data>
+  <data name="CliDocs.StepVerifyHint" xml:space="preserve">
+    <value>Check outputSha256 and write to the destination</value>
+  </data>
+  <data name="CliDocs.InstallTitle" xml:space="preserve">
+    <value>Install the CLI</value>
+  </data>
+  <data name="CliDocs.InstallIntro" xml:space="preserve">
+    <value>Choose the NuGet tool or a standalone binary. Both expose the same commands, options, and exit codes.</value>
+  </data>
+  <data name="CliDocs.NuGetToolTitle" xml:space="preserve">
+    <value>NuGet .NET tool</value>
+  </data>
+  <data name="CliDocs.NuGetToolDesc" xml:space="preserve">
+    <value>Requires the .NET 10 SDK or runtime. Install it globally or per repository.</value>
+  </data>
+  <data name="CliDocs.StandaloneTitle" xml:space="preserve">
+    <value>Standalone binary</value>
+  </data>
+  <data name="CliDocs.StandaloneDesc" xml:space="preserve">
+    <value>Self-contained single-file build; no .NET runtime is required.</value>
+  </data>
+  <data name="CliDocs.DownloadBuilds" xml:space="preserve">
+    <value>Download standalone builds</value>
+  </data>
+  <data name="CliDocs.ConfigTitle" xml:space="preserve">
+    <value>CLI configuration</value>
+  </data>
+  <data name="CliDocs.ConfigIntro" xml:space="preserve">
+    <value>Use the Windows profile or the SEALFORGE_* environment variables. There is no automatic fallback between the two sources.</value>
+  </data>
+  <data name="CliDocs.KeyRule" xml:space="preserve">
+    <value>The API key is never accepted as a command-line argument. Keep it in Windows Credential Manager or the file named by SEALFORGE_API_KEY_FILE.</value>
+  </data>
+  <data name="CliDocs.WindowsProfileTitle" xml:space="preserve">
+    <value>Windows profile</value>
+  </data>
+  <data name="CliDocs.WindowsProfileDesc" xml:space="preserve">
+    <value>Run configure once. It stores the normalized HTTPS server URL and selected signing permission in the user profile and keeps the API key in Windows Credential Manager.</value>
+  </data>
+  <data name="CliDocs.WindowsOnlyNote" xml:space="preserve">
+    <value>configure requires Windows secure credential storage. On Linux and macOS, use the environment variables.</value>
+  </data>
+  <data name="CliDocs.EnvTitle" xml:space="preserve">
+    <value>Environment variables</value>
+  </data>
+  <data name="CliDocs.EnvDesc" xml:space="preserve">
+    <value>Required together when any SEALFORGE_* name is defined.</value>
+  </data>
+  <data name="CliDocs.VariableColumn" xml:space="preserve">
+    <value>Variable</value>
+  </data>
+  <data name="CliDocs.ValueColumn" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="CliDocs.EnvUrlDesc" xml:space="preserve">
+    <value>HTTPS server root.</value>
+  </data>
+  <data name="CliDocs.EnvAssignmentDesc" xml:space="preserve">
+    <value>Assigned signing permission UUID.</value>
+  </data>
+  <data name="CliDocs.EnvKeyFileDesc" xml:space="preserve">
+    <value>File containing only the Bearer API key.</value>
+  </data>
+  <data name="CliDocs.ClientRequirement" xml:space="preserve">
+    <value>Requires an API client with {0}, {1}, and {2} scopes plus an explicit signing permission ({3}).</value>
+  </data>
+  <data name="CliDocs.SharedOptionsNote" xml:space="preserve">
+    <value>All examples use the same {0} command. Use exactly one of {1} or {2}; {3} and {4} remain valid with NuGet inner signing and VSTO bundles.</value>
+  </data>
+  <data name="CliDocs.SignIntro" xml:space="preserve">
+    <value>Sign one artifact and write the verified output to the destination. The CLI verifies the selected permission, uploads the file, polls the job, checks outputSha256, and atomically replaces the input with --in-place or writes a separate file with --output.</value>
+  </data>
+  <data name="CliDocs.Command" xml:space="preserve">
+    <value>Command</value>
+  </data>
+  <data name="CliDocs.Option" xml:space="preserve">
+    <value>Option</value>
+  </data>
+  <data name="CliDocs.OneOf" xml:space="preserve">
+    <value>One of</value>
+  </data>
+  <data name="CliDocs.OptionInPlace" xml:space="preserve">
+    <value>Replace the input file with the verified signed output. Use exactly one of --in-place or --output.</value>
+  </data>
+  <data name="CliDocs.OptionSignOutput" xml:space="preserve">
+    <value>Write the verified signed output to a separate file and leave the input unchanged. An existing output file is replaced only after verification.</value>
+  </data>
+  <data name="CliDocs.OptionTimeout" xml:space="preserve">
+    <value>Total timeout from permission lookup through writing the destination, for example 00:15:00. Default 00:15:00.</value>
+  </data>
+  <data name="CliDocs.OptionCorrelation" xml:space="preserve">
+    <value>Optional clientCorrelationId for CI/CD tracking, at most 255 characters. Echoed in the job-accepted line, final success line, and error summary; status lines show only the job ID.</value>
+  </data>
+  <data name="CliDocs.ConsoleOutput" xml:space="preserve">
+    <value>Console output</value>
+  </data>
+  <data name="CliDocs.VerificationNote" xml:space="preserve">
+    <value>The CLI requires a valid outputSha256 from the live ReadyForDownload status and verifies the downloaded bytes before writing the destination.</value>
+  </data>
+  <data name="CliDocs.RetryNote" xml:space="preserve">
+    <value>The CLI handles polling and rate-limit waits automatically and uses idempotent retries when the server supports them; an ambiguous submission is never resent.</value>
+  </data>
+  <data name="CliDocs.SupportedTypes" xml:space="preserve">
+    <value>Supported inputs: .exe, .dll, .msi, .nupkg, and .vsto.zip.</value>
+  </data>
+  <data name="CliDocs.NupkgIntro" xml:space="preserve">
+    <value>Sign the package alone, or add inner .exe/.dll files to the same sign command. The destination choice and standard options such as --timeout and --correlation-id still apply; --inner-extensions and --inner-entry cannot be combined.</value>
+  </data>
+  <data name="CliDocs.OptionInnerExtensions" xml:space="preserve">
+    <value>Comma-separated .exe/.dll list for inner signing; matching files that are already signed are left unchanged. Cannot be combined with --inner-entry.</value>
+  </data>
+  <data name="CliDocs.OptionInnerEntry" xml:space="preserve">
+    <value>Exact, case-sensitive ZIP entry path; repeat the option per file. The command fails if any selected entry is already signed. Cannot be combined with --inner-extensions.</value>
+  </data>
+  <data name="CliDocs.NupkgModeNote" xml:space="preserve">
+    <value>Extension mode preserves already signed files. Exact mode fails if a selected entry is already signed.</value>
+  </data>
+  <data name="CliDocs.NupkgLimitNote" xml:space="preserve">
+    <value>The CLI accepts up to 256 exact --inner-entry paths locally; server-side limits may reject a selection.</value>
+  </data>
+  <data name="CliDocs.VstoTitle" xml:space="preserve">
+    <value>VSTO / ClickOnce bundle</value>
+  </data>
+  <data name="CliDocs.VstoIntro" xml:space="preserve">
+    <value>Sign one .vsto.zip bundle containing the deployment manifest, application manifest, and payload files. The server signs and verifies both manifests; the CLI uploads the bundle unchanged, verifies outputSha256, and writes the destination. The destination choice, --timeout, and --correlation-id apply here as well.</value>
+  </data>
+  <data name="CliDocs.VstoRequirement" xml:space="preserve">
+    <value>The selected permission must use an RSA certificate. A non-RSA permission is rejected with HTTP 400 before a job is created.</value>
+  </data>
+  <data name="CliDocs.VstoBundleStep" xml:space="preserve">
+    <value>Sign payload binaries first, then pack one layout with forward-slash ZIP entries and sign the bundle.</value>
+  </data>
+  <data name="CliDocs.MsBuildTitle" xml:space="preserve">
+    <value>MSBuild integration</value>
+  </data>
+  <data name="CliDocs.MsBuildIntro" xml:space="preserve">
+    <value>Run {0} from the repository root to generate {1}, then import it in the project that owns the packaging target.</value>
+  </data>
+  <data name="CliDocs.MsBuildImportStep" xml:space="preserve">
+    <value>Add the import and properties to the project that owns the packaging target (or to Directory.Build.targets). {0} turns signing on; {1} names the packaging target (replace {2}); keep the import path relative to the importing file.</value>
+  </data>
+  <data name="CliDocs.MsBuildTargetStep" xml:space="preserve">
+    <value>Then add {0} to that packaging target's {1} so packaging depends on signing and the verification guard.</value>
+  </data>
+  <data name="CliDocs.OptionOutput" xml:space="preserve">
+    <value>Target file path. Default: build/SealForge.targets.</value>
+  </data>
+  <data name="CliDocs.OptionEol" xml:space="preserve">
+    <value>Line endings for new content: lf or crlf. Default: lf.</value>
+  </data>
+  <data name="CliDocs.OptionEncoding" xml:space="preserve">
+    <value>File encoding: utf8 or utf8-bom. Default: utf8.</value>
+  </data>
+  <data name="CliDocs.OptionCheck" xml:space="preserve">
+    <value>Report file state without writing: exit 0 current, 2 missing or outdated, 6 modified, foreign, or newer.</value>
+  </data>
+  <data name="CliDocs.OptionDryRun" xml:space="preserve">
+    <value>Show what would change without writing files.</value>
+  </data>
+  <data name="CliDocs.OptionForce" xml:space="preserve">
+    <value>Replace a modified, foreign, or newer file and keep a .bak copy.</value>
+  </data>
+  <data name="CliDocs.ProjectWiring" xml:space="preserve">
+    <value>Project wiring</value>
+  </data>
+  <data name="CliDocs.MsBuildNote" xml:space="preserve">
+    <value>Re-run init after a CLI upgrade to refresh the generated file; hand-edited files are never overwritten without --force. Set SealForgeBinary to use the standalone binary instead of the local tool.</value>
+  </data>
+  <data name="CliDocs.ExitCodesTitle" xml:space="preserve">
+    <value>Exit codes</value>
+  </data>
+  <data name="CliDocs.ExitCodesIntro" xml:space="preserve">
+    <value>Use the exit code to decide whether the pipeline can continue. Only exit 0 confirms a verified write.</value>
+  </data>
+  <data name="CliDocs.CodeColumn" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="CliDocs.Exit0" xml:space="preserve">
+    <value>Verified signed output written to the selected destination.</value>
+  </data>
+  <data name="CliDocs.Exit2" xml:space="preserve">
+    <value>Usage or configuration error.</value>
+  </data>
+  <data name="CliDocs.Exit3" xml:space="preserve">
+    <value>Authentication or permission error.</value>
+  </data>
+  <data name="CliDocs.Exit4" xml:space="preserve">
+    <value>API, transport, or ambiguous submission error.</value>
+  </data>
+  <data name="CliDocs.Exit5" xml:space="preserve">
+    <value>Job failed, rejected, cancelled, or expired.</value>
+  </data>
+  <data name="CliDocs.Exit6" xml:space="preserve">
+    <value>Integrity or local file error; can also occur after a successful write when confirmation output fails.</value>
+  </data>
+  <data name="CliDocs.Exit7" xml:space="preserve">
+    <value>Timeout.</value>
+  </data>
+  <data name="CliDocs.Exit130" xml:space="preserve">
+    <value>User cancellation.</value>
   </data>
   <data name="Login.Heading" xml:space="preserve">
     <value>Sign In to SealForge</value>

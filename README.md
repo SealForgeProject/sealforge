@@ -90,7 +90,7 @@ The source is built with **.NET 10**. Docker is needed for PostgreSQL-backed int
 - [REST API reference](docs/developer/api.md)
 - [Architecture](docs/developer/architecture.md)
 - [Contributing](CONTRIBUTING.md)
-- [Command-line client](https://github.com/SealForgeProject/cli) — `sealforge` .NET tool, standalone binaries, and MSBuild integration
+- [Command-line client](https://github.com/SealForgeProject/cli) — `sealforge` .NET tool, standalone binaries, and MSBuild integration. CLI 1.x supports Server 1.x over `/api/v1` ([compatibility](https://github.com/SealForgeProject/cli/blob/main/docs/compatibility.md))
 
 ## Documentation
 
